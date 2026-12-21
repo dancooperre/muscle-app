@@ -70,7 +70,7 @@ export default function Quiz() {
   const hint = s.hint?.replace('{w}', weightUnit(units))
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 pb-40 pt-[max(1rem,env(safe-area-inset-top))] md:max-w-xl">
+    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 pt-[max(1rem,env(safe-area-inset-top))] md:max-w-xl">
       <div className="flex items-center gap-3">
         <button onClick={back} aria-label={editing ? 'Cancel and go back' : 'Back'} className="flex size-11 items-center justify-center rounded-full border border-line bg-surface"><Icon name={editing ? 'x' : 'back'} size={20} /></button>
         <div className="flex-1"><ProgressBar value={idx + 1} max={visible.length} label="Quiz progress" /></div>
@@ -80,7 +80,7 @@ export default function Quiz() {
         <p className="text-xs font-semibold uppercase tracking-widest text-accent">{editing ? 'Editing answer' : sectionOf(s.id)}</p>
         <h1 className="mt-2 text-[1.75rem] font-extrabold leading-tight tracking-tight">{s.title}</h1>
         {hint && <p className="mt-2 text-muted">{hint}</p>}
-        <div className="mt-6 flex-1">
+        <div className="mt-6 flex flex-1 flex-col [&>*]:flex [&>*]:flex-1 [&>*]:flex-col">
           <StepBody s={s} next={next} last={last && !editing} editing={editing} />
         </div>
       </div>

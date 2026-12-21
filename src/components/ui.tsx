@@ -1,5 +1,4 @@
 import { useState, type ButtonHTMLAttributes, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
 import { Link, type LinkProps } from 'react-router-dom'
 import Icon, { type IconName } from './Icon'
 
@@ -146,10 +145,15 @@ export function Row({ title, value, onClick, icon, children }: { title: string; 
   return onClick ? <button onClick={onClick} className={cls}>{inner}</button> : <div className={cls}>{inner}</div>
 }
 
-/** Fixed bar at the bottom of the screen. Rendered on <body> so no animated parent can trap it. */
+/** Action bar pinned to the bottom of the screen. Sticky (not fixed), so it never covers the options
+ *  and scrolling works the same in every mobile browser, including with the keyboard open. */
 export function BottomBar({ children }: { children: ReactNode }) {
-  return createPortal(
-    <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-bg/95 px-4 pt-3" style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}>
-      <div className="mx-auto max-w-md space-y-2 md:max-w-xl">{children}</div>
-    </div>, document.body)
+  return (
+    <>
+      <div aria-hidden className="h-6 shrink-0" />
+      <div className="sticky bottom-0 z-30 -mx-4 mt-auto border-t border-line bg-bg px-4 pt-3" style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}>
+        <div className="mx-auto max-w-md space-y-2 md:max-w-xl">{children}</div>
+      </div>
+    </>
+  )
 }
