@@ -11,13 +11,30 @@
   --color-accent: #b6f23c;
   --color-accent-ink: #0b1002;
   --color-danger: #ff7a7a;
+  --glow: 0 0 0 1px rgb(182 242 60 / .4), 0 8px 24px -8px rgb(182 242 60 / .45);
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --radius-card: 1.5rem;
   --tab-h: 4rem;
 }
 
+/* Light theme: same layout, same accent hue, darker green so text on white stays readable (AA). */
+:root[data-theme='light'] {
+  --color-bg: #f6f6f3;
+  --color-surface: #ffffff;
+  --color-surface2: #ecece7;
+  --color-line: #d9d9d1;
+  --color-text: #111113;
+  --color-muted: #5a5a64;
+  --color-accent: #4a7300;
+  --color-accent-ink: #ffffff;
+  --color-danger: #c62828;
+  --glow: 0 6px 18px -8px rgb(74 115 0 / .55);
+}
+
 @layer base {
-html { color-scheme: dark; -webkit-text-size-adjust: 100%; }
+:root { color-scheme: dark; }
+:root[data-theme='light'] { color-scheme: light; }
+html { -webkit-text-size-adjust: 100%; -webkit-text-size-adjust: 100%; }
 html, body, #root { min-height: 100%; }
 body {
   background: var(--color-bg);
@@ -32,7 +49,7 @@ button, input, textarea, select { font: inherit; color: inherit; }
 button { cursor: pointer; touch-action: manipulation; }
 ::selection { background: color-mix(in srgb, var(--color-accent) 35%, transparent); }
 :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
-input::placeholder { color: #6f6f7a; }
+input::placeholder { color: var(--color-muted); opacity: .7; }
 summary { list-style: none; }
 summary::-webkit-details-marker { display: none; }
 }

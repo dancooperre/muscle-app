@@ -8,7 +8,7 @@ export const cx = (...a: (string | false | null | undefined)[]) => a.filter(Bool
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger'
 type Size = 'sm' | 'md' | 'lg'
 const V: Record<Variant, string> = {
-  primary: 'bg-accent text-accent-ink shadow-[0_0_0_1px_rgba(182,242,60,.4),0_8px_24px_-8px_rgba(182,242,60,.45)]',
+  primary: 'bg-accent text-accent-ink shadow-[var(--glow)]',
   secondary: 'border border-line bg-surface2 text-text',
   ghost: 'text-accent',
   danger: 'border border-danger/40 bg-danger/10 text-danger',

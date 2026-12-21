@@ -10,6 +10,7 @@ import { LEVEL_INFO } from '../lib/plan'
 import { steps } from '../data/quiz'
 import { describe } from '../lib/answers'
 import type { Level } from '../lib/types'
+import { loadChoice, saveChoice, type ThemeChoice } from '../lib/theme'
 import ReminderSettings from '../components/ReminderSettings'
 
 const LEVELS: Level[] = ['new', 'beginner', 'intermediate', 'advanced']
@@ -19,6 +20,7 @@ export default function More() {
   const { profile: p, units, unitsSet, setUnits, reset, connections, setAnswer } = useStore()
   const equipStep = steps.find((x) => x.id === 'equipment')!
   const [confirm, setConfirm] = useState(false)
+  const [theme, setTheme] = useState<ThemeChoice>(loadChoice)
 
   const CAL: Record<string, string> = { google: 'Google Calendar', apple: 'Apple Calendar', outlook: 'Outlook Calendar', none: 'None', other: 'Other calendar' }
   const named = (v: string | undefined, other?: string) => (v === 'other' ? other || 'Other' : v ? v[0].toUpperCase() + v.slice(1) : 'Not set')
@@ -59,6 +61,14 @@ export default function More() {
           <p className="mb-1 text-xs text-muted">Bodyweight moves are always in your plan. Pick none to build everything from bodyweight.</p>
           <LinkButton to="/answers" variant="secondary" block icon="edit" className="mt-4">{p.weightKg ? 'Edit all my answers' : 'Open answers'}</LinkButton>
           {!p.weightKg && <LinkButton to="/quiz" block className="mt-2">Start quiz</LinkButton>}
+        </Card>
+      </div>
+
+      <div>
+        <SectionTitle>Appearance</SectionTitle>
+        <Card>
+          <Segmented label="Appearance" value={theme} onChange={(v) => { setTheme(v); saveChoice(v) }} options={[{ v: 'auto', label: 'Auto' }, { v: 'light', label: 'Light' }, { v: 'dark', label: 'Dark' }]} />
+          <p className="mt-2 text-xs text-muted">Auto follows your phone's light or dark setting.</p>
         </Card>
       </div>
 

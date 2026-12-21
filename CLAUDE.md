@@ -14,6 +14,7 @@ Full approved overview: https://claude.ai/artifact/7jGz7BwcpYPxbt8KNTUwnW
 ## Rules for Claude Code
 
 - Stack: Vite, React, TypeScript, Tailwind, React Router, Zustand with localStorage persist, Recharts, Vitest.
+- Light and dark mode: Settings > Appearance (Auto, Light, Dark; src/lib/theme.ts, saved under localStorage key muscle-theme, applied before first paint). Use only the colour tokens in src/index.css (bg, surface, surface2, line, text, muted, accent, accent-ink, danger), never hard-coded colours, so both themes keep working.
 - Mobile first: design for a 390 px wide screen, bottom tab bar, tap targets at least 44 px.
 - Dark theme: near-black background, one bright accent colour.
 - Save to localStorage after every change. Never lose user data.
