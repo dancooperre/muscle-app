@@ -36,7 +36,7 @@ export function Screen({ kicker, title, subtitle, action, children }: { kicker?:
       <header className="mb-5 flex items-start justify-between gap-3">
         <div className="min-w-0">
           {kicker && <p className="text-xs font-semibold uppercase tracking-widest text-accent">{kicker}</p>}
-          <h1 className="truncate text-[1.75rem] font-extrabold leading-tight tracking-tight">{title}</h1>
+          <h1 className="text-balance break-words text-[1.75rem] font-extrabold leading-tight tracking-tight">{title}</h1>
           {subtitle && <p className="mt-0.5 text-sm text-muted">{subtitle}</p>}
         </div>
         {action}
@@ -65,12 +65,12 @@ export const SectionTitle = ({ children, action }: { children: ReactNode; action
 /** A big number with a label: calories, protein, sets... */
 export function Stat({ label, value, unit, caption, badge, onInfo, infoOpen }: { label: string; value: ReactNode; unit?: string; caption?: string; badge?: string; onInfo?: () => void; infoOpen?: boolean }) {
   return (
-    <div className="flex-1 rounded-3xl border border-line bg-surface p-4">
+    <div className="min-w-0 flex-1 rounded-3xl border border-line bg-surface p-4">
       <div className="flex items-center justify-between">
-        <p className="text-xs font-semibold uppercase tracking-widest text-muted">{label}</p>
+        <p className="min-w-0 text-xs font-semibold uppercase tracking-widest text-muted">{label}</p>
         {onInfo && <button onClick={onInfo} aria-expanded={infoOpen} aria-label={`Why this? ${label}`} className="-m-3 flex size-11 items-center justify-center text-accent"><Icon name="info" size={18} /></button>}
       </div>
-      <p className="mt-1 text-4xl font-extrabold leading-none tracking-tight tabular-nums">{value}<span className="ml-1 text-base font-semibold text-muted">{unit}</span></p>
+      <p className="mt-1 flex flex-wrap items-baseline gap-x-1 text-4xl font-extrabold leading-none tracking-tight tabular-nums"><span>{value}</span><span className="text-base font-semibold text-muted">{unit}</span></p>
       {(caption || badge) && (
         <p className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-muted">
           {badge && <Badge tone="accent">{badge}</Badge>}{caption}
@@ -81,7 +81,7 @@ export function Stat({ label, value, unit, caption, badge, onInfo, infoOpen }: {
 }
 
 export function Badge({ children, tone = 'neutral' }: { children: ReactNode; tone?: 'neutral' | 'accent' | 'danger' }) {
-  return <span className={cx('inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold',
+  return <span className={cx('inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold',
     tone === 'neutral' && 'bg-surface2 text-muted', tone === 'accent' && 'bg-accent/15 text-accent', tone === 'danger' && 'bg-danger/15 text-danger')}>{children}</span>
 }
 
@@ -137,7 +137,7 @@ export function Row({ title, value, onClick, icon, children }: { title: string; 
   const inner = (
     <>
       {icon && <span className="flex size-9 items-center justify-center rounded-xl bg-surface2 text-accent"><Icon name={icon} size={18} /></span>}
-      <span className="min-w-0 flex-1 text-left"><span className="block text-sm text-muted">{title}</span>{value !== undefined && <span className="block truncate font-semibold">{value}</span>}{children}</span>
+      <span className="min-w-0 flex-1 text-left"><span className="block text-sm text-muted">{title}</span>{value !== undefined && <span className="block break-words font-semibold">{value}</span>}{children}</span>
       {onClick && <Icon name="chevron" size={18} className="text-muted" />}
     </>
   )

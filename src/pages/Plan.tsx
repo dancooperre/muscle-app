@@ -135,7 +135,7 @@ export default function Plan() {
 
       <Card>
         <Segmented label="Week" value={which} onChange={(w) => { setWhich(w); setSel(undefined) }} options={[{ v: 'this', label: 'This week' }, { v: 'next', label: 'Next week' }]} />
-        <ol className="mt-4 grid grid-cols-7 gap-1.5" aria-label="Week schedule">
+        <ol className="mt-4 grid grid-cols-7 gap-1" aria-label="Week schedule">
           {days.map((d, i) => {
             const isToday = todayPlan?.day === d.day
             const on = shown?.day === d.day

@@ -48,7 +48,7 @@ export default function ActivityLogCard({ weekLogsIds }: { weekLogsIds: string[]
       <div className="mt-3 grid grid-cols-3 gap-2" role="group" aria-label="How hard was it">
         {FEELS.map((f) => (
           <Chip key={f.v} on={feel === f.v} onClick={() => setFeel(f.v)} className="flex flex-col items-center px-1! py-2">
-            {f.label}<span className="text-center text-[11px] font-normal text-muted">{f.hint}</span>
+            {f.label}<span className="text-center text-xs font-normal text-muted">{f.hint}</span>
           </Chip>
         ))}
       </div>

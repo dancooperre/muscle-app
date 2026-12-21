@@ -15,7 +15,7 @@ export default function TabBar() {
       <ul className="mx-auto flex h-[var(--tab-h)] max-w-md md:max-w-3xl">
         {tabs.map((t) => (
           <li key={t.to} className="flex-1">
-            <NavLink to={t.to} className={({ isActive }) => `relative flex h-full flex-col items-center justify-center gap-1 text-[11px] font-semibold transition ${isActive ? 'text-accent' : 'text-muted'}`}>
+            <NavLink to={t.to} className={({ isActive }) => `relative flex h-full flex-col items-center justify-center gap-1 text-xs font-semibold transition ${isActive ? 'text-accent' : 'text-muted'}`}>
               {({ isActive }) => (
                 <>
                   {isActive && <span aria-hidden className="absolute top-0 h-0.5 w-8 rounded-full bg-accent" />}
