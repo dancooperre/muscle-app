@@ -1,22 +1,22 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { steps, type Step } from '../data/quiz'
+import { screenOf, visibleScreens, type Step } from '../data/quiz'
 import { useStore } from '../store'
 import { detectPhone } from '../lib/detect'
 import { DAY_NAMES } from '../lib/plan'
 import { toggleExclusive } from '../lib/reminders'
 import { cleanName } from '../lib/name'
 import { addWeight, parseCustomWeight } from '../lib/weights'
-import { cmToFtIn, ftInToCm, heightUnit, lbToKg, readHeight, readWeight, showHeight, showPlate, showWeight, weightUnit } from '../lib/units'
-import type { Profile, Units } from '../lib/types'
+import { lbToKg, showPlate, weightUnit } from '../lib/units'
+import type { Profile } from '../lib/types'
 import { BottomBar, Button, inputCls, ProgressBar } from '../components/ui'
 import Icon from '../components/Icon'
-import { nextUnanswered, sectionOf } from '../lib/answers'
+import { nextUnansweredScreen, sectionOf } from '../lib/answers'
 import ConnectPanel from '../components/ConnectPanel'
+import QuizGroup from '../components/QuizGroup'
 
 const chip = (on: boolean) =>
   `relative min-h-14 rounded-2xl border px-4 text-left font-semibold transition active:scale-[.99] ${on ? 'border-accent bg-accent/15 text-accent' : 'border-line bg-surface'}`
-const input = 'min-h-14 rounded-2xl border border-line bg-surface px-4 text-3xl font-bold outline-none focus:border-accent'
 /** Big tappable option with a radio / check mark on the right. */
 function Option({ on, onClick, title, hint, multi }: { on: boolean; onClick: () => void; title: string; hint?: string; multi?: boolean }) {
   return (
@@ -32,20 +32,21 @@ export default function Quiz() {
   const nav = useNavigate()
   const [params, setParams] = useSearchParams()
   const { profile, step, done, units, setStep, finish } = useStore()
-  // edit mode: change one answer, then carry on only if the change opened new questions
+  // edit mode: change one screen, then carry on only if the change opened new questions
   const [editing, setEditing] = useState(false)
 
-  const visible = useMemo(() => steps.filter((s) => !s.when || s.when(profile)), [profile])
+  const visible = useMemo(() => visibleScreens(profile), [profile])
   const idx = Math.min(step, visible.length - 1)
-  const s = visible[idx]
+  const sc = visible[idx]
   const last = idx === visible.length - 1
   const home = done ? '/answers' : '/'
 
-  // /quiz?edit=calendar (or the older ?step=) jumps straight to one question.
+  // /quiz?edit=age (or the older ?step=) jumps straight to the screen that asks that question.
   useEffect(() => {
     const want = params.get('edit') ?? params.get('step')
     if (!want) return
-    const i = visible.findIndex((v) => v.id === want)
+    const target = screenOf(want)
+    const i = target ? visible.findIndex((v) => v.id === target.id) : -1
     if (i >= 0) setStep(i)
     setEditing(params.get('edit') !== null && done)
     setParams({}, { replace: true })
@@ -55,9 +56,9 @@ export default function Quiz() {
   const next = () => {
     if (editing) {
       const st = useStore.getState()
-      const vis = steps.filter((x) => !x.when || x.when(st.profile))
-      const at = vis.findIndex((x) => x.id === s.id)
-      const n = nextUnanswered(vis, at, st.profile, st.unitsSet)
+      const vis = visibleScreens(st.profile)
+      const at = vis.findIndex((x) => x.id === sc.id)
+      const n = nextUnansweredScreen(vis, at, st.profile, st.unitsSet)
       if (n >= 0) setStep(n)
       else nav('/answers')
       return
@@ -68,7 +69,9 @@ export default function Quiz() {
     } else setStep(idx + 1)
   }
   const back = () => (editing || idx === 0 ? nav(home) : setStep(idx - 1))
-  const hint = s.hint?.replace('{w}', weightUnit(units))
+  const single = sc.members.length === 1 ? sc.members[0] : undefined
+  const hint = sc.hint?.replace('{w}', weightUnit(units))
+  const label = last && !editing ? 'Finish' : editing ? 'Save' : 'Next'
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 pt-[max(1rem,env(safe-area-inset-top))] md:max-w-xl">
@@ -77,12 +80,14 @@ export default function Quiz() {
         <div className="flex-1"><ProgressBar value={idx + 1} max={visible.length} label="Quiz progress" /></div>
         <span className="w-12 text-right text-xs tabular-nums text-muted">{idx + 1} / {visible.length}</span>
       </div>
-      <div key={s.id} className="rise mt-8 flex flex-1 flex-col">
-        <p className="text-xs font-semibold uppercase tracking-widest text-accent">{editing ? 'Editing answer' : sectionOf(s.id)}</p>
-        <h1 className="mt-2 text-[1.75rem] font-extrabold leading-tight tracking-tight">{s.title}</h1>
+      <div key={sc.id} className="rise mt-8 flex flex-1 flex-col">
+        <p className="text-xs font-semibold uppercase tracking-widest text-accent">{editing ? 'Editing answer' : sectionOf(sc.members[0].id)}</p>
+        <h1 className="mt-2 text-[1.75rem] font-extrabold leading-tight tracking-tight">{sc.title}</h1>
         {hint && <p className="mt-2 text-muted">{hint}</p>}
         <div className="mt-6 flex flex-1 flex-col [&>*]:flex [&>*]:flex-1 [&>*]:flex-col">
-          <StepBody s={s} next={next} last={last && !editing} editing={editing} />
+          {single
+            ? <StepBody s={single} next={next} last={last && !editing} editing={editing} />
+            : <QuizGroup screen={sc} label={label} onDone={next} />}
         </div>
       </div>
     </main>
@@ -93,25 +98,12 @@ const has = (arr: number[], n: number) => arr.some((x) => Math.abs(x - n) < 0.01
 const sortNum = (a: number[]) => [...a].sort((x, y) => x - y)
 
 function StepBody({ s, next, last, editing }: { s: Step; next: () => void; last: boolean; editing: boolean }) {
-  const { profile, units, setAnswer, setUnits } = useStore()
+  const { profile, units, setAnswer } = useStore()
   const label = last ? 'Finish' : editing ? 'Save' : 'Next'
   const set = setAnswer as (k: string, v: unknown) => void
   const saved = 'key' in s ? profile[s.key as keyof Profile] : undefined
 
   // ---- local state for the different step kinds ----
-  const [num, setNum] = useState(() => {
-    if (s.kind !== 'number') return ''
-    const v = (saved as number | undefined) ?? s.fallback
-    return String(s.key === 'weightKg' ? showWeight(v, units) : s.key === 'heightCm' ? showHeight(v, units) : v)
-  })
-  const [ft, setFt] = useState(() => {
-    if (s.kind !== 'number' || s.key !== 'heightCm') return ''
-    return String(cmToFtIn((saved as number | undefined) ?? s.fallback).ft)
-  })
-  const [inch, setInch] = useState(() => {
-    if (s.kind !== 'number' || s.key !== 'heightCm') return ''
-    return String(cmToFtIn((saved as number | undefined) ?? s.fallback).inches)
-  })
   const [list, setList] = useState<(string | number)[]>(() => {
     if (s.kind === 'chips') return (saved as number[] | undefined) ?? (units === 'imperial' ? s.fallbackLb.map(lbToKg) : s.fallbackKg)
     if (s.kind === 'multi') return (saved as string[] | undefined) ?? []
@@ -122,17 +114,6 @@ function StepBody({ s, next, last, editing }: { s: Step; next: () => void; last:
   const [otherText, setOtherText] = useState('')
   const [otherErr, setOtherErr] = useState('')
   const [text, setText] = useState((s.kind === 'text' && (saved as string)) || '')
-
-  if (s.kind === 'units') {
-    const cur = useStore.getState().unitsSet ? units : undefined
-    const pick = (u: Units) => { setUnits(u); next() }
-    return (
-      <div className="space-y-3">
-        <Option on={cur === 'imperial'} onClick={() => pick('imperial')} title="US" hint="lb, feet and inches" />
-        <Option on={cur === 'metric'} onClick={() => pick('metric')} title="Metric" hint="kg, cm" />
-      </div>
-    )
-  }
 
   if (s.kind === 'choice') {
     const current = s.bool ? (saved === undefined ? undefined : saved ? 'yes' : 'no')
@@ -147,50 +128,6 @@ function StepBody({ s, next, last, editing }: { s: Step; next: () => void; last:
         {s.options.map((o) => (
           <Option key={o.value} on={current === o.value} onClick={() => pick(o.value)} title={o.label} hint={o.hint} />
         ))}
-      </div>
-    )
-  }
-
-  if (s.kind === 'number') {
-    const isHeightUs = s.key === 'heightCm' && units === 'imperial'
-    let metric: number
-    let ok: boolean
-    if (isHeightUs) {
-      const f = Number(ft), i = Number(inch)
-      metric = ftInToCm(f, i)
-      ok = ft !== '' && inch !== '' && i >= 0 && i < 12 && metric >= s.min && metric <= s.max
-    } else {
-      const v = Number(num)
-      metric = s.key === 'weightKg' ? readWeight(v, units) : s.key === 'heightCm' ? readHeight(v, units) : v
-      ok = num !== '' && metric >= s.min && metric <= s.max
-    }
-    const unit = s.key === 'weightKg' ? weightUnit(units) : s.key === 'heightCm' ? heightUnit(units) : 'years'
-    const save = () => { set(s.key, Math.round(metric * 10) / 10); next() }
-    const clean = (v: string) => v.replace(',', '.')
-    return (
-      <div>
-        {isHeightUs ? (
-          <div className="flex items-end gap-3">
-            <label className="text-sm text-muted">Feet
-              <input autoFocus inputMode="numeric" value={ft} onChange={(e) => setFt(e.target.value.replace(/\D/g, ''))} aria-label="Feet" className={`${input} mt-1 block w-24`} />
-            </label>
-            <label className="text-sm text-muted">Inches
-              <input inputMode="decimal" value={inch} onChange={(e) => setInch(clean(e.target.value))} onKeyDown={(e) => e.key === 'Enter' && ok && save()} aria-label="Inches" className={`${input} mt-1 block w-24`} />
-            </label>
-          </div>
-        ) : (
-          <div className="flex items-center gap-3">
-            <input
-              autoFocus inputMode="decimal" value={num} aria-label={s.title}
-              onChange={(e) => setNum(clean(e.target.value))}
-              onKeyDown={(e) => e.key === 'Enter' && ok && save()}
-              className={`${input} w-40`}
-            />
-            <span className="text-lg text-muted">{unit}</span>
-          </div>
-        )}
-        {!ok && (num !== '' || ft !== '') && <p className="mt-2 text-sm text-danger">That looks off. Check the number.</p>}
-        <ActionBar><Button size="lg" block disabled={!ok} onClick={save}>{label}</Button></ActionBar>
       </div>
     )
   }
@@ -268,6 +205,7 @@ function StepBody({ s, next, last, editing }: { s: Step; next: () => void; last:
     return <ConnectPanel target={s.target} nameKey={s.key} label={s.label} placeholder={s.placeholder} nextLabel={label} onContinue={next} />
   }
 
+  if (s.kind !== 'text') return null // units and number questions live on grouped screens (QuizGroup)
   return (
     <div>
       <input value={text} maxLength={s.key === 'name' ? 30 : undefined} autoFocus={s.key === 'name'} autoComplete={s.key === 'name' ? 'given-name' : undefined} onChange={(e) => setText(e.target.value)} placeholder={s.placeholder} aria-label={s.title} className={`${inputCls} min-h-14`} />

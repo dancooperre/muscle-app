@@ -97,7 +97,7 @@ describe('migrateState', () => {
     expect(out.step).toBe(4)
   })
   it('unfinished quiz restarts at the first question', () => expect((migrateState({ done: false, step: 7, profile: {} }, 2) as any).step).toBe(0))
-  it('current version is untouched', () => expect(migrateState({ a: 1 }, 4)).toEqual({ a: 1 }))
+  it('current version is untouched', () => expect(migrateState({ a: 1 }, 6)).toEqual({ a: 1 }))
   it('v3 to v4 adds empty workout data and keeps logs', () => {
     const out = migrateState({ done: true, logs: [1], weeks: { a: 1 } }, 3) as any
     expect(out).toMatchObject({ logs: [1], weeks: { a: 1 }, sessions: {}, progress: {}, swaps: {}, moves: {} })

@@ -87,3 +87,46 @@ export const steps: Step[] = [
   { id: 'remindCount', kind: 'choice', key: 'remindCount', title: 'How many reminders?', options: [
     { value: 'morning', label: 'Morning plan only' }, { value: 'workouts', label: 'Plan plus workouts' }, { value: 'everything', label: 'Everything' }] },
 ]
+
+// ---------------------------------------------------------------------------------------
+// Screens: what the person actually sees. Related questions share one screen so the quiz
+// takes fewer taps. Every question keeps its own id and answer, so Settings, the answers list
+// and the plan do not change.
+// ---------------------------------------------------------------------------------------
+export interface QuizScreen { id: string; title: string; hint?: string; members: Step[] }
+
+type Entry = string | { id: string; title: string; hint?: string; ids: string[] }
+const LAYOUT: Entry[] = [
+  { id: 'start', title: 'Let’s get to know you', hint: 'Your name stays on your phone.', ids: ['name', 'units'] },
+  { id: 'body', title: 'About your body', hint: 'Used only for your calorie and protein targets.', ids: ['sex', 'age', 'height', 'weight'] },
+  { id: 'goal', title: 'Your goal and experience', ids: ['goal', 'level', 'focus'] },
+  { id: 'week', title: 'Your training week', ids: ['days', 'mins', 'active'] },
+  'activities', 'activityOther', 'activeDays', 'activeWhich', 'activeMins', 'liftOnTop',
+  'equipment', 'plates', 'dumbbells', 'kettlebells', 'injuries',
+  { id: 'food', title: 'Food and appetite', hint: 'Pick what is closest. You can change it later.', ids: ['appetite', 'meals', 'budget', 'diet', 'dislikes'] },
+  { id: 'phoneCal', title: 'Your phone and calendar', hint: 'So reminders work the right way.', ids: ['phone', 'calendar'] },
+  'phoneOther', 'calendarOther',
+  { id: 'remind', title: 'Reminders', hint: 'Choose how and how often. You can change this any time.', ids: ['remindMethods', 'remindCount'] },
+  'remindOther',
+]
+
+const byId = (id: string): Step => {
+  const s = steps.find((x) => x.id === id)
+  if (!s) throw new Error(`Unknown quiz step ${id}`)
+  return s
+}
+
+export const screens: QuizScreen[] = LAYOUT.map((e) =>
+  typeof e === 'string'
+    ? { id: e, title: byId(e).title, hint: byId(e).hint, members: [byId(e)] }
+    : { id: e.id, title: e.title, hint: e.hint, members: e.ids.map(byId) })
+
+/** The screens to show for this person: members whose conditions fail are dropped, empty screens vanish. */
+export function visibleScreens(p: Partial<Profile>): QuizScreen[] {
+  return screens
+    .map((sc) => ({ ...sc, members: sc.members.filter((m) => !m.when || m.when(p)) }))
+    .filter((sc) => sc.members.length > 0)
+}
+
+/** The screen that asks a given question (used by Settings links such as ?edit=age). */
+export const screenOf = (stepId: string): QuizScreen | undefined => screens.find((sc) => sc.members.some((m) => m.id === stepId))

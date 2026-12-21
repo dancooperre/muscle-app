@@ -92,7 +92,7 @@ export const useStore = create<State>()(
     }),
     {
       name: 'muscle-app',
-      version: 5,
+      version: 6,
       // keeps every saved answer when the app is updated (see lib/migrate.ts)
       migrate: (old, version) => migrateState(old, version) as unknown as State,
     },

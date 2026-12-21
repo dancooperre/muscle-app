@@ -1,4 +1,4 @@
-import type { Step } from '../data/quiz'
+import type { QuizScreen, Step } from '../data/quiz'
 import type { Profile, Units } from './types'
 import { DAY_NAMES, ACTIVITY_LABEL } from './plan'
 import { fmtHeight, fmtWeight, showPlate, weightUnit } from './units'
@@ -65,5 +65,14 @@ export function describe(step: Step, p: Partial<Profile>, units: Units, unitsSet
 /** Index of the first visible, unanswered step after `from` (or -1). Used when an edit opens new questions. */
 export function nextUnanswered(visible: Step[], from: number, p: Partial<Profile>, unitsSet: boolean): number {
   for (let i = from + 1; i < visible.length; i++) if (!isAnswered(visible[i], p, unitsSet)) return i
+  return -1
+}
+
+/** A screen is answered when all of its (visible) questions are. */
+export const isScreenAnswered = (sc: QuizScreen, p: Partial<Profile>, unitsSet: boolean) => sc.members.every((m) => isAnswered(m, p, unitsSet))
+
+/** Index of the first unanswered screen after `from`, or -1. */
+export function nextUnansweredScreen(list: QuizScreen[], from: number, p: Partial<Profile>, unitsSet: boolean): number {
+  for (let i = from + 1; i < list.length; i++) if (!isScreenAnswered(list[i], p, unitsSet)) return i
   return -1
 }

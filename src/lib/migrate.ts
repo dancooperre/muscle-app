@@ -35,5 +35,9 @@ export function migrateState(old: unknown, version: number): Record<string, unkn
       prof.equipment = gear.length ? gear : ['bodyweight']
     }
   }
+  if (version < 6) {
+    // the quiz now has fewer, combined screens, so an unfinished quiz restarts at the first screen (answers are kept)
+    if (!s.done) s.step = 0
+  }
   return s
 }
