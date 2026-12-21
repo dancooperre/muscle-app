@@ -1,4 +1,4 @@
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import TabBar from './components/TabBar'
 import Home from './pages/Home'
 import Quiz from './pages/Quiz'
@@ -27,5 +27,5 @@ function Shell() {
 }
 
 export default function App() {
-  return <BrowserRouter><Shell /></BrowserRouter>
+  return <HashRouter><Shell /></HashRouter>
 }
