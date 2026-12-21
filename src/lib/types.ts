@@ -2,7 +2,8 @@ export type Sex = 'male' | 'female'
 export type Goal = 'lean' | 'hard'
 export type Level = 'new' | 'beginner' | 'intermediate' | 'advanced'
 export type Units = 'metric' | 'imperial'
-export type Equipment = 'barbell' | 'dumbbells' | 'machines' | 'bodyweight'
+/** What an exercise needs. 'bodyweight' needs nothing, so everyone can do it. */
+export type Equipment = 'barbell' | 'dumbbells' | 'machines' | 'cables' | 'bands' | 'kettlebells' | 'pullup' | 'bodyweight'
 export type Phone = 'iphone' | 'android' | 'other'
 export type CalendarKind = 'google' | 'apple' | 'outlook' | 'none' | 'other'
 export type RemindMethod = 'push' | 'calendar' | 'inapp' | 'other' | 'off'
@@ -32,6 +33,7 @@ export interface Profile {
   equipment: Equipment[]
   platesKg: number[]
   dumbbellsKg: number[]
+  kettlebellsKg: number[]
   injuries: string[]
   appetite: 'small' | 'normal' | 'big'
   meals: number

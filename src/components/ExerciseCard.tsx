@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { getExercise } from '../data/exercises'
-import { nextAbove, nextBelow, platesPerSide, barKg, nearest } from '../lib/loading'
+import { nextAbove, nextBelow, platesPerSide, barKg, nearest, noLoadLabel } from '../lib/loading'
 import { isExerciseDone, type ExerciseLog } from '../lib/session'
 import type { Rating } from '../lib/progress'
 import type { Equipment, Level, Units } from '../lib/types'
@@ -81,7 +81,7 @@ export default function ExerciseCard({ log, units, level, loadable, platesKg, lo
   const per = eq === 'barbell' ? platesPerSide(first.kg, platesKg, bar) : null
   const unit = weightUnit(units)
   const open = openState ?? (active || (done && !log.rating))
-  const summary = `${log.plan.length} sets · ${first.reps} reps ${eq === 'bodyweight' && first.kg === 0 ? 'bodyweight' : `@ ${fmtWeight(first.kg, units)}`}`
+  const summary = `${log.plan.length} sets · ${first.reps} reps ${noLoadLabel(eq, first.kg) ?? `@ ${fmtWeight(first.kg, units)}`}`
 
   return (
     <Card className={cx(active && 'border-accent/50')}>
@@ -102,7 +102,7 @@ export default function ExerciseCard({ log, units, level, loadable, platesKg, lo
 
       <p className="mt-2 font-semibold text-accent">
         {log.plan.length} sets × {log.range[0] === log.range[1] ? log.range[0] : `${log.target.reps}`} reps{' '}
-        {eq === 'bodyweight' && first.kg === 0 ? 'bodyweight' : `@ ${fmtWeight(first.kg, units)}`}
+        {noLoadLabel(eq, first.kg) ?? `@ ${fmtWeight(first.kg, units)}`}
         <span className="font-normal text-muted"> (range {log.range[0]}-{log.range[1]})</span>
       </p>
       {advanced && <p className="text-sm text-muted">Heavy top set (leave 1 rep in reserve), then lighter back-off sets at {fmtWeight(log.plan[1]?.kg ?? first.kg, units)} (2 in reserve).</p>}
@@ -123,14 +123,14 @@ export default function ExerciseCard({ log, units, level, loadable, platesKg, lo
       <ul className="mt-2 space-y-1">
         {log.plan.map((p, i) => {
           const s = log.sets[i]
-          if (s) return <li key={i} className="flex min-h-9 items-center gap-2 text-sm text-accent"><Icon name="check" size={16} strokeWidth={3} />Set {i + 1}: {s.reps} × {eq === 'bodyweight' && s.kg === 0 ? 'bodyweight' : fmtWeight(s.kg, units)}</li>
+          if (s) return <li key={i} className="flex min-h-9 items-center gap-2 text-sm text-accent"><Icon name="check" size={16} strokeWidth={3} />Set {i + 1}: {s.reps} × {noLoadLabel(eq, s.kg) ?? fmtWeight(s.kg, units)}</li>
           if (i === cur && !locked) return (
             <li key={i}>
               <SetEntry key={`${log.exId}-${i}`} label={`Set ${i + 1} of ${log.plan.length}${p.kind === 'top' ? ' (top set)' : p.kind === 'back' ? ' (back-off)' : ''}`}
                 startKg={p.kg} startReps={p.reps} loadable={loadable} units={units} locked={locked} onLog={onLog} />
             </li>
           )
-          return <li key={i} className="flex min-h-9 items-center text-sm text-muted">Set {i + 1}: {p.reps} × {eq === 'bodyweight' && p.kg === 0 ? 'bodyweight' : fmtWeight(p.kg, units)}</li>
+          return <li key={i} className="flex min-h-9 items-center text-sm text-muted">Set {i + 1}: {p.reps} × {noLoadLabel(eq, p.kg) ?? fmtWeight(p.kg, units)}</li>
         })}
       </ul>
 
@@ -152,7 +152,7 @@ export default function ExerciseCard({ log, units, level, loadable, platesKg, lo
       </>}
       {log.next && log.why && (
         <p role="status" className="mt-3 rounded-2xl bg-surface2 p-3 text-sm">
-          <b>Next time: {log.next.reps} reps @ {eq === 'bodyweight' && log.next.kg === 0 ? 'bodyweight' : fmtWeight(log.next.kg, units)}.</b>
+          <b>Next time: {log.next.reps} reps @ {noLoadLabel(eq, log.next.kg) ?? fmtWeight(log.next.kg, units)}.</b>
           <span className="mt-1 block text-muted">{log.why}</span>
         </p>
       )}

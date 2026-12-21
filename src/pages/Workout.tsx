@@ -6,9 +6,9 @@ import Icon from '../components/Icon'
 import ExerciseCard from '../components/ExerciseCard'
 import RestTimer from '../components/RestTimer'
 import { movesForWeek, planWeek, weekKey, ymd } from '../lib/week'
-import { generateSession, isDeloadWeek, nextSwap, plan, programWeek, shrinkSets, type GenProfile } from '../lib/program'
+import { generateSession, warmupFor, isDeloadWeek, nextSwap, plan, programWeek, shrinkSets, type GenProfile } from '../lib/program'
 import { finishSession, isExerciseDone, logSet, rateExercise, restSeconds, sessionProgress, sessionStats, startSession, swapExercise, undoSet } from '../lib/session'
-import { loadableFor, type Loadout } from '../lib/loading'
+import { loadableFor, noLoadLabel, type Loadout } from '../lib/loading'
 import type { Focus } from '../lib/plan'
 import { getExercise } from '../data/exercises'
 import { greet } from '../lib/name'
@@ -45,7 +45,7 @@ export default function Workout() {
   const session = sessions[date]
 
   const gp: GenProfile = { sex: p.sex, weightKg: p.weightKg, level: p.level, focus: p.focus, equipment: p.equipment ?? [], injuries: p.injuries ?? [], sessionMins: p.sessionMins ?? 60 }
-  const loadout: Loadout = { units, platesKg: p.platesKg ?? [], dumbbellsKg: p.dumbbellsKg ?? [] }
+  const loadout: Loadout = { units, platesKg: p.platesKg ?? [], dumbbellsKg: p.dumbbellsKg ?? [], kettlebellsKg: p.kettlebellsKg ?? [] }
   const sameBefore = lifting.filter((d) => d.focus === day.focus && d.date < date).length
   const loadableOf = (id: string) => loadableFor(getExercise(id).equipment, loadout)
 
@@ -54,6 +54,7 @@ export default function Workout() {
     return day.shrunk ? shrinkSets(planned, 'shrunk') : day.light ? shrinkSets(planned, 'light') : planned
   }
   const preview = session ? [] : build()
+  const warmup = session ? [] : warmupFor(day.focus as Focus, gp)
   const begin = () => putSession(startSession(date, day.focus, build(), deload, Date.now()))
   const swap = (i: number) => {
     if (!session) return
@@ -112,6 +113,13 @@ export default function Workout() {
             <Button size="lg" block className="mt-4" icon="bolt" onClick={begin}>Start workout</Button>
             <Why>Built from your level ({p.level}), your equipment, your sore spots, and {p.sessionMins ?? 60} minutes. Rep ranges: 6-10 on big lifts, 8-12 on the rest.</Why>
           </Card>
+          {warmup.length > 0 && (
+            <Card tone="flat">
+              <p className="text-xs font-semibold uppercase tracking-widest text-muted">Warm up, 2 minutes</p>
+              <p className="mt-1 text-sm">{warmup.map((w) => `${w.name} × ${w.reps}`).join(' · ')}</p>
+              <Why>Easy bodyweight moves warm up the muscles you are about to train. Do them slowly, then start your first exercise.</Why>
+            </Card>
+          )}
           <div>
             <SectionTitle>What you will do</SectionTitle>
             <Card className="divide-y divide-line py-1!">
@@ -120,7 +128,7 @@ export default function Workout() {
                 return (
                   <div key={e.exId} className="flex min-h-14 items-center justify-between gap-3 py-2">
                     <div className="min-w-0"><p className="truncate font-semibold">{ex.name}</p><p className="truncate text-xs text-muted">{ex.primary.join(', ')}</p></div>
-                    <p className="shrink-0 text-right text-sm tabular-nums"><span className="font-semibold text-accent">{e.sets.length} × {e.sets[0].reps}</span><br /><span className="text-muted">{ex.equipment === 'bodyweight' && e.sets[0].kg === 0 ? 'bodyweight' : fmtWeight(e.sets[0].kg, units)}</span></p>
+                    <p className="shrink-0 text-right text-sm tabular-nums"><span className="font-semibold text-accent">{e.sets.length} × {e.sets[0].reps}</span><br /><span className="text-muted">{noLoadLabel(ex.equipment, e.sets[0].kg) ?? fmtWeight(e.sets[0].kg, units)}</span></p>
                   </div>
                 )
               })}

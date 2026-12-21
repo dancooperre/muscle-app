@@ -1,7 +1,7 @@
 import type { Equipment, Units } from './types'
 import { lbToKg } from './units'
 
-export interface Loadout { units: Units; platesKg: number[]; dumbbellsKg: number[] }
+export interface Loadout { units: Units; platesKg: number[]; dumbbellsKg: number[]; kettlebellsKg?: number[] }
 
 const EPS = 1e-6
 const r3 = (n: number) => Math.round(n * 1000) / 1000
@@ -49,7 +49,10 @@ export function loadableFor(eq: Equipment, l: Loadout): number[] {
   switch (eq) {
     case 'barbell': return barbellLoadable(l.platesKg, barKg(l.units))
     case 'dumbbells': return [...new Set(l.dumbbellsKg)].sort((a, b) => a - b)
-    case 'machines': { const s = machineStep(l.units); return Array.from({ length: 50 }, (_, i) => r3((i + 1) * s)) }
+    case 'kettlebells': return [...new Set(l.kettlebellsKg ?? [])].sort((a, b) => a - b)
+    case 'bands': return [0] // bands do not have a weight: progress with reps, then a stronger band
+    case 'machines':
+    case 'cables': { const s = machineStep(l.units); return Array.from({ length: 50 }, (_, i) => r3((i + 1) * s)) }
     default: { const s = bodyweightStep(l.units); return Array.from({ length: 21 }, (_, i) => r3(i * s)) }
   }
 }
@@ -65,3 +68,7 @@ export function nearest(list: number[], target: number): number {
 export const nextAbove = (list: number[], w: number): number | undefined => list.find((x) => x > w + EPS)
 export const nextBelow = (list: number[], w: number): number | undefined => [...list].reverse().find((x) => x < w - EPS)
 export const isLoadable = (list: number[], w: number) => list.some((x) => Math.abs(x - w) < 0.01)
+
+/** What to show instead of "0 kg" for moves with no added weight: bodyweight, or a band. */
+export const noLoadLabel = (eq: Equipment, kg: number): string | undefined =>
+  kg !== 0 ? undefined : eq === 'bands' ? 'band' : eq === 'bodyweight' || eq === 'pullup' ? 'bodyweight' : undefined

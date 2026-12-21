@@ -10,7 +10,7 @@ export type Step = Base & (
   | { kind: 'choice'; key: keyof Profile; options: Option[]; bool?: boolean; num?: boolean }
   | { kind: 'multi'; key: keyof Profile; options: Option[]; none?: string; required?: boolean; exclusive?: string }
   | { kind: 'number'; key: 'age' | 'heightCm' | 'weightKg'; fallback: number; min: number; max: number }
-  | { kind: 'chips'; key: 'platesKg' | 'dumbbellsKg'; kg: number[]; lb: number[]; fallbackKg: number[]; fallbackLb: number[] }
+  | { kind: 'chips'; key: 'platesKg' | 'dumbbellsKg' | 'kettlebellsKg'; kg: number[]; lb: number[]; fallbackKg: number[]; fallbackLb: number[] }
   | { kind: 'weekdays'; key: 'activeWhich' }
   | { kind: 'text'; key: 'dislikes' | 'activityOther' | 'name'; placeholder: string; required?: boolean }
   | { kind: 'connect'; key: 'calendarOther' | 'phoneOther' | 'remindOther'; target: 'calendar' | 'phone' | 'reminder'; label: string; placeholder: string }
@@ -52,14 +52,19 @@ export const steps: Step[] = [
     { value: 'yes', label: 'Yes', hint: 'Lifting days avoid your sports days' },
     { value: 'lighter', label: 'Yes, on lighter days', hint: 'Shorter lifting sessions can share a sports day' },
     { value: 'no', label: 'No', hint: 'Just plan my eating around my sport' }] },
-  { id: 'equipment', kind: 'multi', key: 'equipment', required: true, title: 'What equipment do you have?', hint: 'Pick all that apply.', options: [
+  { id: 'equipment', kind: 'multi', key: 'equipment', required: true, exclusive: 'bodyweight', title: 'What equipment do you have access to?', hint: 'Pick all that apply. Bodyweight moves like push-ups and planks are always in your plan.', options: [
     { value: 'barbell', label: 'Barbell and plates' }, { value: 'dumbbells', label: 'Dumbbells' },
-    { value: 'machines', label: 'Gym machines and cables' }, { value: 'bodyweight', label: 'Just my body' }] },
+    { value: 'machines', label: 'Gym machines', hint: 'Leg press, chest press, lat pulldown' }, { value: 'cables', label: 'Cable machine' },
+    { value: 'bands', label: 'Resistance bands' }, { value: 'kettlebells', label: 'Kettlebells' }, { value: 'pullup', label: 'Pull-up bar' },
+    { value: 'bodyweight', label: 'None of these, bodyweight only', hint: 'We build the whole plan from bodyweight exercises' }] },
   { id: 'plates', kind: 'chips', key: 'platesKg', when: (p) => !!p.equipment?.includes('barbell'), title: 'Which plates do you own?', hint: 'In {w}. Weights are rounded to what you can load.',
     kg: [1.25, 2.5, 5, 10, 15, 20, 25], lb: [2.5, 5, 10, 25, 35, 45], fallbackKg: [1.25, 2.5, 5, 10, 20], fallbackLb: [2.5, 5, 10, 25, 45] },
   { id: 'dumbbells', kind: 'chips', key: 'dumbbellsKg', when: (p) => !!p.equipment?.includes('dumbbells'), title: 'Which dumbbells do you own?', hint: 'In {w}, one of each.',
     kg: [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 24, 28, 32, 36, 40], lb: [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 90, 100],
     fallbackKg: [4, 6, 8, 10, 12, 16, 20], fallbackLb: [10, 15, 20, 25, 35, 45] },
+  { id: 'kettlebells', kind: 'chips', key: 'kettlebellsKg', when: (p) => !!p.equipment?.includes('kettlebells'), title: 'Which kettlebells do you own?', hint: 'In {w}, one of each.',
+    kg: [4, 8, 12, 16, 20, 24, 28, 32], lb: [10, 15, 20, 25, 30, 35, 44, 53, 62, 70],
+    fallbackKg: [8, 12, 16], fallbackLb: [15, 25, 35] },
   { id: 'injuries', kind: 'multi', key: 'injuries', title: 'Any injuries or sore spots?', hint: 'We skip moves that hit them.', none: 'None', options: [
     { value: 'shoulder', label: 'Shoulder' }, { value: 'lower back', label: 'Lower back' }, { value: 'knee', label: 'Knee' },
     { value: 'wrist', label: 'Wrist' }, { value: 'elbow', label: 'Elbow' }] },

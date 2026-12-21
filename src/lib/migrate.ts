@@ -26,5 +26,14 @@ export function migrateState(old: unknown, version: number): Record<string, unkn
     s.swaps = s.swaps ?? {}
     s.moves = s.moves ?? {}
   }
+  if (version < 5) {
+    // equipment: "bodyweight" is now the exclusive "None of these" marker; gym machines users also get cables
+    const prof = s.profile as { equipment?: string[] } | undefined
+    if (prof?.equipment) {
+      const gear = prof.equipment.filter((g) => g !== 'bodyweight')
+      if (gear.includes('machines') && !gear.includes('cables')) gear.push('cables')
+      prof.equipment = gear.length ? gear : ['bodyweight']
+    }
+  }
   return s
 }

@@ -9,7 +9,7 @@ describe('exercise library', () => {
       expect(e.primary.length, e.id).toBeGreaterThan(0)
       expect(e.steps.length, e.id).toBeGreaterThanOrEqual(3)
       expect(e.tips.length, e.id).toBeGreaterThanOrEqual(2)
-      expect(['barbell', 'dumbbells', 'machines', 'bodyweight']).toContain(e.equipment)
+      expect(['barbell', 'dumbbells', 'machines', 'cables', 'bands', 'kettlebells', 'pullup', 'bodyweight']).toContain(e.equipment)
       for (const t of [...e.steps, ...e.tips]) expect(t.length).toBeGreaterThan(10)
     }
   })
@@ -21,5 +21,13 @@ describe('exercise library', () => {
     for (const p of main) expect(EXERCISES.some((e) => e.pattern === p && e.simple), p).toBe(true)
   })
   it('big lifts are compound lifts', () => { for (const e of EXERCISES.filter((x) => x.big)) expect(['calf', 'biceps', 'triceps', 'core', 'sideDelt']).not.toContain(e.pattern) })
-  it('bodyweight exercises start with no extra weight', () => { for (const e of EXERCISES.filter((x) => x.equipment === 'bodyweight')) expect(e.startPct).toBe(0) })
+  it('bodyweight, band and pull-up bar exercises start with no extra weight', () => { for (const e of EXERCISES.filter((x) => ['bodyweight', 'bands', 'pullup'].includes(x.equipment))) expect(e.startPct).toBe(0) })
+  it('has exercises for every kind of equipment', () => {
+    for (const eq of ['barbell', 'dumbbells', 'machines', 'cables', 'bands', 'kettlebells', 'pullup', 'bodyweight']) expect(EXERCISES.some((e) => e.equipment === eq), eq).toBe(true)
+  })
+  it('a bodyweight-only plan can cover every muscle group a session asks for', () => {
+    for (const p of ['squat', 'hinge', 'lunge', 'glute', 'legCurl', 'calf', 'hPush', 'incPush', 'vPush', 'hPull', 'rearDelt', 'biceps', 'triceps', 'core'] as Pattern[]) {
+      expect(EXERCISES.some((e) => e.pattern === p && e.equipment === 'bodyweight'), p).toBe(true)
+    }
+  })
 })

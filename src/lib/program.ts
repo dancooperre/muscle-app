@@ -1,6 +1,7 @@
 import { EXERCISES, getExercise, type Exercise, type Injury, type Pattern } from '../data/exercises'
 import type { BodyFocus, Equipment, Level, Sex } from './types'
 import type { Focus } from './plan'
+import { ownedGear, isBodyweightOnly } from './equipment'
 import { BASE_SETS, FOCUS_SETS } from './plan'
 import { loadableFor, nearest, nextBelow, type Loadout } from './loading'
 import type { Target } from './progress'
@@ -62,7 +63,8 @@ export function startWeight(e: Exercise, p: Pick<GenProfile, 'sex' | 'weightKg' 
   return nearest(loadable, raw)
 }
 
-export const availableEquipment = (p: Pick<GenProfile, 'equipment'>): Set<Equipment> => new Set<Equipment>([...p.equipment, 'bodyweight'])
+/** Bodyweight moves are always available, whatever else the user ticked. */
+export const availableEquipment = (p: Pick<GenProfile, 'equipment'>): Set<Equipment> => new Set<Equipment>([...ownedGear(p.equipment), 'bodyweight'])
 const sore = (e: Exercise, injuries: string[]) => e.avoid.some((a) => injuries.includes(a as Injury))
 export const usable = (e: Exercise, p: Pick<GenProfile, 'equipment' | 'injuries'>) => availableEquipment(p).has(e.equipment) && !sore(e, p.injuries)
 
@@ -72,7 +74,8 @@ function score(e: Exercise, slot: Slot, p: GenProfile): number {
   if (p.level === 'new') s += e.simple ? 4 : 0
   else if (e.equipment === 'barbell' && (p.level === 'intermediate' || p.level === 'advanced') && e.big) s += 2
   else if (e.equipment === 'dumbbells' && p.level === 'beginner') s += 1
-  if (e.equipment === 'bodyweight' && p.equipment.some((q) => q !== 'bodyweight')) s -= 2
+  // with equipment, bodyweight moves are mixed in on purpose (see mixBodyweight), not by default; core is the exception
+  if (e.equipment === 'bodyweight' && e.pattern !== 'core' && !isBodyweightOnly(p.equipment)) s -= 2
   return s
 }
 
@@ -92,7 +95,7 @@ export function generateSession(p: GenProfile, o: SessionOptions): PlannedExerci
   const chosen: Exercise[] = []
   for (const slot of SLOTS[o.focus]) {
     if (chosen.length >= want) break
-    const pool = EXERCISES.filter((e) => e.pattern === slot.pattern && usable(e, p) && !chosen.includes(e))
+    const pool = EXERCISES.filter((e) => e.pattern === slot.pattern && usable(e, p) && hasLoad(e, o) && !chosen.includes(e))
     if (pool.length === 0) continue
     const best = Math.max(...pool.map((e) => score(e, slot, p)))
     const top = pool.filter((e) => score(e, slot, p) === best)
@@ -101,7 +104,46 @@ export function generateSession(p: GenProfile, o: SessionOptions): PlannedExerci
     if (swapped && usable(swapped, p) && !chosen.includes(swapped)) pick = swapped
     chosen.push(pick)
   }
+  if (!isBodyweightOnly(p.equipment)) mixBodyweight(chosen, want, p, o)
   return chosen.map((e) => plan(e, p, o))
+}
+
+/** A weighted exercise needs sizes the user owns (e.g. kettlebells), otherwise it is skipped. */
+const hasLoad = (e: Exercise, o: Pick<SessionOptions, 'loadout'>) => loadableFor(e.equipment, o.loadout).length > 0
+
+const isFree = (e: Exercise) => e.equipment === 'bodyweight' || e.equipment === 'pullup'
+/** Bodyweight moves that help each kind of day, best first. */
+export const MIX: Record<Focus, string[]> = {
+  'Full body': ['plank', 'push-up', 'dead-bug', 'side-plank'],
+  Upper: ['push-up', 'pull-up', 'plank', 'inverted-row'],
+  Lower: ['plank', 'single-leg-rdl', 'side-plank'],
+  Push: ['push-up', 'decline-push-up', 'plank'],
+  Pull: ['pull-up', 'inverted-row', 'dead-bug'],
+  Legs: ['plank', 'reverse-lunge', 'side-plank'],
+}
+/**
+ * People with equipment still get bodyweight moves where they help: push-ups, pull-ups and core.
+ * If the session has none, one is added (or replaces the last accessory when the session is full).
+ */
+export function mixBodyweight(chosen: Exercise[], want: number, p: GenProfile, o: Pick<SessionOptions, 'focus' | 'sessionIndex'>): void {
+  if (chosen.some(isFree)) return
+  const options = MIX[o.focus].map((id) => EXERCISES.find((e) => e.id === id)!).filter((e) => usable(e, p) && !chosen.includes(e))
+  if (options.length === 0) return
+  const add = options[(o.sessionIndex ?? 0) % options.length]
+  if (chosen.length < want) { chosen.push(add); return }
+  for (let i = chosen.length - 1; i >= 0; i--) {
+    if (!chosen[i].big) { chosen[i] = add; return }
+  }
+  chosen.push(add) // every exercise is a big lift: add one short bodyweight move rather than drop a lift
+}
+
+/** A short bodyweight warm-up for the day (shown before the workout, not logged). */
+export function warmupFor(focus: Focus, p: Pick<GenProfile, 'equipment' | 'injuries'>): { id: string; name: string; reps: number }[] {
+  const ids = focus === 'Lower' || focus === 'Legs' ? ['bodyweight-squat', 'glute-bridge']
+    : focus === 'Upper' || focus === 'Push' ? ['push-up', 'prone-y-raise']
+    : focus === 'Pull' ? ['prone-y-raise', 'dead-bug']
+    : ['bodyweight-squat', 'push-up']
+  return ids.map((id) => getExercise(id)).filter((e) => usable(e, p)).map((e) => ({ id: e.id, name: e.name, reps: e.pattern === 'core' ? 6 : 8 }))
 }
 
 /** Sets, reps and weights for one exercise. */

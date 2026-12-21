@@ -7,6 +7,8 @@ import { buildIcs, downloadIcs, testEvent } from '../lib/ics'
 import { isOk } from '../lib/connect'
 import { cleanName } from '../lib/name'
 import { LEVEL_INFO } from '../lib/plan'
+import { steps } from '../data/quiz'
+import { describe } from '../lib/answers'
 import type { Level } from '../lib/types'
 import ReminderSettings from '../components/ReminderSettings'
 
@@ -14,7 +16,8 @@ const LEVELS: Level[] = ['new', 'beginner', 'intermediate', 'advanced']
 
 export default function More() {
   const nav = useNavigate()
-  const { profile: p, units, setUnits, reset, connections, setAnswer } = useStore()
+  const { profile: p, units, unitsSet, setUnits, reset, connections, setAnswer } = useStore()
+  const equipStep = steps.find((x) => x.id === 'equipment')!
   const [confirm, setConfirm] = useState(false)
 
   const CAL: Record<string, string> = { google: 'Google Calendar', apple: 'Apple Calendar', outlook: 'Outlook Calendar', none: 'None', other: 'Other calendar' }
@@ -52,6 +55,8 @@ export default function More() {
             {LEVELS.map((l) => <Chip key={l} on={p.level === l} onClick={() => setAnswer('level', l)}>{LEVEL_INFO[l].label}</Chip>)}
           </div>
           {p.level && <p className="mt-2 text-xs text-muted">{LEVEL_INFO[p.level].note}</p>}
+          <div className="mt-3 border-t border-line"><Row title="Equipment you have access to" value={describe(equipStep, p, units, unitsSet)} onClick={() => nav('/quiz?edit=equipment')} /></div>
+          <p className="mb-1 text-xs text-muted">Bodyweight moves are always in your plan. Pick none to build everything from bodyweight.</p>
           <LinkButton to="/answers" variant="secondary" block icon="edit" className="mt-4">{p.weightKg ? 'Edit all my answers' : 'Open answers'}</LinkButton>
           {!p.weightKg && <LinkButton to="/quiz" block className="mt-2">Start quiz</LinkButton>}
         </Card>
