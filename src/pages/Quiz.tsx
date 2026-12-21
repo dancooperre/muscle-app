@@ -6,7 +6,8 @@ import { detectPhone } from '../lib/detect'
 import { DAY_NAMES } from '../lib/plan'
 import { toggleExclusive } from '../lib/reminders'
 import { cleanName } from '../lib/name'
-import { cmToFtIn, ftInToCm, heightUnit, lbToKg, readHeight, readWeight, showHeight, showWeight, weightUnit } from '../lib/units'
+import { addWeight, parseCustomWeight } from '../lib/weights'
+import { cmToFtIn, ftInToCm, heightUnit, lbToKg, readHeight, readWeight, showHeight, showPlate, showWeight, weightUnit } from '../lib/units'
 import type { Profile, Units } from '../lib/types'
 import { BottomBar, Button, inputCls, ProgressBar } from '../components/ui'
 import Icon from '../components/Icon'
@@ -117,6 +118,9 @@ function StepBody({ s, next, last, editing }: { s: Step; next: () => void; last:
     if (s.kind === 'weekdays') return (saved as number[] | undefined) ?? []
     return []
   })
+  const [otherOpen, setOtherOpen] = useState(false)
+  const [otherText, setOtherText] = useState('')
+  const [otherErr, setOtherErr] = useState('')
   const [text, setText] = useState((s.kind === 'text' && (saved as string)) || '')
 
   if (s.kind === 'units') {
@@ -195,16 +199,35 @@ function StepBody({ s, next, last, editing }: { s: Step; next: () => void; last:
     const base = units === 'imperial' ? s.lb.map(lbToKg) : s.kg
     const kgList = list as number[]
     const all = sortNum([...base, ...kgList.filter((n) => !has(base, n))]) // keep anything saved in the other unit
+    const addOther = () => {
+      const r = parseCustomWeight(otherText, units, s.key)
+      if ('error' in r) return setOtherErr(r.error)
+      setList(addWeight(kgList, r.kg)); setOtherText(''); setOtherErr('')
+    }
     const toggle = (n: number) => setList(has(kgList, n) ? kgList.filter((x) => Math.abs(x - n) >= 0.01) : sortNum([...kgList, n]))
     return (
       <div>
         <div className="flex flex-wrap gap-2">
           {all.map((n) => (
             <button key={n} onClick={() => toggle(n)} aria-pressed={has(kgList, n)} className={`${chip(has(kgList, n))} min-w-16 text-center`}>
-              {showWeight(n, units)} {weightUnit(units)}
+              {showPlate(n, units)} {weightUnit(units)}
             </button>
           ))}
+          <button onClick={() => setOtherOpen(!otherOpen)} aria-expanded={otherOpen} className={`${chip(otherOpen)} min-w-16 text-center`}>Other</button>
         </div>
+        {otherOpen && (
+          <div className="rise mt-4 rounded-3xl border border-line bg-surface p-4">
+            <label htmlFor="other-weight" className="text-sm font-semibold">Type a weight you own</label>
+            <p className="mt-1 text-xs text-muted">For example a special plate, dumbbell or kettlebell. In {weightUnit(units)}.</p>
+            <div className="mt-3 flex gap-2">
+              <input id="other-weight" inputMode="decimal" value={otherText} onChange={(e) => { setOtherText(e.target.value); setOtherErr('') }}
+                onKeyDown={(e) => e.key === 'Enter' && addOther()} placeholder={`e.g. ${units === 'imperial' ? '12.5' : '7.5'}`} aria-label={`Weight in ${weightUnit(units)}`}
+                className="min-h-12 min-w-0 flex-1 rounded-2xl border border-line bg-surface2 px-4 text-lg font-bold outline-none focus:border-accent" />
+              <Button onClick={addOther}>Add</Button>
+            </div>
+            {otherErr && <p role="alert" className="mt-2 text-sm text-danger">{otherErr}</p>}
+          </div>
+        )}
         <ActionBar><Button size="lg" block onClick={() => { set(s.key, kgList); next() }}>{label}</Button></ActionBar>
       </div>
     )
