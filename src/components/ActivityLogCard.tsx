@@ -2,14 +2,13 @@ import { useState } from 'react'
 import { useStore } from '../store'
 import { ACTIVITY_LABEL } from '../lib/plan'
 import { SPENT_KCAL, SPENT_PROTEIN, addDays, ymd, type Feel } from '../lib/week'
-import { Card, Why, btnGhost, btnPrimary } from './ui'
+import { Button, Card, Chip, Why, inputCls } from './ui'
 
 const FEELS: { v: Feel; label: string; hint: string }[] = [
   { v: 'fresh', label: 'Fresh', hint: 'Easy, could do more' },
   { v: 'okay', label: 'Okay', hint: 'A normal effort' },
   { v: 'spent', label: 'Spent', hint: 'Hard, I am wiped' },
 ]
-const chip = (on: boolean) => `min-h-11 rounded-xl border px-3 text-sm font-medium ${on ? 'border-accent bg-accent/15 text-accent' : 'border-line'}`
 
 /** After a sports day: what did you do, and how hard was it? */
 export default function ActivityLogCard({ weekLogsIds }: { weekLogsIds: string[] }) {
@@ -37,23 +36,23 @@ export default function ActivityLogCard({ weekLogsIds }: { weekLogsIds: string[]
       <h2 className="text-lg font-bold">Log your sport</h2>
       <p className="mt-1 text-sm text-muted">What did you do, and how hard was it?</p>
       <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Activity">
-        {options.map((o) => <button key={o} aria-pressed={activity === o} onClick={() => setActivity(o)} className={chip(activity === o)}>{o}</button>)}
+        {options.map((o) => <Chip key={o} on={activity === o} onClick={() => setActivity(o)}>{o}</Chip>)}
       </div>
       <div className="mt-3 flex items-center gap-3">
         <div className="flex gap-2" role="group" aria-label="Day">
-          <button aria-pressed={when === 0} onClick={() => setWhen(0)} className={chip(when === 0)}>Today</button>
-          <button aria-pressed={when === 1} onClick={() => setWhen(1)} className={chip(when === 1)}>Yesterday</button>
+          <Chip on={when === 0} onClick={() => setWhen(0)}>Today</Chip>
+          <Chip on={when === 1} onClick={() => setWhen(1)}>Yesterday</Chip>
         </div>
-        <input inputMode="numeric" value={mins} onChange={(e) => setMins(e.target.value.replace(/\D/g, '').slice(0, 3))} placeholder="min" aria-label="Minutes" className="min-h-11 w-20 rounded-xl border border-line bg-card px-3" />
+        <input inputMode="numeric" value={mins} onChange={(e) => setMins(e.target.value.replace(/\D/g, '').slice(0, 3))} placeholder="min" aria-label="Minutes" className={`${inputCls} min-h-11! w-20! px-3!`} />
       </div>
       <div className="mt-3 grid grid-cols-3 gap-2" role="group" aria-label="How hard was it">
         {FEELS.map((f) => (
-          <button key={f.v} aria-pressed={feel === f.v} onClick={() => setFeel(f.v)} className={`${chip(feel === f.v)} flex flex-col items-center py-2`}>
-            {f.label}<span className="text-xs font-normal text-muted">{f.hint}</span>
-          </button>
+          <Chip key={f.v} on={feel === f.v} onClick={() => setFeel(f.v)} className="flex flex-col items-center px-1! py-2">
+            {f.label}<span className="text-center text-[11px] font-normal text-muted">{f.hint}</span>
+          </Chip>
         ))}
       </div>
-      <button disabled={!feel} onClick={save} className={`${btnPrimary} mt-4`}>Save</button>
+      <Button block className="mt-4" disabled={!feel} onClick={save}>Save</Button>
       {saved && (
         <p role="status" className="mt-3 text-sm text-accent">
           {saved === 'spent'
@@ -66,7 +65,7 @@ export default function ActivityLogCard({ weekLogsIds }: { weekLogsIds: string[]
           {recent.map((l) => (
             <li key={l.id} className="flex min-h-11 items-center justify-between">
               <span>{l.date.slice(5)} · {l.activity}{l.mins ? ` ${l.mins} min` : ''} · <b>{l.feel}</b></span>
-              <button className={btnGhost} aria-label={`Remove ${l.activity} on ${l.date}`} onClick={() => removeLog(l.id)}>Remove</button>
+              <Button variant="ghost" size="sm" aria-label={`Remove ${l.activity} on ${l.date}`} onClick={() => removeLog(l.id)}>Remove</Button>
             </li>
           ))}
         </ul>

@@ -1,0 +1,69 @@
+import type { Step } from '../data/quiz'
+import type { Profile, Units } from './types'
+import { DAY_NAMES, ACTIVITY_LABEL } from './plan'
+import { fmtHeight, fmtWeight, showPlate, weightUnit } from './units'
+
+/** Which section of the quiz a question belongs to (shown as a label above it). */
+export const SECTION: Record<string, string> = {
+  name: 'About you', units: 'About you', sex: 'About you', age: 'About you', height: 'About you', weight: 'About you',
+  goal: 'Training', level: 'Training', focus: 'Training', days: 'Training', mins: 'Training',
+  active: 'Your sport', activities: 'Your sport', activityOther: 'Your sport', activeDays: 'Your sport', activeWhich: 'Your sport', activeMins: 'Your sport', liftOnTop: 'Your sport',
+  equipment: 'Equipment', plates: 'Equipment', dumbbells: 'Equipment', injuries: 'Equipment',
+  appetite: 'Food', meals: 'Food', budget: 'Food', diet: 'Food', dislikes: 'Food',
+  phone: 'Reminders', phoneOther: 'Reminders', calendar: 'Reminders', calendarOther: 'Reminders', remindMethods: 'Reminders', remindOther: 'Reminders', remindCount: 'Reminders',
+}
+export const sectionOf = (id: string) => SECTION[id] ?? 'Setup'
+
+const cap = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s)
+
+/** Is this question already answered? Optional text/weekday questions count as answered once seen. */
+export function isAnswered(step: Step, p: Partial<Profile>, unitsSet: boolean): boolean {
+  if (step.kind === 'units') return unitsSet
+  if (step.kind === 'connect') return !!p[step.key]
+  if (step.kind === 'text') return step.required ? !!p[step.key]?.toString().trim() : p[step.key] !== undefined
+  if (step.kind === 'weekdays') return p[step.key] !== undefined
+  if (step.kind === 'multi' || step.kind === 'chips') return Array.isArray(p[step.key]) && (!('required' in step && step.required) || (p[step.key] as unknown[]).length > 0)
+  return p[step.key] !== undefined
+}
+
+/** A short human readable answer for the review screen. */
+export function describe(step: Step, p: Partial<Profile>, units: Units, unitsSet = true): string {
+  if (!isAnswered(step, p, unitsSet)) return 'Not answered'
+  if (step.kind === 'units') return units === 'imperial' ? 'US (lb, ft, in)' : 'Metric (kg, cm)'
+  if (step.kind === 'number') {
+    const v = p[step.key] as number
+    return step.key === 'weightKg' ? fmtWeight(v, units) : step.key === 'heightCm' ? fmtHeight(v, units) : `${v} years`
+  }
+  if (step.kind === 'choice') {
+    const v = p[step.key]
+    const val = step.bool ? (v ? 'yes' : 'no') : String(v)
+    const label = step.options.find((o) => o.value === val)?.label ?? cap(val)
+    return step.key === 'phone' && v === 'other' && p.phoneOther ? p.phoneOther
+      : step.key === 'calendar' && v === 'other' && p.calendarOther ? p.calendarOther : label
+  }
+  if (step.kind === 'multi') {
+    const list = (p[step.key] as string[]) ?? []
+    if (!list.length) return step.none ?? 'None'
+    return list.map((v) => {
+      if (v === 'other' && step.key === 'remindMethods' && p.remindOther) return p.remindOther
+      if (v === 'other' && step.key === 'activities' && p.activityOther) return p.activityOther
+      return step.options.find((o) => o.value === v)?.label ?? ACTIVITY_LABEL[v as keyof typeof ACTIVITY_LABEL] ?? cap(v)
+    }).join(', ')
+  }
+  if (step.kind === 'chips') {
+    const list = (p[step.key] as number[]) ?? []
+    return list.length ? `${list.map((n) => showPlate(n, units)).join(', ')} ${weightUnit(units)}` : 'None'
+  }
+  if (step.kind === 'weekdays') {
+    const d = (p[step.key] as number[]) ?? []
+    return d.length ? d.map((i) => DAY_NAMES[i]).join(', ') : 'Not sure'
+  }
+  if (step.kind === 'connect') return String(p[step.key] || 'Not set')
+  return String(p[step.key] || 'None') // text
+}
+
+/** Index of the first visible, unanswered step after `from` (or -1). Used when an edit opens new questions. */
+export function nextUnanswered(visible: Step[], from: number, p: Partial<Profile>, unitsSet: boolean): number {
+  for (let i = from + 1; i < visible.length; i++) if (!isAnswered(visible[i], p, unitsSet)) return i
+  return -1
+}

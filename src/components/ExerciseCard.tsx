@@ -5,7 +5,8 @@ import { isExerciseDone, type ExerciseLog } from '../lib/session'
 import type { Rating } from '../lib/progress'
 import type { Equipment, Level, Units } from '../lib/types'
 import { fmtWeight, readWeight, showPlate, showWeight, weightUnit } from '../lib/units'
-import { Card, Why, btnGhost, btnPrimary } from './ui'
+import { Badge, Button, Card, Why, cx } from './ui'
+import Icon from './Icon'
 
 interface Props {
   log: ExerciseLog
@@ -18,6 +19,9 @@ interface Props {
   onUndo: () => void
   onRate: (r: Rating) => void
   onSwap?: () => void
+  /** The exercise to do next: shown open. Others are collapsed to one line. */
+  active?: boolean
+  index?: number
 }
 
 const RATINGS: { v: Rating; label: string; hint: string }[] = [
@@ -26,7 +30,7 @@ const RATINGS: { v: Rating; label: string; hint: string }[] = [
   { v: 'hard', label: 'Hard', hint: 'Near my limit' },
 ]
 const round = (n: number) => Math.round(n * 100) / 100
-const step = 'flex size-12 items-center justify-center rounded-xl border border-line text-xl active:bg-card disabled:opacity-30'
+const step = 'flex size-14 shrink-0 items-center justify-center rounded-2xl border border-line bg-surface2 text-2xl font-bold transition active:scale-95 disabled:opacity-30'
 
 function SetEntry({ startKg, startReps, loadable, units, onLog, locked, label }: { startKg: number; startReps: number; loadable: number[]; units: Units; onLog: (r: number, k: number) => void; locked: boolean; label: string }) {
   const [kg, setKg] = useState(startKg)
@@ -40,29 +44,33 @@ function SetEntry({ startKg, startReps, loadable, units, onLog, locked, label }:
     setW(round(nearest(loadable, readWeight(v, units))))
   }
   return (
-    <div className="mt-2 rounded-xl border border-accent/60 p-3">
-      <p className="text-sm font-semibold">{label}</p>
-      <div className="mt-2 flex items-center justify-between gap-2">
-        <span className="w-14 text-sm text-muted">Weight</span>
-        <button aria-label="Lighter" className={step} disabled={down === undefined || locked} onClick={() => down !== undefined && setW(down)}>−</button>
-        <label className="flex items-center gap-1">
-          <input inputMode="decimal" aria-label={`Weight in ${weightUnit(units)}`} value={text} disabled={locked} onChange={(e) => setText(e.target.value)} onBlur={commit} className="min-h-12 w-20 rounded-xl border border-line bg-card text-center text-xl font-bold" />
-          <span className="text-sm text-muted">{weightUnit(units)}</span>
-        </label>
-        <button aria-label="Heavier" className={step} disabled={up === undefined || locked} onClick={() => up !== undefined && setW(up)}>+</button>
+    <div className="rounded-3xl border border-accent/60 bg-accent/5 p-3">
+      <p className="text-sm font-semibold text-accent">{label}</p>
+      <div className="mt-3 grid grid-cols-[4.5rem_1fr] items-center gap-y-3">
+        <span className="text-sm text-muted">Weight</span>
+        <div className="flex items-center justify-between gap-2">
+          <button aria-label="Lighter" className={step} disabled={down === undefined || locked} onClick={() => down !== undefined && setW(down)}><Icon name="minus" size={22} /></button>
+          <label className="flex min-w-0 flex-1 items-baseline justify-center gap-1">
+            <input inputMode="decimal" aria-label={`Weight in ${weightUnit(units)}`} value={text} disabled={locked} onChange={(e) => setText(e.target.value)} onBlur={commit}
+              className="min-h-14 w-full min-w-0 rounded-2xl border border-line bg-surface2 text-center text-2xl font-extrabold tabular-nums outline-none focus:border-accent" />
+            <span className="text-sm text-muted">{weightUnit(units)}</span>
+          </label>
+          <button aria-label="Heavier" className={step} disabled={up === undefined || locked} onClick={() => up !== undefined && setW(up)}><Icon name="plus" size={22} /></button>
+        </div>
+        <span className="text-sm text-muted">Reps</span>
+        <div className="flex items-center justify-between gap-2">
+          <button aria-label="Fewer reps" className={step} disabled={reps <= 1 || locked} onClick={() => setReps(reps - 1)}><Icon name="minus" size={22} /></button>
+          <span className="flex-1 text-center text-3xl font-extrabold tabular-nums">{reps}</span>
+          <button aria-label="More reps" className={step} disabled={reps >= 50 || locked} onClick={() => setReps(reps + 1)}><Icon name="plus" size={22} /></button>
+        </div>
       </div>
-      <div className="mt-2 flex items-center justify-between gap-2">
-        <span className="w-14 text-sm text-muted">Reps</span>
-        <button aria-label="Fewer reps" className={step} disabled={reps <= 1 || locked} onClick={() => setReps(reps - 1)}>−</button>
-        <span className="w-28 text-center text-xl font-bold tabular-nums">{reps}</span>
-        <button aria-label="More reps" className={step} disabled={reps >= 50 || locked} onClick={() => setReps(reps + 1)}>+</button>
-      </div>
-      <button className={`${btnPrimary} mt-3`} disabled={locked} onClick={() => { commit(); onLog(reps, kg) }}>Log set</button>
+      <Button size="lg" block className="mt-4" disabled={locked} onClick={() => { commit(); onLog(reps, kg) }}>Log set</Button>
     </div>
   )
 }
 
-export default function ExerciseCard({ log, units, level, loadable, platesKg, locked, onLog, onUndo, onRate, onSwap }: Props) {
+export default function ExerciseCard({ log, units, level, loadable, platesKg, locked, onLog, onUndo, onRate, onSwap, active = false, index = 0 }: Props) {
+  const [openState, setOpen] = useState<boolean | undefined>(undefined)
   const ex = getExercise(log.exId)
   const done = isExerciseDone(log)
   const cur = log.sets.length
@@ -72,16 +80,24 @@ export default function ExerciseCard({ log, units, level, loadable, platesKg, lo
   const first = log.plan[0]
   const per = eq === 'barbell' ? platesPerSide(first.kg, platesKg, bar) : null
   const unit = weightUnit(units)
+  const open = openState ?? (active || (done && !log.rating))
+  const summary = `${log.plan.length} sets · ${first.reps} reps ${eq === 'bodyweight' && first.kg === 0 ? 'bodyweight' : `@ ${fmtWeight(first.kg, units)}`}`
 
   return (
-    <Card>
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h3 className="text-lg font-bold">{ex.name}</h3>
-          <p className="text-xs text-muted">{ex.primary.join(', ')}{ex.secondary.length ? ` · also ${ex.secondary.join(', ')}` : ''}</p>
-          {log.swappedFrom && <p className="text-xs text-muted">Swapped from {getExercise(log.swappedFrom).name}</p>}
-        </div>
-        {onSwap && cur === 0 && !locked && <button className={btnGhost} onClick={onSwap} aria-label={`Swap ${ex.name} for another ${ex.primary[0]} exercise`}>Swap</button>}
+    <Card className={cx(active && 'border-accent/50')}>
+      <button onClick={() => setOpen(!open)} aria-expanded={open} aria-label={`${ex.name}, ${open ? 'collapse' : 'expand'}`} className="-m-1 flex w-[calc(100%+0.5rem)] items-center gap-3 p-1 text-left">
+        <span className={cx('flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-bold', done ? 'bg-accent text-accent-ink' : 'bg-surface2 text-muted')}>{done ? <Icon name="check" size={18} strokeWidth={3} /> : index + 1}</span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-lg font-bold leading-tight">{ex.name}</span>
+          <span className="block truncate text-xs text-muted">{open ? `${ex.primary.join(', ')}${ex.secondary.length ? ` · also ${ex.secondary.join(', ')}` : ''}` : done ? `${log.sets.length} sets done${log.rating ? ` · ${log.rating}` : ''}` : summary}</span>
+        </span>
+        <Icon name={open ? 'up' : 'down'} size={18} className="text-muted" />
+      </button>
+      {!open && done && !log.rating && <p className="mt-2"><Badge tone="accent">Rate it</Badge></p>}
+      {open && <>
+      <div className="mt-1 flex items-center justify-between gap-2">
+        {log.swappedFrom ? <p className="text-xs text-muted">Swapped from {getExercise(log.swappedFrom).name}</p> : <span />}
+        {onSwap && cur === 0 && !locked && <Button variant="secondary" size="sm" icon="swap" onClick={onSwap} aria-label={`Swap ${ex.name} for another ${ex.primary[0]} exercise`}>Swap</Button>}
       </div>
 
       <p className="mt-2 font-semibold text-accent">
@@ -99,7 +115,7 @@ export default function ExerciseCard({ log, units, level, loadable, platesKg, lo
       </Why>
 
       <details className="mt-1" open={level === 'new'}>
-        <summary className="min-h-11 cursor-pointer py-3 text-sm font-medium text-accent">How to do it</summary>
+        <summary className="flex min-h-11 cursor-pointer items-center gap-1 text-sm font-medium text-accent"><Icon name="info" size={16} />How to do it</summary>
         <ol className="list-decimal space-y-1 pl-5 text-sm text-muted">{ex.steps.map((s) => <li key={s}>{s}</li>)}</ol>
         <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">{ex.tips.map((s) => <li key={s}>{s}</li>)}</ul>
       </details>
@@ -107,7 +123,7 @@ export default function ExerciseCard({ log, units, level, loadable, platesKg, lo
       <ul className="mt-2 space-y-1">
         {log.plan.map((p, i) => {
           const s = log.sets[i]
-          if (s) return <li key={i} className="flex min-h-9 items-center text-sm text-accent">✓ Set {i + 1}: {s.reps} × {eq === 'bodyweight' && s.kg === 0 ? 'bodyweight' : fmtWeight(s.kg, units)}</li>
+          if (s) return <li key={i} className="flex min-h-9 items-center gap-2 text-sm text-accent"><Icon name="check" size={16} strokeWidth={3} />Set {i + 1}: {s.reps} × {eq === 'bodyweight' && s.kg === 0 ? 'bodyweight' : fmtWeight(s.kg, units)}</li>
           if (i === cur && !locked) return (
             <li key={i}>
               <SetEntry key={`${log.exId}-${i}`} label={`Set ${i + 1} of ${log.plan.length}${p.kind === 'top' ? ' (top set)' : p.kind === 'back' ? ' (back-off)' : ''}`}
@@ -118,7 +134,7 @@ export default function ExerciseCard({ log, units, level, loadable, platesKg, lo
         })}
       </ul>
 
-      {cur > 0 && !locked && <button className={`${btnGhost} mt-2`} onClick={onUndo}>Undo last set</button>}
+      {cur > 0 && !locked && <Button variant="ghost" size="sm" icon="undo" className="mt-1" onClick={onUndo}>Undo last set</Button>}
 
       {done && (
         <div className="mt-3">
@@ -126,18 +142,19 @@ export default function ExerciseCard({ log, units, level, loadable, platesKg, lo
           <div className="mt-2 grid grid-cols-3 gap-2" role="group" aria-label={`Rate ${ex.name}`}>
             {RATINGS.map((r) => (
               <button key={r.v} aria-pressed={log.rating === r.v} onClick={() => onRate(r.v)}
-                className={`flex min-h-14 flex-col items-center justify-center rounded-xl border px-1 font-medium ${log.rating === r.v ? 'border-accent bg-accent/15 text-accent' : 'border-line'}`}>
+                className={`flex min-h-16 flex-col items-center justify-center rounded-2xl border px-1 font-semibold transition active:scale-[.97] ${log.rating === r.v ? 'border-accent bg-accent/15 text-accent' : 'border-line bg-surface2'}`}>
                 {r.label}<span className="text-xs font-normal text-muted">{r.hint}</span>
               </button>
             ))}
           </div>
-          {log.next && log.why && (
-            <p role="status" className="mt-3 rounded-xl border border-line p-3 text-sm">
-              <b>Next time: {log.next.reps} reps @ {eq === 'bodyweight' && log.next.kg === 0 ? 'bodyweight' : fmtWeight(log.next.kg, units)}.</b>
-              <span className="mt-1 block text-muted">{log.why}</span>
-            </p>
-          )}
         </div>
+      )}
+      </>}
+      {log.next && log.why && (
+        <p role="status" className="mt-3 rounded-2xl bg-surface2 p-3 text-sm">
+          <b>Next time: {log.next.reps} reps @ {eq === 'bodyweight' && log.next.kg === 0 ? 'bodyweight' : fmtWeight(log.next.kg, units)}.</b>
+          <span className="mt-1 block text-muted">{log.why}</span>
+        </p>
       )}
     </Card>
   )

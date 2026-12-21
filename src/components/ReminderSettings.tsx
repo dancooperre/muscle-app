@@ -5,14 +5,13 @@ import { METHOD_LABEL, effectiveMethods, kindsFor, normalizeMethods, reminderCha
 import { downloadIcs, buildIcs, testEvent } from '../lib/ics'
 import { addDays, ymd } from '../lib/week'
 import type { RemindCount, RemindMethod } from '../lib/types'
-import { Card, btnGhost } from './ui'
+import { Button, Card, Chip } from './ui'
 import ConnectPanel from './ConnectPanel'
 
 const OPTIONS: RemindMethod[] = ['push', 'calendar', 'inapp', 'other', 'off']
 const COUNTS: { v: RemindCount; label: string }[] = [
   { v: 'morning', label: 'Morning plan only' }, { v: 'workouts', label: 'Plan plus workouts' }, { v: 'everything', label: 'Everything' },
 ]
-const chip = (on: boolean) => `min-h-11 rounded-xl border px-4 font-medium ${on ? 'border-accent bg-accent/15 text-accent' : 'border-line'}`
 
 export default function ReminderSettings() {
   const { profile, connections, setAnswer } = useStore()
@@ -55,7 +54,7 @@ export default function ReminderSettings() {
       <h2 className="font-bold">Reminders</h2>
       <p className="mt-1 text-sm text-muted">Choose all that apply. Off can not be combined with anything else.</p>
       <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="How should we remind you">
-        {OPTIONS.map((m) => <button key={m} aria-pressed={methods.includes(m)} onClick={() => toggle(m)} className={chip(methods.includes(m))}>{METHOD_LABEL[m]}</button>)}
+        {OPTIONS.map((m) => <Chip key={m} on={methods.includes(m)} onClick={() => toggle(m)}>{METHOD_LABEL[m]}</Chip>)}
       </div>
       {methods.includes('other') && (
         <div className="mt-4">
@@ -64,7 +63,7 @@ export default function ReminderSettings() {
       )}
       <h3 className="mt-5 text-sm font-semibold">How many reminders</h3>
       <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="How many reminders">
-        {COUNTS.map((c) => <button key={c.v} aria-pressed={count === c.v} onClick={() => setAnswer('remindCount', c.v)} className={chip(count === c.v)}>{c.label}</button>)}
+        {COUNTS.map((c) => <Chip key={c.v} on={count === c.v} onClick={() => setAnswer('remindCount', c.v)}>{c.label}</Chip>)}
       </div>
       <h3 className="mt-5 text-sm font-semibold">Current setup</h3>
       {channels.length === 0 ? (
@@ -72,20 +71,20 @@ export default function ReminderSettings() {
       ) : (
         <ul className="mt-1 space-y-2 text-sm">
           {channels.map((c) => (
-            <li key={c.id}><b>{c.label}</b> <span className={c.status === 'ready' ? 'text-accent' : c.status === 'unsupported' ? 'text-red-400' : 'text-muted'}>({c.status === 'ready' ? 'ready' : c.status === 'unsupported' ? 'not supported' : 'needs setup'})</span><br /><span className="text-muted">{c.note}</span></li>
+            <li key={c.id}><b>{c.label}</b> <span className={c.status === 'ready' ? 'text-accent' : c.status === 'unsupported' ? 'text-danger' : 'text-muted'}>({c.status === 'ready' ? 'ready' : c.status === 'unsupported' ? 'not supported' : 'needs setup'})</span><br /><span className="text-muted">{c.note}</span></li>
           ))}
         </ul>
       )}
       {methods.length > 0 && !methods.includes('off') && (
         <p className="mt-3 text-xs text-muted">Sends: {kindsFor(count).join(', ')}.</p>
       )}
-      <button className={`${btnGhost} mt-4 w-full`} onClick={test}>Test reminder</button>
+      <Button variant="secondary" block icon="bell" className="mt-4" onClick={test}>Test reminder</Button>
       {(used.includes('calendar') || used.includes('other')) && (
-        <button className={`${btnGhost} mt-2 w-full`} onClick={() => {
+        <Button variant="secondary" block icon="download" className="mt-2" onClick={() => {
           const t = new Date()
           const days = Array.from({ length: 7 }, (_, i) => ({ date: ymd(addDays(t, i)), focus: (i % 2 === 0 ? 'Full body' : 'Rest') as 'Full body' | 'Rest' }))
           downloadIcs('muscle-app-sample.ics', buildWeekIcs(days, profile.name, profile.sessionMins ?? 60, count))
-        }}>Download a sample week with alerts</button>
+        }}>Download a sample week with alerts</Button>
       )}
       <div aria-live="polite">{log.map((l) => <p key={l} className="mt-2 text-sm">{l}</p>)}</div>
     </Card>

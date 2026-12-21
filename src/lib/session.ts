@@ -77,3 +77,15 @@ export function swapExercise(s: SessionLog, i: number, planned: PlannedExercise)
 export const finishSession = (s: SessionLog, now: number): SessionLog => ({ ...s, finishedAt: now, restEndsAt: undefined })
 export const isExerciseDone = (e: ExerciseLog) => e.sets.length >= e.plan.length
 export const sessionProgress = (s: SessionLog) => ({ sets: s.exercises.reduce((n, e) => n + e.sets.length, 0), planned: s.exercises.reduce((n, e) => n + e.plan.length, 0) })
+
+/** Totals for the finish summary. Volume = sum of reps × weight, in kg. */
+export function sessionStats(s: SessionLog, now = Date.now()): { sets: number; volumeKg: number; minutes: number; raised: number } {
+  const sets = s.exercises.flatMap((e) => e.sets)
+  const end = s.finishedAt ?? now
+  return {
+    sets: sets.length,
+    volumeKg: Math.round(sets.reduce((n, x) => n + x.reps * x.kg, 0)),
+    minutes: Math.max(1, Math.round((end - s.startedAt) / 60000)),
+    raised: s.exercises.filter((e) => e.next && e.plan[0] && e.next.kg > e.plan[0].kg).length,
+  }
+}

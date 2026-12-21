@@ -8,55 +8,88 @@ import { toggleExclusive } from '../lib/reminders'
 import { cleanName } from '../lib/name'
 import { cmToFtIn, ftInToCm, heightUnit, lbToKg, readHeight, readWeight, showHeight, showWeight, weightUnit } from '../lib/units'
 import type { Profile, Units } from '../lib/types'
-import { btnPrimary } from '../components/ui'
+import { Button, inputCls, ProgressBar } from '../components/ui'
+import Icon from '../components/Icon'
+import { nextUnanswered, sectionOf } from '../lib/answers'
 import ConnectPanel from '../components/ConnectPanel'
 
 const chip = (on: boolean) =>
-  `min-h-12 rounded-xl border px-4 text-left font-medium ${on ? 'border-accent bg-accent/15 text-accent' : 'border-line bg-card'}`
-const input = 'min-h-14 rounded-xl border border-line bg-card px-4 text-3xl font-bold'
+  `relative min-h-14 rounded-2xl border px-4 text-left font-semibold transition active:scale-[.99] ${on ? 'border-accent bg-accent/15 text-accent' : 'border-line bg-surface'}`
+const input = 'min-h-14 rounded-2xl border border-line bg-surface px-4 text-3xl font-bold outline-none focus:border-accent'
+/** Big tappable option with a radio / check mark on the right. */
+function Option({ on, onClick, title, hint, multi }: { on: boolean; onClick: () => void; title: string; hint?: string; multi?: boolean }) {
+  return (
+    <button onClick={onClick} aria-pressed={on} className={`${chip(on)} flex w-full items-center gap-3 py-3`}>
+      <span className="min-w-0 flex-1"><span className="block">{title}</span>{hint && <span className="block text-sm font-normal text-muted">{hint}</span>}</span>
+      <span aria-hidden className={`flex size-6 shrink-0 items-center justify-center border-2 ${multi ? 'rounded-md' : 'rounded-full'} ${on ? 'border-accent bg-accent text-accent-ink' : 'border-line'}`}>{on && <Icon name="check" size={14} strokeWidth={3} />}</span>
+    </button>
+  )
+}
+/** Fixed action bar at the bottom: the main button is always in thumb reach. */
+function ActionBar({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-bg/90 px-4 pt-3 backdrop-blur-xl" style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}>
+      <div className="mx-auto max-w-md space-y-2 md:max-w-xl">{children}</div>
+    </div>
+  )
+}
 
 export default function Quiz() {
   const nav = useNavigate()
   const [params, setParams] = useSearchParams()
   const { profile, step, done, units, setStep, finish } = useStore()
+  // edit mode: change one answer, then carry on only if the change opened new questions
+  const [editing, setEditing] = useState(false)
 
   const visible = useMemo(() => steps.filter((s) => !s.when || s.when(profile)), [profile])
   const idx = Math.min(step, visible.length - 1)
   const s = visible[idx]
   const last = idx === visible.length - 1
+  const home = done ? '/answers' : '/'
 
-  // /quiz?step=calendar jumps straight to a question (used by Settings).
+  // /quiz?edit=calendar (or the older ?step=) jumps straight to one question.
   useEffect(() => {
-    const want = params.get('step')
+    const want = params.get('edit') ?? params.get('step')
     if (!want) return
     const i = visible.findIndex((v) => v.id === want)
     if (i >= 0) setStep(i)
+    setEditing(params.get('edit') !== null && done)
     setParams({}, { replace: true })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const next = () => {
+    if (editing) {
+      const st = useStore.getState()
+      const vis = steps.filter((x) => !x.when || x.when(st.profile))
+      const at = vis.findIndex((x) => x.id === s.id)
+      const n = nextUnanswered(vis, at, st.profile, st.unitsSet)
+      if (n >= 0) setStep(n)
+      else nav('/answers')
+      return
+    }
     if (last) {
       finish()
-      nav(done ? '/more' : '/plan')
+      nav(done ? '/answers' : '/plan')
     } else setStep(idx + 1)
   }
-  const back = () => (idx === 0 ? nav(done ? '/more' : '/') : setStep(idx - 1))
+  const back = () => (editing || idx === 0 ? nav(home) : setStep(idx - 1))
   const hint = s.hint?.replace('{w}', weightUnit(units))
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-5 pb-6 pt-5" style={{ paddingBottom: 'max(1.5rem, env(safe-area-inset-bottom))' }}>
+    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 pb-40 pt-[max(1rem,env(safe-area-inset-top))] md:max-w-xl">
       <div className="flex items-center gap-3">
-        <button onClick={back} aria-label="Back" className="flex size-11 items-center justify-center rounded-full border border-line text-lg">←</button>
-        <div className="h-2 flex-1 overflow-hidden rounded-full bg-line" role="progressbar" aria-valuemin={0} aria-valuemax={visible.length} aria-valuenow={idx + 1} aria-label="Quiz progress">
-          <div className="h-full bg-accent transition-all" style={{ width: `${((idx + 1) / visible.length) * 100}%` }} />
-        </div>
-        <span className="w-10 text-right text-xs text-muted">{idx + 1}/{visible.length}</span>
+        <button onClick={back} aria-label={editing ? 'Cancel and go back' : 'Back'} className="flex size-11 items-center justify-center rounded-full border border-line bg-surface"><Icon name={editing ? 'x' : 'back'} size={20} /></button>
+        <div className="flex-1"><ProgressBar value={idx + 1} max={visible.length} label="Quiz progress" /></div>
+        <span className="w-12 text-right text-xs tabular-nums text-muted">{idx + 1} / {visible.length}</span>
       </div>
-      <h1 className="mt-8 text-3xl font-bold leading-tight">{s.title}</h1>
-      {hint && <p className="mt-2 text-muted">{hint}</p>}
-      <div className="mt-6 flex-1">
-        <StepBody key={s.id} s={s} next={next} last={last} />
+      <div key={s.id} className="rise mt-8 flex flex-1 flex-col">
+        <p className="text-xs font-semibold uppercase tracking-widest text-accent">{editing ? 'Editing answer' : sectionOf(s.id)}</p>
+        <h1 className="mt-2 text-[1.75rem] font-extrabold leading-tight tracking-tight">{s.title}</h1>
+        {hint && <p className="mt-2 text-muted">{hint}</p>}
+        <div className="mt-6 flex-1">
+          <StepBody s={s} next={next} last={last && !editing} editing={editing} />
+        </div>
       </div>
     </main>
   )
@@ -65,9 +98,9 @@ export default function Quiz() {
 const has = (arr: number[], n: number) => arr.some((x) => Math.abs(x - n) < 0.01)
 const sortNum = (a: number[]) => [...a].sort((x, y) => x - y)
 
-function StepBody({ s, next, last }: { s: Step; next: () => void; last: boolean }) {
+function StepBody({ s, next, last, editing }: { s: Step; next: () => void; last: boolean; editing: boolean }) {
   const { profile, units, setAnswer, setUnits } = useStore()
-  const label = last ? 'Finish' : 'Next'
+  const label = last ? 'Finish' : editing ? 'Save' : 'Next'
   const set = setAnswer as (k: string, v: unknown) => void
   const saved = 'key' in s ? profile[s.key as keyof Profile] : undefined
 
@@ -98,12 +131,8 @@ function StepBody({ s, next, last }: { s: Step; next: () => void; last: boolean 
     const pick = (u: Units) => { setUnits(u); next() }
     return (
       <div className="space-y-3">
-        <button onClick={() => pick('imperial')} aria-pressed={cur === 'imperial'} className={`${chip(cur === 'imperial')} block w-full py-3`}>
-          US<span className="block text-sm font-normal text-muted">lb, feet and inches</span>
-        </button>
-        <button onClick={() => pick('metric')} aria-pressed={cur === 'metric'} className={`${chip(cur === 'metric')} block w-full py-3`}>
-          Metric<span className="block text-sm font-normal text-muted">kg, cm</span>
-        </button>
+        <Option on={cur === 'imperial'} onClick={() => pick('imperial')} title="US" hint="lb, feet and inches" />
+        <Option on={cur === 'metric'} onClick={() => pick('metric')} title="Metric" hint="kg, cm" />
       </div>
     )
   }
@@ -119,10 +148,7 @@ function StepBody({ s, next, last }: { s: Step; next: () => void; last: boolean 
     return (
       <div className="space-y-3">
         {s.options.map((o) => (
-          <button key={o.value} onClick={() => pick(o.value)} aria-pressed={current === o.value} className={`${chip(current === o.value)} block w-full py-3`}>
-            {o.label}
-            {o.hint && <span className="block text-sm font-normal text-muted">{o.hint}</span>}
-          </button>
+          <Option key={o.value} on={current === o.value} onClick={() => pick(o.value)} title={o.label} hint={o.hint} />
         ))}
       </div>
     )
@@ -166,8 +192,8 @@ function StepBody({ s, next, last }: { s: Step; next: () => void; last: boolean 
             <span className="text-lg text-muted">{unit}</span>
           </div>
         )}
-        {!ok && (num !== '' || ft !== '') && <p className="mt-2 text-sm text-red-400">That looks off. Check the number.</p>}
-        <button disabled={!ok} onClick={save} className={`${btnPrimary} mt-8`}>{label}</button>
+        {!ok && (num !== '' || ft !== '') && <p className="mt-2 text-sm text-danger">That looks off. Check the number.</p>}
+        <ActionBar><Button size="lg" block disabled={!ok} onClick={save}>{label}</Button></ActionBar>
       </div>
     )
   }
@@ -186,7 +212,7 @@ function StepBody({ s, next, last }: { s: Step; next: () => void; last: boolean 
             </button>
           ))}
         </div>
-        <button onClick={() => { set(s.key, kgList); next() }} className={`${btnPrimary} mt-8`}>{label}</button>
+        <ActionBar><Button size="lg" block onClick={() => { set(s.key, kgList); next() }}>{label}</Button></ActionBar>
       </div>
     )
   }
@@ -201,7 +227,7 @@ function StepBody({ s, next, last }: { s: Step; next: () => void; last: boolean 
             <button key={n} onClick={() => toggle(d)} aria-pressed={nums.includes(d)} className={`${chip(nums.includes(d))} text-center`}>{n}</button>
           ))}
         </div>
-        <button onClick={() => { set(s.key, nums); next() }} className={`${btnPrimary} mt-8`}>{nums.length ? label : 'Skip, not sure'}</button>
+        <ActionBar><Button size="lg" block onClick={() => { set(s.key, nums); next() }}>{nums.length ? label : 'Skip, not sure'}</Button></ActionBar>
       </div>
     )
   }
@@ -214,13 +240,10 @@ function StepBody({ s, next, last }: { s: Step; next: () => void; last: boolean 
     return (
       <div className="space-y-3">
         {s.options.map((o) => (
-          <button key={o.value} onClick={() => toggle(o.value)} aria-pressed={list.includes(o.value)} className={`${chip(list.includes(o.value))} block w-full`}>
-            {o.label}
-            {o.hint && <span className="block text-sm font-normal text-muted">{o.hint}</span>}
-          </button>
+          <Option key={o.value} multi on={list.includes(o.value)} onClick={() => toggle(o.value)} title={o.label} hint={o.hint} />
         ))}
-        {s.none && <button onClick={() => setList([])} aria-pressed={list.length === 0} className={`${chip(list.length === 0)} block w-full`}>{s.none}</button>}
-        <button disabled={!!s.required && list.length === 0} onClick={() => { set(s.key, list); next() }} className={`${btnPrimary} mt-5`}>{label}</button>
+        {s.none && <Option multi on={list.length === 0} onClick={() => setList([])} title={s.none} />}
+        <ActionBar><Button size="lg" block disabled={!!s.required && list.length === 0} onClick={() => { set(s.key, list); next() }}>{label}</Button></ActionBar>
       </div>
     )
   }
@@ -231,8 +254,8 @@ function StepBody({ s, next, last }: { s: Step; next: () => void; last: boolean 
 
   return (
     <div>
-      <input value={text} maxLength={s.key === 'name' ? 30 : undefined} autoFocus={s.key === 'name'} autoComplete={s.key === 'name' ? 'given-name' : undefined} onChange={(e) => setText(e.target.value)} placeholder={s.placeholder} aria-label={s.title} className="min-h-14 w-full rounded-xl border border-line bg-card px-4" />
-      <button disabled={!!s.required && !text.trim()} onClick={() => { set(s.key, s.key === 'name' ? cleanName(text) : text.trim()); next() }} className={`${btnPrimary} mt-8`}>{text.trim() || s.required ? label : 'Skip'}</button>
+      <input value={text} maxLength={s.key === 'name' ? 30 : undefined} autoFocus={s.key === 'name'} autoComplete={s.key === 'name' ? 'given-name' : undefined} onChange={(e) => setText(e.target.value)} placeholder={s.placeholder} aria-label={s.title} className={`${inputCls} min-h-14`} />
+      <ActionBar><Button size="lg" block disabled={!!s.required && !text.trim()} onClick={() => { set(s.key, s.key === 'name' ? cleanName(text) : text.trim()); next() }}>{text.trim() || s.required ? label : 'Skip'}</Button></ActionBar>
     </div>
   )
 }

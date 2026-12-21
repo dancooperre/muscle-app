@@ -102,3 +102,14 @@ describe('swap', () => {
     expect(swapExercise(s, 0, plan(alt, p, { focus: 'Upper', loadout }))).toBe(s)
   })
 })
+
+import { sessionStats } from './session'
+describe('sessionStats', () => {
+  it('adds up sets, volume and minutes', () => {
+    const s = { date: '2025-01-06', focus: 'Upper', deload: false, startedAt: 0, finishedAt: 30 * 60000, exercises: [
+      { exId: 'a', range: [8, 12], target: { kg: 20, reps: 8 }, plan: [{ kg: 20, reps: 8 }], first: false, sets: [{ reps: 10, kg: 20, at: 1 }, { reps: 8, kg: 20, at: 2 }], next: { kg: 22.5, reps: 8 } },
+    ] } as never
+    const r = sessionStats(s)
+    expect(r).toEqual({ sets: 2, volumeKg: 360, minutes: 30, raised: 1 })
+  })
+})
