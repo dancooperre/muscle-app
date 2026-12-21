@@ -1,9 +1,18 @@
-import type { Level } from './types'
+import type { Activity, BodyFocus, Level } from './types'
 
 export type Focus = 'Full body' | 'Upper' | 'Lower' | 'Push' | 'Pull' | 'Legs'
 export const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const
 
-export interface PlanDay { day: number; name: string; focus: Focus | 'Rest' }
+export type Region = 'upper' | 'lower'
+export interface PlanDay {
+  day: number
+  name: string
+  focus: Focus | 'Rest'
+  /** sets per exercise, by body region worked that day */
+  sets: Partial<Record<Region, number>>
+  /** a day the user already does something else */
+  busy: boolean
+}
 export interface Split { name: string; focuses: Focus[]; why: string }
 
 /** Days a week overrides the level's usual split when they clash. */
@@ -36,14 +45,117 @@ export function trainingDays(days: number): number[] {
   }
 }
 
-export function weeklySchedule(level: Level, days: number): { split: Split; week: PlanDay[] } {
+export const BASE_SETS = 3
+export const FOCUS_SETS = 4
+
+export function regionsOf(f: Focus): Region[] {
+  if (f === 'Full body') return ['upper', 'lower']
+  return f === 'Lower' || f === 'Legs' ? ['lower'] : ['upper']
+}
+
+/** Sets per exercise: 3 normally, 4 for the region the user wants to focus on. */
+export function setsByRegion(f: Focus, body: BodyFocus = 'both'): Partial<Record<Region, number>> {
+  const out: Partial<Record<Region, number>> = {}
+  for (const r of regionsOf(f)) out[r] = body !== 'both' && body === r ? FOCUS_SETS : BASE_SETS
+  return out
+}
+
+function combos(n: number, k: number, start = 0, cur: number[] = [], out: number[][] = []): number[][] {
+  if (cur.length === k) { out.push([...cur]); return out }
+  for (let i = start; i < n; i++) { cur.push(i); combos(n, k, i + 1, cur, out); cur.pop() }
+  return out
+}
+
+/**
+ * Pick which weekdays to lift on. With no other activity this is the standard spread.
+ * With other activity days, avoid them, then avoid back-to-back hard days, then keep Sunday free.
+ */
+export function placeTrainingDays(days: number, busy: number[] = []): number[] {
+  const d = Math.min(6, Math.max(2, Math.round(days)))
+  const base = trainingDays(d)
+  if (busy.length === 0) return base
+  const busySet = new Set(busy)
+  let best = base
+  let bestScore = Infinity
+  for (const c of combos(7, d)) {
+    let score = 0
+    c.forEach((day, i) => {
+      if (busySet.has(day)) score += 100
+      if (i > 0 && c[i - 1] === day - 1) score += 10
+      if (busySet.has(day - 1) || busySet.has(day + 1)) score += 1
+      if (day === 6) score += 0.5
+      score += Math.abs(day - base[i]) * 0.01
+    })
+    if (score < bestScore) { bestScore = score; best = c }
+  }
+  return best
+}
+
+export interface ScheduleOptions { focus?: BodyFocus; busyDays?: number[] }
+
+export function weeklySchedule(level: Level, days: number, opts: ScheduleOptions = {}): { split: Split; week: PlanDay[] } {
   const split = chooseSplit(level, days)
-  const slots = trainingDays(days)
+  const busy = opts.busyDays ?? []
+  const slots = placeTrainingDays(days, busy)
   const week: PlanDay[] = DAY_NAMES.map((name, day) => {
     const i = slots.indexOf(day)
-    return { day, name, focus: i === -1 ? 'Rest' : split.focuses[i] }
+    const focus: PlanDay['focus'] = i === -1 ? 'Rest' : split.focuses[i]
+    return { day, name, focus, sets: focus === 'Rest' ? {} : setsByRegion(focus, opts.focus), busy: busy.includes(day) }
   })
   return { split, week }
+}
+
+/** Days we should treat as taken: only when the user does something other than just lifting. */
+export function busyDaysFrom(p: { activeNow?: boolean; activities?: Activity[]; activeWhich?: number[] }): number[] {
+  if (!p.activeNow) return []
+  const other = (p.activities ?? []).some((a) => a !== 'lifting')
+  return other ? [...(p.activeWhich ?? [])].sort((a, b) => a - b) : []
+}
+
+export const ACTIVITY_LABEL: Record<Activity, string> = {
+  lifting: 'lifting', running: 'running', sports: 'sports', bodyweight: 'bodyweight training', classes: 'classes', other: 'other activity',
+}
+
+export function activityNames(activities: Activity[] = [], other = ''): string {
+  const names = activities.map((a) => (a === 'other' && other.trim() ? other.trim() : ACTIVITY_LABEL[a]))
+  return names.length <= 1 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
+}
+
+export interface FitInput {
+  activeNow?: boolean
+  activities?: Activity[]
+  activityOther?: string
+  activeDays?: number
+  activeWhich?: number[]
+  activeMins?: number
+  daysPerWeek: number
+  week: PlanDay[]
+}
+
+/** Plain-language notes on how the plan fits around what the user already does. */
+export function fitNotes(f: FitInput): string[] {
+  if (!f.activeNow || !f.activities?.length) return []
+  const notes: string[] = []
+  const names = activityNames(f.activities, f.activityOther)
+  const onlyLifting = f.activities.every((a) => a === 'lifting')
+  if (onlyLifting) {
+    notes.push('You already lift, so this plan replaces your current routine instead of adding to it.')
+    return notes
+  }
+  const busy = busyDaysFrom(f)
+  if (busy.length) {
+    const clash = f.week.filter((d) => d.busy && d.focus !== 'Rest')
+    const dayList = busy.map((d) => DAY_NAMES[d]).join(', ')
+    notes.push(clash.length === 0
+      ? `Your ${names} days (${dayList}) are kept free of lifting.`
+      : `Your ${names} days (${dayList}) are kept free where we can. ${clash.map((c) => c.name).join(', ')} ${clash.length === 1 ? 'has' : 'have'} both, so keep the ${names} easy on ${clash.length === 1 ? 'that day' : 'those days'}.`)
+  } else if (f.activeDays) {
+    notes.push(`We don't know which days you do ${names}. Add them in Settings, then Edit quiz answers, to get lifting days that avoid them.`)
+  }
+  const total = f.daysPerWeek + (f.activeDays ?? 0)
+  if (total > 6) notes.push(`That is ${total} active days a week. Keep at least one full rest day, and keep the extra ${names} light on lifting days.`)
+  if (f.activeDays && f.activeMins) notes.push(`About ${Math.round((f.activeDays * f.activeMins) / 6) / 10} hours a week of ${names} on top of lifting. Eating enough matters even more.`)
+  return notes
 }
 
 export const LEVEL_INFO: Record<Level, { label: string; note: string }> = {

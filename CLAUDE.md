@@ -19,7 +19,7 @@ Full approved overview: https://claude.ai/artifact/7jGz7BwcpYPxbt8KNTUwnW
 - Save to localStorage after every change. Never lose user data.
 - Put all fitness maths in src/lib/ as plain functions with Vitest tests.
 - Put all shakes and exercises in src/data/ as typed data files.
-- Units: kg and cm by default, with a lb/in switch in settings.
+- Units: the first quiz question picks US (lb, feet and inches) or metric (kg, cm); Settings can switch later. Show every weight, height, food amount and shake amount through the helpers in src/lib/units.ts (fmtWeight, fmtHeight, fmtAmount), never hard-coded kg, cm, ml or g. Store metric internally.
 - Show a short "Why this?" note next to every target or weight the app picks.
 - Finish one step at a time. Run npm test and npm run build before saying a step is done.
 - Commit to git at the end of each step with a clear message.
@@ -82,6 +82,8 @@ Build:
 - Setup questions at the end of the quiz (save the answers now; Step 6 uses them): which phone (iPhone, Android, other; pre-fill from the user agent); which calendar (Google, Apple, Outlook, none); how to remind (phone notifications, calendar alerts, in-app only, off); how many reminders (morning plan only, plan plus workouts, everything).
 - My plan page: weekly schedule, daily calories, daily protein, each with a "Why this?" note.
 - Settings: units, edit quiz answers, reset all data.
+- Quiz also asks: units (first), body focus (upper, lower, both: the focus area gets 4 sets per exercise instead of 3), and whether they already work out (what, days a week, which days, minutes). Lifting days are placed around those days.
+- Choosing "Other" for phone, calendar or reminder app shows a text box and a Connect button (src/lib/connect.ts). Google really connects when VITE_GOOGLE_CLIENT_ID is set; Apple, Outlook and other calendars get a calendar file (.ics with alerts). Always show a clear Success or Failed message, Try again, and "Skip, use calendar file instead". Results are saved in the store and shown in Settings.
 
 Done when:
 - [ ] A new user can finish the quiz on a phone in under 2 minutes.

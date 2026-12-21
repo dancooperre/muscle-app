@@ -1,9 +1,14 @@
 import { Navigate, Link } from 'react-router-dom'
 import { isComplete, useStore } from '../store'
 import { calorieTarget, maintenanceKcal, proteinTarget, surplusFor, weeklyGainRange } from '../lib/nutrition'
-import { LEVEL_INFO, weeklySchedule } from '../lib/plan'
+import { LEVEL_INFO, activityNames, busyDaysFrom, fitNotes, weeklySchedule, type PlanDay } from '../lib/plan'
 import { fmtWeight } from '../lib/units'
 import { Card, Page, Why, btnGhost } from '../components/ui'
+
+function setsText(d: PlanDay) {
+  const parts = Object.entries(d.sets).map(([r, n]) => `${r} ${n} sets`)
+  return parts.join(' · ')
+}
 
 export default function Plan() {
   const profile = useStore((s) => s.profile)
@@ -15,7 +20,11 @@ export default function Plan() {
   const kcal = calorieTarget({ sex: p.sex, kg: p.weightKg, cm: p.heightCm, age: p.age, days: p.daysPerWeek, goal: p.goal })
   const protein = proteinTarget(p.weightKg)
   const gain = weeklyGainRange(p.weightKg)
-  const { split, week } = weeklySchedule(p.level, p.daysPerWeek)
+  const focus = p.focus ?? 'both'
+  const busy = busyDaysFrom(p)
+  const { split, week } = weeklySchedule(p.level, p.daysPerWeek, { focus, busyDays: busy })
+  const notes = fitNotes({ ...p, week })
+  const mine = p.activeNow ? activityNames(p.activities, p.activityOther) : ''
   const lvl = LEVEL_INFO[p.level]
 
   return (
@@ -46,16 +55,29 @@ export default function Plan() {
           {week.map((d) => (
             <li key={d.name} className="flex min-h-11 items-center justify-between">
               <span className="font-medium">{d.name}</span>
-              <span className={d.focus === 'Rest' ? 'text-muted' : 'font-semibold text-accent'}>{d.focus}</span>
+              <span className="text-right">
+                <span className={d.focus === 'Rest' ? 'text-muted' : 'font-semibold text-accent'}>{d.focus}</span>
+                {d.focus !== 'Rest' && <span className="block text-xs text-muted">{setsText(d)}</span>}
+                {d.busy && <span className="block text-xs text-muted">+ your {mine || 'activity'}</span>}
+              </span>
             </li>
           ))}
         </ul>
         <Why>
           {split.why} Your level is <b>{lvl.label}</b>: {lvl.note} Big lifts use 6 to 10 reps, other lifts 8 to 12, 3 sets each.
           Every 5th week is a lighter deload.
+          {focus !== 'both' && ` You chose to focus on your ${focus} body, so those exercises get 4 sets instead of 3.`}
         </Why>
         <p className="mt-2 text-xs text-muted">Exercises and weights arrive in the Workout tab (next step).</p>
       </Card>
+
+      {notes.length > 0 && (
+        <Card>
+          <h2 className="text-lg font-bold">Fitting around what you do</h2>
+          <ul className="mt-2 space-y-2 text-sm text-muted">{notes.map((n) => <li key={n}>{n}</li>)}</ul>
+          <Why>You told us you already do {mine}. We place lifting on the other days, avoid back-to-back lifting days, and keep Sunday free when we can.</Why>
+        </Card>
+      )}
 
       <Link to="/more" className={`${btnGhost} w-full`}>Edit answers and settings</Link>
     </Page>
