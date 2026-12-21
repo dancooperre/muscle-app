@@ -81,7 +81,7 @@ Build:
 - App shell: dark theme, bottom tab bar (Plan, Workout, Eat, Progress, More).
 - Home page that explains the app and has a "Start" button.
 - Quiz, one question per screen: sex, age, height, weight, goal (lean bulk or hard gainer), experience, days a week, session length, equipment, exact plates and dumbbells owned, injuries or sore moves, appetite, meals a day, budget, diet (dairy-free or not), foods disliked.
-- Setup questions at the end of the quiz (save the answers now; Step 6 uses them): which phone (iPhone, Android, other; pre-fill from the user agent); which calendar (Google, Apple, Outlook, none); how to remind (phone notifications, calendar alerts, in-app only, off); how many reminders (morning plan only, plan plus workouts, everything).
+- Setup questions at the end of the quiz (save the answers now; Step 6 uses them): which phone (iPhone, Android, other; pre-fill from the user agent); which calendar (Google, Apple, Outlook, none); how to remind (phone notifications, calendar alerts, in app, off); how many reminders (morning plan only, plan plus workouts, everything).
 - My plan page: weekly schedule, daily calories, daily protein, each with a "Why this?" note.
 - Settings: units, edit quiz answers, reset all data.
 - Quiz also asks: units (first), body focus (upper, lower, both: the focus area gets 4 sets per exercise instead of 3), and whether they already work out (what, days a week, which days, minutes). Lifting days are placed around those days.
@@ -167,7 +167,7 @@ Build:
   - Other phone or unsupported browser: check for PushManager support. If missing, use calendar alerts.
   - Google calendar: "Connect Google Calendar". Apple or Outlook: "Add to calendar" .ics files with a built-in alert (VALARM) for each workout. None: keep the plan in the app.
   - Calendar alerts style: every reminder goes into the .ics or Google event as an alert, so it works without push.
-  - In-app only: show reminders as banners when the app opens. Off: no reminders.
+  - In app: show reminders as banners when the app opens. Off: no reminders.
 - Show the current setup in Settings with a "Test reminder" button.
 - Notification server in server/: a small serverless backend (for example Cloudflare Workers with a cron trigger and KV storage) that sends Web Push with VAPID keys. The phone registers anonymously and sends only reminder times, time zone and short reminder text. No names, weights or calendar data.
 - Ask for notification permission only from a button tap.

@@ -103,3 +103,19 @@ describe('migrateState', () => {
     expect(out).toMatchObject({ logs: [1], weeks: { a: 1 }, sessions: {}, progress: {}, swaps: {}, moves: {} })
   })
 })
+
+import { steps } from '../data/quiz'
+import { METHOD_LABEL } from './reminders'
+describe('the In app option wording', () => {
+  it('is "In app" in the quiz and in Settings', () => {
+    const q = steps.find((s) => s.id === 'remindMethods')!
+    const labels = 'options' in q ? q.options.map((o) => o.label) : []
+    expect(labels).toContain('In app')
+    expect(METHOD_LABEL.inapp).toBe('In app')
+  })
+  it('no longer says "In-app only" or "In app only" anywhere in the options', () => {
+    const q = steps.find((s) => s.id === 'remindMethods')!
+    const all = ('options' in q ? q.options : []).map((o) => `${o.label} ${o.hint ?? ''}`).join(' ') + Object.values(METHOD_LABEL).join(' ')
+    expect(all).not.toMatch(/in[- ]app only/i)
+  })
+})

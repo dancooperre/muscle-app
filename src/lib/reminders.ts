@@ -25,7 +25,7 @@ export interface Caps { push: boolean; standalone: boolean; phone?: Phone }
 export interface Channel { id: RemindMethod; label: string; status: 'ready' | 'needs-setup' | 'unsupported'; note: string }
 
 export const METHOD_LABEL: Record<RemindMethod, string> = {
-  push: 'Phone notifications', calendar: 'Calendar alerts', inapp: 'In-app banners', other: 'Other app', off: 'Off',
+  push: 'Phone notifications', calendar: 'Calendar alerts', inapp: 'In app', other: 'Other app', off: 'Off',
 }
 
 /** One line per chosen option saying how it will be used on this device. */

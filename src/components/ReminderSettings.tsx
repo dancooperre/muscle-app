@@ -30,7 +30,7 @@ export default function ReminderSettings() {
     const out: string[] = []
     const text = reminderText('workout', profile.name, { workout: 'a test workout' })
     if (methods.length === 0 || methods.includes('off')) out.push('Reminders are off, so nothing was sent.')
-    if (used.includes('inapp')) out.push(`In-app: "${text}" (shown as a banner when you open the app).`)
+    if (used.includes('inapp')) out.push(`In app: "${text}" (shown as a banner when you open the app).`)
     if (used.includes('calendar') || used.includes('other')) {
       const ev = testEvent()
       downloadIcs('muscle-app-test.ics', buildIcs([{ ...ev, description: text }]))

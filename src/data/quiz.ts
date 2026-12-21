@@ -76,7 +76,7 @@ export const steps: Step[] = [
   { id: 'calendarOther', kind: 'connect', key: 'calendarOther', target: 'calendar', when: (p) => p.calendar === 'other', title: 'Which calendar is it?', hint: 'Type its name and tap Connect.', label: 'Calendar name', placeholder: 'e.g. Google, Fantastical, Proton' },
   { id: 'remindMethods', kind: 'multi', key: 'remindMethods', required: true, exclusive: 'off', title: 'How should we remind you?', hint: 'Choose all that apply. Off can not be combined with anything else.', options: [
     { value: 'push', label: 'Phone notifications' }, { value: 'calendar', label: 'Calendar alerts' },
-    { value: 'inapp', label: 'In-app only', hint: 'Banners when you open the app' },
+    { value: 'inapp', label: 'In app', hint: 'Banners when you open the app' },
     { value: 'other', label: 'Other', hint: 'Type its name' }, { value: 'off', label: 'Off' }] },
   { id: 'remindOther', kind: 'connect', key: 'remindOther', target: 'reminder', when: (p) => !!p.remindMethods?.includes('other'), title: 'Which reminder app?', hint: 'Type its name and tap Connect.', label: 'Reminder app name', placeholder: 'e.g. Todoist, Reminders' },
   { id: 'remindCount', kind: 'choice', key: 'remindCount', title: 'How many reminders?', options: [
