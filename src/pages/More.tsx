@@ -17,10 +17,12 @@ export default function More() {
   const { profile: p, units, setUnits, reset, connections, setAnswer } = useStore()
   const [confirm, setConfirm] = useState(false)
 
+  const CAL: Record<string, string> = { google: 'Google Calendar', apple: 'Apple Calendar', outlook: 'Outlook Calendar', none: 'None', other: 'Other calendar' }
   const named = (v: string | undefined, other?: string) => (v === 'other' ? other || 'Other' : v ? v[0].toUpperCase() + v.slice(1) : 'Not set')
+  const calName = p.calendar === 'other' ? p.calendarOther || 'Other calendar' : p.calendar ? CAL[p.calendar] : 'Not set'
   const rows = [
     { id: 'phone', title: 'Phone', value: named(p.phone, p.phoneOther), result: p.phone === 'other' ? connections.phone : undefined },
-    { id: 'calendar', title: 'Calendar', value: named(p.calendar, p.calendarOther), result: p.calendar === 'other' ? connections.calendar : undefined },
+    { id: 'calendar', title: 'Calendar', value: calName, result: p.calendar === 'other' ? connections.calendar : undefined },
   ]
   const summary = p.weightKg
     ? `${p.sex}, ${p.age}, ${p.heightCm ? fmtHeight(p.heightCm, units) : ''}, ${fmtWeight(p.weightKg, units)} · ${p.goal === 'hard' ? 'hard gainer' : 'lean bulk'} · ${p.daysPerWeek} days`

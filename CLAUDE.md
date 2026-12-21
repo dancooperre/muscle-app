@@ -87,7 +87,7 @@ Build:
 - Quiz also asks: units (first), body focus (upper, lower, both: the focus area gets 4 sets per exercise instead of 3), and whether they already work out (what, days a week, which days, minutes). Lifting days are placed around those days.
 - Reminder question is choose-all-that-apply (phone notifications, calendar alerts, in-app, other with a text box, and Off). Off is exclusive: picking Off clears the rest, picking anything else unchecks Off (toggleMethod in src/lib/reminders.ts). Settings uses the same rule, and the reminder setup uses every option chosen.
 - Sports: if the user already does sport or other exercise they are asked whether to lift on top (Yes, Yes on lighter days, No). Each Sunday check-in asks how many sports days they have next week and which days, then rebuilds next week's workouts around them. After a sports day they can log what they did and how hard it was (Fresh, Okay, Spent). Spent skips or shrinks that day's workout, moves it to a free day, and adds 200 kcal and 10 g protein that day. Two or more Spent days in a week add 150 kcal a day to the next week (src/lib/week.ts).
-- Choosing "Other" for phone, calendar or reminder app shows a text box and a Connect button (src/lib/connect.ts). Google really connects when VITE_GOOGLE_CLIENT_ID is set; Apple, Outlook and other calendars get a calendar file (.ics with alerts). Always show a clear Success or Failed message, Try again, and "Skip, use calendar file instead". Results are saved in the store and shown in Settings.
+- Choosing "Other" for phone, calendar or reminder app shows a text box and a Connect button (src/lib/connect.ts). Google Calendar really connects when VITE_GOOGLE_CLIENT_ID is set; Apple Calendar, Outlook Calendar and other calendars get a calendar file (.ics with alerts). Always show a clear Success or Failed message, Try again, and "Skip, use calendar file instead". Results are saved in the store and shown in Settings.
 
 Done when:
 - [ ] A new user can finish the quiz on a phone in under 2 minutes.
@@ -165,7 +165,7 @@ Build:
   - iPhone: if not installed, show "Share, then Add to Home Screen" steps with pictures before offering notifications. Below iOS 16.4, use calendar alerts instead.
   - Android: show the install button, then the notification permission button.
   - Other phone or unsupported browser: check for PushManager support. If missing, use calendar alerts.
-  - Google calendar: "Connect Google Calendar". Apple or Outlook: "Add to calendar" .ics files with a built-in alert (VALARM) for each workout. None: keep the plan in the app.
+  - Google Calendar: "Connect Google Calendar". Apple Calendar or Outlook Calendar: "Add to calendar" .ics files with a built-in alert (VALARM) for each workout. None: keep the plan in the app.
   - Calendar alerts style: every reminder goes into the .ics or Google event as an alert, so it works without push.
   - In app: show reminders as banners when the app opens. Off: no reminders.
 - Show the current setup in Settings with a "Test reminder" button.
@@ -208,4 +208,4 @@ Done when:
 - [ ] All tests and the build pass.
 
 ## Later (not now)
-Accounts and syncing across devices, calendar checks while the app is closed, Outlook and Apple calendar free-time reading, watch support, a friends feed.
+Accounts and syncing across devices, calendar checks while the app is closed, Outlook Calendar and Apple Calendar free-time reading, watch support, a friends feed.

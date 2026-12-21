@@ -93,7 +93,7 @@ export async function connectCalendar(rawName: string, deps: Deps): Promise<Conn
     return make('calendar', name, provider, 'none', 'failed', "This browser can't create calendar files or links.", deps)
   const direct: Record<string, string> = {
     apple: "Apple Calendar can't be linked directly from a website.",
-    outlook: "Outlook can't be linked directly without a sign-in setup that isn't on yet.",
+    outlook: "Outlook Calendar can't be linked directly without a sign-in setup that isn't on yet.",
     yahoo: "Yahoo Calendar can't be linked directly from this app.",
     proton: "Proton Calendar can't be linked directly from this app.",
     other: `We can't link to "${name}" directly, but nearly every calendar can import a calendar file.`,
