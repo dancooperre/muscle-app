@@ -8,7 +8,7 @@ import { toggleExclusive } from '../lib/reminders'
 import { cleanName } from '../lib/name'
 import { cmToFtIn, ftInToCm, heightUnit, lbToKg, readHeight, readWeight, showHeight, showWeight, weightUnit } from '../lib/units'
 import type { Profile, Units } from '../lib/types'
-import { Button, inputCls, ProgressBar } from '../components/ui'
+import { BottomBar, Button, inputCls, ProgressBar } from '../components/ui'
 import Icon from '../components/Icon'
 import { nextUnanswered, sectionOf } from '../lib/answers'
 import ConnectPanel from '../components/ConnectPanel'
@@ -25,14 +25,7 @@ function Option({ on, onClick, title, hint, multi }: { on: boolean; onClick: () 
     </button>
   )
 }
-/** Fixed action bar at the bottom: the main button is always in thumb reach. */
-function ActionBar({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-bg/90 px-4 pt-3 backdrop-blur-xl" style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}>
-      <div className="mx-auto max-w-md space-y-2 md:max-w-xl">{children}</div>
-    </div>
-  )
-}
+const ActionBar = BottomBar
 
 export default function Quiz() {
   const nav = useNavigate()

@@ -1,4 +1,5 @@
 import { useState, type ButtonHTMLAttributes, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { Link, type LinkProps } from 'react-router-dom'
 import Icon, { type IconName } from './Icon'
 
@@ -143,4 +144,12 @@ export function Row({ title, value, onClick, icon, children }: { title: string; 
   )
   const cls = 'flex min-h-14 w-full items-center gap-3 py-2'
   return onClick ? <button onClick={onClick} className={cls}>{inner}</button> : <div className={cls}>{inner}</div>
+}
+
+/** Fixed bar at the bottom of the screen. Rendered on <body> so no animated parent can trap it. */
+export function BottomBar({ children }: { children: ReactNode }) {
+  return createPortal(
+    <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-bg/95 px-4 pt-3" style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}>
+      <div className="mx-auto max-w-md space-y-2 md:max-w-xl">{children}</div>
+    </div>, document.body)
 }

@@ -4,7 +4,7 @@ import { connect, detectEnv, isOk, skipResult, testLink, type Target } from '../
 import { connectGoogle, googleClientId } from '../lib/google'
 import { buildIcs, downloadIcs, testEvent } from '../lib/ics'
 import type { Profile } from '../lib/types'
-import { Button, btn, inputCls } from './ui'
+import { BottomBar, Button, btn, inputCls } from './ui'
 
 interface Props {
   target: Target
@@ -87,7 +87,7 @@ export default function ConnectPanel({ target, nameKey, label, placeholder, next
 
       {ok && (
         <>
-          {onContinue && <div className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-bg/90 px-4 pt-3 backdrop-blur-xl" style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}><div className="mx-auto max-w-md md:max-w-xl"><Button size="lg" block onClick={onContinue}>{nextLabel}</Button></div></div>}
+          {onContinue && <BottomBar><Button size="lg" block onClick={onContinue}>{nextLabel}</Button></BottomBar>}
           <Button variant="ghost" block className="mt-2" onClick={() => setConnection(target, undefined)}>Use a different name</Button>
         </>
       )}
