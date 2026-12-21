@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { useStore, isComplete } from '../store'
 import { btnPrimary } from '../components/ui'
+import { cleanName, greet } from '../lib/name'
 
 const points = [
   ['🏋️', 'A workout plan built for you', 'Fits your level, days and the weights you own.'],
@@ -15,7 +16,8 @@ export default function Home() {
   const started = Object.keys(profile).length > 0
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-5 pb-10 pt-12" style={{ paddingBottom: 'max(2.5rem, env(safe-area-inset-bottom))' }}>
-      <p className="text-sm font-semibold uppercase tracking-widest text-accent">Free muscle gain planner</p>
+      {cleanName(profile.name) && <p className="text-lg font-semibold">{greet(profile.name)} 👋</p>}
+      <p className="mt-1 text-sm font-semibold uppercase tracking-widest text-accent">Free muscle gain planner</p>
       <h1 className="mt-3 text-4xl font-extrabold leading-tight">Eat more. Lift smart. Gain muscle.</h1>
       <p className="mt-4 text-muted">
         Answer a few quick questions and get a daily calorie and protein target, a weekly training plan and

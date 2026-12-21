@@ -1,4 +1,4 @@
-import type { Activity, BodyFocus, Level } from './types'
+import type { Activity, BodyFocus, Level, LiftOnTop } from './types'
 
 export type Focus = 'Full body' | 'Upper' | 'Lower' | 'Push' | 'Pull' | 'Legs'
 export const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const
@@ -12,6 +12,8 @@ export interface PlanDay {
   sets: Partial<Record<Region, number>>
   /** a day the user already does something else */
   busy: boolean
+  /** a lighter session (lifting on top of a sports day) */
+  light?: boolean
 }
 export interface Split { name: string; focuses: Focus[]; why: string }
 
@@ -70,7 +72,7 @@ function combos(n: number, k: number, start = 0, cur: number[] = [], out: number
  * Pick which weekdays to lift on. With no other activity this is the standard spread.
  * With other activity days, avoid them, then avoid back-to-back hard days, then keep Sunday free.
  */
-export function placeTrainingDays(days: number, busy: number[] = []): number[] {
+export function placeTrainingDays(days: number, busy: number[] = [], busyPenalty = 100): number[] {
   const d = Math.min(6, Math.max(2, Math.round(days)))
   const base = trainingDays(d)
   if (busy.length === 0) return base
@@ -80,7 +82,7 @@ export function placeTrainingDays(days: number, busy: number[] = []): number[] {
   for (const c of combos(7, d)) {
     let score = 0
     c.forEach((day, i) => {
-      if (busySet.has(day)) score += 100
+      if (busySet.has(day)) score += busyPenalty
       if (i > 0 && c[i - 1] === day - 1) score += 10
       if (busySet.has(day - 1) || busySet.has(day + 1)) score += 1
       if (day === 6) score += 0.5
@@ -91,19 +93,41 @@ export function placeTrainingDays(days: number, busy: number[] = []): number[] {
   return best
 }
 
-export interface ScheduleOptions { focus?: BodyFocus; busyDays?: number[] }
+export interface ScheduleOptions { focus?: BodyFocus; busyDays?: number[]; liftOnTop?: LiftOnTop }
 
 export function weeklySchedule(level: Level, days: number, opts: ScheduleOptions = {}): { split: Split; week: PlanDay[] } {
-  const split = chooseSplit(level, days)
   const busy = opts.busyDays ?? []
-  const slots = placeTrainingDays(days, busy)
+  if (opts.liftOnTop === 'no') {
+    return {
+      split: { name: 'Sports only', focuses: [], why: 'You chose not to add lifting on top of your sport, so your sport is the training. Eating and protein targets still apply.' },
+      week: DAY_NAMES.map((name, day) => ({ day, name, focus: 'Rest' as const, sets: {}, busy: busy.includes(day) })),
+    }
+  }
+  const lighter = opts.liftOnTop === 'lighter'
+  const split = chooseSplit(level, days)
+  const slots = placeTrainingDays(days, busy, lighter ? 3 : 100)
   const week: PlanDay[] = DAY_NAMES.map((name, day) => {
     const i = slots.indexOf(day)
     const focus: PlanDay['focus'] = i === -1 ? 'Rest' : split.focuses[i]
-    return { day, name, focus, sets: focus === 'Rest' ? {} : setsByRegion(focus, opts.focus), busy: busy.includes(day) }
+    const isBusy = busy.includes(day)
+    let sets = focus === 'Rest' ? {} : setsByRegion(focus, opts.focus)
+    const light = lighter && isBusy && focus !== 'Rest'
+    if (light) sets = Object.fromEntries(Object.entries(sets).map(([r, n]) => [r, Math.max(2, (n as number) - 1)]))
+    return { day, name, focus, sets, busy: isBusy, ...(light ? { light } : {}) }
   })
   return { split, week }
 }
+
+/** Days per week used for the calorie activity factor: lifting plus any other regular activity. */
+export function effectiveTrainingDays(p: { daysPerWeek: number; liftOnTop?: LiftOnTop; activeNow?: boolean; activities?: Activity[]; activeDays?: number }): number {
+  const lift = p.liftOnTop === 'no' ? 0 : p.daysPerWeek
+  const other = p.activeNow && (p.activities ?? []).some((a) => a !== 'lifting') ? p.activeDays ?? 0 : 0
+  return Math.min(6, Math.max(2, lift + other))
+}
+
+/** True when the user does sport or other exercise besides lifting. */
+export const hasSports = (p: { activeNow?: boolean; activities?: Activity[] }): boolean =>
+  !!p.activeNow && (p.activities ?? []).some((a) => a !== 'lifting')
 
 /** Days we should treat as taken: only when the user does something other than just lifting. */
 export function busyDaysFrom(p: { activeNow?: boolean; activities?: Activity[]; activeWhich?: number[] }): number[] {

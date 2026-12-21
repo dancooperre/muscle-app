@@ -5,22 +5,34 @@ import { Card, Page, btnGhost } from '../components/ui'
 import { fmtHeight, fmtWeight } from '../lib/units'
 import { buildIcs, downloadIcs, testEvent } from '../lib/ics'
 import { isOk } from '../lib/connect'
+import { cleanName } from '../lib/name'
+import ReminderSettings from '../components/ReminderSettings'
 
 export default function More() {
   const nav = useNavigate()
-  const { profile: p, units, setUnits, setStep, reset, connections } = useStore()
+  const { profile: p, units, setUnits, setStep, reset, connections, setAnswer } = useStore()
   const [confirm, setConfirm] = useState(false)
   const seg = (on: boolean) => `min-h-11 flex-1 rounded-lg font-medium ${on ? 'bg-accent text-black' : 'text-muted'}`
 
-  const named = (v: string | undefined, other?: string) => (v === 'other' ? other || 'Other' : v ?? 'Not set')
+  const named = (v: string | undefined, other?: string) => (v === 'other' ? other || 'Other' : v ? v[0].toUpperCase() + v.slice(1) : 'Not set')
   const rows = [
     { id: 'phone', title: 'Phone', value: named(p.phone, p.phoneOther), result: p.phone === 'other' ? connections.phone : undefined },
     { id: 'calendar', title: 'Calendar', value: named(p.calendar, p.calendarOther), result: p.calendar === 'other' ? connections.calendar : undefined },
-    { id: 'remindStyle', title: 'Reminders', value: named(p.remindStyle, p.remindOther), result: p.remindStyle === 'other' ? connections.reminder : undefined },
   ]
 
   return (
     <Page title="Settings">
+      <Card>
+        <h2 className="font-bold"><label htmlFor="name">Your name</label></h2>
+        <input
+          id="name" value={p.name ?? ''} maxLength={30} autoComplete="given-name" placeholder="First name"
+          onChange={(e) => setAnswer('name', e.target.value)}
+          onBlur={(e) => setAnswer('name', cleanName(e.target.value))}
+          className="mt-3 min-h-12 w-full rounded-xl border border-line bg-card px-4"
+        />
+        <p className="mt-2 text-xs text-muted">Used for greetings and reminders. Stored only on this phone.</p>
+      </Card>
+
       <Card>
         <h2 className="font-bold">Units</h2>
         <div className="mt-3 flex gap-1 rounded-xl border border-line p-1" role="group" aria-label="Units">
@@ -42,7 +54,7 @@ export default function More() {
       </Card>
 
       <Card>
-        <h2 className="font-bold">Phone, calendar and reminders</h2>
+        <h2 className="font-bold">Phone and calendar</h2>
         <ul className="mt-2 divide-y divide-line text-sm">
           {rows.map((r) => (
             <li key={r.id} className="py-3">
@@ -65,6 +77,8 @@ export default function More() {
           <button className={`${btnGhost} mt-3 w-full`} onClick={() => downloadIcs('muscle-app-test.ics', buildIcs([testEvent()]))}>Download a test calendar file</button>
         )}
       </Card>
+
+      <ReminderSettings />
 
       <Card>
         <h2 className="font-bold">Reset all data</h2>

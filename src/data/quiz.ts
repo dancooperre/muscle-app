@@ -8,11 +8,11 @@ interface Base { id: string; title: string; hint?: string; when?: (p: P) => bool
 export type Step = Base & (
   | { kind: 'units' }
   | { kind: 'choice'; key: keyof Profile; options: Option[]; bool?: boolean; num?: boolean }
-  | { kind: 'multi'; key: keyof Profile; options: Option[]; none?: string; required?: boolean }
+  | { kind: 'multi'; key: keyof Profile; options: Option[]; none?: string; required?: boolean; exclusive?: string }
   | { kind: 'number'; key: 'age' | 'heightCm' | 'weightKg'; fallback: number; min: number; max: number }
   | { kind: 'chips'; key: 'platesKg' | 'dumbbellsKg'; kg: number[]; lb: number[]; fallbackKg: number[]; fallbackLb: number[] }
   | { kind: 'weekdays'; key: 'activeWhich' }
-  | { kind: 'text'; key: 'dislikes' | 'activityOther'; placeholder: string; required?: boolean }
+  | { kind: 'text'; key: 'dislikes' | 'activityOther' | 'name'; placeholder: string; required?: boolean }
   | { kind: 'connect'; key: 'calendarOther' | 'phoneOther' | 'remindOther'; target: 'calendar' | 'phone' | 'reminder'; label: string; placeholder: string }
 )
 
@@ -20,6 +20,7 @@ const hasOther = (a?: string[]) => !!a?.includes('other')
 const active = (p: P) => p.activeNow === true
 
 export const steps: Step[] = [
+  { id: 'name', kind: 'text', key: 'name', title: "What's your name?", hint: 'First name is fine. It stays on your phone.', placeholder: 'Your first name' },
   { id: 'units', kind: 'units', title: 'Which units do you use?', hint: 'You can switch any time in Settings.' },
   { id: 'sex', kind: 'choice', key: 'sex', title: 'Are you male or female?', hint: 'Used only for the calorie formula.', options: [{ value: 'male', label: 'Male' }, { value: 'female', label: 'Female' }] },
   { id: 'age', kind: 'number', key: 'age', title: 'How old are you?', fallback: 25, min: 14, max: 90 },
@@ -47,6 +48,10 @@ export const steps: Step[] = [
   { id: 'activeDays', kind: 'choice', key: 'activeDays', num: true, when: active, title: 'How many days a week?', options: [1, 2, 3, 4, 5, 6, 7].map((n) => ({ value: String(n), label: n === 1 ? '1 day' : `${n} days` })) },
   { id: 'activeWhich', kind: 'weekdays', key: 'activeWhich', when: active, title: 'Which days?', hint: 'Optional. We keep lifting off these days where we can.' },
   { id: 'activeMins', kind: 'choice', key: 'activeMins', num: true, when: active, title: 'How long is each session?', options: [20, 30, 45, 60, 90, 120].map((n) => ({ value: String(n), label: `${n} min` })) },
+  { id: 'liftOnTop', kind: 'choice', key: 'liftOnTop', when: (p) => active(p) && (p.activities ?? []).some((a) => a !== 'lifting'), title: 'Do you also want these lifting workouts on top of that?', options: [
+    { value: 'yes', label: 'Yes', hint: 'Lifting days avoid your sports days' },
+    { value: 'lighter', label: 'Yes, on lighter days', hint: 'Shorter lifting sessions can share a sports day' },
+    { value: 'no', label: 'No', hint: 'Just plan my eating around my sport' }] },
   { id: 'equipment', kind: 'multi', key: 'equipment', required: true, title: 'What equipment do you have?', hint: 'Pick all that apply.', options: [
     { value: 'barbell', label: 'Barbell and plates' }, { value: 'dumbbells', label: 'Dumbbells' },
     { value: 'machines', label: 'Gym machines and cables' }, { value: 'bodyweight', label: 'Just my body' }] },
@@ -69,11 +74,11 @@ export const steps: Step[] = [
   { id: 'phoneOther', kind: 'connect', key: 'phoneOther', target: 'phone', when: (p) => p.phone === 'other', title: 'Which phone is it?', hint: 'We check it can show notifications.', label: 'Phone make or model', placeholder: 'e.g. Fairphone 5' },
   { id: 'calendar', kind: 'choice', key: 'calendar', title: 'Which calendar do you use?', options: [{ value: 'google', label: 'Google' }, { value: 'apple', label: 'Apple' }, { value: 'outlook', label: 'Outlook' }, { value: 'other', label: 'Other', hint: 'Type its name' }, { value: 'none', label: 'None' }] },
   { id: 'calendarOther', kind: 'connect', key: 'calendarOther', target: 'calendar', when: (p) => p.calendar === 'other', title: 'Which calendar is it?', hint: 'Type its name and tap Connect.', label: 'Calendar name', placeholder: 'e.g. Google, Fantastical, Proton' },
-  { id: 'remindStyle', kind: 'choice', key: 'remindStyle', title: 'How should we remind you?', options: [
+  { id: 'remindMethods', kind: 'multi', key: 'remindMethods', required: true, exclusive: 'off', title: 'How should we remind you?', hint: 'Choose all that apply. Off can not be combined with anything else.', options: [
     { value: 'push', label: 'Phone notifications' }, { value: 'calendar', label: 'Calendar alerts' },
     { value: 'inapp', label: 'In-app only', hint: 'Banners when you open the app' },
-    { value: 'other', label: 'Another reminder app', hint: 'Type its name' }, { value: 'off', label: 'Off' }] },
-  { id: 'remindOther', kind: 'connect', key: 'remindOther', target: 'reminder', when: (p) => p.remindStyle === 'other', title: 'Which reminder app?', hint: 'Type its name and tap Connect.', label: 'Reminder app name', placeholder: 'e.g. Todoist, Reminders' },
+    { value: 'other', label: 'Other', hint: 'Type its name' }, { value: 'off', label: 'Off' }] },
+  { id: 'remindOther', kind: 'connect', key: 'remindOther', target: 'reminder', when: (p) => !!p.remindMethods?.includes('other'), title: 'Which reminder app?', hint: 'Type its name and tap Connect.', label: 'Reminder app name', placeholder: 'e.g. Todoist, Reminders' },
   { id: 'remindCount', kind: 'choice', key: 'remindCount', title: 'How many reminders?', options: [
     { value: 'morning', label: 'Morning plan only' }, { value: 'workouts', label: 'Plan plus workouts' }, { value: 'everything', label: 'Everything' }] },
 ]

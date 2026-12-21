@@ -11,8 +11,8 @@ interface Props {
   nameKey: 'calendarOther' | 'phoneOther' | 'remindOther'
   label: string
   placeholder: string
-  nextLabel: string
-  onContinue: () => void
+  nextLabel?: string
+  onContinue?: () => void
 }
 
 const skipText: Record<Target, string> = {
@@ -87,7 +87,7 @@ export default function ConnectPanel({ target, nameKey, label, placeholder, next
 
       {ok && (
         <>
-          <button onClick={onContinue} className={`${btnPrimary} mt-6`}>{nextLabel}</button>
+          {onContinue && <button onClick={onContinue} className={`${btnPrimary} mt-6`}>{nextLabel}</button>}
           <button onClick={() => setConnection(target, undefined)} className={`${btnGhost} mt-2 w-full`}>Use a different name</button>
         </>
       )}

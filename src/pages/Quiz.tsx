@@ -4,6 +4,8 @@ import { steps, type Step } from '../data/quiz'
 import { useStore } from '../store'
 import { detectPhone } from '../lib/detect'
 import { DAY_NAMES } from '../lib/plan'
+import { toggleExclusive } from '../lib/reminders'
+import { cleanName } from '../lib/name'
 import { cmToFtIn, ftInToCm, heightUnit, lbToKg, readHeight, readWeight, showHeight, showWeight, weightUnit } from '../lib/units'
 import type { Profile, Units } from '../lib/types'
 import { btnPrimary } from '../components/ui'
@@ -205,11 +207,17 @@ function StepBody({ s, next, last }: { s: Step; next: () => void; last: boolean 
   }
 
   if (s.kind === 'multi') {
-    const toggle = (v: string) => setList((l) => (l.includes(v) ? l.filter((x) => x !== v) : [...l, v]))
+    const toggle = (v: string) =>
+      setList((l) => s.exclusive
+        ? toggleExclusive(l as string[], v, s.exclusive)
+        : l.includes(v) ? l.filter((x) => x !== v) : [...l, v])
     return (
       <div className="space-y-3">
         {s.options.map((o) => (
-          <button key={o.value} onClick={() => toggle(o.value)} aria-pressed={list.includes(o.value)} className={`${chip(list.includes(o.value))} block w-full`}>{o.label}</button>
+          <button key={o.value} onClick={() => toggle(o.value)} aria-pressed={list.includes(o.value)} className={`${chip(list.includes(o.value))} block w-full`}>
+            {o.label}
+            {o.hint && <span className="block text-sm font-normal text-muted">{o.hint}</span>}
+          </button>
         ))}
         {s.none && <button onClick={() => setList([])} aria-pressed={list.length === 0} className={`${chip(list.length === 0)} block w-full`}>{s.none}</button>}
         <button disabled={!!s.required && list.length === 0} onClick={() => { set(s.key, list); next() }} className={`${btnPrimary} mt-5`}>{label}</button>
@@ -223,8 +231,8 @@ function StepBody({ s, next, last }: { s: Step; next: () => void; last: boolean 
 
   return (
     <div>
-      <input value={text} onChange={(e) => setText(e.target.value)} placeholder={s.placeholder} aria-label={s.title} className="min-h-14 w-full rounded-xl border border-line bg-card px-4" />
-      <button disabled={!!s.required && !text.trim()} onClick={() => { set(s.key, text.trim()); next() }} className={`${btnPrimary} mt-8`}>{text.trim() || s.required ? label : 'Skip'}</button>
+      <input value={text} maxLength={s.key === 'name' ? 30 : undefined} autoFocus={s.key === 'name'} autoComplete={s.key === 'name' ? 'given-name' : undefined} onChange={(e) => setText(e.target.value)} placeholder={s.placeholder} aria-label={s.title} className="min-h-14 w-full rounded-xl border border-line bg-card px-4" />
+      <button disabled={!!s.required && !text.trim()} onClick={() => { set(s.key, s.key === 'name' ? cleanName(text) : text.trim()); next() }} className={`${btnPrimary} mt-8`}>{text.trim() || s.required ? label : 'Skip'}</button>
     </div>
   )
 }
