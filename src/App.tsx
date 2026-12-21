@@ -1,5 +1,6 @@
 import { Suspense, lazy } from 'react'
 import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import ErrorBoundary from './components/ErrorBoundary'
 import TabBar from './components/TabBar'
 import Home from './pages/Home'
 import Quiz from './pages/Quiz'
@@ -41,5 +42,5 @@ function Shell() {
 }
 
 export default function App() {
-  return <HashRouter><Shell /></HashRouter>
+  return <ErrorBoundary><HashRouter><Shell /></HashRouter></ErrorBoundary>
 }

@@ -6,6 +6,7 @@ import { weekKey, type ActivityLog, type WeekOverride } from './lib/week'
 import type { SessionLog } from './lib/session'
 import type { Target as LiftTarget } from './lib/progress'
 import { migrateState } from './lib/migrate'
+import { sanitizeState } from './lib/sanitize'
 
 interface State {
   profile: Partial<Profile>
@@ -95,6 +96,8 @@ export const useStore = create<State>()(
       version: 6,
       // keeps every saved answer when the app is updated (see lib/migrate.ts)
       migrate: (old, version) => migrateState(old, version) as unknown as State,
+      // damaged saved data must never crash the app: keep what is valid, drop the rest
+      merge: (persisted, current) => ({ ...current, ...(sanitizeState(persisted) as Partial<State>) }),
     },
   ),
 )
