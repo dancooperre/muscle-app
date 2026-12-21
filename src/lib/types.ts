@@ -1,5 +1,6 @@
 export type Sex = 'male' | 'female'
-export type Goal = 'lean' | 'hard'
+/** hard = gain weight, lean = build muscle and stay lean, cut = build muscle and lose fat */
+export type Goal = 'lean' | 'hard' | 'cut'
 export type Level = 'new' | 'beginner' | 'intermediate' | 'advanced'
 export type Units = 'metric' | 'imperial'
 /** What an exercise needs. 'bodyweight' needs nothing, so everyone can do it. */

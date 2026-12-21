@@ -1,3 +1,4 @@
+import { placeCardio, type CardioKind } from './cardio'
 import type { Activity, BodyFocus, Level, LiftOnTop } from './types'
 
 export type Focus = 'Full body' | 'Upper' | 'Lower' | 'Push' | 'Pull' | 'Legs'
@@ -14,6 +15,8 @@ export interface PlanDay {
   busy: boolean
   /** a lighter session (lifting on top of a sports day) */
   light?: boolean
+  /** fat-loss goal: cardio planned on this rest day */
+  cardio?: CardioKind
 }
 export interface Split { name: string; focuses: Focus[]; why: string }
 
@@ -93,7 +96,16 @@ export function placeTrainingDays(days: number, busy: number[] = [], busyPenalty
   return best
 }
 
-export interface ScheduleOptions { focus?: BodyFocus; busyDays?: number[]; liftOnTop?: LiftOnTop }
+export interface ScheduleOptions {
+  focus?: BodyFocus; busyDays?: number[]; liftOnTop?: LiftOnTop
+  /** goal is build muscle and lose fat: 3 to 4 lifting days plus cardio on rest days */
+  cut?: boolean
+  /** joint-friendly start: no hard interval session */
+  gentle?: boolean
+}
+
+/** Fat loss: lift 3 to 4 days, no more, so there is room to recover and walk. */
+export const cutLiftDays = (days: number) => Math.min(4, Math.max(3, Math.round(days)))
 
 export function weeklySchedule(level: Level, days: number, opts: ScheduleOptions = {}): { split: Split; week: PlanDay[] } {
   const busy = opts.busyDays ?? []
@@ -104,6 +116,7 @@ export function weeklySchedule(level: Level, days: number, opts: ScheduleOptions
     }
   }
   const lighter = opts.liftOnTop === 'lighter'
+  if (opts.cut) days = cutLiftDays(days)
   const split = chooseSplit(level, days)
   const slots = placeTrainingDays(days, busy, lighter ? 3 : 100)
   const week: PlanDay[] = DAY_NAMES.map((name, day) => {
@@ -115,12 +128,16 @@ export function weeklySchedule(level: Level, days: number, opts: ScheduleOptions
     if (light) sets = Object.fromEntries(Object.entries(sets).map(([r, n]) => [r, Math.max(2, (n as number) - 1)]))
     return { day, name, focus, sets, busy: isBusy, ...(light ? { light } : {}) }
   })
+  if (opts.cut) {
+    const free = week.filter((d) => d.focus === 'Rest' && !d.busy).map((d) => d.day)
+    for (const c of placeCardio(free, { intervals: level !== 'new' && !opts.gentle })) week[c.day].cardio = c.kind
+  }
   return { split, week }
 }
 
 /** Days per week used for the calorie activity factor: lifting plus any other regular activity. */
-export function effectiveTrainingDays(p: { daysPerWeek: number; liftOnTop?: LiftOnTop; activeNow?: boolean; activities?: Activity[]; activeDays?: number }): number {
-  const lift = p.liftOnTop === 'no' ? 0 : p.daysPerWeek
+export function effectiveTrainingDays(p: { daysPerWeek: number; goal?: string; liftOnTop?: LiftOnTop; activeNow?: boolean; activities?: Activity[]; activeDays?: number }): number {
+  const lift = p.liftOnTop === 'no' ? 0 : p.goal === 'cut' ? cutLiftDays(p.daysPerWeek) : p.daysPerWeek
   const other = p.activeNow && (p.activities ?? []).some((a) => a !== 'lifting') ? p.activeDays ?? 0 : 0
   return Math.min(6, Math.max(2, lift + other))
 }

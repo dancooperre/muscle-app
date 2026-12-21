@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import { isComplete, useStore } from '../store'
-import { calorieTarget, maintenanceKcal, proteinTarget, surplusFor, weeklyGainRange } from '../lib/nutrition'
+import { GENTLE_WEEKS, GOAL_LABEL, calorieTarget, deficitFor, isHeavyBeginner, maintenanceKcal, proteinTarget, surplusFor, weeklyGainRange, weeklyLossRange } from '../lib/nutrition'
+import { cardioSession } from '../lib/cardio'
 import { LEVEL_INFO, activityNames, effectiveTrainingDays, fitNotes, hasSports } from '../lib/plan'
 import { addDays, logsInWeek, movesForWeek, planWeek, weekKey, weekdayIndex, weeklyKcalAdjust, type DayPlan } from '../lib/week'
 import { isDeloadWeek, programWeek } from '../lib/program'
@@ -37,8 +38,12 @@ export default function Plan() {
   const effDays = effectiveTrainingDays(p)
   const maint = maintenanceKcal(p.sex, p.weightKg, p.heightCm, p.age, effDays)
   const kcal = calorieTarget({ sex: p.sex, kg: p.weightKg, cm: p.heightCm, age: p.age, days: effDays, goal: p.goal })
-  const protein = proteinTarget(p.weightKg)
+  const cut = p.goal === 'cut'
+  const protein = proteinTarget(p.weightKg, p.goal)
   const gain = weeklyGainRange(p.weightKg)
+  const loss = weeklyLossRange(p.weightKg)
+  const deficit = cut ? deficitFor({ sex: p.sex, kg: p.weightKg, cm: p.heightCm, age: p.age, days: effDays }) : 0
+  const heavy = cut && isHeavyBeginner(p)
   const lvl = LEVEL_INFO[p.level]
   const focus = p.focus ?? 'both'
   const sports = hasSports(p)
@@ -53,7 +58,7 @@ export default function Plan() {
   const adj = override ? override.kcalAdjust : lastWeek.kcal
   const weekNo = programWeek(programStart ?? thisKey, key)
   const deload = isDeloadWeek(weekNo)
-  const wk = planWeek({ profile: p, key, baseKcal: kcal, baseProtein: protein.grams, sportsDays: override?.sportsDays, logs, kcalAdjust: adj, deload, moves: movesForWeek(moves, key) })
+  const wk = planWeek({ profile: p, key, baseKcal: kcal, baseProtein: protein.grams, sportsDays: override?.sportsDays, logs, kcalAdjust: adj, deload, weekNo, moves: movesForWeek(moves, key) })
   const { split, days, notes } = wk
   const fit = fitNotes({ ...p, week: days })
   const todayPlan = which === 'this' ? days[weekdayIndex(today)] : undefined
@@ -73,6 +78,9 @@ export default function Plan() {
   const dayProtein = (todayPlan ?? days[0]).protein ?? protein.grams
   const restDay = !!todayPlan && todayPlan.focus === 'Rest'
   const sportDay = !!todayPlan?.busy
+  const gentle = heavy && weekNo <= GENTLE_WEEKS
+  const cardioOf = (d: DayPlan) => (d.cardio ? cardioSession(d.cardio, { gentle: heavy, week: weekNo }) : undefined)
+  const todayCardio = todayPlan ? cardioOf(todayPlan) : undefined
 
   return (
     <Screen title={greet(p.name)} kicker={dateLine} subtitle={`Week ${weekNo}${deload ? ' · deload' : ''} · ${split.name}`}
@@ -97,13 +105,15 @@ export default function Plan() {
           <p className="text-xs font-semibold uppercase tracking-widest text-muted">Today</p>
           {restDay ? (
             <>
-              <h2 className="mt-1 text-2xl font-extrabold">{sportDay ? 'Sport day' : 'Rest day'}</h2>
-              <p className="mt-1 text-sm text-muted">{sportDay ? `Enjoy your ${mine || 'activity'}. Eat well around it.` : 'Muscle grows while you recover. Hit your calories and protein.'}</p>
+              <h2 className="mt-1 text-2xl font-extrabold">{todayCardio ? `${todayCardio.title}, ${todayCardio.mins} min` : sportDay ? 'Sport day' : 'Rest day'}</h2>
+              <p className="mt-1 text-sm text-muted">{todayCardio ? `${todayCardio.options.join(', ')}. ${todayCardio.how}` : sportDay ? `Enjoy your ${mine || 'activity'}. Eat well around it.` : 'Muscle grows while you recover. Hit your calories and protein.'}</p>
+              {cut && todayPlan.steps && <p className="mt-2 text-sm font-semibold">Step goal: {todayPlan.steps.toLocaleString()} steps</p>}
             </>
           ) : (
             <>
               <h2 className="mt-1 text-2xl font-extrabold">{todayPlan.focus} workout{todayPlan.light ? ' (light)' : ''}</h2>
               <p className="mt-1 flex flex-wrap gap-1.5 text-sm text-muted">{Object.entries(todayPlan.sets).map(([r, n]) => <Badge key={r} tone="accent">{r} · {n} sets</Badge>)}{deload && <Badge>deload</Badge>}{todayPlan.busy && <Badge>+ sport</Badge>}</p>
+              {cut && todayPlan.steps && <p className="mt-2 text-sm text-muted">Step goal: <b className="text-text">{todayPlan.steps.toLocaleString()} steps</b></p>}
               <LinkButton to="/workout" variant="primary" size="lg" block icon="bolt" className="mt-4">Start workout</LinkButton>
             </>
           )}
@@ -118,20 +128,44 @@ export default function Plan() {
         {info === 'kcal' && (
           <div className="mt-2"><WhyPanel>
             Your body burns about {maint.toLocaleString()} kcal a day (Mifflin-St Jeor formula × {factorText(effDays)} for {effDays} active days a week{sports ? ', counting your sport' : ''}).
-            We add {surplusFor(p.goal)} kcal for a {p.goal === 'hard' ? 'hard gainer' : 'lean bulk'} so you gain about {fmtWeight(gain.min, units)} to {fmtWeight(gain.max, units)} a week.
+            {cut
+              ? ` We take off a modest ${deficit} kcal (never a crash diet) so you lose about ${fmtWeight(loss.min, units)} to ${fmtWeight(loss.max, units)} a week while you keep your muscle.`
+              : ` We add ${surplusFor(p.goal)} kcal for "${GOAL_LABEL[p.goal]}" so you gain about ${fmtWeight(gain.min, units)} to ${fmtWeight(gain.max, units)} a week.`}
             {adj ? ` Plus ${adj} kcal this week: ${lastWeek.why}` : ''}
             {todayPlan?.spent ? ' Plus a little extra today because you felt Spent.' : ''}
           </WhyPanel></div>
         )}
         {info === 'protein' && (
           <div className="mt-2"><WhyPanel>
-            1.8 g per kg of body weight ({fmtWeight(p.weightKg, units)}). Anything from {protein.min} to {protein.max} g works. Hitting it matters more than the exact number.
+            {cut ? '2.2' : '1.8'} g per kg of body weight ({fmtWeight(p.weightKg, units)}). Anything from {protein.min} to {protein.max} g works. Hitting it matters more than the exact number.
+            {cut ? ' Protein is higher while you eat less, because it helps you keep muscle.' : ''}
             {todayPlan?.spent ? ' We add 10 g on a Spent day to help recovery.' : ''}
           </WhyPanel></div>
         )}
       </div>
 
       {sports && <ActivityLogCard weekLogsIds={weekLogIds} />}
+
+      <Card>
+        <div className="flex items-start gap-3">
+          <Icon name="target" size={22} className="mt-0.5 text-accent" />
+          <div className="flex-1">
+            <p className="text-xs font-semibold uppercase tracking-widest text-muted">Your goal</p>
+            <h2 className="font-bold">{GOAL_LABEL[p.goal]}</h2>
+            <p className="mt-1 text-sm text-muted">
+              {cut
+                ? `Lose about ${fmtWeight(loss.min, units)} to ${fmtWeight(loss.max, units)} a week while you lift to keep your muscle.`
+                : `Gain about ${fmtWeight(gain.min, units)} to ${fmtWeight(gain.max, units)} a week.`}
+            </p>
+            <Why>
+              {cut
+                ? `Fat loss works when you eat a little less than you burn, not a lot less. We use a modest deficit of ${deficit} kcal, high protein (${protein.min} to ${protein.max} g), 3 to 4 lifting days built on big compound lifts, 2 to 3 easy cardio sessions and a daily step goal (about ${(todayPlan?.steps ?? days[0].steps ?? 7000).toLocaleString()} steps now, rising by 1,000 every 2 weeks, up to 10,000). Every 2 weeks we check your weekly average weight and nudge calories by 150 kcal if you are losing slower than 0.5% or faster than 1% of your body weight a week.`
+                : `You gain best with a steady surplus of ${surplusFor(p.goal)} kcal a day and enough protein. Aim for 0.25 to 0.5% of your body weight a week.`}
+            </Why>
+            {gentle && <Why>You are starting with joint-friendly moves: incline push-ups, goblet squats, machines, and walking, cycling or swimming for cardio. Build up from week {GENTLE_WEEKS + 1}: heavier barbell lifts and lunges join your plan then, once your joints and technique have settled in (you are in week {weekNo}).</Why>}
+          </div>
+        </div>
+      </Card>
 
       <Card>
         <Segmented label="Week" value={which} onChange={(w) => { setWhich(w); setSel(undefined) }} options={[{ v: 'this', label: 'This week' }, { v: 'next', label: 'Next week' }]} />
@@ -142,12 +176,12 @@ export default function Plan() {
             const lift = d.focus !== 'Rest'
             return (
               <li key={d.name}>
-                <button onClick={() => setSel(i)} aria-pressed={on} aria-label={`${d.name}: ${d.focus}${d.busy ? ', sport' : ''}${isToday ? ', today' : ''}`}
+                <button onClick={() => setSel(i)} aria-pressed={on} aria-label={`${d.name}: ${d.focus === 'Rest' && d.cardio ? 'cardio' : d.focus}${d.busy ? ', sport' : ''}${isToday ? ', today' : ''}`}
                   className={cx('flex min-h-[4.25rem] w-full flex-col items-center justify-between rounded-2xl border py-2 text-xs transition',
                     on ? 'border-accent bg-accent/15' : 'border-line bg-surface2', isToday && !on && 'border-accent/50')}>
                   <span className={cx('font-semibold', isToday ? 'text-accent' : 'text-muted')}>{d.name.slice(0, 3)}</span>
-                  <span className={cx('flex size-7 items-center justify-center rounded-full', lift ? 'bg-accent text-accent-ink' : d.busy ? 'bg-text/15 text-text' : 'text-muted')}>
-                    <Icon name={lift ? 'workout' : d.busy ? 'bolt' : 'moon'} size={14} />
+                  <span className={cx('flex size-7 items-center justify-center rounded-full', lift ? 'bg-accent text-accent-ink' : d.cardio ? 'border border-accent text-accent' : d.busy ? 'bg-text/15 text-text' : 'text-muted')}>
+                    <Icon name={lift ? 'workout' : d.cardio ? 'flame' : d.busy ? 'bolt' : 'moon'} size={14} />
                   </span>
                 </button>
               </li>
@@ -156,9 +190,11 @@ export default function Plan() {
         </ol>
         {shown && (
           <div className="rise mt-3 rounded-2xl bg-surface2 p-3" aria-live="polite">
-            <p className="flex items-baseline justify-between"><span className="font-bold">{shown.name}</span><span className={cx('font-semibold', shown.focus === 'Rest' ? 'text-muted' : 'text-accent')}>{shown.focus}{shown.light ? ' (light)' : ''}</span></p>
+            <p className="flex items-baseline justify-between"><span className="font-bold">{shown.name}</span><span className={cx('font-semibold', shown.focus === 'Rest' && !shown.cardio ? 'text-muted' : 'text-accent')}>{shown.focus === 'Rest' && shown.cardio ? 'Cardio' : shown.focus}{shown.light ? ' (light)' : ''}</span></p>
             <p className="mt-1 text-sm text-muted">
               {shown.focus !== 'Rest' ? `${setsText(shown)}${shown.shrunk ? ' · shrunk' : ''}. ` : ''}
+              {cardioOf(shown) ? `${cardioOf(shown)!.title}, ${cardioOf(shown)!.mins} min: ${cardioOf(shown)!.options.join(', ')}. ` : ''}
+              {cut && shown.steps ? `${shown.steps.toLocaleString()} steps. ` : ''}
               {shown.busy ? `Plus your ${mine || 'activity'}. ` : ''}
               {shown.movedFrom !== undefined ? `Moved from ${days[shown.movedFrom].name}. ` : ''}
               {shown.movedTo !== undefined ? `Moved to ${days[shown.movedTo].name}. ` : ''}

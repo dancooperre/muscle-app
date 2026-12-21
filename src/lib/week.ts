@@ -1,6 +1,7 @@
 import { busyDaysFrom, weeklySchedule, type PlanDay, type Split } from './plan'
 import { deloadSets } from './program'
-import type { Activity, BodyFocus, Level, LiftOnTop } from './types'
+import { GENTLE_WEEKS, isHeavyBeginner, stepGoal } from './nutrition'
+import type { Activity, BodyFocus, Goal, Level, LiftOnTop } from './types'
 
 export type Feel = 'fresh' | 'okay' | 'spent'
 export interface ActivityLog { id: string; date: string; activity: string; mins?: number; feel: Feel }
@@ -34,6 +35,9 @@ export function weeklyKcalAdjust(lastWeek: ActivityLog[]): { kcal: number; why: 
 }
 
 export interface PlanProfile {
+  goal?: Goal
+  weightKg?: number
+  heightCm?: number
   level: Level
   daysPerWeek: number
   focus?: BodyFocus
@@ -51,6 +55,8 @@ export interface DayPlan extends PlanDay {
   movedTo?: number
   kcal: number
   protein: number
+  /** fat-loss goal: daily step goal */
+  steps?: number
 }
 
 export interface WeekInput {
@@ -67,6 +73,8 @@ export interface WeekInput {
   deload?: boolean
   /** the user moved a workout from one weekday to another (0 = Mon) */
   moves?: { from: number; to: number }[]
+  /** program week number (1 = first week), used for the step goal and joint-friendly start */
+  weekNo?: number
 }
 
 const hasLift = (d: DayPlan) => d.focus !== 'Rest'
@@ -74,12 +82,17 @@ const hasLift = (d: DayPlan) => d.focus !== 'Rest'
 export function planWeek(i: WeekInput): { split: Split; days: DayPlan[]; notes: string[]; busy: number[] } {
   const p = i.profile
   const busy = i.sportsDays ?? busyDaysFrom(p)
-  const { split, week } = weeklySchedule(p.level, p.daysPerWeek, { focus: p.focus, busyDays: busy, liftOnTop: p.liftOnTop })
+  const cut = p.goal === 'cut'
+  const weekNo = i.weekNo ?? 1
+  const heavy = cut && p.weightKg !== undefined && p.heightCm !== undefined && isHeavyBeginner({ level: p.level, weightKg: p.weightKg, heightCm: p.heightCm })
+  const gentle = heavy && weekNo <= GENTLE_WEEKS
+  const { split, week } = weeklySchedule(p.level, p.daysPerWeek, { focus: p.focus, busyDays: busy, liftOnTop: p.liftOnTop, cut, gentle })
   const start = parseYmd(i.key)
   const adj = i.kcalAdjust ?? 0
   const days: DayPlan[] = week.map((d) => ({
     ...d, date: ymd(addDays(start, d.day)), shrunk: false, spent: false,
     kcal: i.baseKcal + adj, protein: i.baseProtein,
+    ...(cut ? { steps: stepGoal({ heavyBeginner: heavy, week: weekNo }) } : {}),
   }))
   const notes: string[] = []
   if (i.deload) {
@@ -89,7 +102,7 @@ export function planWeek(i: WeekInput): { split: Split; days: DayPlan[]; notes: 
   for (const m of i.moves ?? []) {
     const a = days[m.from], b = days[m.to]
     if (!a || !b || a.focus === 'Rest' || b.focus !== 'Rest') continue
-    Object.assign(b, { focus: a.focus, sets: a.sets, light: a.light, movedFrom: m.from })
+    Object.assign(b, { focus: a.focus, sets: a.sets, light: a.light, movedFrom: m.from, cardio: undefined })
     Object.assign(a, { focus: 'Rest' as const, sets: {}, light: undefined, movedTo: m.to })
     notes.push(`You moved ${a.name}'s workout to ${b.name}.`)
   }
@@ -116,7 +129,7 @@ export function planWeek(i: WeekInput): { split: Split; days: DayPlan[]; notes: 
 
     if (target >= 0) {
       const t = days[target]
-      Object.assign(t, { focus: day.focus, sets: day.sets, light: day.light, movedFrom: d })
+      Object.assign(t, { focus: day.focus, sets: day.sets, light: day.light, movedFrom: d, cardio: undefined })
       Object.assign(day, { focus: 'Rest' as const, sets: {}, light: undefined, movedTo: target })
       notes.push(`You felt Spent on ${day.name}: moved that workout to ${t.name}, and ${extra}.`)
     } else {

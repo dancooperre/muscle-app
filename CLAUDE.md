@@ -37,6 +37,14 @@ Full approved overview: https://claude.ai/artifact/7jGz7BwcpYPxbt8KNTUwnW
 - Weekly check (from the 7-day average weight): under target for 2 weeks, +150 kcal. Over 0.5% a week, −150 kcal.
 - Protein: 1.8 g per kg of body weight a day (range 1.6 to 2.2).
 
+### Fat loss with muscle (goal: "Build muscle and lose fat")
+Quiz goal choices: Gain weight (+500), Build muscle and stay lean (+300), Build muscle and lose fat.
+- Calories: maintenance minus a modest 300 to 500 kcal (300 under 2,200 maintenance, 500 from 3,000), never more than 25% of maintenance, never below 1,500 (men) or 1,200 (women) or BMR. No crash diets.
+- Protein: 2.2 g per kg (range 1.8 to 2.4), capped at 250 g.
+- Loss target 0.5 to 1% of body weight a week. Every 2 weeks, from weekly average weight: under 0.5% a week, -150 kcal (not below the floor); over 1%, +150 kcal (src/lib/nutrition.ts cutCheck; wired up in Step 4).
+- Training: 3 to 4 lifting days (full body or upper/lower) built on big compound lifts, plus 2 to 3 cardio days on rest days: zone 2 for 30 to 45 minutes and, when there is room and the user is past the New level, one short interval session (src/lib/cardio.ts). Daily step goal 7,000, +1,000 every 2 weeks, up to 10,000.
+- Heavier beginners (New or Beginner with BMI 30 or more) get joint-friendly picks for weeks 1 to 5: incline push-ups, goblet squats, machines, no lunges, and walking, cycling or swimming for cardio. Heavier lifts join from week 6, and the plan page says so.
+
 ### Workouts
 Levels (the app works for all of them):
 - New (under 3 months): full body 3 days, machines and simple moves, technique notes on every exercise, add weight every session while it moves well.

@@ -12,6 +12,7 @@ import { loadableFor, noLoadLabel, type Loadout } from '../lib/loading'
 import type { Focus } from '../lib/plan'
 import { getExercise } from '../data/exercises'
 import { greet } from '../lib/name'
+import { GENTLE_WEEKS, isHeavyBeginner } from '../lib/nutrition'
 import { fmtWeight } from '../lib/units'
 
 export default function Workout() {
@@ -44,7 +45,7 @@ export default function Workout() {
   const day = lifting.find((d) => d.date === date)!
   const session = sessions[date]
 
-  const gp: GenProfile = { sex: p.sex, weightKg: p.weightKg, level: p.level, focus: p.focus, equipment: p.equipment ?? [], injuries: p.injuries ?? [], sessionMins: p.sessionMins ?? 60 }
+  const gp: GenProfile = { sex: p.sex, weightKg: p.weightKg, level: p.level, focus: p.focus, equipment: p.equipment ?? [], injuries: p.injuries ?? [], sessionMins: p.sessionMins ?? 60, gentle: p.goal === 'cut' && isHeavyBeginner(p) && weekNo <= GENTLE_WEEKS }
   const loadout: Loadout = { units, platesKg: p.platesKg ?? [], dumbbellsKg: p.dumbbellsKg ?? [], kettlebellsKg: p.kettlebellsKg ?? [] }
   const sameBefore = lifting.filter((d) => d.focus === day.focus && d.date < date).length
   const loadableOf = (id: string) => loadableFor(getExercise(id).equipment, loadout)

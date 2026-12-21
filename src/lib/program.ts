@@ -49,6 +49,8 @@ export interface GenProfile {
   equipment: Equipment[]
   injuries: string[]
   sessionMins: number
+  /** joint-friendly choices first (heavier beginners, first weeks) */
+  gentle?: boolean
 }
 
 export interface PlannedSet { reps: number; kg: number; kind: 'work' | 'top' | 'back'; rir?: number }
@@ -68,8 +70,15 @@ export const availableEquipment = (p: Pick<GenProfile, 'equipment'>): Set<Equipm
 const sore = (e: Exercise, injuries: string[]) => e.avoid.some((a) => injuries.includes(a as Injury))
 export const usable = (e: Exercise, p: Pick<GenProfile, 'equipment' | 'injuries'>) => availableEquipment(p).has(e.equipment) && !sore(e, p.injuries)
 
+/** Joint-friendly moves: machines, supported or bodyweight-on-an-incline, light hinges. */
+export const GENTLE_IDS = new Set([
+  'goblet-squat', 'leg-press', 'incline-push-up', 'machine-chest-press', 'machine-shoulder-press', 'lat-pulldown',
+  'seated-cable-row', 'chest-supported-row', 'dumbbell-rdl', 'step-up', 'band-row', 'band-pulldown', 'band-chest-press', 'inverted-row',
+])
+
 function score(e: Exercise, slot: Slot, p: GenProfile): number {
   let s = 0
+  if (p.gentle && GENTLE_IDS.has(e.id)) s += 6
   if (!!slot.big === e.big) s += 3
   if (p.level === 'new') s += e.simple ? 4 : 0
   else if (e.equipment === 'barbell' && (p.level === 'intermediate' || p.level === 'advanced') && e.big) s += 2
@@ -95,6 +104,7 @@ export function generateSession(p: GenProfile, o: SessionOptions): PlannedExerci
   const chosen: Exercise[] = []
   for (const slot of SLOTS[o.focus]) {
     if (chosen.length >= want) break
+    if (p.gentle && slot.pattern === 'lunge') continue // lunges come later, once joints are used to the load
     const pool = EXERCISES.filter((e) => e.pattern === slot.pattern && usable(e, p) && hasLoad(e, o) && !chosen.includes(e))
     if (pool.length === 0) continue
     const best = Math.max(...pool.map((e) => score(e, slot, p)))

@@ -22,7 +22,7 @@ export default function Checkin() {
   const adj = weeklyKcalAdjust(lastWeekLogs)
   const eff = effectiveTrainingDays(p)
   const kcal = calorieTarget({ sex: p.sex, kg: p.weightKg, cm: p.heightCm, age: p.age, days: eff, goal: p.goal })
-  const protein = proteinTarget(p.weightKg).grams
+  const protein = proteinTarget(p.weightKg, p.goal).grams
   const preview = planWeek({ profile: p, key: nextKey, baseKcal: kcal, baseProtein: protein, sportsDays: picked, logs: [], kcalAdjust: adj.kcal })
   const toggle = (d: number) => setPicked((l) => (l.includes(d) ? l.filter((x) => x !== d) : [...l, d].sort((a, b) => a - b)))
   const accept = () => {

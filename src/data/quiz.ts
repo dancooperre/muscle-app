@@ -27,8 +27,9 @@ export const steps: Step[] = [
   { id: 'height', kind: 'number', key: 'heightCm', title: 'How tall are you?', fallback: 175, min: 120, max: 230 },
   { id: 'weight', kind: 'number', key: 'weightKg', title: 'What do you weigh now?', fallback: 65, min: 30, max: 250 },
   { id: 'goal', kind: 'choice', key: 'goal', title: 'What is your goal?', options: [
-    { value: 'lean', label: 'Lean bulk', hint: 'Gain muscle with little fat. +300 kcal a day.' },
-    { value: 'hard', label: 'Hard gainer', hint: 'Skinny build, struggle to gain. +500 kcal a day.' }] },
+    { value: 'hard', label: 'Gain weight', hint: 'Skinny build, struggle to gain. +500 kcal a day.' },
+    { value: 'lean', label: 'Build muscle and stay lean', hint: 'Gain muscle with little fat. +300 kcal a day.' },
+    { value: 'cut', label: 'Build muscle and lose fat', hint: 'Carry extra weight? Lift, walk and eat a modest deficit.' }] },
   { id: 'level', kind: 'choice', key: 'level', title: 'How long have you trained?', options: [
     { value: 'new', label: 'New', hint: 'Under 3 months' },
     { value: 'beginner', label: 'Beginner', hint: '3 to 12 months' },

@@ -7,12 +7,14 @@ import { buildIcs, downloadIcs, testEvent } from '../lib/ics'
 import { isOk } from '../lib/connect'
 import { cleanName } from '../lib/name'
 import { LEVEL_INFO } from '../lib/plan'
+import { GOAL_LABEL } from '../lib/nutrition'
 import { steps } from '../data/quiz'
 import { describe } from '../lib/answers'
-import type { Level } from '../lib/types'
+import type { Goal, Level } from '../lib/types'
 import { loadChoice, saveChoice, type ThemeChoice } from '../lib/theme'
 import ReminderSettings from '../components/ReminderSettings'
 
+const GOALS: Goal[] = ['hard', 'lean', 'cut']
 const LEVELS: Level[] = ['new', 'beginner', 'intermediate', 'advanced']
 
 export default function More() {
@@ -30,7 +32,7 @@ export default function More() {
     { id: 'calendar', title: 'Calendar', value: calName, result: p.calendar === 'other' ? connections.calendar : undefined },
   ]
   const summary = p.weightKg
-    ? `${p.sex}, ${p.age}, ${p.heightCm ? fmtHeight(p.heightCm, units) : ''}, ${fmtWeight(p.weightKg, units)} · ${p.goal === 'hard' ? 'hard gainer' : 'lean bulk'} · ${p.daysPerWeek} days`
+    ? `${p.sex}, ${p.age}, ${p.heightCm ? fmtHeight(p.heightCm, units) : ''}, ${fmtWeight(p.weightKg, units)} · ${(p.goal ? GOAL_LABEL[p.goal] : '')} · ${p.daysPerWeek} days`
     : 'Quiz not finished yet.'
 
   return (
@@ -52,6 +54,11 @@ export default function More() {
         <SectionTitle>Training</SectionTitle>
         <Card>
           <p className="text-sm text-muted">{summary}</p>
+          <p className="mb-2 mt-4 text-sm font-semibold">Goal</p>
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Goal">
+            {GOALS.map((g) => <Chip key={g} on={p.goal === g} onClick={() => setAnswer('goal', g)}>{GOAL_LABEL[g]}</Chip>)}
+          </div>
+          <p className="mt-2 text-xs text-muted">Changing your goal updates your calories, protein and weekly plan right away.</p>
           <p className="mb-2 mt-4 text-sm font-semibold">Training level</p>
           <div className="flex flex-wrap gap-2" role="group" aria-label="Training level">
             {LEVELS.map((l) => <Chip key={l} on={p.level === l} onClick={() => setAnswer('level', l)}>{LEVEL_INFO[l].label}</Chip>)}

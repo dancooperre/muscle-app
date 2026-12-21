@@ -15,7 +15,7 @@ d('answers', () => {
     expect(describe(get('age'), { age: 30 }, 'metric')).toBe('30 years')
   })
   it('describes choices, booleans and lists', () => {
-    expect(describe(get('goal'), { goal: 'hard' }, 'metric')).toBe('Hard gainer')
+    expect(describe(get('goal'), { goal: 'hard' }, 'metric')).toBe('Gain weight')
     expect(describe(get('diet'), { dairyFree: true }, 'metric')).toBe('Yes, dairy-free')
     expect(describe(get('remindMethods'), { remindMethods: ['push', 'inapp'] }, 'metric')).toBe('Phone notifications, In app')
     expect(describe(get('injuries'), { injuries: [] }, 'metric')).toBe('None')
