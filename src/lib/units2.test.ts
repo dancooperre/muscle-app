@@ -27,3 +27,9 @@ describe('food and shake amounts', () => {
     expect(fmtAmount(1.5, 'scoop', 'metric')).toBe('1.5 scoops')
   })
 })
+
+import { showPlate } from './units'
+describe('plates', () => {
+  it('keeps 1.25 kg exact', () => expect(showPlate(1.25, 'metric')).toBe(1.25))
+  it('shows US plates as whole pounds', () => expect(showPlate(25 / 2.2046226218, 'imperial')).toBe(25))
+})

@@ -49,3 +49,6 @@ export function fmtAmount(value: number, unit: AmountUnit, u: Units): string {
     default: return `${trim(value)} ${unit}`
   }
 }
+
+/** Plate sizes keep their second decimal: 1.25 kg stays 1.25, not 1.3. */
+export const showPlate = (kg: number, u: Units): number => Math.round((u === 'metric' ? kg : kgToLb(kg)) * 100) / 100

@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Navigate, Link } from 'react-router-dom'
 import { isComplete, useStore } from '../store'
 import { calorieTarget, maintenanceKcal, proteinTarget, surplusFor, weeklyGainRange } from '../lib/nutrition'
 import { LEVEL_INFO, activityNames, effectiveTrainingDays, fitNotes, hasSports } from '../lib/plan'
-import { addDays, logsInWeek, planWeek, weekKey, weekdayIndex, weeklyKcalAdjust, type DayPlan } from '../lib/week'
+import { addDays, logsInWeek, movesForWeek, planWeek, weekKey, weekdayIndex, weeklyKcalAdjust, type DayPlan } from '../lib/week'
+import { isDeloadWeek, programWeek } from '../lib/program'
 import { fmtWeight } from '../lib/units'
 import { greet } from '../lib/name'
 import { buildWeekIcs, reminderText, workoutLabel } from '../lib/reminders'
@@ -20,8 +21,12 @@ export default function Plan() {
   const units = useStore((s) => s.units)
   const logs = useStore((s) => s.logs)
   const weeks = useStore((s) => s.weeks)
+  const moves = useStore((s) => s.moves)
+  const programStart = useStore((s) => s.programStart)
+  const ensureStart = useStore((s) => s.ensureStart)
   const [which, setWhich] = useState<'this' | 'next'>('this')
   const today = useMemo(() => new Date(), [])
+  useEffect(() => { ensureStart(weekKey(today)) }, [ensureStart, today])
   if (!isComplete(profile)) return <Navigate to="/quiz" replace />
   const p = profile
 
@@ -42,7 +47,9 @@ export default function Plan() {
   const override = weeks[key]
   const lastWeek = weeklyKcalAdjust(logsInWeek(logs, prevKey))
   const adj = override ? override.kcalAdjust : lastWeek.kcal
-  const wk = planWeek({ profile: p, key, baseKcal: kcal, baseProtein: protein.grams, sportsDays: override?.sportsDays, logs, kcalAdjust: adj })
+  const weekNo = programWeek(programStart ?? thisKey, key)
+  const deload = isDeloadWeek(weekNo)
+  const wk = planWeek({ profile: p, key, baseKcal: kcal, baseProtein: protein.grams, sportsDays: override?.sportsDays, logs, kcalAdjust: adj, deload, moves: movesForWeek(moves, key) })
   const { split, days, notes } = wk
   const fit = fitNotes({ ...p, week: days })
   const todayPlan = which === 'this' ? days[weekdayIndex(today)] : undefined
@@ -88,6 +95,14 @@ export default function Plan() {
         </Why>
       </Card>
 
+      {todayPlan && todayPlan.focus !== 'Rest' && (
+        <Card>
+          <p className="text-sm text-muted">Today's workout</p>
+          <p className="text-xl font-bold text-accent">{todayPlan.focus}{todayPlan.light ? ' (light)' : ''}{deload ? ' · deload week' : ''}</p>
+          <Link to="/workout" className={`${btnGhost} mt-3 w-full border-accent text-accent`}>Open workout</Link>
+        </Card>
+      )}
+
       {sports && <ActivityLogCard weekLogsIds={weekLogIds} />}
 
       <Card>
@@ -99,7 +114,7 @@ export default function Plan() {
           ))}
         </div>
         <div className="flex items-baseline justify-between">
-          <h2 className="text-lg font-bold">Schedule</h2>
+          <h2 className="text-lg font-bold">Schedule{deload ? ' · deload week' : ''}</h2>
           <span className="text-sm text-muted">{split.name}</span>
         </div>
         <ul className="mt-3 divide-y divide-line">
@@ -119,12 +134,12 @@ export default function Plan() {
         </ul>
         <Why>
           {split.why} Your level is <b>{lvl.label}</b>: {lvl.note} Big lifts use 6 to 10 reps, other lifts 8 to 12, 3 sets each.
-          Every 5th week is a lighter deload.
+          Every 5th week is a lighter deload (week 5, 10, 15 and so on).
           {focus !== 'both' && ` You chose to focus on your ${focus} body, so those exercises get 4 sets instead of 3.`}
           {p.liftOnTop === 'lighter' && ' Lifting on a sports day is shorter, with one set fewer.'}
           {override ? ' Your sports days come from your Sunday check-in.' : ''}
         </Why>
-        <p className="mt-2 text-xs text-muted">Exercises and weights arrive in the Workout tab (next step).</p>
+        <p className="mt-2 text-xs text-muted">Week {weekNo} of your program. Open the Workout tab for exercises and weights.</p>
         {wantsFile && (
           <button className={`${btnGhost} mt-3 w-full`} onClick={() => downloadIcs(`muscle-app-${key}.ics`, buildWeekIcs(days, p.name, p.sessionMins ?? 60, p.remindCount ?? 'workouts'))}>
             Add this week to my calendar (.ics)

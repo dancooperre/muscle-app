@@ -20,5 +20,11 @@ export function migrateState(old: unknown, version: number): Record<string, unkn
     s.weeks = {}
     if (!s.done) s.step = 0
   }
+  if (version < 4) {
+    s.sessions = s.sessions ?? {}
+    s.progress = s.progress ?? {}
+    s.swaps = s.swaps ?? {}
+    s.moves = s.moves ?? {}
+  }
   return s
 }

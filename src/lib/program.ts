@@ -1,0 +1,153 @@
+import { EXERCISES, getExercise, type Exercise, type Injury, type Pattern } from '../data/exercises'
+import type { BodyFocus, Equipment, Level, Sex } from './types'
+import type { Focus } from './plan'
+import { BASE_SETS, FOCUS_SETS } from './plan'
+import { loadableFor, nearest, nextBelow, type Loadout } from './loading'
+import type { Target } from './progress'
+
+export const BIG_RANGE: [number, number] = [6, 10]
+export const OTHER_RANGE: [number, number] = [8, 12]
+export const rangeFor = (e: Exercise): [number, number] => (e.big ? BIG_RANGE : OTHER_RANGE)
+
+// ---- deload ------------------------------------------------------------------------
+/** Week 1 is the week the program started. */
+export function programWeek(startKey: string, key: string): number {
+  const ms = new Date(key + 'T00:00:00').getTime() - new Date(startKey + 'T00:00:00').getTime()
+  return Math.max(1, Math.floor(Math.round(ms / 864e5) / 7) + 1)
+}
+/** Every 5th week (this is also the end of an advanced 4-week block). */
+export const isDeloadWeek = (week: number) => week > 0 && week % 5 === 0
+/** About 60% of normal volume, never fewer than 2 sets. */
+export const deloadSets = (n: number) => Math.max(2, Math.round(n * 0.6))
+
+// ---- session templates ----------------------------------------------------------------
+interface Slot { pattern: Pattern; big?: boolean }
+const S = (pattern: Pattern, big = false): Slot => ({ pattern, big })
+export const SLOTS: Record<Focus, Slot[]> = {
+  'Full body': [S('squat', true), S('hPush', true), S('hPull', true), S('hinge', true), S('vPush', true), S('vPull', true), S('core'), S('biceps'), S('triceps'), S('calf')],
+  Upper: [S('hPush', true), S('hPull', true), S('vPush', true), S('vPull', true), S('sideDelt'), S('biceps'), S('triceps'), S('incPush'), S('rearDelt'), S('traps')],
+  Lower: [S('squat', true), S('hinge', true), S('lunge'), S('legCurl'), S('calf'), S('glute'), S('legExt'), S('core')],
+  Push: [S('hPush', true), S('vPush', true), S('incPush'), S('sideDelt'), S('triceps'), S('fly'), S('triceps')],
+  Pull: [S('vPull', true), S('hPull', true), S('rearDelt'), S('biceps'), S('hPull'), S('biceps'), S('traps')],
+  Legs: [S('squat', true), S('hinge', true), S('lunge'), S('legCurl'), S('legExt'), S('calf'), S('glute')],
+}
+
+/** How many exercises fit the session length and level. */
+export function exerciseCount(mins: number, level: Level): number {
+  const base = mins <= 30 ? 4 : mins <= 45 ? 5 : mins <= 60 ? 6 : 8
+  if (level === 'new') return Math.min(base, 5)
+  if ((level === 'intermediate' || level === 'advanced') && mins >= 60) return base + 1 // more sets per muscle
+  return base
+}
+
+export interface GenProfile {
+  sex: Sex
+  weightKg: number
+  level: Level
+  focus?: BodyFocus
+  equipment: Equipment[]
+  injuries: string[]
+  sessionMins: number
+}
+
+export interface PlannedSet { reps: number; kg: number; kind: 'work' | 'top' | 'back'; rir?: number }
+export interface PlannedExercise { exId: string; range: [number, number]; sets: PlannedSet[]; target: Target; first: boolean }
+
+const LEVEL_FACTOR: Record<Level, number> = { new: 0.8, beginner: 0.9, intermediate: 1.1, advanced: 1.3 }
+
+/** First working weight: a share of body weight, rounded to something the user can load. */
+export function startWeight(e: Exercise, p: Pick<GenProfile, 'sex' | 'weightKg' | 'level'>, loadable: number[]): number {
+  if (e.equipment === 'bodyweight' || e.startPct === 0) return 0
+  const raw = e.startPct * p.weightKg * LEVEL_FACTOR[p.level] * (p.sex === 'female' ? 0.7 : 1)
+  return nearest(loadable, raw)
+}
+
+export const availableEquipment = (p: Pick<GenProfile, 'equipment'>): Set<Equipment> => new Set<Equipment>([...p.equipment, 'bodyweight'])
+const sore = (e: Exercise, injuries: string[]) => e.avoid.some((a) => injuries.includes(a as Injury))
+export const usable = (e: Exercise, p: Pick<GenProfile, 'equipment' | 'injuries'>) => availableEquipment(p).has(e.equipment) && !sore(e, p.injuries)
+
+function score(e: Exercise, slot: Slot, p: GenProfile): number {
+  let s = 0
+  if (!!slot.big === e.big) s += 3
+  if (p.level === 'new') s += e.simple ? 4 : 0
+  else if (e.equipment === 'barbell' && (p.level === 'intermediate' || p.level === 'advanced') && e.big) s += 2
+  else if (e.equipment === 'dumbbells' && p.level === 'beginner') s += 1
+  if (e.equipment === 'bodyweight' && p.equipment.some((q) => q !== 'bodyweight')) s -= 2
+  return s
+}
+
+export interface SessionOptions {
+  focus: Focus
+  /** 0 for the first session of this kind in the week, 1 for the second... used to vary exercises */
+  sessionIndex?: number
+  deload?: boolean
+  swaps?: Record<string, string>
+  progress?: Record<string, Target>
+  loadout: Loadout
+}
+
+/** Build one session: exercises, sets, rep ranges and target weights. */
+export function generateSession(p: GenProfile, o: SessionOptions): PlannedExercise[] {
+  const want = exerciseCount(p.sessionMins, p.level)
+  const chosen: Exercise[] = []
+  for (const slot of SLOTS[o.focus]) {
+    if (chosen.length >= want) break
+    const pool = EXERCISES.filter((e) => e.pattern === slot.pattern && usable(e, p) && !chosen.includes(e))
+    if (pool.length === 0) continue
+    const best = Math.max(...pool.map((e) => score(e, slot, p)))
+    const top = pool.filter((e) => score(e, slot, p) === best)
+    let pick = top[(o.sessionIndex ?? 0) % top.length]
+    const swapped = o.swaps?.[pick.id] ? EXERCISES.find((e) => e.id === o.swaps![pick.id]) : undefined
+    if (swapped && usable(swapped, p) && !chosen.includes(swapped)) pick = swapped
+    chosen.push(pick)
+  }
+  return chosen.map((e) => plan(e, p, o))
+}
+
+/** Sets, reps and weights for one exercise. */
+export function plan(e: Exercise, p: GenProfile, o: Pick<SessionOptions, 'focus' | 'deload' | 'progress' | 'loadout'>): PlannedExercise {
+  const loadable = loadableFor(e.equipment, o.loadout)
+  const range = rangeFor(e)
+  const saved = o.progress?.[e.id]
+  const target: Target = saved ?? { kg: startWeight(e, p, loadable), reps: range[0] }
+  const focus = p.focus ?? 'both'
+  let n = e.region === 'core' ? BASE_SETS : e.region === focus ? FOCUS_SETS : BASE_SETS
+  if (o.deload) n = deloadSets(n)
+
+  const sets: PlannedSet[] = []
+  const advancedBig = p.level === 'advanced' && e.big && !o.deload
+  for (let i = 0; i < n; i++) {
+    if (advancedBig && i > 0) {
+      const back = nearest(loadable, target.kg * 0.9)
+      const kg = back < target.kg ? back : nextBelow(loadable, target.kg) ?? target.kg
+      sets.push({ reps: target.reps, kg, kind: 'back', rir: 2 })
+    } else if (advancedBig) sets.push({ reps: target.reps, kg: target.kg, kind: 'top', rir: 1 })
+    else sets.push({ reps: target.reps, kg: target.kg, kind: 'work', ...(p.level === 'advanced' ? { rir: 1 } : {}) })
+  }
+  return { exId: e.id, range, sets, target, first: !saved }
+}
+
+/** Other exercises that work the same main muscle with equipment the user has. Best first. */
+export function alternatives(exId: string, p: GenProfile, exclude: string[] = []): Exercise[] {
+  const cur = getExercise(exId)
+  return EXERCISES.filter((e) => e.id !== exId && !exclude.includes(e.id) && e.primary[0] === cur.primary[0] && usable(e, p))
+    .map((e) => ({ e, s: (e.pattern === cur.pattern ? 4 : 0) + (e.big === cur.big ? 2 : 0) + (p.level === 'new' && e.simple ? 2 : 0) + (e.equipment === cur.equipment ? 1 : 0) }))
+    .sort((a, b) => b.s - a.s)
+    .map((x) => x.e)
+}
+
+/** A lighter or shrunk day: one set fewer (light) or 2 sets (shrunk), never below 2. */
+export function shrinkSets(planned: PlannedExercise[], mode: 'light' | 'shrunk'): PlannedExercise[] {
+  return planned.map((x) => ({ ...x, sets: x.sets.slice(0, mode === 'shrunk' ? 2 : Math.max(2, x.sets.length - 1)) }))
+}
+
+/**
+ * The exercise one Swap tap moves to: the original, then each alternative in turn, then back to the original.
+ * `used` are the other exercises already in the session.
+ */
+export function nextSwap(currentId: string, originalId: string, used: string[], p: GenProfile): string | undefined {
+  const cycle = [originalId, ...alternatives(originalId, p, used.filter((u) => u !== currentId && u !== originalId)).map((a) => a.id)]
+  const i = cycle.indexOf(currentId)
+  const next = cycle[(i + 1) % cycle.length]
+  return next === currentId ? undefined : next
+}

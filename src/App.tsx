@@ -6,6 +6,7 @@ import Plan from './pages/Plan'
 import More from './pages/More'
 import Soon from './pages/Soon'
 import Checkin from './pages/Checkin'
+import Workout from './pages/Workout'
 
 function Shell() {
   const { pathname } = useLocation()
@@ -17,7 +18,7 @@ function Shell() {
         <Route path="/quiz" element={<Quiz />} />
         <Route path="/plan" element={<Plan />} />
         <Route path="/checkin" element={<Checkin />} />
-        <Route path="/workout" element={<Soon title="Workout" step={2} text="Log sets, rest timer and automatic weight progression." />} />
+        <Route path="/workout" element={<Workout />} />
         <Route path="/eat" element={<Soon title="Eat" step={3} text="Shake builder, meal checklist and shopping list." />} />
         <Route path="/progress" element={<Soon title="Progress" step={4} text="Weight trend, personal records and weekly check." />} />
         <Route path="/more" element={<More />} />

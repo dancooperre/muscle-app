@@ -2,7 +2,9 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { Profile, Units } from './lib/types'
 import type { ConnectionResult, Target } from './lib/connect'
-import type { ActivityLog, WeekOverride } from './lib/week'
+import { weekKey, type ActivityLog, type WeekOverride } from './lib/week'
+import type { SessionLog } from './lib/session'
+import type { Target as LiftTarget } from './lib/progress'
 import { migrateState } from './lib/migrate'
 
 interface State {
@@ -14,6 +16,15 @@ interface State {
   connections: Partial<Record<Target, ConnectionResult>>
   logs: ActivityLog[]
   weeks: Record<string, WeekOverride>
+  /** workouts, saved after every set, keyed by date */
+  sessions: Record<string, SessionLog>
+  /** next target weight and reps per exercise */
+  progress: Record<string, LiftTarget>
+  /** exercise swaps to remember: replaced id -> new id */
+  swaps: Record<string, string>
+  /** workouts moved to another day: from date -> to date */
+  moves: Record<string, string>
+  programStart?: string
   setAnswer: <K extends keyof Profile>(k: K, v: Profile[K]) => void
   setStep: (n: number) => void
   finish: () => void
@@ -22,6 +33,13 @@ interface State {
   addLog: (l: Omit<ActivityLog, 'id'>) => void
   removeLog: (id: string) => void
   saveWeek: (key: string, w: WeekOverride) => void
+  ensureStart: (key: string) => void
+  putSession: (s: SessionLog) => void
+  updateSession: (date: string, f: (s: SessionLog) => SessionLog) => void
+  setProgress: (exId: string, t: LiftTarget) => void
+  setSwap: (from: string, to: string) => void
+  moveWorkout: (from: string, to: string) => void
+  undoMove: (to: string) => void
   reset: () => void
 }
 
@@ -34,6 +52,11 @@ const initial = {
   connections: {} as Partial<Record<Target, ConnectionResult>>,
   logs: [] as ActivityLog[],
   weeks: {} as Record<string, WeekOverride>,
+  sessions: {} as Record<string, SessionLog>,
+  progress: {} as Record<string, LiftTarget>,
+  swaps: {} as Record<string, string>,
+  moves: {} as Record<string, string>,
+  programStart: undefined as string | undefined,
 }
 
 // zustand persist writes to localStorage synchronously on every state change.
@@ -43,7 +66,7 @@ export const useStore = create<State>()(
       ...initial,
       setAnswer: (k, v) => set((s) => ({ profile: { ...s.profile, [k]: v } })),
       setStep: (step) => set({ step }),
-      finish: () => set({ done: true, step: 0 }),
+      finish: () => set((s) => ({ done: true, step: 0, programStart: s.programStart ?? weekKey(new Date()) })),
       setUnits: (units) => set({ units, unitsSet: true }),
       setConnection: (t, r) =>
         set((s) => {
@@ -55,6 +78,13 @@ export const useStore = create<State>()(
       addLog: (l) => set((s) => ({ logs: [...s.logs, { ...l, id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}` }] })),
       removeLog: (id) => set((s) => ({ logs: s.logs.filter((x) => x.id !== id) })),
       saveWeek: (key, w) => set((s) => ({ weeks: { ...s.weeks, [key]: w } })),
+      ensureStart: (key) => set((s) => (s.programStart ? s : { programStart: key })),
+      putSession: (sess) => set((s) => ({ sessions: { ...s.sessions, [sess.date]: sess } })),
+      updateSession: (date, f) => set((s) => (s.sessions[date] ? { sessions: { ...s.sessions, [date]: f(s.sessions[date]) } } : s)),
+      setProgress: (exId, t) => set((s) => ({ progress: { ...s.progress, [exId]: t } })),
+      setSwap: (from, to) => set((s) => ({ swaps: { ...s.swaps, [from]: to } })),
+      moveWorkout: (from, to) => set((s) => ({ moves: { ...s.moves, [from]: to } })),
+      undoMove: (to) => set((s) => ({ moves: Object.fromEntries(Object.entries(s.moves).filter(([, v]) => v !== to)) })),
       reset: () => {
         set({ ...initial })
         localStorage.removeItem('muscle-app')
@@ -62,7 +92,7 @@ export const useStore = create<State>()(
     }),
     {
       name: 'muscle-app',
-      version: 3,
+      version: 4,
       // keeps every saved answer when the app is updated (see lib/migrate.ts)
       migrate: (old, version) => migrateState(old, version) as unknown as State,
     },

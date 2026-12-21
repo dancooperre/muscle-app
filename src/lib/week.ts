@@ -1,4 +1,5 @@
 import { busyDaysFrom, weeklySchedule, type PlanDay, type Split } from './plan'
+import { deloadSets } from './program'
 import type { Activity, BodyFocus, Level, LiftOnTop } from './types'
 
 export type Feel = 'fresh' | 'okay' | 'spent'
@@ -62,6 +63,10 @@ export interface WeekInput {
   sportsDays?: number[]
   logs: ActivityLog[]
   kcalAdjust?: number
+  /** every 5th week: same exercises, fewer sets */
+  deload?: boolean
+  /** the user moved a workout from one weekday to another (0 = Mon) */
+  moves?: { from: number; to: number }[]
 }
 
 const hasLift = (d: DayPlan) => d.focus !== 'Rest'
@@ -77,6 +82,17 @@ export function planWeek(i: WeekInput): { split: Split; days: DayPlan[]; notes: 
     kcal: i.baseKcal + adj, protein: i.baseProtein,
   }))
   const notes: string[] = []
+  if (i.deload) {
+    for (const d of days) d.sets = Object.fromEntries(Object.entries(d.sets).map(([r, n]) => [r, deloadSets(n as number)]))
+    notes.push('Deload week: same exercises, but about 60% of the sets (2 sets each), so your body can catch up.')
+  }
+  for (const m of i.moves ?? []) {
+    const a = days[m.from], b = days[m.to]
+    if (!a || !b || a.focus === 'Rest' || b.focus !== 'Rest') continue
+    Object.assign(b, { focus: a.focus, sets: a.sets, light: a.light, movedFrom: m.from })
+    Object.assign(a, { focus: 'Rest' as const, sets: {}, light: undefined, movedTo: m.to })
+    notes.push(`You moved ${a.name}'s workout to ${b.name}.`)
+  }
   if (adj) notes.push(`+${adj} kcal a day this week, from last week's activity logs.`)
 
   const logged = new Set(logsInWeek(i.logs, i.key).map((l) => weekdayIndex(parseYmd(l.date))))
@@ -110,4 +126,13 @@ export function planWeek(i: WeekInput): { split: Split; days: DayPlan[]; notes: 
     }
   }
   return { split, days, notes, busy }
+}
+
+/** Workouts the user moved (from date -> to date), as weekday pairs for one week. */
+export function movesForWeek(moves: Record<string, string>, key: string): { from: number; to: number }[] {
+  const start = parseYmd(key)
+  const inWeek = (d: string) => d >= key && d < ymd(addDays(start, 7))
+  return Object.entries(moves)
+    .filter(([from, to]) => inWeek(from) && inWeek(to))
+    .map(([from, to]) => ({ from: weekdayIndex(parseYmd(from)), to: weekdayIndex(parseYmd(to)) }))
 }

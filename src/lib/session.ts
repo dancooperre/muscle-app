@@ -1,0 +1,79 @@
+import { getExercise } from '../data/exercises'
+import { nextTarget, type DoneSet, type NextResult, type Rating, type Target } from './progress'
+import type { PlannedExercise, PlannedSet } from './program'
+import type { Level } from './types'
+
+export interface SetLog { reps: number; kg: number; at: number }
+export interface ExerciseLog {
+  exId: string
+  range: [number, number]
+  /** what we asked for this session */
+  target: Target
+  plan: PlannedSet[]
+  /** true when there was no history, so the weight is an estimate */
+  first: boolean
+  sets: SetLog[]
+  rating?: Rating
+  next?: Target
+  why?: string
+  swappedFrom?: string
+}
+/** One workout. Saved to the phone after every single set. */
+export interface SessionLog {
+  date: string
+  focus: string
+  deload: boolean
+  startedAt: number
+  finishedAt?: number
+  exercises: ExerciseLog[]
+  /** when the rest timer ends (ms), kept so a reload does not lose it */
+  restEndsAt?: number
+}
+
+export const toLog = (p: PlannedExercise, swappedFrom?: string): ExerciseLog => ({
+  exId: p.exId, range: p.range, target: p.target, plan: p.sets, first: p.first, sets: [], ...(swappedFrom ? { swappedFrom } : {}),
+})
+
+export function startSession(date: string, focus: string, planned: PlannedExercise[], deload: boolean, now: number): SessionLog {
+  return { date, focus, deload, startedAt: now, exercises: planned.map((p) => toLog(p)) }
+}
+
+const setEx = (s: SessionLog, i: number, f: (e: ExerciseLog) => ExerciseLog): SessionLog => ({ ...s, exercises: s.exercises.map((e, k) => (k === i ? f(e) : e)) })
+
+/** Rest in seconds: longer after big lifts. */
+export const restSeconds = (exId: string) => (getExercise(exId).big ? 150 : 90)
+
+export function logSet(s: SessionLog, i: number, set: { reps: number; kg: number }, now: number): SessionLog {
+  const ex = s.exercises[i]
+  if (!ex || set.reps <= 0 || set.kg < 0) return s
+  const withSet = setEx(s, i, (e) => ({ ...e, sets: [...e.sets, { reps: Math.round(set.reps), kg: set.kg, at: now }], rating: undefined, next: undefined, why: undefined }))
+  const last = withSet.exercises[i].sets.length >= ex.plan.length
+  return { ...withSet, restEndsAt: last ? undefined : now + restSeconds(ex.exId) * 1000 }
+}
+
+export const undoSet = (s: SessionLog, i: number): SessionLog =>
+  setEx({ ...s, restEndsAt: undefined }, i, (e) => ({ ...e, sets: e.sets.slice(0, -1), rating: undefined, next: undefined, why: undefined }))
+
+export interface RateCtx { loadable: number[]; level: Level }
+
+/** Rate an exercise Easy, Ideal or Hard and work out the next target. Safe to repeat: it always starts from this session's target. */
+export function rateExercise(s: SessionLog, i: number, rating: Rating, ctx: RateCtx): { session: SessionLog; result: NextResult } {
+  const ex = s.exercises[i]
+  const done: DoneSet[] = ex.sets.map((x) => ({ reps: x.reps, kg: x.kg }))
+  const result = nextTarget({
+    prev: ex.target, sets: done, rating, range: ex.range, region: getExercise(ex.exId).region, loadable: ctx.loadable,
+    everySession: ctx.level === 'new', topSetOnly: ctx.level === 'advanced' && ex.plan[0]?.kind === 'top',
+  })
+  return { session: setEx(s, i, (e) => ({ ...e, rating, next: result.target, why: result.why })), result }
+}
+
+/** Swap before any set is logged. */
+export function swapExercise(s: SessionLog, i: number, planned: PlannedExercise): SessionLog {
+  const ex = s.exercises[i]
+  if (!ex || ex.sets.length > 0) return s
+  return setEx(s, i, (e) => toLog(planned, e.swappedFrom ?? e.exId))
+}
+
+export const finishSession = (s: SessionLog, now: number): SessionLog => ({ ...s, finishedAt: now, restEndsAt: undefined })
+export const isExerciseDone = (e: ExerciseLog) => e.sets.length >= e.plan.length
+export const sessionProgress = (s: SessionLog) => ({ sets: s.exercises.reduce((n, e) => n + e.sets.length, 0), planned: s.exercises.reduce((n, e) => n + e.plan.length, 0) })

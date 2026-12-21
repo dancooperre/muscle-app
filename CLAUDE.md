@@ -21,6 +21,7 @@ Full approved overview: https://claude.ai/artifact/7jGz7BwcpYPxbt8KNTUwnW
 - Put all shakes and exercises in src/data/ as typed data files.
 - Units: the first quiz question picks US (lb, feet and inches) or metric (kg, cm); Settings can switch later. Show every weight, height, food amount and shake amount through the helpers in src/lib/units.ts (fmtWeight, fmtHeight, fmtAmount), never hard-coded kg, cm, ml or g. Store metric internally.
 - Names: the quiz asks for the user's first name first. It is stored only on the phone (localStorage). Greet with greet(name) from src/lib/name.ts on Home, My plan and the Sunday check-in, and personalise reminder text on the phone only. Reminder templates keep a {name} placeholder (src/lib/reminders.ts); the notification server in Step 6 must only ever see the template, never the name, and the service worker fills {name} in on the device.
+- Workouts are saved to localStorage after every set (store.sessions), including the rest timer end time. Target weights always come from what the user owns (src/lib/loading.ts); never show a weight they cannot load.
 - Show a short "Why this?" note next to every target or weight the app picks.
 - Finish one step at a time. Run npm test and npm run build before saying a step is done.
 - Commit to git at the end of each step with a clear message.
