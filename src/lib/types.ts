@@ -1,3 +1,4 @@
+import type { GearId } from '../data/gear'
 export type Sex = 'male' | 'female'
 /** hard = gain weight, lean = build muscle and stay lean, cut = build muscle and lose fat */
 export type Goal = 'lean' | 'hard' | 'cut'
@@ -8,7 +9,6 @@ export type Equipment = 'barbell' | 'dumbbells' | 'machines' | 'cables' | 'bands
 export type Phone = 'iphone' | 'android' | 'other'
 export type CalendarKind = 'google' | 'apple' | 'outlook' | 'none' | 'other'
 export type RemindMethod = 'push' | 'calendar' | 'inapp' | 'other' | 'off'
-export type LiftOnTop = 'yes' | 'lighter' | 'no'
 export type RemindCount = 'morning' | 'workouts' | 'everything'
 export type BodyFocus = 'upper' | 'lower' | 'both'
 export type Activity = 'lifting' | 'running' | 'sports' | 'bodyweight' | 'classes' | 'other'
@@ -33,11 +33,16 @@ export interface Profile {
   activeNow: boolean
   activities: Activity[]
   activityOther: string
-  activeDays: number
-  activeWhich: number[] // 0 = Mon ... 6 = Sun, optional
-  activeMins: number
-  liftOnTop: LiftOnTop
   equipment: Equipment[]
+  /** the detailed equipment list. Missing for people who only answered the older, shorter question. */
+  gear: GearId[]
+  /** where they train */
+  trainAt: 'gym' | 'home' | 'both'
+  /** running weights: saved for later, nothing is planned with them yet */
+  vestKg: number
+  ankleKg: number
+  /** days they can usually work out (0 = Mon). Missing means any day. */
+  availableDays: number[]
   platesKg: number[]
   dumbbellsKg: number[]
   kettlebellsKg: number[]

@@ -13,8 +13,8 @@ describe('cardio', () => {
     expect(zone2Mins(50)).toBe(45)
   })
   it('gentle cardio is walking, cycling or swimming', () => {
-    expect(cardioSession('zone2', { gentle: true, week: 1 }).options).toEqual(['Brisk walk', 'Cycling', 'Swimming'])
-    expect(cardioSession('zone2', { gentle: false, week: 1 }).options).toEqual(['Incline walk', 'Bike', 'Rowing machine'])
+    expect(cardioSession('zone2', { gentle: true, week: 1, gear: ['bike', 'pool'] }).options).toEqual(['Brisk walk', 'Exercise bike', 'Swimming'])
+    expect(cardioSession('zone2', { gentle: false, week: 1, gear: ['bike', 'rower'] }).options).toEqual(['Exercise bike', 'Rowing machine', 'Brisk walk'])
   })
   it('places 2 zone 2 sessions, or 2 plus 1 interval when there is room', () => {
     expect(placeCardio([1, 3, 5, 6], { intervals: false }).map((c) => c.kind)).toEqual(['zone2', 'zone2'])
@@ -50,10 +50,6 @@ describe('fat-loss week', () => {
     expect(weeklySchedule('new', 3, { cut: true }).week.some((d) => d.cardio === 'intervals')).toBe(false)
     expect(weeklySchedule('beginner', 3, { cut: true, gentle: true }).week.some((d) => d.cardio === 'intervals')).toBe(false)
     expect(weeklySchedule('intermediate', 3, { cut: true }).week.some((d) => d.cardio === 'intervals')).toBe(true)
-  })
-  it('keeps cardio off sports days', () => {
-    const { week } = weeklySchedule('intermediate', 3, { cut: true, busyDays: [1, 3] })
-    for (const d of week.filter((x) => x.busy)) expect(d.cardio).toBeUndefined()
   })
   it('other goals have no cardio and no step goal', () => {
     const { week } = weeklySchedule('intermediate', 3, {})

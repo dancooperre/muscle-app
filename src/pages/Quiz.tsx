@@ -3,7 +3,6 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { screenOf, visibleScreens, type Step } from '../data/quiz'
 import { useStore } from '../store'
 import { detectPhone } from '../lib/detect'
-import { DAY_NAMES } from '../lib/plan'
 import { toggleExclusive } from '../lib/reminders'
 import { cleanName } from '../lib/name'
 import { addWeight, parseCustomWeight } from '../lib/weights'
@@ -13,6 +12,7 @@ import { BottomBar, Button, inputCls, ProgressBar } from '../components/ui'
 import Icon from '../components/Icon'
 import { nextUnansweredScreen, sectionOf } from '../lib/answers'
 import ConnectPanel from '../components/ConnectPanel'
+import GearPicker from '../components/GearPicker'
 import QuizGroup from '../components/QuizGroup'
 
 const chip = (on: boolean) =>
@@ -107,7 +107,6 @@ function StepBody({ s, next, last, editing }: { s: Step; next: () => void; last:
   const [list, setList] = useState<(string | number)[]>(() => {
     if (s.kind === 'chips') return (saved as number[] | undefined) ?? (units === 'imperial' ? s.fallbackLb.map(lbToKg) : s.fallbackKg)
     if (s.kind === 'multi') return (saved as string[] | undefined) ?? []
-    if (s.kind === 'weekdays') return (saved as number[] | undefined) ?? []
     return []
   })
   const [otherOpen, setOtherOpen] = useState(false)
@@ -170,21 +169,6 @@ function StepBody({ s, next, last, editing }: { s: Step; next: () => void; last:
     )
   }
 
-  if (s.kind === 'weekdays') {
-    const nums = list as number[]
-    const toggle = (d: number) => setList(nums.includes(d) ? nums.filter((x) => x !== d) : sortNum([...nums, d]))
-    return (
-      <div>
-        <div className="grid grid-cols-4 gap-2">
-          {DAY_NAMES.map((n, d) => (
-            <button key={n} onClick={() => toggle(d)} aria-pressed={nums.includes(d)} className={`${chip(nums.includes(d))} text-center`}>{n}</button>
-          ))}
-        </div>
-        <ActionBar><Button size="lg" block onClick={() => { set(s.key, nums); next() }}>{nums.length ? label : 'Skip, not sure'}</Button></ActionBar>
-      </div>
-    )
-  }
-
   if (s.kind === 'multi') {
     const toggle = (v: string) =>
       setList((l) => s.exclusive
@@ -201,11 +185,13 @@ function StepBody({ s, next, last, editing }: { s: Step; next: () => void; last:
     )
   }
 
+  if (s.kind === 'gear') return <GearPicker label={label} onDone={next} />
+
   if (s.kind === 'connect') {
     return <ConnectPanel target={s.target} nameKey={s.key} label={s.label} placeholder={s.placeholder} nextLabel={label} onContinue={next} />
   }
 
-  if (s.kind !== 'text') return null // units and number questions live on grouped screens (QuizGroup)
+  if (s.kind !== 'text') return null // units, number and weekday questions live on grouped screens (QuizGroup)
   return (
     <div>
       <input value={text} maxLength={s.key === 'name' ? 30 : undefined} autoFocus={s.key === 'name'} autoComplete={s.key === 'name' ? 'given-name' : undefined} onChange={(e) => setText(e.target.value)} placeholder={s.placeholder} aria-label={s.title} className={`${inputCls} min-h-14`} />

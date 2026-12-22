@@ -10,7 +10,7 @@ import { migrateState } from './migrate'
 
 const gp: GenProfile = { sex: 'male', weightKg: 80, level: 'intermediate', equipment: ['barbell', 'dumbbells', 'machines', 'cables'], injuries: [], sessionMins: 60 }
 const loadout = { units: 'metric' as const, platesKg: [1.25, 2.5, 5, 10, 20], dumbbellsKg: [8, 12, 16, 20], kettlebellsKg: [] }
-const ctx: LayoutCtx = { equipment: gp.equipment, warmupMins: 10, cooldownMins: 5 }
+const ctx: LayoutCtx = { gear: ['bike'], warmupMins: 10, cooldownMins: 5 }
 const T0 = 1_000_000
 
 function session(focus: 'Full body' | 'Upper' = 'Full body'): SessionLog {

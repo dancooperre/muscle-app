@@ -4,7 +4,7 @@ import { Badge, Button, Card, Chip, Why, cx, inputCls } from './ui'
 import { fmtWeight } from '../lib/units'
 import { DAY_NAMES } from '../lib/plan'
 import { parsePlanCsv, parsePlanSheets, parsePlanText, type ParsedItem, type ParsedPlan, type WeightSpec } from '../lib/planparse'
-import { defaultLeft, finalizePlan, matchPlan, questions, unanswered, type Answers, type CustomPlan, type Left, type MDay, type Picks } from '../lib/plandraft'
+import { defaultLeft, finalizePlan, matchPlan, questionKey, questions, unanswered, type Answers, type CustomPlan, type Left, type MDay, type Picks } from '../lib/plandraft'
 import type { Exercise } from '../data/exercises'
 import type { Equipment, Units } from '../lib/types'
 
@@ -135,9 +135,9 @@ export default function PlanImport({ units, equipment, daysPerWeek, onSave, onCa
                     <Button size="sm" variant="ghost" onClick={() => toggle(`${di}.${ri}`)} aria-label={`Leave out ${it.names[lead]}`}>Leave this out</Button>
                   </div>
                   {m.matches.map((mt, ni) => {
-                    if (ni !== lead) return null
+                    if (ni !== lead && mt.kind !== 'close') return null
                     if (mt.kind === 'exact') return <p key={ni} className="mt-1 text-xs text-accent">Matched: {getExercise(mt.id).name}</p>
-                    const key = `${di}.${ri}.${ni}`
+                    const key = questionKey(it.names[ni])
                     if (mt.kind === 'close') {
                       const a = answers[key]
                       const opts = [mt.id, ...mt.others].slice(0, 3)

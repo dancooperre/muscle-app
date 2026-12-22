@@ -240,3 +240,22 @@ describe('rating helpers still work for plan lifts', () => {
     expect(r.result.target.kg).toBeGreaterThanOrEqual(s.exercises[0].plan[0].kg)
   })
 })
+
+describe('fewer questions for common ways to write a name', () => {
+  it.each([
+    ['1-Arm Rev-Grip Pushdown', 'one-arm-reverse-pushdown'], ['Close-Grip V-Bar Pulldown', 'neutral-grip-pulldown'], ['Chest-Supported DB Row', 'db-chest-row'], ['Russian Twists', 'russian-twist'], ['Incline DB Curl', 'incline-db-curl'],
+    ['KB Oblique Side Bends', 'kb-side-bend'], ['Seated Side-to-Side Kettlebell Passes', 'kb-seated-pass'], ['Kettlebell Toss Variations', 'kb-toss'],
+    ['Rear Delt Pec Deck', 'reverse-pec-deck'], ['Opt. Finisher: Reverse Cable Curls', 'reverse-cable-curl'], ['Finisher - Cable Crunches', 'cable-crunch'],
+  ])('%s', (name, id) => expect(matchExercise(name)).toMatchObject({ kind: 'exact', id }))
+  it('a twist is never suggested as a swing', () => {
+    const m = matchExercise('Russian Side Twists')
+    expect(m.kind === 'close' && [m.id, ...m.others].includes('kb-swing')).toBe(false)
+  })
+  it('asks once for a name used on two days, and uses the answer on both', () => {
+    const days = matchPlan(parsePlanText('Mon\nSpider DB Curl 3x10\n\nThu\nSpider DB Curls 3x12'))
+    const qs = questions(days)
+    expect(qs).toHaveLength(1)
+    const f = finalizePlan(days, { [qs[0].key]: 'db-curl' })
+    expect(f.plan.days.map((d) => d.blocks[0].items[0])).toMatchObject([{ exId: 'db-curl' }, { exId: 'db-curl' }])
+  })
+})

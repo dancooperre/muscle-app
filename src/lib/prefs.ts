@@ -1,8 +1,10 @@
+import type { StartChoice } from './start'
+
 /** Gym mode and day-table settings, saved on the phone. */
 export type DetailCol = 'weight' | 'rest' | 'move' | 'work' | 'speed' | 'tempo' | 'effort' | 'notes'
 export const DETAIL_COLS: { id: DetailCol; label: string }[] = [
   { id: 'weight', label: 'Weight' }, { id: 'rest', label: 'Rest' }, { id: 'move', label: 'Move time' }, { id: 'work', label: 'Work time' },
   { id: 'speed', label: 'Speed and incline' }, { id: 'tempo', label: 'Tempo' }, { id: 'effort', label: 'Effort left' }, { id: 'notes', label: 'Notes' },
 ]
-export interface Prefs { voice: boolean; beep: boolean; startTime: string; cols: DetailCol[] }
+export interface Prefs { voice: boolean; beep: boolean; startTime: string; cols: DetailCol[]; /** last answers on the start screen */ startChoice?: StartChoice; keepLight?: boolean }
 export const DEFAULT_PREFS: Prefs = { voice: true, beep: true, startTime: '18:00', cols: ['weight', 'rest'] }

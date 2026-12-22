@@ -27,7 +27,7 @@ describe('quiz screens', () => {
   it('keeps follow-up questions on their own screens and only when needed', () => {
     const ids = (p: object) => visibleScreens(p).map((s) => s.id)
     expect(ids({ activeNow: false })).not.toContain('activities')
-    expect(ids({ activeNow: true, activities: ['running'] })).toEqual(expect.arrayContaining(['activities', 'activeDays', 'activeWhich', 'activeMins', 'liftOnTop']))
+    expect(ids({ activeNow: true, activities: ['running'] })).toEqual(expect.arrayContaining(['activities']))
     expect(ids({ phone: 'other' })).toContain('phoneOther')
     expect(ids({ calendar: 'other' })).toContain('calendarOther')
     expect(ids({ remindMethods: ['other'] })).toContain('remindOther')

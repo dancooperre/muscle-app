@@ -145,6 +145,15 @@ export function gymSkip(s: SessionLog, step: Step): SessionLog {
   return withHist({ ...s, steps: { ...s.steps, [step.id]: 'skipped' }, clock: undefined, restEndsAt: undefined }, step.id, 'skipped')
 }
 
+/** Short of time: skip what is left of the warm-up and go to the first lift. */
+export function skipWarmup(s: SessionLog, steps: Step[]): SessionLog {
+  const ids = pending(s, steps).filter((x) => x.part === 'warmup').map((x) => x.id)
+  if (!ids.length) return s
+  return { ...s, steps: { ...s.steps, ...Object.fromEntries(ids.map((id) => [id, 'skipped' as const])) }, later: (s.later ?? []).filter((id) => !ids.includes(id)), clock: undefined, restEndsAt: undefined, hist: [...(s.hist ?? []), ...ids.map((id) => ({ id, act: 'skipped' as const }))].slice(-200) }
+}
+/** The main workout is over and only the cool-down is left. */
+export const mainDone = (s: SessionLog, steps: Step[]): boolean => { const left = pending(s, steps); return left.length > 0 && left.every((x) => x.part === 'cooldown') && s.exercises.some((e) => e.sets.length > 0) }
+
 /** The steps "Do later" moves together: every set still to do of a straight-set exercise, or the one circuit step. */
 const laterGroup = (steps: Step[], step: Step): Step[] =>
   step.kind === 'set' && !step.circuit ? steps.filter((x) => x.blockId === step.blockId && x.item === step.item && x.kind === 'set' && !x.circuit) : [step]

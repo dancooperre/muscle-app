@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import { isComplete, useStore } from '../store'
-import { customDayFor, customSchedule, summary, type DDay } from '../lib/plandraft'
+import { weekArgs } from '../lib/weekargs'
+import { cardioGear } from '../lib/equipment'
+import SpentButton from '../components/SpentButton'
+import { customDayFor, summary, type DDay } from '../lib/plandraft'
 import { dayTitle } from '../lib/plan'
 import { GENTLE_WEEKS, GOAL_LABEL, calorieTarget, deficitFor, isHeavyBeginner, maintenanceKcal, proteinTarget, surplusFor, weeklyGainRange, weeklyLossRange } from '../lib/nutrition'
 import { cardioSession } from '../lib/cardio'
-import { LEVEL_INFO, activityNames, effectiveTrainingDays, fitNotes, hasSports } from '../lib/plan'
-import { addDays, logsInWeek, movesForWeek, planWeek, weekKey, weekdayIndex, weeklyKcalAdjust, type DayPlan } from '../lib/week'
+import { LEVEL_INFO, activityNames, effectiveTrainingDays, fitNotes } from '../lib/plan'
+import { addDays, logsInWeek, planWeek, weekKey, weekdayIndex, weeklyKcalAdjust, type DayPlan } from '../lib/week'
 import { isDeloadWeek, programWeek } from '../lib/program'
 import { fmtWeight } from '../lib/units'
 import { greet } from '../lib/name'
@@ -27,7 +30,7 @@ export default function Plan() {
   const units = useStore((s) => s.units)
   const logs = useStore((s) => s.logs)
   const weeks = useStore((s) => s.weeks)
-  const moves = useStore((s) => s.moves)
+  const store = useStore()
   const programStart = useStore((s) => s.programStart)
   const customPlan = useStore((s) => s.customPlan)
   const ensureStart = useStore((s) => s.ensureStart)
@@ -51,7 +54,6 @@ export default function Plan() {
   const heavy = cut && isHeavyBeginner(p)
   const lvl = LEVEL_INFO[p.level]
   const focus = p.focus ?? 'both'
-  const sports = hasSports(p)
   const mine = p.activeNow ? activityNames(p.activities, p.activityOther) : ''
 
   const thisKey = weekKey(today)
@@ -63,15 +65,14 @@ export default function Plan() {
   const adj = override ? override.kcalAdjust : lastWeek.kcal
   const weekNo = programWeek(programStart ?? thisKey, key)
   const deload = isDeloadWeek(weekNo)
-  const wk = planWeek({ profile: p, key, baseKcal: kcal, baseProtein: protein.grams, sportsDays: override?.sportsDays, logs, kcalAdjust: adj, deload, weekNo, moves: movesForWeek(moves, key), customDays: customSchedule(customPlan) })
+  const wk = planWeek({ ...weekArgs(store, key), profile: p, baseKcal: kcal, baseProtein: protein.grams, kcalAdjust: adj, deload, weekNo })
   const { split, days, notes } = wk
-  const fit = fitNotes({ ...p, week: days })
+  const fit = fitNotes(p)
   const todayPlan = which === 'this' ? days[weekdayIndex(today)] : undefined
   const isSunday = today.getDay() === 0
-  const needsCheckin = sports ? !weeks[nextKey]?.acceptedAt : !!p.checkTimes && isSunday
+  const needsCheckin = isSunday && !weeks[nextKey]?.acceptedAt
   const methods = p.remindMethods ?? []
   const wantsFile = methods.includes('calendar') || methods.includes('other')
-  const weekLogIds = logsInWeek(logs, thisKey).map((l) => l.id)
 
   const banner = reminderText('morning', p.name, {
     workout: todayPlan ? workoutLabel(todayPlan) : 'your plan', kcal: todayPlan?.kcal ?? kcal, protein: todayPlan?.protein ?? protein.grams,
@@ -84,7 +85,7 @@ export default function Plan() {
   const restDay = !!todayPlan && todayPlan.focus === 'Rest'
   const sportDay = !!todayPlan?.busy
   const gentle = heavy && weekNo <= GENTLE_WEEKS
-  const cardioOf = (d: DayPlan) => (d.cardio ? cardioSession(d.cardio, { gentle: heavy, week: weekNo }) : undefined)
+  const cardioOf = (d: DayPlan) => (d.cardio ? cardioSession(d.cardio, { gentle: heavy, week: weekNo, gear: cardioGear(p) }) : undefined)
   const todayCardio = todayPlan ? cardioOf(todayPlan) : undefined
 
   return (
@@ -99,7 +100,7 @@ export default function Plan() {
             <Icon name="calendar" size={22} className="mt-0.5 text-accent" />
             <div className="flex-1">
               <h2 className="font-bold">{isSunday ? 'Sunday check-in' : 'Plan next week'}</h2>
-              <p className="mt-1 text-sm text-muted">{sports ? 'Which days is your sport next week? We rebuild your workouts around them.' : 'How much time do you have for workouts next week?'}</p>
+              <p className="mt-1 text-sm text-muted">What days are you available this week to work out? We fit your workouts into them.</p>
               <LinkButton to="/checkin" variant={isSunday ? 'primary' : 'secondary'} size="sm" className="mt-3">Start the check-in</LinkButton>
             </div>
           </div>
@@ -133,7 +134,7 @@ export default function Plan() {
         </div>
         {info === 'kcal' && (
           <div className="mt-2"><WhyPanel>
-            Your body burns about {maint.toLocaleString()} kcal a day (Mifflin-St Jeor formula × {factorText(effDays)} for {effDays} active days a week{sports ? ', counting your sport' : ''}).
+            Your body burns about {maint.toLocaleString()} kcal a day (Mifflin-St Jeor formula × {factorText(effDays)} for {effDays} active days a week).
             {cut
               ? ` We take off a modest ${deficit} kcal (never a crash diet) so you lose about ${fmtWeight(loss.min, units)} to ${fmtWeight(loss.max, units)} a week while you keep your muscle.`
               : ` We add ${surplusFor(p.goal)} kcal for "${GOAL_LABEL[p.goal]}" so you gain about ${fmtWeight(gain.min, units)} to ${fmtWeight(gain.max, units)} a week.`}
@@ -150,7 +151,17 @@ export default function Plan() {
         )}
       </div>
 
-      {sports && <ActivityLogCard weekLogsIds={weekLogIds} />}
+      {!p.gear && (
+        <Card tone="hero">
+          <h2 className="font-bold">Tell us what else you have</h2>
+          <p className="mt-1 text-sm text-muted">Bikes, benches, racks and more. Until then your warm-ups and cardio use no equipment.</p>
+          <LinkButton to="/quiz?edit=equipment" variant="primary" size="sm" className="mt-3">Update my equipment</LinkButton>
+        </Card>
+      )}
+
+      {todayPlan && <SpentButton />}
+
+      {which === 'this' && <ActivityLogCard days={days} />}
 
       <Card>
         <div className="flex items-start gap-3">
@@ -213,8 +224,7 @@ export default function Plan() {
           {split.why} Your level is <b>{lvl.label}</b>: {lvl.note} Big lifts use 6 to 10 reps, other lifts 8 to 12, 3 sets each.
           Every 5th week is a lighter deload (week 5, 10, 15 and so on).
           {focus !== 'both' && ` You chose to focus on your ${focus} body, so those exercises get 4 sets instead of 3.`}
-          {p.liftOnTop === 'lighter' && ' Lifting on a sports day is shorter, with one set fewer.'}
-          {override ? ' Your sports days come from your Sunday check-in.' : ''}
+          {override?.rest ? ' Your days come from your check-in.' : ''}
         </Why>
         {wantsFile && (
           <Button variant="secondary" block icon="calendar" className="mt-2" onClick={() => downloadIcs(`muscle-app-${key}.ics`, buildWeekIcs(days, p.name, p.sessionMins ?? 60, p.remindCount ?? 'workouts'))}>
@@ -235,7 +245,7 @@ export default function Plan() {
             <div className="rise">
               {notes.length > 0 && <><SectionTitle>What changed this week</SectionTitle><ul className="space-y-2 text-sm text-muted">{notes.map((n) => <li key={n}>{n}</li>)}</ul></>}
               {fit.length > 0 && <><div className="mt-3"><SectionTitle>Fitting around what you do</SectionTitle></div><ul className="space-y-2 text-sm text-muted">{fit.map((n) => <li key={n}>{n}</li>)}</ul>
-                <Why>You told us you already do {mine}. We place lifting on the other days, avoid back-to-back lifting days, and keep Sunday free when we can.</Why></>}
+                <Why>You told us you already do {mine}. Your workouts keep their regular days unless you tap Spent or change the days you are available.</Why></>}
             </div>
           )}
         </Card>

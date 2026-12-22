@@ -4,12 +4,14 @@ import { getExercise, repUnit } from '../data/exercises'
 import type { Layout, Part } from '../lib/blocks'
 import {
   adjustClock, buildSteps, clearFinishedClock, clockLeftSec, finishTimedIfDone, gymBack, gymDone, gymLater, gymSkip,
-  newRecords, pauseSession, pending, pendingRating, resumeSession, startTimed, stepKey, stepStart, type Step,
+  mainDone, newRecords, pauseSession, pending, pendingRating, resumeSession, skipWarmup, startTimed, stepKey, stepStart, type Step,
 } from '../lib/gym'
 import { nextAbove, nextBelow, noLoadLabel } from '../lib/loading'
 import type { Rating } from '../lib/progress'
 import type { Prefs } from '../lib/prefs'
 import { sessionStats, type SessionLog } from '../lib/session'
+import type { SetFix } from '../lib/fix'
+import FixWorkout from './FixWorkout'
 import type { Units } from '../lib/types'
 import { fmtWeight, showWeight, weightUnit } from '../lib/units'
 import { beep, buzz, speak, unlockAudio } from '../lib/audio'
@@ -36,9 +38,10 @@ interface Props {
   canSwap: (i: number) => boolean
   onClose: () => void
   onFinish: () => void
+  onFix: (i: number, f: SetFix) => void
 }
 
-export default function GymMode({ session, layout, units, prefs, loadable, allSessions, change, onRate, onSwap, canSwap: swapOk, onClose, onFinish }: Props) {
+export default function GymMode({ session, layout, units, prefs, loadable, allSessions, change, onRate, onSwap, canSwap: swapOk, onClose, onFinish, onFix }: Props) {
   const steps = useMemo(() => buildSteps(layout, session), [layout, session])
   const left = useMemo(() => pending(session, steps), [session, steps])
   const cur = left[0]
@@ -96,7 +99,7 @@ export default function GymMode({ session, layout, units, prefs, loadable, allSe
   }, [clock, prefs.voice, upcoming])
 
   const stats = session.finishedAt ? sessionStats(session) : undefined
-  const done = !cur && rateIdx === undefined
+  const done = !!session.finishedAt || (!cur && rateIdx === undefined)
   const total = steps.length
   const doneCount = total - left.length
 
@@ -174,6 +177,7 @@ export default function GymMode({ session, layout, units, prefs, loadable, allSe
           </ul>
           <p className="mt-2 text-xs text-muted">Weights go up when every set hits the top of the rep range and you rate it Easy or Ideal. Eat your protein today.</p>
         </div>
+        <FixWorkout session={session} units={units} loadable={loadable} onFix={onFix} />
       </>,
       session.finishedAt ? <Button size="lg" block onClick={onClose}>Back to my plan</Button> : <Button size="lg" block icon="check" onClick={onFinish}>Finish workout</Button>,
     )
@@ -207,7 +211,7 @@ export default function GymMode({ session, layout, units, prefs, loadable, allSe
       key={stepKey(session, step)}
       step={step} session={session} steps={steps} layout={layout} units={units} loadable={loadable} resting={resting} timedRunning={timedRunning}
       secLeft={secLeft} clock={clock} paused={paused} nextUp={left.slice(1, 5)} shell={shell} change={change}
-      onSwap={onSwap} swapOk={swapOk}
+      onSwap={onSwap} swapOk={swapOk} onFinish={onFinish}
     />
   )
 }
@@ -223,11 +227,11 @@ function ClockStrip({ kind, sec, total, paused }: { kind: 'rest' | 'move' | 'wor
   )
 }
 
-function StepScreen({ step, session, steps, layout, units, loadable, resting, timedRunning, secLeft, clock, paused, nextUp, shell, change, onSwap, swapOk }: {
+function StepScreen({ step, session, steps, layout, units, loadable, resting, timedRunning, secLeft, clock, paused, nextUp, shell, change, onSwap, swapOk, onFinish }: {
   step: Step; session: SessionLog; steps: Step[]; layout: Layout; units: Units; loadable: (id: string) => number[]; resting: boolean; timedRunning: boolean
   secLeft: number; clock: SessionLog['clock']; paused: boolean; nextUp: Step[]
   shell: (body: React.ReactNode, footer?: React.ReactNode) => React.ReactNode
-  change: (f: (s: SessionLog) => SessionLog) => void; onSwap: (i: number) => void; swapOk: (i: number) => boolean
+  change: (f: (s: SessionLog) => SessionLog) => void; onSwap: (i: number) => void; swapOk: (i: number) => boolean; onFinish: () => void
 }) {
   const log = step.ex !== undefined ? session.exercises[step.ex] : undefined
   const ex = log ? getExercise(log.exId) : undefined
@@ -336,6 +340,8 @@ function StepScreen({ step, session, steps, layout, units, loadable, resting, ti
   const footer = (
     <div className="space-y-2">
       {primary}
+      {step.part === 'warmup' && <Button variant="secondary" block onClick={() => change((s) => skipWarmup(s, steps))}>Skip to main workout</Button>}
+      {mainDone(session, steps) && <Button variant="secondary" block onClick={onFinish}>Finish now</Button>}
       <div className="grid grid-cols-5 gap-1.5 text-xs">
         <button className="min-h-12 rounded-xl border border-line bg-surface2 font-semibold" onClick={() => change((s) => gymBack(s, steps))}>Back</button>
         <button className="min-h-12 rounded-xl border border-line bg-surface2 font-semibold" onClick={() => change((s) => gymSkip(s, step))}>Skip</button>

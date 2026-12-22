@@ -19,7 +19,7 @@ d('answers', () => {
     expect(describe(get('diet'), { dairyFree: true }, 'metric')).toBe('Yes, dairy-free')
     expect(describe(get('remindMethods'), { remindMethods: ['push', 'inapp'] }, 'metric')).toBe('Phone notifications, In app')
     expect(describe(get('injuries'), { injuries: [] }, 'metric')).toBe('None')
-    expect(describe(get('activeWhich'), { activeWhich: [0, 2] }, 'metric')).toBe('Mon, Wed')
+    expect(describe(get('available'), { availableDays: [0, 2] }, 'metric')).toBe('Mon, Wed')
   })
   it('shows plates in the right unit', () => {
     expect(describe(get('plates'), { platesKg: [1.25, 5] }, 'metric')).toBe('1.25, 5 kg')

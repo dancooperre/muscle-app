@@ -1,9 +1,9 @@
 import { getExercise, type Muscle } from '../data/exercises'
-import { EASY_CARDIO, MOBILITY, STRETCHES } from '../data/warmups'
+import { COOL_CARDIO, EASY_CARDIO, MOBILITY, STRETCHES } from '../data/warmups'
 import type { ExerciseLog, SessionLog } from './session'
 import { restSeconds } from './session'
-import { ownedGear } from './equipment'
-import type { Equipment } from './types'
+import { hasGear } from './equipment'
+import type { GearId } from '../data/gear'
 
 export type Part = 'warmup' | 'workout' | 'cooldown'
 export type BlockKind = 'straight' | 'circuit' | 'timed'
@@ -100,7 +100,8 @@ export const fmtMinutes = (sec: number): string => `${Math.max(1, Math.round(sec
 
 // ---- building the default layout ------------------------------------------------------
 export interface LayoutCtx {
-  equipment: Equipment[]
+  /** cardio equipment the person told us they have (see cardioGear) */
+  gear: readonly GearId[]
   warmupMins: number
   cooldownMins: number
   focusMuscles?: Muscle[]
@@ -115,12 +116,11 @@ const musclesOf = (s: SessionLog): Muscle[] => {
 export function defaultLayout(s: SessionLog, c: LayoutCtx): Layout {
   const blocks: Block[] = []
   const muscles = musclesOf(s)
-  const hasMachines = ownedGear(c.equipment).includes('machines')
 
   // ---- warm-up: easy cardio, moving stretches, light sets of the first big lift
   if (c.warmupMins > 0) {
     const warmSec = c.warmupMins * 60
-    const cardio = hasMachines ? EASY_CARDIO[0] : EASY_CARDIO[2]
+    const cardio = EASY_CARDIO.find((m) => hasGear(c.gear, m.needs))!
     const cardioSec = Math.max(60, Math.round(warmSec * 0.35 / 15) * 15)
     blocks.push({ id: 'w-cardio', part: 'warmup', kind: 'timed', restSec: 0, moveSec: 0, items: [{ type: 'move', id: cardio.id, name: cardio.name, seconds: cardioSec, cues: cardio.cues }] })
     const firstBig = s.exercises.findIndex((e) => getExercise(e.exId).big && getExercise(e.exId).equipment !== 'bodyweight')
@@ -144,8 +144,8 @@ export function defaultLayout(s: SessionLog, c: LayoutCtx): Layout {
   if (c.cooldownMins > 0) {
     const coolSec = c.cooldownMins * 60
     const walkSec = Math.max(60, Math.round(coolSec * 0.4 / 15) * 15)
-    const walk = hasMachines ? { id: 'cool-bike', name: 'Slow bike', cues: ['Very easy pace', 'Let your breathing settle'] } : { id: 'cool-walk', name: 'Slow walk', cues: ['Easy steps', 'Let your breathing settle'] }
-    blocks.push({ id: 'c-walk', part: 'cooldown', kind: 'timed', restSec: 0, moveSec: 0, items: [{ type: 'move', ...walk, seconds: walkSec }] })
+    const { id, name, cues } = COOL_CARDIO.find((m) => hasGear(c.gear, m.needs))!
+    blocks.push({ id: 'c-walk', part: 'cooldown', kind: 'timed', restSec: 0, moveSec: 0, items: [{ type: 'move', id, name, cues, seconds: walkSec }] })
     const left = Math.max(0, coolSec - walkSec)
     const trained = STRETCHES.filter((st) => st.muscles?.some((m) => muscles.includes(m)))
     const count = Math.max(1, Math.min(trained.length, Math.floor(left / 20)))

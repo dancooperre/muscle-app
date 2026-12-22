@@ -4,6 +4,8 @@
  */
 import { sanitizeCustomPlan } from './plandraft'
 import { hasExercise } from '../data/exercises'
+import { isGearId } from './equipment'
+import { START_LABEL } from './start'
 type Obj = Record<string, unknown>
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v)
 const num = (v: unknown, min: number, max: number): number | undefined => (typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max ? v : undefined)
@@ -25,22 +27,48 @@ export function sanitizeProfile(raw: unknown): Obj {
   set('phone', oneOf(raw.phone, ['iphone', 'android', 'other'] as const))
   set('calendar', oneOf(raw.calendar, ['google', 'apple', 'outlook', 'none', 'other'] as const))
   set('remindCount', oneOf(raw.remindCount, ['morning', 'workouts', 'everything'] as const))
-  set('liftOnTop', oneOf(raw.liftOnTop, ['yes', 'lighter', 'no'] as const))
   set('age', num(raw.age, 10, 100))
   set('heightCm', num(raw.heightCm, 100, 250))
   set('weightKg', num(raw.weightKg, 20, 400))
   set('daysPerWeek', num(raw.daysPerWeek, 1, 7))
   set('sessionMins', num(raw.sessionMins, 10, 240))
   set('meals', num(raw.meals, 1, 10))
-  set('activeDays', num(raw.activeDays, 0, 7))
-  set('activeMins', num(raw.activeMins, 0, 600))
   set('warmupMins', num(raw.warmupMins, 0, 30))
   set('workoutMins', num(raw.workoutMins, 10, 150))
   set('cooldownMins', num(raw.cooldownMins, 0, 20))
   for (const k of ['name', 'activityOther', 'dislikes', 'phoneOther', 'calendarOther', 'remindOther']) if (k in raw && typeof raw[k] !== 'string') delete out[k]
   for (const k of ['activeNow', 'dairyFree', 'checkTimes']) if (k in raw && typeof raw[k] !== 'boolean') delete out[k]
   for (const k of ['equipment', 'injuries', 'activities', 'remindMethods']) set(k, strings(raw[k]))
-  for (const k of ['platesKg', 'dumbbellsKg', 'kettlebellsKg', 'activeWhich']) set(k, numbers(raw[k]))
+  for (const k of ['platesKg', 'dumbbellsKg', 'kettlebellsKg', 'availableDays']) set(k, numbers(raw[k]))
+  for (const k of ['activeWhich', 'activeDays', 'activeMins', 'liftOnTop']) delete out[k] // questions we no longer ask
+  if ('gear' in raw) set('gear', strings(raw.gear)?.filter(isGearId))
+  set('trainAt', oneOf(raw.trainAt, ['gym', 'home', 'both'] as const))
+  set('vestKg', num(raw.vestKg, 0, 50))
+  set('ankleKg', num(raw.ankleKg, 0, 20))
+  if (Array.isArray(out.availableDays)) out.availableDays = weekdays(out.availableDays)
+  return out
+}
+const weekdays = (v: unknown): number[] => (Array.isArray(v) ? [...new Set(v.filter((d): d is number => Number.isInteger(d) && d >= 0 && d < 7))].sort((a, b) => a - b) : [])
+
+/** The rest days saved for one week. Anything odd is dropped, and the app works the week out again. */
+function cleanWeek(w: Obj): Obj {
+  const out: Obj = { ...w }
+  delete out.rest
+  const r = w.rest
+  if (!isObj(r)) return out
+  const slots = Array.isArray(r.slots) ? r.slots.filter((x): x is Obj => isObj(x) && Number.isInteger(x.day) && Array.isArray(x.src)).map((x) => ({ day: x.day, src: (x.src as unknown[]).filter(Number.isInteger) })) : undefined
+  out.rest = { blocked: weekdays(r.blocked), ...(r.mode === 'fit' || r.mode === 'first' ? { mode: r.mode } : {}), ...(slots && Number.isInteger(r.n) ? { slots, n: r.n } : {}) }
+  return out
+}
+function cleanLog(l: Obj): Obj {
+  const out: Obj = { ...l, activity: typeof l.activity === 'string' ? l.activity.slice(0, 60) : '', feel: oneOf(l.feel, ['fresh', 'okay', 'spent'] as const) ?? 'okay' }
+  delete out.lift
+  const x = l.lift
+  if (!isObj(x)) return out
+  const groups = (strings(x.groups) ?? []).filter((g) => ['push', 'pull', 'legs'].includes(g))
+  const exercises = Array.isArray(x.exercises) ? x.exercises.filter((e): e is Obj => isObj(e) && typeof e.exId === 'string' && hasExercise(e.exId) && Array.isArray(e.sets))
+    .map((e) => ({ exId: e.exId, sets: (e.sets as unknown[]).filter((k): k is Obj => isObj(k) && num(k.reps, 1, 1000) !== undefined && num(k.kg, 0, 1000) !== undefined).map((k) => ({ reps: k.reps, kg: k.kg })) })).filter((e) => e.sets.length) : []
+  out.lift = { what: typeof x.what === 'string' ? x.what.slice(0, 80) : 'Lifting', groups, ...(x.counts === true ? { counts: true } : {}), ...(exercises.length ? { exercises } : {}) }
   return out
 }
 
@@ -65,6 +93,11 @@ function cleanSession(x: Obj): Obj {
   if ('steps' in x) out.steps = plain(x.steps, (v) => v === 'done' || v === 'skipped')
   if ('later' in x) out.later = strings(x.later) ?? []
   if ('hist' in x) out.hist = Array.isArray(x.hist) ? x.hist.filter((h) => isObj(h) && typeof h.id === 'string' && ['done', 'skipped', 'later'].includes(h.act as string)) : []
+  if ('start' in x) {
+    const st = x.start
+    if (isObj(st) && typeof st.choice === 'string' && st.choice in START_LABEL) out.start = { choice: st.choice, light: st.light === true, missing: (strings(st.missing) ?? []).filter(isGearId) }
+    else delete out.start
+  }
   const c = x.clock
   if ('clock' in x && !(isObj(c) && ['rest', 'move', 'work'].includes(c.kind as string) && fin(c.endsAt) && fin(c.total) && (c.pausedLeft === undefined || fin(c.pausedLeft)))) delete out.clock
   for (const k of ['pausedAt', 'pausedMs', 'restEndsAt', 'finishedAt']) if (k in x && !fin(x[k])) delete out[k]
@@ -81,8 +114,8 @@ export function sanitizeState(raw: unknown): Obj {
   if (!isObj(raw)) return {}
   const s: Obj = { ...raw }
   s.profile = sanitizeProfile(raw.profile)
-  s.logs = Array.isArray(raw.logs) ? raw.logs.filter((l) => isObj(l) && ymd(l.date) && typeof l.id === 'string') : []
-  s.weeks = plain(raw.weeks, (w) => isObj(w) && Array.isArray(w.sportsDays) && typeof w.kcalAdjust === 'number')
+  s.logs = Array.isArray(raw.logs) ? raw.logs.filter((l) => isObj(l) && ymd(l.date) && typeof l.id === 'string').map((l) => cleanLog(l as Obj)) : []
+  s.weeks = Object.fromEntries(Object.entries(plain(raw.weeks, (w) => isObj(w) && typeof w.kcalAdjust === 'number')).map(([k, w]) => [k, cleanWeek(w as Obj)]))
   s.sessions = Object.fromEntries(Object.entries(plain(raw.sessions, (x) => isObj(x) && ymd(x.date) && Array.isArray(x.exercises) && x.exercises.every((e) => isObj(e) && typeof e.exId === 'string' && Array.isArray(e.sets) && Array.isArray(e.plan)))).map(([k, v]) => [k, cleanSession(v as Obj)]))
   s.progress = plain(raw.progress, isObj)
   s.swaps = plain(raw.swaps, (x) => typeof x === 'string')
@@ -95,7 +128,7 @@ export function sanitizeState(raw: unknown): Obj {
     if (!isObj(pr)) delete s.prefs
     else {
       const cols = strings(pr.cols)?.filter((c) => ['weight', 'rest', 'move', 'work', 'speed', 'tempo', 'effort', 'notes'].includes(c))
-      s.prefs = { voice: pr.voice !== false, beep: pr.beep !== false, startTime: typeof pr.startTime === 'string' && /^\d{1,2}:\d{2}$/.test(pr.startTime) ? pr.startTime : '18:00', cols: cols ?? ['weight', 'rest'] }
+      s.prefs = { voice: pr.voice !== false, beep: pr.beep !== false, startTime: typeof pr.startTime === 'string' && /^\d{1,2}:\d{2}$/.test(pr.startTime) ? pr.startTime : '18:00', cols: cols ?? ['weight', 'rest'], ...(typeof pr.startChoice === 'string' && pr.startChoice in START_LABEL ? { startChoice: pr.startChoice } : {}), ...(typeof pr.keepLight === 'boolean' ? { keepLight: pr.keepLight } : {}) }
     }
   }
   // the person's own exercises, and the plan built from them

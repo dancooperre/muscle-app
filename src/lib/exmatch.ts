@@ -15,7 +15,7 @@ const ABBREV: Record<string, string> = {
   bb: 'barbell', barbells: 'barbell', bar: 'barbell',
   bw: 'bodyweight', bodyweight: 'bodyweight',
   cables: 'cable', machines: 'machine', bands: 'band', resistance: 'band',
-  w: 'with', wo: 'without', ez: 'ez',
+  w: 'with', wo: 'without', ez: 'ez', rev: 'reverse', '1': 'one',
 }
 const EQUIP_WORDS: Record<string, Equipment> = {
   dumbbell: 'dumbbells', barbell: 'barbell', kettlebell: 'kettlebells', cable: 'cables', machine: 'machines', band: 'bands', bodyweight: 'bodyweight',
@@ -44,7 +44,8 @@ export function tidyName(raw: string): Tidy {
   const notes: string[] = []
   let t = String(raw ?? '')
   t = t.replace(/[(\[{]([^)\]}]*)[)\]}]/g, (_m, n: string) => { if (n.trim()) notes.push(n.trim()); return ' ' })
-  t = t.toLowerCase().replace(/\bwide[\s-]*grip\b/g, ' ').replace(/&/g, ' and ').replace(/['’`]/g, '').replace(/[^a-z0-9]+/g, ' ').trim()
+  t = t.replace(/^\s*(?:opt(?:ional)?\.?\s*)?(?:finisher|bonus|optional)\s*[:\-–]\s*/i, '') // "Opt. Finisher: Cable Curls"
+  t = t.toLowerCase().replace(/\bv[\s-]*bar\b/g, ' vbar ').replace(/\bwide[\s-]*grip\b/g, ' ').replace(/&/g, ' and ').replace(/['’`]/g, '').replace(/[^a-z0-9]+/g, ' ').trim()
   const core: string[] = []
   let equip: Equipment | undefined
   for (const w0 of t.split(' ').filter(Boolean)) {
@@ -114,6 +115,8 @@ export function similarity(a: string[], b: string[]): number {
 }
 
 export const CLOSE_AT = 0.6
+/** The last word names the move (twist, swing, curl). A close match shares it in one of the two names. */
+const sameMove = (a: string[], b: string[]) => b.some((w) => sameWord(w, a[a.length - 1])) || a.some((w) => sameWord(w, b[b.length - 1]))
 
 /** Which library exercise is this? `owned` helps pick between equal names with different equipment. */
 export function matchExercise(raw: string, owned: Equipment[] = []): Match {
@@ -139,6 +142,8 @@ export function matchExercise(raw: string, owned: Equipment[] = []): Match {
   for (const e of idx) {
     let s = similarity(t.core, e.core)
     if (t.equip && e.equip !== t.equip) s -= 0.25
+    // only a describing word in common ("Russian twist" and "Russian swing") is a different move
+    if (!sameMove(t.core, e.core)) s = Math.min(s, CLOSE_AT - 0.2)
     if (s > (scored.get(e.id) ?? 0)) scored.set(e.id, s)
   }
   const ranked = [...scored.entries()].sort((a, b) => b[1] - a[1])

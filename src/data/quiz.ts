@@ -11,7 +11,8 @@ export type Step = Base & (
   | { kind: 'multi'; key: keyof Profile; options: Option[]; none?: string; required?: boolean; exclusive?: string }
   | { kind: 'number'; key: 'age' | 'heightCm' | 'weightKg'; fallback: number; min: number; max: number }
   | { kind: 'chips'; key: 'platesKg' | 'dumbbellsKg' | 'kettlebellsKg'; kg: number[]; lb: number[]; fallbackKg: number[]; fallbackLb: number[] }
-  | { kind: 'weekdays'; key: 'activeWhich' }
+  | { kind: 'gear'; key: 'gear' }
+  | { kind: 'weekdays'; key: 'availableDays' }
   | { kind: 'text'; key: 'dislikes' | 'activityOther' | 'name'; placeholder: string; required?: boolean }
   | { kind: 'connect'; key: 'calendarOther' | 'phoneOther' | 'remindOther'; target: 'calendar' | 'phone' | 'reminder'; label: string; placeholder: string }
 )
@@ -40,27 +41,17 @@ export const steps: Step[] = [
     { value: 'lower', label: 'Lower body', hint: 'Legs and glutes' },
     { value: 'both', label: 'Both equally' }] },
   { id: 'days', kind: 'choice', key: 'daysPerWeek', num: true, title: 'How many days a week can you lift?', options: [2, 3, 4, 5, 6].map((n) => ({ value: String(n), label: `${n} days` })) },
+  { id: 'available', kind: 'weekdays', key: 'availableDays', title: 'What days are you available to work out?', hint: 'We only plan workouts on these days.' },
   { id: 'warmMins', kind: 'choice', key: 'warmupMins', num: true, title: 'Minutes to warm up', hint: 'Easy cardio, moving stretches and light sets.', options: [0, 5, 10, 15, 20].map((n) => ({ value: String(n), label: n === 0 ? 'None' : `${n} min` })) },
   { id: 'workMins', kind: 'choice', key: 'workoutMins', num: true, title: 'Minutes for the workout', hint: 'We fit your exercises into this time and keep the big lifts.', options: [20, 30, 45, 60, 75, 90].map((n) => ({ value: String(n), label: `${n} min` })) },
   { id: 'coolMins', kind: 'choice', key: 'cooldownMins', num: true, title: 'Minutes to cool down', hint: 'A slow walk, then easy stretches.', options: [0, 5, 10, 15].map((n) => ({ value: String(n), label: n === 0 ? 'None' : `${n} min` })) },
   { id: 'checkTimes', kind: 'choice', key: 'checkTimes', bool: true, title: 'Should we check these times with you every Sunday?', hint: 'Your Sunday check-in can ask how much time you have next week.', options: [{ value: 'yes', label: 'Yes, ask me' }, { value: 'no', label: 'No, keep them the same' }] },
-  { id: 'active', kind: 'choice', key: 'activeNow', bool: true, title: 'Do you work out now?', hint: 'We fit your lifting days around it.', options: [{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No, I am starting fresh' }] },
-  { id: 'activities', kind: 'multi', key: 'activities', required: true, when: active, title: 'What do you do?', hint: 'Pick all that apply.', options: [
-    { value: 'lifting', label: 'Lifting' }, { value: 'running', label: 'Running' }, { value: 'sports', label: 'Sports' },
+  { id: 'active', kind: 'choice', key: 'activeNow', bool: true, title: 'Do you play a sport or train outside this program?', hint: 'It does not change your schedule. It gives you an "I\'m spent today" button.', options: [{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No' }] },
+  { id: 'activities', kind: 'multi', key: 'activities', required: true, when: active, title: 'Which one?', hint: 'Pick all that apply.', options: [
+    { value: 'lifting', label: 'Lifting or powerlifting' }, { value: 'running', label: 'Running' }, { value: 'sports', label: 'Sports' },
     { value: 'bodyweight', label: 'Bodyweight' }, { value: 'classes', label: 'Classes' }, { value: 'other', label: 'Other' }] },
   { id: 'activityOther', kind: 'text', key: 'activityOther', required: true, when: (p) => active(p) && hasOther(p.activities), title: 'What else do you do?', placeholder: 'e.g. climbing, swimming' },
-  { id: 'activeDays', kind: 'choice', key: 'activeDays', num: true, when: active, title: 'How many days a week?', options: [1, 2, 3, 4, 5, 6, 7].map((n) => ({ value: String(n), label: n === 1 ? '1 day' : `${n} days` })) },
-  { id: 'activeWhich', kind: 'weekdays', key: 'activeWhich', when: active, title: 'Which days?', hint: 'Optional. We keep lifting off these days where we can.' },
-  { id: 'activeMins', kind: 'choice', key: 'activeMins', num: true, when: active, title: 'How long is each session?', options: [20, 30, 45, 60, 90, 120].map((n) => ({ value: String(n), label: `${n} min` })) },
-  { id: 'liftOnTop', kind: 'choice', key: 'liftOnTop', when: (p) => active(p) && (p.activities ?? []).some((a) => a !== 'lifting'), title: 'Do you also want these lifting workouts on top of that?', options: [
-    { value: 'yes', label: 'Yes', hint: 'Lifting days avoid your sports days' },
-    { value: 'lighter', label: 'Yes, on lighter days', hint: 'Shorter lifting sessions can share a sports day' },
-    { value: 'no', label: 'No', hint: 'Just plan my eating around my sport' }] },
-  { id: 'equipment', kind: 'multi', key: 'equipment', required: true, exclusive: 'bodyweight', title: 'What equipment do you have access to?', hint: 'Pick all that apply. Bodyweight moves like push-ups and planks are always in your plan.', options: [
-    { value: 'barbell', label: 'Barbell and plates' }, { value: 'dumbbells', label: 'Dumbbells' },
-    { value: 'machines', label: 'Gym machines', hint: 'Leg press, chest press, lat pulldown' }, { value: 'cables', label: 'Cable machine' },
-    { value: 'bands', label: 'Resistance bands' }, { value: 'kettlebells', label: 'Kettlebells' }, { value: 'pullup', label: 'Pull-up bar' },
-    { value: 'bodyweight', label: 'None of these, bodyweight only', hint: 'We build the whole plan from bodyweight exercises' }] },
+  { id: 'equipment', kind: 'gear', key: 'gear', title: 'What equipment do you have access to?', hint: 'We only plan with what you tick. Bodyweight moves like push-ups and planks always work.' },
   { id: 'plates', kind: 'chips', key: 'platesKg', when: (p) => !!p.equipment?.includes('barbell'), title: 'Which plates do you own?', hint: 'In {w}. Weights are rounded to what you can load.',
     kg: [1.25, 2.5, 5, 10, 15, 20, 25], lb: [2.5, 5, 10, 25, 35, 45], fallbackKg: [1.25, 2.5, 5, 10, 20], fallbackLb: [2.5, 5, 10, 25, 45] },
   { id: 'dumbbells', kind: 'chips', key: 'dumbbellsKg', when: (p) => !!p.equipment?.includes('dumbbells'), title: 'Which dumbbells do you own?', hint: 'In {w}, one of each.',
@@ -104,8 +95,8 @@ const LAYOUT: Entry[] = [
   { id: 'start', title: 'Let’s get to know you', hint: 'Your name stays on your phone.', ids: ['name', 'units'] },
   { id: 'body', title: 'About your body', hint: 'Used only for your calorie and protein targets.', ids: ['sex', 'age', 'height', 'weight'] },
   { id: 'goal', title: 'Your goal and experience', ids: ['goal', 'level', 'focus'] },
-  { id: 'week', title: 'Your training week', ids: ['days', 'warmMins', 'workMins', 'coolMins', 'checkTimes', 'active'] },
-  'activities', 'activityOther', 'activeDays', 'activeWhich', 'activeMins', 'liftOnTop',
+  { id: 'week', title: 'Your training week', ids: ['days', 'available', 'warmMins', 'workMins', 'coolMins', 'checkTimes', 'active'] },
+  'activities', 'activityOther',
   'equipment', 'plates', 'dumbbells', 'kettlebells', 'injuries',
   { id: 'food', title: 'Food and appetite', hint: 'Pick what is closest. You can change it later.', ids: ['appetite', 'meals', 'budget', 'diet', 'dislikes'] },
   { id: 'phoneCal', title: 'Your phone and calendar', hint: 'So reminders work the right way.', ids: ['phone', 'calendar'] },

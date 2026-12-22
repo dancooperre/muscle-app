@@ -4,6 +4,7 @@ import type { PlannedExercise, PlannedSet } from './program'
 import type { Level } from './types'
 import type { Layout } from './blocks'
 import type { Clock } from './gym'
+import type { StartInfo } from './start'
 
 export interface SetLog { reps: number; kg: number; at: number }
 export interface ExerciseLog {
@@ -19,6 +20,8 @@ export interface ExerciseLog {
   next?: Target
   why?: string
   swappedFrom?: string
+  /** the person changed this on the start list, so it is their weight, not our guess */
+  edited?: boolean
   /** imported plan: weight left blank, asked at the first set ("normal 10-rep weight") */
   ask?: { reps: number }
   /** came from the person's own plan */
@@ -48,6 +51,8 @@ export interface SessionLog {
   /** warm-up, workout and cool-down blocks. Older sessions get the default layout. */
   layout?: Layout
   // ---- gym mode (all optional, so sessions saved before gym mode load unchanged)
+  /** what they chose to do that day (skipped parts, equipment that was missing). Today only. */
+  start?: StartInfo
   gymOn?: boolean
   steps?: Record<string, 'done' | 'skipped'>
   later?: string[]

@@ -1,4 +1,6 @@
 import { getExercise, isHold, type Exercise } from '../data/exercises'
+import { groupsOfExercises, type Group } from './restdays'
+import type { GearId } from '../data/gear'
 import { makeOwnExercise, matchExercise, ownId, type Match } from './exmatch'
 import { DEFAULT_MOVE, DEFAULT_REST, MAX_CIRCUIT, defaultLayout, type Block, type Extra, type Item, type Layout } from './blocks'
 import { loadableFor, nearest, type Loadout } from './loading'
@@ -191,10 +193,10 @@ export const hasPart = (d: DDay, part: Part) => d.blocks.some((b) => b.part === 
 export const exerciseCount = (d: DDay) => lifts(d).length
 
 /** Warm-up or cool-down for a day that has none, built the same way as the automatic plans. */
-export function addPart(day: DDay, part: 'warmup' | 'cooldown', equipment: Equipment[], mins = part === 'warmup' ? 8 : 5): DDay {
+export function addPart(day: DDay, part: 'warmup' | 'cooldown', gear: readonly GearId[], mins = part === 'warmup' ? 8 : 5): DDay {
   if (hasPart(day, part)) return day
   const { session } = toSession(day, { loadout: { units: 'metric', platesKg: [], dumbbellsKg: [] }, progress: {}, deload: false, startKg: () => 0, refKg: () => undefined }, '2000-01-03')
-  const def = defaultLayout(session, { equipment, warmupMins: part === 'warmup' ? mins : 0, cooldownMins: part === 'cooldown' ? mins : 0 })
+  const def = defaultLayout(session, { gear, warmupMins: part === 'warmup' ? mins : 0, cooldownMins: part === 'cooldown' ? mins : 0 })
   const fresh = def.blocks.filter((b) => b.part === part && b.kind === 'timed')
   const added: DBlock[] = fresh.map((b) => ({
     id: uid('b'), part, kind: 'timed',
@@ -212,7 +214,7 @@ export type Left = Record<string, boolean>
 export const defaultLeft = (days: MDay[]): Left => Object.fromEntries(days.flatMap((d, i) => (d.skipped ? [[`d${i}`, true]] : [])))
 const isLeft = (left: Left, di: number, ri?: number) => !!left[`d${di}`] || (ri !== undefined && !!left[`${di}.${ri}`])
 export interface Question { key: string; day: number; row: number; name: string; id: string; others: string[]; score: number }
-export type Answers = Record<string, string> // key -> 'own' or an exercise id
+export type Answers = Record<string, string> // questionKey(name) -> 'own' or an exercise id
 export type Picks = Record<string, number> // `${day}.${row}` -> which "A or B" name leads
 
 const isMove = (it: ParsedItem) => it.part !== 'workout' || (it.sets === undefined && it.repsMin === undefined && !it.rounds && !it.amrap && (it.seconds !== undefined || !!it.speed || !!it.incline))
@@ -224,15 +226,20 @@ export function matchPlan(parsed: ParsedPlan, owned: Equipment[] = []): MDay[] {
     items: d.items.map((item) => ({ item, matches: isMove(item) ? item.names.map((): Match => ({ kind: 'none' })) : item.names.map((n) => matchExercise(n, owned)) })),
   }))
 }
-/** Names that are only a close match: each needs an answer before saving. */
+/** Names that are only a close match: each needs an answer before saving. The same name on two days is asked once. */
 export function questions(days: MDay[], left: Left = defaultLeft(days)): Question[] {
   const out: Question[] = []
+  const seen = new Set<string>()
   days.forEach((d, di) => d.items.forEach((m, ri) => m.matches.forEach((mt, ni) => {
     if (isLeft(left, di, ri)) return
-    if (mt.kind === 'close') out.push({ key: `${di}.${ri}.${ni}`, day: di, row: ri, name: m.item.names[ni], id: mt.id, others: mt.others, score: mt.score })
+    if (mt.kind !== 'close' || seen.has(ownId(m.item.names[ni]))) return
+    seen.add(ownId(m.item.names[ni]))
+    out.push({ key: questionKey(m.item.names[ni]), day: di, row: ri, name: m.item.names[ni], id: mt.id, others: mt.others, score: mt.score })
   })))
   return out
 }
+/** One answer covers every row with this name. */
+export const questionKey = (name: string) => ownId(name)
 export const unanswered = (days: MDay[], answers: Answers, left: Left = defaultLeft(days)): Question[] => questions(days, left).filter((q) => !answers[q.key])
 
 export interface Finished { plan: CustomPlan; own: Exercise[]; warnings: string[] }
@@ -269,7 +276,7 @@ export function finalizePlan(days: MDay[], answers: Answers = {}, picks: Picks =
       timed = undefined
       const lead = Math.min(Math.max(0, picks[`${di}.${ri}`] ?? 0), it.names.length - 1)
       const order = [lead, ...it.names.map((_, n) => n).filter((n) => n !== lead)]
-      const ids = order.map((n) => resolve(it.names[n], m.matches[n], answers[`${di}.${ri}.${n}`], own))
+      const ids = order.map((n) => resolve(it.names[n], m.matches[n], answers[questionKey(it.names[n])], own))
       const e = getExerciseSafe(ids[0], own)
       const [lo, hi] = rangeFor(e)
       if (it.sets === undefined && it.repsMin === undefined && !it.rounds) warnings.push(`${md.name}: "${it.names[0]}" had no sets or reps, so it uses 3 × ${lo}–${hi}.`)
@@ -414,11 +421,28 @@ export function toSession(day: DDay, ctx: ToSessionCtx, date: string): { session
 }
 
 // ---- schedule ----------------------------------------------------------------------------------
-export interface CustomDay { day: number; id: string; name: string }
+export interface CustomDay { day: number; id: string; name: string; groups?: Group[] }
 /** Which weekday each custom day falls on, no two on the same weekday. */
 export function customSchedule(plan: CustomPlan | undefined): CustomDay[] {
   if (!plan?.days.length) return []
-  return plan.days.filter((d) => d.blocks.length > 0 && d.weekday !== undefined && d.weekday >= 0 && d.weekday < 7).map((d) => ({ day: d.weekday as number, id: d.id, name: d.name }))
+  return plan.days.filter((d) => d.blocks.length > 0 && d.weekday !== undefined && d.weekday >= 0 && d.weekday < 7).map((d) => ({ day: d.weekday as number, id: d.id, name: d.name, groups: groupsOfExercises(lifts(d).map((l) => l.exId)) }))
+}
+/** Several of the person's days on one: the big lifts of each (or its first two when none is marked as big), smaller ones dropped. */
+export function mergeDays(days: DDay[]): DDay {
+  const seen = new Set<string>()
+  const blocks: DBlock[] = []
+  for (const d of days) {
+    const all = lifts(d)
+    const big = all.filter((l) => getExercise(l.exId).big)
+    for (const l of (big.length ? big : all.slice(0, 2))) {
+      if (seen.has(l.exId)) continue
+      seen.add(l.exId)
+      const from = d.blocks.find((b) => b.items.includes(l))
+      blocks.push({ id: `${d.id}-${l.id}`.slice(-40), part: 'workout', kind: 'straight', items: [from?.kind === 'circuit' ? { ...l, sets: from.rounds ?? l.sets } : l] })
+    }
+  }
+  const warm = days[0]?.blocks.filter((b) => b.part === 'warmup') ?? [], cool = days[days.length - 1]?.blocks.filter((b) => b.part === 'cooldown') ?? []
+  return { id: days.map((d) => d.id).join('+'), name: days.map((d) => d.name).join(' + ').slice(0, 60), blocks: [...warm, ...blocks, ...cool] }
 }
 export const customDayFor = (plan: CustomPlan | undefined, id: string | undefined): DDay | undefined => (id ? plan?.days.find((d) => d.id === id) : undefined)
 

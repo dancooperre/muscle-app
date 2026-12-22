@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { EXERCISES, NICKNAMES, getExercise, repUnit } from '../data/exercises'
+import { EXERCISES, NICKNAMES, getExercise, needsOf, repUnit } from '../data/exercises'
 import { Button, Card, Why, cx, inputCls } from './ui'
 import Icon from './Icon'
 import { fmtWeight, readWeight, showWeight, weightUnit } from '../lib/units'
@@ -9,7 +9,8 @@ import {
   type DBlock, type DDay, type DItem, type DLift,
 } from '../lib/plandraft'
 import { MAX_CIRCUIT } from '../lib/blocks'
-import type { Equipment, Units } from '../lib/types'
+import { cardioGear, gearOf, hasGear, type GearProfile } from '../lib/equipment'
+import type { Units } from '../lib/types'
 
 const PART_LABEL = { warmup: 'Warm-up', workout: 'Workout', cooldown: 'Cool-down' } as const
 const EQ_LABEL: Record<string, string> = { barbell: 'Barbell', dumbbells: 'Dumbbells', machines: 'Machine', cables: 'Cable', bands: 'Bands', kettlebells: 'Kettlebell', pullup: 'Pull-up bar', bodyweight: 'Bodyweight' }
@@ -43,12 +44,13 @@ function WeightField({ lift, units, onChange }: { lift: DLift; units: Units; onC
 interface Props {
   day: DDay
   units: Units
-  equipment: Equipment[]
+  profile: GearProfile
   onChange: (d: DDay) => void
 }
 
 /** Edit one day. Every drag has a button: move up, move down, add to circuit, take out of circuit. */
-export default function PlanBuilder({ day, units, equipment, onChange }: Props) {
+export default function PlanBuilder({ day, units, profile, onChange }: Props) {
+  const owned = useMemo(() => new Set(gearOf(profile)), [profile])
   const [q, setQ] = useState('')
   const [drag, setDrag] = useState<{ item: string; block: string } | undefined>()
   const [over, setOver] = useState<string | undefined>()
@@ -138,7 +140,7 @@ export default function PlanBuilder({ day, units, equipment, onChange }: Props) 
         <ul className="mt-2 divide-y divide-line">
           {results.map((e) => (
             <li key={e.id} className="flex min-h-14 items-center gap-3 py-2">
-              <span className="min-w-0 flex-1"><span className="block font-semibold">{e.name}</span><span className="block text-xs text-muted">{EQ_LABEL[e.equipment] ?? e.equipment} · {e.primary.join(', ')}{equipment.length && !equipment.includes(e.equipment) && e.equipment !== 'bodyweight' ? ' · not in your equipment' : ''}</span></span>
+              <span className="min-w-0 flex-1"><span className="block font-semibold">{e.name}</span><span className="block text-xs text-muted">{EQ_LABEL[e.equipment] ?? e.equipment} · {e.primary.join(', ')}{!hasGear(owned, needsOf(e)) ? ' · not in your equipment' : ''}</span></span>
               <Button size="sm" icon="plus" onClick={() => { apply(addExercise(day, e.id), `${e.name} added`); setQ('') }} aria-label={`Add ${e.name}`}>Add</Button>
             </li>
           ))}
@@ -165,8 +167,8 @@ export default function PlanBuilder({ day, units, equipment, onChange }: Props) 
           <h3 className="font-bold">Warm-up and cool-down</h3>
           <p className="text-sm text-muted">This day has {!hasPart(day, 'warmup') && !hasPart(day, 'cooldown') ? 'neither' : !hasPart(day, 'warmup') ? 'no warm-up' : 'no cool-down'}. Add the same easy ones the app makes for its own plans. You can shorten or skip them in gym mode.</p>
           <div className="mt-2 flex flex-wrap gap-2">
-            {!hasPart(day, 'warmup') && <Button variant="secondary" size="sm" onClick={() => apply(addPart(day, 'warmup', equipment), 'Warm-up added')}>Add a warm-up</Button>}
-            {!hasPart(day, 'cooldown') && <Button variant="secondary" size="sm" onClick={() => apply(addPart(day, 'cooldown', equipment), 'Cool-down added')}>Add a cool-down</Button>}
+            {!hasPart(day, 'warmup') && <Button variant="secondary" size="sm" onClick={() => apply(addPart(day, 'warmup', cardioGear(profile)), 'Warm-up added')}>Add a warm-up</Button>}
+            {!hasPart(day, 'cooldown') && <Button variant="secondary" size="sm" onClick={() => apply(addPart(day, 'cooldown', cardioGear(profile)), 'Cool-down added')}>Add a cool-down</Button>}
           </div>
         </Card>
       )}
