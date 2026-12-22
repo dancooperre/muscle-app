@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import { isComplete, useStore } from '../store'
-import { Badge, Button, Card, Chip, LinkButton, ProgressBar, Screen, Stat, Why } from '../components/ui'
+import { Badge, Button, Card, LinkButton, ProgressBar, Screen, Stat, Why } from '../components/ui'
 import DayTable from '../components/DayTable'
 import GymMode from '../components/GymMode'
 import { TimeBanner } from '../components/TimeBanner'
@@ -19,6 +19,8 @@ import { activeTimes } from '../lib/timeset'
 import { gearKey } from '../lib/plandraft'
 import { customDayFor, mergeDays, toSession } from '../lib/plandraft'
 import { dayTitle } from '../lib/plan'
+import { cardioSession } from '../lib/cardio'
+import WeekStrip from '../components/WeekStrip'
 import Icon from '../components/Icon'
 import ExerciseCard from '../components/ExerciseCard'
 import RestTimer from '../components/RestTimer'
@@ -58,6 +60,30 @@ export default function Workout() {
       <Screen title="Workout" kicker={greet(p.name)}>
         <Card><p className="font-semibold">No lifting planned</p><p className="mt-1 text-sm text-muted">Your plan is sports only. Change it in Settings, then Your answers.</p>
           <LinkButton to="/answers" className="mt-3" block>Your answers</LinkButton></Card>
+      </Screen>
+    )
+  }
+  const strip = (selected: string) => (
+    <WeekStrip days={wk.days} selected={selected} today={todayStr} done={(d) => d.focus !== 'Rest' && (!!sessions[d.date]?.finishedAt || !!d.doneBy)} onPick={(d) => setPicked(d.date)} />
+  )
+  const rest = picked ? wk.days.find((d) => d.date === picked && d.focus === 'Rest') : undefined
+  if (rest) {
+    const next = lifting.find((d) => d.date > rest.date)
+    const cardio = rest.cardio ? cardioSession(rest.cardio, { gentle: p.goal === 'cut' && isHeavyBeginner(p), week: weekNo, gear: cardioGear(p) }) : undefined
+    return (
+      <Screen title={cardio ? cardio.title : 'Rest day'} kicker={`${rest.date === todayStr ? 'Today' : `${rest.name} ${rest.date.slice(5)}`} · ${greet(p.name)}`} subtitle={deload ? `Deload week ${weekNo}` : `Week ${weekNo}`}>
+        {strip(rest.date)}
+        <Card>
+          <p className="font-semibold">{cardio ? `${cardio.mins} min: ${cardio.options.join(', ')}` : 'No workout planned'}</p>
+          <p className="mt-1 text-sm text-muted">{cardio ? cardio.how : 'Muscle grows while you recover. Hit your calories and protein.'}</p>
+          {rest.movedTo !== undefined && <p className="mt-2 text-sm">This day's workout moved to {wk.days[rest.movedTo].name}.</p>}
+          {next && <Button block className="mt-4" onClick={() => setPicked(next.date)}>See {next.name}: {dayTitle(next)}</Button>}
+          <LinkButton to="/checkin?week=this" block className="mt-2">Change my days this week</LinkButton>
+          <Why>Your workouts go on the days you said you are available. Rest between them is when you get stronger.</Why>
+        </Card>
+        {rest.date === todayStr && (liftOpen
+          ? <ActivityLogCard days={wk.days} lifting onSaved={() => setLiftOpen(false)} />
+          : <Button variant="ghost" size="sm" onClick={() => setLiftOpen(true)}>I already lifted today</Button>)}
       </Screen>
     )
   }
@@ -172,15 +198,7 @@ export default function Workout() {
           onFinish={finish} onFix={fix} />
       )}
 
-      {lifting.length > 1 && (
-        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" role="group" aria-label="Choose a workout day">
-          {lifting.map((d) => (
-            <Chip key={d.date} on={d.date === date} onClick={() => setPicked(d.date)} className="shrink-0 px-3! leading-tight">
-              {d.name}<span className="block text-xs font-normal opacity-70">{dayTitle(d)}{sessions[d.date]?.finishedAt || d.doneBy ? ' ✓' : ''}</span>
-            </Chip>
-          ))}
-        </div>
-      )}
+      {strip(date)}
 
       {deload && (
         <Card tone="hero">

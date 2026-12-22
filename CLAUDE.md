@@ -299,6 +299,8 @@ Needs Step 2C. Keep the manual "Done" mode, all saved data and the current quiz 
 **Pick your rest days on Sunday** (src/pages/Checkin.tsx, src/lib/week.ts)
 - Show the Sunday check-in to everyone, even with no sport and no weekly time question.
 - Ask: "What days are you available this week to work out?" Show the seven days, all available unless rest days were picked before. Tap a day to make it a rest day. "Same as usual" is one tap, and "Make these my usual days" saves the choice.
+- The week strip at the top of the Workout page and on the Plan page always shows all 7 days, Monday to Sunday, each with its workout, "Cardio" or "Rest day" (src/components/WeekStrip.tsx). Never skip a day.
+- If the days they are available don't block any workout, the usual days stay exactly as they are.
 - Move the workouts to the open days and show the new week before saving. Keep the same number of workouts if they fit. Avoid training the same muscles two days in a row, and say so when it can't be avoided.
 - If there are fewer open days than workouts, offer: "Fit your week into 2 workouts" (keep the big lifts from every workout, drop smaller exercises) or "Just do the first 2". Never count the dropped ones as missed.
 - Suggest at least 1 full rest day. If they pick none, say why rest helps, then let them choose.

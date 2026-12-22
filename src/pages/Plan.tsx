@@ -9,7 +9,7 @@ import { dayTitle } from '../lib/plan'
 import { GENTLE_WEEKS, GOAL_LABEL, calorieTarget, deficitFor, isHeavyBeginner, maintenanceKcal, proteinTarget, surplusFor, weeklyGainRange, weeklyLossRange } from '../lib/nutrition'
 import { cardioSession } from '../lib/cardio'
 import { LEVEL_INFO, activityNames, effectiveTrainingDays, fitNotes } from '../lib/plan'
-import { addDays, logsInWeek, planWeek, weekKey, weekdayIndex, weeklyKcalAdjust, type DayPlan } from '../lib/week'
+import { addDays, logsInWeek, planWeek, weekKey, weekdayIndex, weeklyKcalAdjust, ymd, type DayPlan } from '../lib/week'
 import { isDeloadWeek, programWeek } from '../lib/program'
 import { fmtWeight } from '../lib/units'
 import { greet } from '../lib/name'
@@ -17,6 +17,7 @@ import { buildWeekIcs, reminderText, workoutLabel } from '../lib/reminders'
 import { downloadIcs } from '../lib/ics'
 import { Badge, Button, Card, LinkButton, Screen, SectionTitle, Segmented, Stat, Why, WhyPanel, cx } from '../components/ui'
 import Icon from '../components/Icon'
+import WeekStrip from '../components/WeekStrip'
 import ActivityLogCard from '../components/ActivityLogCard'
 import ReminderBanner from '../components/ReminderBanner'
 import { TimeBanner } from '../components/TimeBanner'
@@ -186,25 +187,7 @@ export default function Plan() {
 
       <Card>
         <Segmented label="Week" value={which} onChange={(w) => { setWhich(w); setSel(undefined) }} options={[{ v: 'this', label: 'This week' }, { v: 'next', label: 'Next week' }]} />
-        <ol className="mt-4 grid grid-cols-7 gap-1" aria-label="Week schedule">
-          {days.map((d, i) => {
-            const isToday = todayPlan?.day === d.day
-            const on = shown?.day === d.day
-            const lift = d.focus !== 'Rest'
-            return (
-              <li key={d.name}>
-                <button onClick={() => setSel(i)} aria-pressed={on} aria-label={`${d.name}: ${d.focus === 'Rest' && d.cardio ? 'cardio' : dayTitle(d)}${d.busy ? ', sport' : ''}${isToday ? ', today' : ''}`}
-                  className={cx('flex min-h-[4.25rem] w-full flex-col items-center justify-between rounded-2xl border py-2 text-xs transition',
-                    on ? 'border-accent bg-accent/15' : 'border-line bg-surface2', isToday && !on && 'border-accent/50')}>
-                  <span className={cx('font-semibold', isToday ? 'text-accent' : 'text-muted')}>{d.name.slice(0, 3)}</span>
-                  <span className={cx('flex size-7 items-center justify-center rounded-full', lift ? 'bg-accent text-accent-ink' : d.cardio ? 'border border-accent text-accent' : d.busy ? 'bg-text/15 text-text' : 'text-muted')}>
-                    <Icon name={lift ? 'workout' : d.cardio ? 'flame' : d.busy ? 'bolt' : 'moon'} size={14} />
-                  </span>
-                </button>
-              </li>
-            )
-          })}
-        </ol>
+        <div className="mt-4"><WeekStrip days={days} selected={shown?.date} today={ymd(today)} onPick={(d) => setSel(d.day)} /></div>
         {shown && (
           <div className="rise mt-3 rounded-2xl bg-surface2 p-3" aria-live="polite">
             <p className="flex items-baseline justify-between"><span className="font-bold">{shown.name}</span><span className={cx('font-semibold', shown.focus === 'Rest' && !shown.cardio ? 'text-muted' : 'text-accent')}>{shown.focus === 'Rest' && shown.cardio ? 'Cardio' : dayTitle(shown)}{shown.light ? ' (light)' : ''}</span></p>

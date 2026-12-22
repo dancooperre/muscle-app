@@ -44,7 +44,7 @@ export default function DayTable({ session, layout, prefs, units, live, locked, 
             <p className="text-sm text-muted">{clockLabel(prefs.startTime, 0)} to {clockLabel(prefs.startTime, t.totalSec)}</p>
           </div>
           <label className="text-sm text-muted">Start at
-            <input type="time" value={prefs.startTime} onChange={(e) => e.target.value && onPrefs({ startTime: e.target.value })} className={cx(inputCls, 'mt-1 w-32!')} aria-label="Workout start time" />
+            <input type="time" value={prefs.startTime} onChange={(e) => e.target.value && onPrefs({ startTime: e.target.value })} className={cx(inputCls, 'mt-1 block w-32! px-2!')} aria-label="Workout start time" />
           </label>
         </div>
         <p className="mt-3 text-sm font-semibold">Show details</p>

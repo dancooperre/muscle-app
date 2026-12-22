@@ -64,6 +64,9 @@ export function placeWorkouts(i: PlaceInput): Placed {
   }
   const groups = (src: number[]) => [...new Set(src.flatMap((k) => i.work[k] ?? []))]
   const clashes = (slots: Slot[]) => slots.filter((a) => slots.some((b) => b.day === a.day + 1 && overlap(groups(a.src), groups(b.src)))).length
+  // nothing they said gets in the way of the days they already have: leave the week alone
+  const usual = i.current ?? i.base.map((day, k) => ({ day, src: [k] }))
+  if (usual.length === i.work.length && usual.every((s) => s.src.length === 1 && (s.day < from || !i.blocked.includes(s.day)))) return { slots: usual, clash: clashes(usual) > 0, short: 0 }
   let best: Slot[] = kept
   let bestScore = Infinity
   for (const c of combos(open, units.length)) {

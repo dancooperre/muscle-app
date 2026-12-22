@@ -369,3 +369,21 @@ describe('saved data from before this step', () => {
     expect(s.sessions.x.exercises).toHaveLength(1)
   })
 })
+
+describe('the week stays put until an unavailable day gets in the way', () => {
+  const work: Group[][] = [['push', 'pull'], ['legs'], ['push', 'pull'], ['legs']]
+  const base = [0, 1, 3, 4]
+  it('available every day keeps the usual days, even two in a row', () => {
+    expect(placeWorkouts({ work, base, blocked: [] }).slots.map((s) => s.day)).toEqual(base)
+    expect(placeWorkouts({ work, base, blocked: [5, 6] }).slots.map((s) => s.day)).toEqual(base)
+  })
+  it('a blocked day that has a workout still moves it', () => {
+    const p = placeWorkouts({ work, base, blocked: [1] })
+    expect(p.slots.some((s) => s.day === 1)).toBe(false)
+    expect(p.slots.length).toBe(4)
+  })
+  it('opening days again after a short week splits joined workouts', () => {
+    const p = placeWorkouts({ work, base, blocked: [], from: 1, current: [{ day: 2, src: [0, 1] }, { day: 5, src: [2, 3] }] })
+    expect(p.slots.every((s) => s.src.length === 1)).toBe(true)
+  })
+})

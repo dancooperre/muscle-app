@@ -11,16 +11,16 @@ import {
 } from '../lib/start'
 import type { Units } from '../lib/types'
 import { showWeight, weightUnit } from '../lib/units'
-import { Badge, Button, Chip, Why, cx } from './ui'
+import { Badge, Button, Chip, Why } from './ui'
 import Icon from './Icon'
 
 const btn = 'flex size-11 shrink-0 items-center justify-center rounded-xl border border-line bg-surface2 transition active:scale-95 disabled:opacity-30'
 /** One number with plus and minus, narrow enough for three on a phone. */
 function Num({ label, name, text, onDown, onUp }: { label: string; name: string; text: string; onDown?: () => void; onUp?: () => void }) {
   return (
-    <div className="min-w-0" role="group" aria-label={`${name} ${label}`}>
-      <p className="text-center text-xs text-muted">{label}</p>
-      <p className="text-center text-xl font-extrabold tabular-nums" aria-live="polite">{text}</p>
+    <div className="flex min-w-0 items-center gap-3 min-[360px]:block" role="group" aria-label={`${name} ${label}`}>
+      <p className="w-14 text-xs text-muted min-[360px]:w-auto min-[360px]:text-center">{label}</p>
+      <p className="flex-1 text-center text-xl font-extrabold tabular-nums" aria-live="polite">{text}</p>
       <div className="mt-1 flex justify-center gap-1">
         <button className={btn} aria-label={`${name}: less ${label}`} disabled={!onDown} onClick={onDown}><Icon name="minus" size={16} /></button>
         <button className={btn} aria-label={`${name}: more ${label}`} disabled={!onUp} onClick={onUp}><Icon name="plus" size={16} /></button>
@@ -118,7 +118,7 @@ export default function StartScreen({ session, layout, prefs, units, loadable, o
                   {guess && <p className="text-xs text-muted">Our guess. Change it if you know better.</p>}
                   {e.ask && <p className="text-xs font-semibold text-accent">Your plan left this blank. Set your normal {e.ask.reps}-rep weight.</p>}
                   {e.lighter && <p className="text-xs text-muted">A lighter day in your plan.</p>}
-                  <div className={cx('mt-2 grid grid-cols-3 gap-1')}>
+                  <div className="mt-2 grid gap-2 min-[360px]:grid-cols-3 min-[360px]:gap-1">
                     <Num name={ex.name} label="sets" text={String(e.plan.length)} onDown={e.plan.length > 1 ? () => sets(i, -1) : undefined} onUp={e.plan.length < 20 ? () => sets(i, 1) : undefined} />
                     <Num name={ex.name} label={hold ? 'seconds' : 'reps'} text={String(e.target.reps)} onDown={e.target.reps > step ? () => edit({ reps: e.target.reps - step }) : undefined} onUp={e.target.reps < (hold ? 600 : 100) ? () => edit({ reps: e.target.reps + step }) : undefined} />
                     <Num name={ex.name} label={noLoad ? 'weight' : weightUnit(units)} text={noLoad ? 'none' : String(showWeight(e.target.kg, units))} onDown={down !== undefined ? () => edit({ kg: down }) : undefined} onUp={up !== undefined ? () => edit({ kg: up }) : undefined} />
