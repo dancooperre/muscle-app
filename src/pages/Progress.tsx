@@ -17,7 +17,10 @@ import { greet } from '../lib/name'
 import { LEVEL_INFO } from '../lib/plan'
 import { bigLiftTrend, chartKind, liftHistory, personalRecords, type Best } from '../lib/records'
 import { shortDate } from '../lib/timeset'
-import { sameWeightNews } from '../lib/weekcheck'
+import { planSince, sameWeightNews } from '../lib/weekcheck'
+import { firstPath, liftPath, nextMark, paceOf, pathPoints, placeOn, type Path } from '../lib/path'
+import { loadableFor } from '../lib/loading'
+import { weekAvg, type Daily } from '../lib/trend'
 import { undoChange } from '../lib/tuning'
 import type { Level, Profile, Units } from '../lib/types'
 import { fmtMax, fmtWeight, kgToLb, showHeight, heightUnit, weightUnit } from '../lib/units'
@@ -49,6 +52,10 @@ function Mine({ p }: { p: Profile }) {
   const due = backupDue({ backupAt: s.backupAt, programStart: s.programStart, entries: done + days.length, today })
   const waistDays = Object.keys(waists).sort()
   const cm = (v: number) => (units === 'metric' ? v : v / 2.54)
+
+  // where their weight is headed: only for adults who are gaining or losing on purpose
+  const path = s.path?.goal === p.goal && paceOf(p) !== undefined ? s.path : firstPath({ p, weights, today, since: planSince({ programStart: s.programStart, tuning }) })
+  const line = path && check.status !== 'maint' ? pathPoints(path, p, from, today, range === '30' ? 6 : 12) : undefined
 
   // the level rule: no progress on the big lifts for 3 weeks while they keep training
   const up = UP[p.level], recent = Object.values(sessions).filter((x) => x.finishedAt && x.date > ymd(addDays(parseYmd(today), -21))).length
@@ -93,8 +100,9 @@ function Mine({ p }: { p: Profile }) {
       <Card>
         <h2 className="mb-3 font-bold">Weight trend</h2>
         <Segmented label="Time shown" value={range} onChange={setRange} options={[{ v: '30', label: '30 days' }, { v: '90', label: '90 days' }, { v: 'all', label: 'All' }]} />
-        <div className="mt-3"><WeightChart weights={weights} from={from} to={today} aim={check.status === 'maint' || check.status === 'young' ? undefined : check.aim} units={units} height={220} /></div>
-        <Why>The line is the average of your last 7 days. Single days go up and down with water, salt and food, so the line is what counts.{check.status === 'maint' || check.status === 'young' ? '' : ' The shaded area is where your plan aims, starting from the first day shown.'}</Why>
+        <div className="mt-3"><WeightChart weights={weights} from={from} to={today} aim={check.status === 'maint' || check.status === 'young' ? undefined : check.aim} path={line} units={units} height={220} /></div>
+        {path && line && <PathLine p={p} path={path} weights={weights} today={today} units={units} offer={!!check.offer} good={check.status === 'ok'} />}
+        <Why>The line is the average of your last 7 days. Single days go up and down with water, salt and food, so the line is what counts.{check.status === 'maint' || check.status === 'young' ? '' : line ? ' The dashed path climbs at the safe pace of your plan. When you are ahead, it moves up with you.' : ' The shaded area is where your plan aims, starting from the first day shown.'}</Why>
       </Card>
 
       {tuning.changes.length > 0 && (
@@ -147,6 +155,49 @@ const bestText = (exId: string, b: Best, units: Units) => {
   return kind === 'max' ? `${fmtWeight(b.kg, units)} × ${b.reps}` : `${b.reps} ${kind === 'sec' ? 'sec' : 'reps'}${b.kg > 0 ? ` with ${fmtWeight(b.kg, units)}` : ''}`
 }
 
+const PLACE = {
+  ahead: 'You are ahead of your path. Great work. Your path moves up with you.',
+  on: 'You are right on your path. Keep going.',
+}
+/** Ahead, on or behind, and the next round number at the pace of the plan. */
+function PathLine({ p, path, weights, today, units, offer, good }: { p: Profile; path: Path; weights: Daily; today: string; units: Units; offer: boolean; good: boolean }) {
+  const place = placeOn(path, p, weights, today), now = weekAvg(weights, today)?.kg
+  if (!place || now === undefined) return <p className="mt-3 text-sm">Weigh in this week to see where you are on your path.</p>
+  const mark = nextMark(p, now, today, units === 'metric' ? 2 : 5 / 2.2046226)
+  const behind = offer ? 'Your path is a little ahead of you. The weekly check has a suggestion to get you back on it.' : good ? 'Your path is a little ahead of you, and you are moving at a good pace. Keep going.' : 'Your path is a little ahead of you. Eat to your plan this week, and we look at it together on Sunday.'
+  return (
+    <div className="mt-3 rounded-2xl bg-surface2 p-3" role="note">
+      <p className="font-semibold">{place === 'behind' ? behind : PLACE[place]}</p>
+      {mark && <p className="mt-1 text-sm">Next up: <b>{fmtWeight(mark.kg, units)}</b> around <b>{shortDate(mark.date)}</b>, at the pace of your plan.</p>}
+    </div>
+  )
+}
+
+/** The next heavier weights of a lift, and the earliest day for each. */
+function LiftPath({ exId, units }: { exId: string; units: Units }) {
+  const { profile, progress, pushes, sessions } = useStore(), today = ymd(new Date())
+  const target = progress[exId]
+  const past = Object.values(sessions).filter((x) => x.started !== false && x.exercises.some((e) => e.exId === exId && e.sets.length > 0)).sort((a, b) => (a.date < b.date ? 1 : -1))
+  const log = past[0]?.exercises.find((e) => e.exId === exId)
+  if (!target || !log || target.kg <= 0) return null
+  const ex = getExercise(exId), from = ymd(addDays(parseYmd(today), -21))
+  const steps = liftPath({
+    target, range: log.range, region: ex.region, today, last: pushes[exId]?.last, rating: log.rating, perWeek: past.filter((x) => x.date > from).length / 3,
+    loadable: loadableFor(ex.equipment, { units, platesKg: profile.platesKg ?? [], dumbbellsKg: profile.dumbbellsKg ?? [], kettlebellsKg: profile.kettlebellsKg ?? [] }),
+  }).slice(0, 3)
+  if (!steps.length) return null
+  return (
+    <div className="mt-3 rounded-2xl bg-surface2 p-3">
+      <p className="font-semibold">Where this is headed</p>
+      <ol className="mt-2 grid grid-cols-[repeat(auto-fit,minmax(4.9rem,1fr))] gap-2 text-center">
+        <li><b className="block text-lg tabular-nums">{fmtWeight(target.kg, units)}</b><span className="text-xs text-muted">now</span></li>
+        {steps.map((x) => <li key={x.date}><b className="block text-lg tabular-nums text-accent">{fmtWeight(x.kg, units)}</b><span className="text-xs text-muted">{shortDate(x.date)}</span></li>)}
+      </ol>
+      <Why>These are the earliest days, when every set goes well: one more rep at a time, then the next weight you can load, at most one step in 2 weeks. It is a guess, and it changes with you. A heavier weight is always your choice.</Why>
+    </div>
+  )
+}
+
 function Strength({ sessions, logs, typed, units }: { typed: TypedMax[]; sessions: Parameters<typeof liftHistory>[0]; logs: Parameters<typeof liftHistory>[1]; units: Units }) {
   const history = useMemo(() => liftHistory(sessions, logs, typed), [sessions, logs, typed])
   const records = useMemo(() => personalRecords(history), [history])
@@ -168,6 +219,7 @@ function Strength({ sessions, logs, typed, units }: { typed: TypedMax[]; session
         <p className="mt-3 text-sm">Best: <b>{bestText(id, best, units)}</b> on {shortDate(best.date)}{kind === 'max' ? `. Estimated max ${fmtMax(Math.max(...list.map((b) => b.max)), units)}.` : '.'}</p>
         {points.length > 1 ? <div className="mt-2"><TrendChart points={points} unit={kind === 'max' ? weightUnit(units) : kind} lineName={name} height={190} label={`${name} for ${getExercise(id).name}, ${points.length} workouts`} /></div>
           : <p className="mt-2 text-sm text-muted">Do this one again and a chart appears here.</p>}
+        <LiftPath exId={id} units={units} />
         {kind === 'max' && <Why>The most you could probably lift once, worked out from your best set of the day. You never have to test it.</Why>}
       </Card>
       <div>

@@ -21,6 +21,7 @@ import type { PushMemory } from './lib/coach'
 import { ymd } from './lib/week'
 import { EMPTY_FOOD, type FoodState } from './lib/food'
 import type { Note } from './lib/feedback'
+import type { Path } from './lib/path'
 import { NO_TUNING, resetForGoal, type Tuning } from './lib/tuning'
 import type { DayCheck, Measures, PartId } from './lib/daycheck'
 import type { Daily } from './lib/trend'
@@ -91,6 +92,8 @@ interface State {
   setNotes: (f: (l: Note[]) => Note[]) => void
   /** what the weekly checks changed */
   tuning: Tuning
+  /** the projected path of their weight, looked at every Sunday (lib/path.ts) */
+  path?: Path
   setTuning: (t: Tuning, profile?: Partial<Profile>) => void
   /** reminder times, workout times and answers to "you missed a workout" */
   planner: PlannerState
@@ -102,6 +105,7 @@ interface State {
   /** badges they were congratulated on */
   badgesSeen?: string[]
   setBadgesSeen: (ids: string[]) => void
+  setPath: (path: Path) => void
   /** they just turned 14 or 18: said once on the Plan tab */
   grown?: StepUp
   setBirth: (birth: string) => void
@@ -179,6 +183,7 @@ const initial = {
   checks: {} as Record<string, DayCheck>,
   measures: {} as Measures,
   tuning: NO_TUNING,
+  path: undefined as Path | undefined,
   planner: EMPTY_PLANNER,
   help: NO_HELP,
   notes: [] as Note[],
@@ -212,6 +217,7 @@ export const useStore = create<State>()(
         return p.age === s.profile.age ? s : { ...changed(s, p), ...(up ? { grown: up } : {}) }
       }),
       setNotes: (f) => set((s) => ({ notes: f(s.notes) })),
+      setPath: (path) => set({ path }),
       setBadgesSeen: (badgesSeen) => set({ badgesSeen }),
       clearGrown: () => set({ grown: undefined }),
       setWeight: (date, kg) => set((s) => (okDay(date) ? { weights: put(s.weights, date, kg) } : s)),

@@ -1,14 +1,18 @@
 import type { Units } from '../lib/types'
 import { trendPoints, type Daily } from '../lib/trend'
 import { kgToLb, weightUnit } from '../lib/units'
-import TrendChart from './TrendChart'
+import { parseYmd } from '../lib/week'
+import TrendChart, { type ChartPoint } from './TrendChart'
 
 /** Weekly average weight, every weigh-in, and where the plan aims. */
-export default function WeightChart({ weights, from, to, aim, units, height }: { weights: Daily; from: string; to: string; aim?: { min: number; max: number }; units: Units; height?: number }) {
+export default function WeightChart({ weights, from, to, aim, path, units, height }: { weights: Daily; from: string; to: string; aim?: { min: number; max: number }; /** where they are headed, a point a week */ path?: { date: string; kg: number }[]; units: Units; height?: number }) {
   const u = (kg: number) => (units === 'metric' ? kg : kgToLb(kg))
-  const points = trendPoints(weights, from, to, aim).map((x) => ({ t: x.t, date: x.date, line: x.avg === undefined ? undefined : u(x.avg), dot: x.kg === undefined ? undefined : u(x.kg), band: x.band && ([u(x.band[0]), u(x.band[1])] as [number, number]) }))
-  if (points.length < 2) return <p className="text-sm text-muted">Your chart starts after your second weigh-in.</p>
-  const a = points[0].line, b = points[points.length - 1].line
-  return <TrendChart points={points} unit={weightUnit(units)} lineName="7-day average" dotName="Weigh-in" bandName={aim ? 'Target range' : undefined} height={height}
+  const seen: ChartPoint[] = trendPoints(weights, from, to, path ? undefined : aim).map((x) => ({ t: x.t, date: x.date, line: x.avg === undefined ? undefined : u(x.avg), dot: x.kg === undefined ? undefined : u(x.kg), band: x.band && ([u(x.band[0]), u(x.band[1])] as [number, number]) }))
+  if (seen.length < 2) return <p className="text-sm text-muted">Your chart starts after your second weigh-in.</p>
+  const a = seen[0].line, b = seen[seen.length - 1].line
+  const byDate = new Map(seen.map((x) => [x.date, x]))
+  for (const x of path ?? []) byDate.set(x.date, { ...(byDate.get(x.date) ?? { date: x.date, t: parseYmd(x.date).getTime() }), plan: u(x.kg) })
+  const points = [...byDate.values()].sort((x, y) => x.t - y.t)
+  return <TrendChart points={points} unit={weightUnit(units)} lineName="7-day average" dotName="Weigh-in" planName={path ? 'Your path' : undefined} bandName={aim && !path ? 'Target range' : undefined} height={height}
     label={`Body weight, from ${a?.toFixed(1)} to ${b?.toFixed(1)} ${weightUnit(units)}. Use Show the numbers for every day.`} />
 }

@@ -108,6 +108,7 @@ export const TOPICS: Topic[] = [
   { id: 'easy', group: 'Eat', title: 'Eating settings', text: 'Hide all numbers, switch off the daily tip, or start an easy week where only protein counts.', path: '/eat', words: 'holiday travel hide numbers', adult: true },
 
   { id: 'progress', group: 'Progress', title: 'Progress tab', text: 'Your weight, records and strength charts in one place.', path: '/progress', target: 'progress' },
+  { id: 'path', group: 'Progress', title: 'Your path', text: 'The dashed line shows where your weight is headed at the pace of your plan, and each lift shows its next weights. Every Sunday the path is checked. It moves up with you, never back.', path: '/progress', words: 'trajectory projection goal future target line' },
   { id: 'weigh', group: 'Progress', title: 'Weigh in', text: 'Type your weight in the morning, before you eat. We look at the average of the week, because one day can jump around.', path: '/progress', target: 'progress', words: 'scale weight trend' },
   { id: 'quickmax', group: 'Progress', title: 'Add a new max', text: 'Type a best set any time, with the day you did it. We work out your max. Every 6 months we ask if you want to check again.', path: '/plan', target: 'quick', words: 'pr 1rm strength record' },
   { id: 'anyweigh', group: 'Progress', title: 'Weigh in any day', text: 'Tap "Weigh in" on your tracker. You can also add or fix an earlier day, but never one that has not come yet.', path: '/plan', target: 'tracker', words: 'scale weight date' },

@@ -4,7 +4,7 @@ import type { PlannedSet } from './program'
 import { nextSet, type ExerciseLog, type SessionLog } from './session'
 
 const work = (n: number, kg = 60, reps = 8): PlannedSet[] => Array.from({ length: n }, () => ({ reps, kg, kind: 'work' }))
-const ex = (sets: [number, number][], o: Partial<ExerciseLog> = {}): ExerciseLog => ({ exId: 'bb-bench', range: [6, 10], target: { kg: 60, reps: 8 }, plan: work(3), first: false, sets: sets.map(([kg, reps], k) => ({ kg, reps, at: k + 1 })), ...o })
+const ex = (sets: [number, number][], o: Partial<ExerciseLog> = {}): ExerciseLog => ({ exId: 'bench-press', range: [6, 10], target: { kg: 60, reps: 8 }, plan: work(3), first: false, sets: sets.map(([kg, reps], k) => ({ kg, reps, at: k + 1 })), ...o })
 const day = (date: string, e: ExerciseLog, o: Partial<SessionLog> = {}): SessionLog => ({ date, focus: 'Upper', deload: false, startedAt: 0, exercises: [e], ...o })
 const easy = { easy: false, loaded: true }
 
@@ -25,7 +25,7 @@ describe('personal bests', () => {
     const old = day('2026-01-01', ex([[60, 8]]))
     const one = day('2026-01-03', ex([[60, 9]])), two = day('2026-01-03', ex([[60, 9], [60, 9]]))
     const all = { a: old }
-    expect(justBeat(one, all)).toMatchObject({ exId: 'bb-bench', kind: 'reps' })
+    expect(justBeat(one, all)).toMatchObject({ exId: 'bench-press', kind: 'reps' })
     expect(justBeat(two, all)).toBeUndefined()
     expect(bestsOf(two, all)).toHaveLength(1)
     expect(justBeat(one, { b: one })).toBeUndefined() // the workout itself is not its own past
@@ -39,8 +39,8 @@ describe('personal bests', () => {
   })
   it('counts the bests they typed in themselves', () => {
     const s = day('2026-01-03', ex([[70, 3]]))
-    expect(pastLifts('bb-bench', s, {}, [{ id: 'x', date: '2025-12-01', exId: 'bb-bench', kg: 90, reps: 1 }])).toEqual([{ kg: 90, reps: 1 }])
-    expect(bestsOf(s, {}, [{ id: 'x', date: '2025-12-01', exId: 'bb-bench', kg: 90, reps: 1 }])).toEqual([])
+    expect(pastLifts('bench-press', s, {}, [{ id: 'x', date: '2025-12-01', exId: 'bench-press', kg: 90, reps: 1 }])).toEqual([{ kg: 90, reps: 1 }])
+    expect(bestsOf(s, {}, [{ id: 'x', date: '2025-12-01', exId: 'bench-press', kg: 90, reps: 1 }])).toEqual([])
   })
 })
 

@@ -6,7 +6,8 @@ import { GOAL_LABEL } from '../lib/nutrition'
 import { STAGE_LABEL } from '../lib/shakes'
 import { shortDate } from '../lib/timeset'
 import { applyChange, keepPlan, targetsFor, type Tuning } from '../lib/tuning'
-import { HARD, stallFix, type Check, type Choice, type Hard, type Offer } from '../lib/weekcheck'
+import { sundayPath } from '../lib/path'
+import { HARD, planSince, stallFix, type Check, type Choice, type Hard, type Offer } from '../lib/weekcheck'
 import { cardioDays } from '../lib/cardio'
 import { useCheck } from '../lib/useCheck'
 import { fmtWeight } from '../lib/units'
@@ -37,7 +38,7 @@ const NOTE: Partial<Record<Check['status'], string>> = {
 
 /** The weekly weight question, what it means, and at most one offer to change the plan. */
 export default function WeightCheck({ p }: { p: Profile }) {
-  const { weights, waists, units, setWeight, setWaist, tuning, setTuning, food } = useStore()
+  const { weights, waists, units, setWeight, setWaist, tuning, setTuning, food, path: saved, setPath, programStart } = useStore()
   const today = ymd(new Date())
   const { input, check } = useCheck(p, today)
   const [done, setDone] = useState<string>()
@@ -49,6 +50,11 @@ export default function WeightCheck({ p }: { p: Profile }) {
   const stage = check.stage, had = tuning.stage?.id
   const settle = !!stage && had !== stage.id && (!had || check.status === 'ok')
   useEffect(() => { if (settle && stage) setTuning({ ...tuning, stage: { id: stage.id, since: today } }) }, [settle]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // the projected path moves up with them. It is only a line, so nothing is asked and nothing in the plan changes.
+  const path = sundayPath(saved, { p, weights, today, since: planSince({ programStart, tuning }), maintUntil: tuning.maintUntil })
+  const moved = !!path && JSON.stringify(path) !== JSON.stringify(saved)
+  useEffect(() => { if (moved && path) setPath(path) }, [moved, path?.date, path?.kg]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <Card tone="hero">

@@ -4,6 +4,7 @@
  */
 export interface Update { n: number; name: string; /** YYYY-MM-DD */ date: string; lines: string[] }
 export const UPDATES: Update[] = [
+  { n: 35, name: 'Onward and Upward', date: '2026-12-22', lines: ['Progress shows a path for your weight, with your next round number.', 'Get ahead of it, and the path moves up with you.', 'Every lift shows its next heavier weights, and about when.'] },
   { n: 34, name: 'Beat Your Best', date: '2026-12-22', lines: ['Before each set you see your best so far, and what would beat it.', 'Beat it, and we cheer right away.', 'New exercise? You set the first weight, and it stays for your next sets.'] },
   { n: 33, name: 'Your Turn', date: '2026-12-22', lines: ['This app is still in testing. Tell us what is wrong or missing.', 'Suggest an exercise or a recipe. You choose who gets your notes.', 'See where the tape goes when you measure yourself.'] },
   { n: 32, name: 'Pick Your Position', date: '2026-12-22', lines: ['See every plan next to yours. Nothing changes until you say yes.', 'Tell us your sport and position, and see what to work on.', 'Say yes, and your workouts are built for that position.'] },
