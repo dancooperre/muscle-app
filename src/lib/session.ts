@@ -43,9 +43,13 @@ const setEx = (s: SessionLog, i: number, f: (e: ExerciseLog) => ExerciseLog): Se
 /** Rest in seconds: longer after big lifts. */
 export const restSeconds = (exId: string) => (getExercise(exId).big ? 150 : 90)
 
+export const MAX_REPS = 1000
+export const MAX_KG = 1000
+
 export function logSet(s: SessionLog, i: number, set: { reps: number; kg: number }, now: number): SessionLog {
   const ex = s.exercises[i]
-  if (!ex || set.reps <= 0 || set.kg < 0) return s
+  // reject anything that is not a real number (NaN, Infinity) or is out of any sane range
+  if (!ex || !Number.isFinite(set.reps) || !Number.isFinite(set.kg) || set.reps < 0.5 || set.reps > MAX_REPS || set.kg < 0 || set.kg > MAX_KG) return s
   const withSet = setEx(s, i, (e) => ({ ...e, sets: [...e.sets, { reps: Math.round(set.reps), kg: set.kg, at: now }], rating: undefined, next: undefined, why: undefined }))
   const last = withSet.exercises[i].sets.length >= ex.plan.length
   return { ...withSet, restEndsAt: last ? undefined : now + restSeconds(ex.exId) * 1000 }

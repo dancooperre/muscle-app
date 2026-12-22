@@ -112,10 +112,10 @@ export function Chip({ on, children, onClick, className, ...rest }: { on: boolea
 }
 export function Segmented<T extends string>({ value, options, onChange, label }: { value: T | undefined; options: { v: T; label: string }[]; onChange: (v: T) => void; label: string }) {
   return (
-    <div role="group" aria-label={label} className="flex gap-1 rounded-2xl bg-surface2 p-1">
+    <div role="group" aria-label={label} className="flex flex-wrap gap-1 rounded-2xl bg-surface2 p-1">
       {options.map((o) => (
         <button key={o.v} aria-pressed={value === o.v} onClick={() => onChange(o.v)}
-          className={cx('min-h-11 flex-1 rounded-xl px-2 text-sm font-semibold transition', value === o.v ? 'bg-accent text-accent-ink' : 'text-muted')}>{o.label}</button>
+          className={cx('min-h-11 min-w-0 flex-1 rounded-xl px-2 [overflow-wrap:anywhere] text-sm font-semibold transition', value === o.v ? 'bg-accent text-accent-ink' : 'text-muted')}>{o.label}</button>
       ))}
     </div>
   )
