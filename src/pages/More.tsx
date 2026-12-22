@@ -132,6 +132,7 @@ export default function More() {
         <Card>
           <Segmented label="Appearance" value={theme} onChange={(v) => { setTheme(v); saveChoice(v) }} options={[{ v: 'auto', label: 'Auto' }, { v: 'light', label: 'Light' }, { v: 'dark', label: 'Dark' }]} />
           <p className="mt-2 text-xs text-muted">Auto follows your phone's light or dark setting.</p>
+          <LinkButton to="/look" size="sm" block icon="edit" className="mt-3">Make it yours: colors, letters, size, order</LinkButton>
         </Card>
       </Section>
 

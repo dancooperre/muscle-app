@@ -25,6 +25,7 @@ import type { DayCheck, Measures, PartId } from './lib/daycheck'
 import type { Daily } from './lib/trend'
 import type { CustomPlan } from './lib/plandraft'
 import { LATEST } from './data/updates'
+import type { Look } from './lib/look'
 import { dropTyped, learnTyped, okDay, type TypedMax } from './lib/typedmax'
 import { NO_HELP, type HelpState } from './data/help'
 import { EMPTY_PLANNER, moveSlots, withMoves, type Move, type PlannerState } from './lib/planner'
@@ -73,6 +74,8 @@ interface State {
   /** body weight in kg and waist in cm, one a day */
   weights: Daily
   waists: Daily
+  /** colours, letters, size and the order of the Plan tab */
+  look: Look
   /** best sets they typed in themselves */
   typedMax: TypedMax[]
   setWeight: (date: string, kg: number | undefined) => void
@@ -107,6 +110,7 @@ interface State {
   setBackupAt: (date: string) => void
   addTyped: (t: Omit<TypedMax, 'id' | 'was'>) => void
   removeTyped: (id: string) => void
+  setLook: (l: Look | null) => void
   setMax: (exId: string, m: MaxEst) => void
   setPush: (exId: string, m: PushMemory) => void
   setSetsPref: (exId: string, n: number | undefined) => void
@@ -166,6 +170,7 @@ const initial = {
   food: EMPTY_FOOD,
   weights: {} as Daily,
   waists: {} as Daily,
+  look: {} as Look,
   typedMax: [] as TypedMax[],
   checks: {} as Record<string, DayCheck>,
   measures: {} as Measures,
@@ -231,6 +236,7 @@ export const useStore = create<State>()(
         return { typedMax: [...s.typedMax, x], ...(max ? { maxes: { ...s.maxes, [t.exId]: max } } : {}) }
       }),
       removeTyped: (id) => set((s) => dropTyped(s.typedMax, s.maxes, id)),
+      setLook: (l) => set((s) => ({ look: l ? { ...s.look, ...l } : {} })),
       setMax: (exId, m) => set((s) => ({ maxes: { ...s.maxes, [exId]: m } })),
       setPush: (exId, m) => set((s) => ({ pushes: { ...s.pushes, [exId]: m } })),
       setSetsPref: (exId, n) => set((s) => { const setsPref = { ...s.setsPref }; if (n) setsPref[exId] = n; else delete setsPref[exId]; return { setsPref } }),

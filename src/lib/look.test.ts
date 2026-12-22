@@ -1,0 +1,51 @@
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { ACCENTS, PLAN_PARTS, SIZES, cleanLook, isDefaultLook, movePart, planOrder, shownParts, type Look } from './look'
+
+const css = readFileSync(new URL('../index.css', import.meta.url), 'utf8')
+const block = { dark: css.slice(0, css.indexOf("[data-theme='light']")), light: css.slice(css.indexOf("[data-theme='light']")) }
+const token = (t: 'dark' | 'light', k: string) => block[t].match(new RegExp(`--color-${k}: (#[0-9a-f]{6})`))![1]
+const lum = (h: string) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b }
+const ratio = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05) }
+/** the colour with 15% of the accent on top, as on a chosen button */
+const tint = (accent: string, base: string) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(accent.slice(i, i + 2), 16) * 0.15 + parseInt(base.slice(i, i + 2), 16) * 0.85).toString(16).padStart(2, '0')).join('')
+
+describe('accent colours', () => {
+  it('every colour can be read on every background, in light and dark (AA)', () => {
+    for (const [id, a] of Object.entries(ACCENTS)) for (const t of ['dark', 'light'] as const) {
+      expect(ratio(a.ink[t], a.color[t]), `${id} ${t} ink`).toBeGreaterThanOrEqual(4.5)
+      for (const on of ['bg', 'surface', 'surface2']) expect(ratio(a.color[t], token(t, on)), `${id} ${t} on ${on}`).toBeGreaterThanOrEqual(4.5)
+      expect(ratio(a.color[t], tint(a.color[t], token(t, 'surface'))), `${id} ${t} chosen button`).toBeGreaterThanOrEqual(4.5)
+    }
+  })
+  it('the default is the colour in index.css', () => {
+    for (const t of ['dark', 'light'] as const) { expect(ACCENTS.lime.color[t]).toBe(token(t, 'accent')); expect(ACCENTS.lime.ink[t]).toBe(token(t, 'accent-ink')) }
+  })
+})
+describe('the parts of the Plan tab', () => {
+  const all = Object.keys(PLAN_PARTS)
+  it('starts with the tracker and shows everything', () => { expect(shownParts({})).toEqual(all); expect(all[0]).toBe('tracker') })
+  it('moves a part, and stops at the ends', () => {
+    expect(movePart({}, 'today', -1).slice(0, 2)).toEqual(['today', 'tracker'])
+    expect(movePart({}, 'tracker', -1)).toEqual(all)
+    expect(movePart({ order: movePart({}, 'today', -1) }, 'today', 1)).toEqual(all)
+  })
+  it('a part that is new in the app never goes missing', () => {
+    expect(planOrder({ order: ['week', 'tracker'] })).toHaveLength(all.length)
+    expect(new Set(planOrder({ order: ['week', 'tracker'] }))).toEqual(new Set(all))
+  })
+  it("never hides today's workout or the week", () => {
+    expect(shownParts({ hidden: ['goal', 'today', 'week'] } as Look)).toEqual(all.filter((x) => x !== 'goal'))
+  })
+})
+describe('saved looks', () => {
+  it('keeps good choices and drops the rest', () => {
+    expect(cleanLook({ accent: 'blue', font: 'round', size: 'large', order: ['week', 'week', 'x', 3], hidden: ['goal', 'week'] })).toEqual({ accent: 'blue', font: 'round', size: 'large', order: ['week'], hidden: ['goal'] })
+    for (const bad of [null, 4, [], { accent: 'toString', font: 1, size: 'huge', order: 'week' }]) expect(cleanLook(bad)).toEqual({})
+  })
+  it('knows when nothing was changed', () => {
+    expect(isDefaultLook({})).toBe(true); expect(isDefaultLook({ accent: 'lime', size: 'normal', order: planOrder({}) })).toBe(true)
+    expect(isDefaultLook({ size: 'small' })).toBe(false); expect(isDefaultLook({ order: movePart({}, 'goal', 1) })).toBe(false)
+  })
+  it('the smallest size keeps small text at 11 px', () => expect(Math.min(...Object.values(SIZES).map((s) => s.zoom)) * 12).toBeGreaterThanOrEqual(11))
+})

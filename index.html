@@ -47,7 +47,7 @@
           document.documentElement.appendChild(p);
           var k = parseFloat(getComputedStyle(p).fontSize) / 17; // 17px is the normal setting
           p.remove();
-          document.documentElement.style.fontSize = k > 0 ? Math.min(2, Math.max(1, k)) * 100 + '%' : '';
+          document.documentElement.style.setProperty('--phone', k > 0 ? Math.min(2, Math.max(1, k)) : 1);
         }
         fit();
         document.addEventListener('visibilitychange', function () { if (!document.hidden) fit(); });

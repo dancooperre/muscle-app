@@ -1,7 +1,8 @@
 import { isDouble } from '../lib/another'
 import WelcomeBack from '../components/WelcomeBack'
 import BirthdayCard from '../components/BirthdayCard'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { shownParts, type PartId } from '../lib/look'
 import { Navigate } from 'react-router-dom'
 import { isComplete, useStore } from '../store'
 import { weekArgs } from '../lib/weekargs'
@@ -105,29 +106,11 @@ export default function Plan() {
   const cardioOf = (d: DayPlan) => (d.cardio ? cardioSession(d.cardio, { gentle: heavy, week: weekNo, gear: cardioGear(p) }) : undefined)
   const todayCardio = todayPlan ? cardioOf(todayPlan) : undefined
 
-  return (
-    <Screen title={greet(p.name)} kicker={dateLine} subtitle={`Week ${weekNo}${deload ? ' · deload' : ''} · ${split.name}`}
-      action={<LinkButton to="/more" variant="secondary" size="sm" aria-label="Settings" icon="more">{''}</LinkButton>}>
+  const parts: Record<PartId, ReactNode> = {
+    tracker: (<>
       {which === 'this' && <Tracker p={p} days={days} />}
-      <ReminderBanner p={p} />
-      {which === 'this' && <CatchUp p={p} today={todayKey} />}
-      <BirthdayCard />
-      <WelcomeBack />
-      <TimeBanner compact />
-
-      {needsCheckin && (
-        <Card tone={isSunday ? 'hero' : 'default'}>
-          <div className="flex items-start gap-3">
-            <Icon name="calendar" size={22} className="mt-0.5 text-accent" />
-            <div className="flex-1">
-              <h2 className="font-bold">{isSunday ? 'Sunday check-in' : 'Plan next week'}</h2>
-              <p className="mt-1 text-sm text-muted">Weigh in, see how your week went, and pick the days you are available next week.</p>
-              <LinkButton to="/checkin" variant={isSunday ? 'primary' : 'secondary'} size="sm" className="mt-3">Start the check-in</LinkButton>
-            </div>
-          </div>
-        </Card>
-      )}
-
+    </>),
+    today: (<>
       {which === 'this' && todayPlan && (
         <Card help="today" tone={restDay ? 'default' : 'hero'}>
           <p className="text-xs font-semibold uppercase tracking-widest text-muted">Today</p>
@@ -147,7 +130,8 @@ export default function Plan() {
           )}
         </Card>
       )}
-
+    </>),
+    targets: (<>
       <div>
         <div className="flex gap-3">
           <Stat label={todayPlan ? 'Calories today' : 'Calories'} value={dayKcal.toLocaleString()} unit="kcal" badge={adj ? `+${adj}` : undefined} onInfo={() => setInfo(info === 'kcal' ? undefined : 'kcal')} infoOpen={info === 'kcal'} />
@@ -175,32 +159,19 @@ export default function Plan() {
           </WhyPanel></div>
         )}
       </div>
-
+    </>),
+    list: (<>
       {todayPlan && <TodayList p={p} day={todayPlan} />}
       {todayPlan && !restDay && !todayPlan.doneBy && !isStarted(store.sessions[todayKey]) && <WorkoutTime p={p} date={todayKey} />}
-
-      {newHere && (
-        <Card tone="hero">
-          <h2 className="font-bold">Set up the rest of this week</h2>
-          <p className="mt-1 text-sm text-muted">Tell us which days you are available until Sunday, and your workouts go there.</p>
-          <div className="mt-3 flex gap-2"><LinkButton to="/checkin?week=this" variant="primary" size="sm">Pick my days</LinkButton><Button size="sm" variant="ghost" onClick={() => store.setPlanner((x) => ({ asked: { ...x.asked, firstweek: todayKey } }))}>It is fine as it is</Button></div>
-        </Card>
-      )}
-
-      {!p.gear && (
-        <Card tone="hero">
-          <h2 className="font-bold">Tell us what else you have</h2>
-          <p className="mt-1 text-sm text-muted">Bikes, benches, racks and more. Until then your warm-ups and cardio use no equipment.</p>
-          <LinkButton to="/quiz?edit=equipment" variant="primary" size="sm" className="mt-3">Update my equipment</LinkButton>
-        </Card>
-      )}
-
+    </>),
+    log: (<>
       {todayPlan && !store.sessions[todayPlan.date]?.finishedAt && <DayCheckCard workout={!restDay && !todayPlan.doneBy} />}
 
       {todayPlan && <div data-help="spent"><SpentButton /></div>}
 
       {which === 'this' && <div data-help="activity"><ActivityLogCard days={days} /></div>}
-
+    </>),
+    goal: (<>
       <Card>
         <div className="flex items-start gap-3">
           <Icon name="target" size={22} className="mt-0.5 text-accent" />
@@ -225,7 +196,8 @@ export default function Plan() {
           </div>
         </div>
       </Card>
-
+    </>),
+    week: (<>
       <Card help="strip">
         <Segmented label="Week" value={which} onChange={(w) => { setWhich(w); setSel(undefined) }} options={[{ v: 'this', label: 'This week' }, { v: 'next', label: 'Next week' }]} />
         <div className="mt-4"><WeekStrip days={days} selected={shown?.date} today={ymd(today)} onPick={(d) => setSel(d.day)} /></div>
@@ -255,9 +227,6 @@ export default function Plan() {
           <WeekFile p={p} dates={days.map((d) => d.date).filter((d) => d >= todayKey)} />
         )}
       </Card>
-
-      <LinkButton to="/mine" variant="secondary" block icon="edit">{customPlan ? 'Your own plan: edit or change' : 'Build my own plan or import one'}</LinkButton>
-
       {(notes.length > 0 || fit.length > 0) && (
         <Card>
           <button onClick={() => setNotesOpen(!notesOpen)} aria-expanded={notesOpen} className="flex min-h-11 w-full items-center justify-between text-left">
@@ -273,6 +242,57 @@ export default function Plan() {
           )}
         </Card>
       )}
+    </>),
+    mine: (<>
+      <LinkButton to="/mine" variant="secondary" block icon="edit">{customPlan ? 'Your own plan: edit or change' : 'Build my own plan or import one'}</LinkButton>
+    </>),
+  }
+
+  const [first, ...rest] = shownParts(store.look), part = (id: PartId) => <div key={id} className="space-y-4 empty:hidden">{parts[id]}</div>
+
+  return (
+    <Screen title={greet(p.name)} kicker={dateLine} subtitle={`Week ${weekNo}${deload ? ' · deload' : ''} · ${split.name}`}
+      action={<LinkButton to="/more" variant="secondary" size="sm" aria-label="Settings" icon="more">{''}</LinkButton>}>
+      {/* what they put first comes first, then anything that needs an answer */}
+      {part(first)}
+      <ReminderBanner p={p} />
+      {which === 'this' && <CatchUp p={p} today={todayKey} />}
+      <BirthdayCard />
+      <WelcomeBack />
+      <TimeBanner compact />
+
+      {needsCheckin && (
+        <Card tone={isSunday ? 'hero' : 'default'}>
+          <div className="flex items-start gap-3">
+            <Icon name="calendar" size={22} className="mt-0.5 text-accent" />
+            <div className="flex-1">
+              <h2 className="font-bold">{isSunday ? 'Sunday check-in' : 'Plan next week'}</h2>
+              <p className="mt-1 text-sm text-muted">Weigh in, see how your week went, and pick the days you are available next week.</p>
+              <LinkButton to="/checkin" variant={isSunday ? 'primary' : 'secondary'} size="sm" className="mt-3">Start the check-in</LinkButton>
+            </div>
+          </div>
+        </Card>
+      )}
+
+      {newHere && (
+        <Card tone="hero">
+          <h2 className="font-bold">Set up the rest of this week</h2>
+          <p className="mt-1 text-sm text-muted">Tell us which days you are available until Sunday, and your workouts go there.</p>
+          <div className="mt-3 flex gap-2"><LinkButton to="/checkin?week=this" variant="primary" size="sm">Pick my days</LinkButton><Button size="sm" variant="ghost" onClick={() => store.setPlanner((x) => ({ asked: { ...x.asked, firstweek: todayKey } }))}>It is fine as it is</Button></div>
+        </Card>
+      )}
+
+      {!p.gear && (
+        <Card tone="hero">
+          <h2 className="font-bold">Tell us what else you have</h2>
+          <p className="mt-1 text-sm text-muted">Bikes, benches, racks and more. Until then your warm-ups and cardio use no equipment.</p>
+          <LinkButton to="/quiz?edit=equipment" variant="primary" size="sm" className="mt-3">Update my equipment</LinkButton>
+        </Card>
+      )}
+
+      {rest.map(part)}
+
+      <LinkButton to="/look" variant="ghost" size="sm" block icon="edit">Make it yours: colors, size and order</LinkButton>
     </Screen>
   )
 }

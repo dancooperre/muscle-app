@@ -12,6 +12,10 @@ export const readChoice = (raw: string | null | undefined): ThemeChoice => (isCh
 /** Auto follows the phone's setting. */
 export const resolveTheme = (choice: ThemeChoice, systemDark: boolean): Theme => (choice === 'auto' ? (systemDark ? 'dark' : 'light') : choice)
 
+/** What else has to change with the theme, such as the accent colour someone picked. */
+let after: (t: Theme) => void = () => {}
+export const onTheme = (f: (t: Theme) => void): void => { after = f }
+
 /** Put the theme on the page. Safe to call any time (no-op outside a browser). */
 export function applyTheme(choice: ThemeChoice): Theme {
   const dark = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)').matches : true
@@ -20,6 +24,7 @@ export function applyTheme(choice: ThemeChoice): Theme {
     document.documentElement.dataset.theme = theme
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_COLOR[theme])
   }
+  after(theme)
   return theme
 }
 

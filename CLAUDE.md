@@ -800,6 +800,8 @@ As built: src/components/Tracker.tsx is the first card on the Plan tab (rings fo
 - A good default. People can change the accent color, the font, the size of everything (zoomed in or out), and the order of the sections on Plan, or hide some. Every choice keeps enough contrast. "Back to the default" in one tap.
 - Quick buttons to how-to videos and changing the plan.
 
+As built: src/lib/look.ts and src/pages/Look.tsx (`/look`), saved in `store.look`, so it is in the backup. A new colour, font or size is one line there, and look.test.ts checks AA contrast for every colour in both themes. Fonts ship with the app and are opened only when picked. `--zoom` multiplies the phone's own text size (`--phone`), up to 200%. The Plan tab is built from `PLAN_PARTS`: a new part needs a line there and in `parts` in src/pages/Plan.tsx. Today's workout and the week can move but not be hidden.
+
 **9E. Build a workout with a list and search**
 - A custom workout shows a list with empty places. Tap one, search, and the exercise goes in that place.
 

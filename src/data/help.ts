@@ -121,6 +121,7 @@ export const TOPICS: Topic[] = [
   set('updates', 'Update app', 'Loads the newest version and lists what changed in each update. It never touches what you saved.', 'version new features whats new changes history'),
   set('training', 'Goal, level and equipment', 'Change any of these and your plan follows right away.', 'bulk lean gym home'),
   set('training', 'Edit all my answers', 'Every quiz answer in one list. Tap one to change it.', 'quiz sore injury'),
+  { id: 'mylook', group: S, title: 'Make it yours', text: 'Pick a color, the letters and the size of everything. Move or hide parts of your Plan tab. One tap brings back the default.', path: '/look', target: 'look-page', words: 'theme font zoom bigger smaller layout order customize colour' },
   set('look', 'Light and dark', 'Auto follows your phone.', 'theme color'),
   set('units', 'Pounds or kilograms', 'Changes every number in the app. Nothing you saved is lost.', 'lb kg feet cm'),
   set('phone', 'Phone and calendar', 'Pick the phone and calendar you use, so we set up reminders the right way.', 'google apple outlook'),

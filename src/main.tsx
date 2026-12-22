@@ -3,11 +3,16 @@ import { createRoot } from 'react-dom/client'
 import '@fontsource-variable/inter/wght.css'
 import './index.css'
 import App from './App'
-import { applyTheme, loadChoice, watchSystem } from './lib/theme'
+import { applyLook } from './lib/look'
+import { applyTheme, loadChoice, onTheme, watchSystem } from './lib/theme'
+import { useStore } from './store'
 
 import { registerSW } from './lib/pwa'
 
-applyTheme(loadChoice())
+const paint = () => applyTheme(loadChoice())
+onTheme((t) => applyLook(useStore.getState().look, t))
+paint()
+useStore.subscribe((s, old) => { if (s.look !== old.look) paint() })
 registerSW()
 watchSystem()
 
