@@ -9,7 +9,7 @@ export type Demo =
   | { type: 'search' }
 
 /** Change this when clips are recorded again, so phones fetch the new ones. */
-export const CLIP_VERSION = '29'
+export const CLIP_VERSION = '32'
 export const CLIP_SOURCE = 'Our own animation, with the figure "Male Mesh - Bodybuilder" by minglanders1'
 export const CLIP_LICENSE = 'CC BY 4.0'
 
@@ -96,6 +96,15 @@ export const CLIPS: Record<string, { file: string; angle: 'front' | 'side' }> = 
   'single-arm-pushdown': { file: 'single-arm-pushdown', angle: 'front' },
   'machine-row': { file: 'machine-row', angle: 'side' },
   'chest-supported-row': { file: 'machine-row', angle: 'side' },
+  'band-row': { file: 'band-row', angle: 'side' },
+  'band-pulldown': { file: 'band-pulldown', angle: 'front' },
+  'band-chest-press': { file: 'band-chest-press', angle: 'front' },
+  'band-squat': { file: 'band-squat', angle: 'side' },
+  'band-good-morning': { file: 'band-good-morning', angle: 'side' },
+  'band-lateral-raise': { file: 'band-lateral-raise', angle: 'front' },
+  'band-curl': { file: 'band-curl', angle: 'front' },
+  'band-pushdown': { file: 'band-pushdown', angle: 'front' },
+  'band-pull-apart': { file: 'band-pull-apart', angle: 'front' },
 }
 
 /** Stopgap until there is a clip: exercise id to [YouTube video, channel]. Only videos that allow embedding. */

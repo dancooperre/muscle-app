@@ -18,6 +18,15 @@ Each one is an `.mp4`, a `.webm` and a `.webp` still, all recorded with `tools/d
 | --- | --- | --- |
 | ab-wheel-rollout | Our own animation, player v28 | CC BY 4.0, credit above |
 | back-extension | Our own animation, player v27 | CC BY 4.0, credit above |
+| band-chest-press | Our own animation, player v32 | CC BY 4.0, credit above |
+| band-curl | Our own animation, player v32 | CC BY 4.0, credit above |
+| band-good-morning | Our own animation, player v32 | CC BY 4.0, credit above |
+| band-lateral-raise | Our own animation, player v32 | CC BY 4.0, credit above |
+| band-pull-apart | Our own animation, player v32 | CC BY 4.0, credit above |
+| band-pulldown | Our own animation, player v32 | CC BY 4.0, credit above |
+| band-pushdown | Our own animation, player v32 | CC BY 4.0, credit above |
+| band-row | Our own animation, player v32 | CC BY 4.0, credit above |
+| band-squat | Our own animation, player v32 | CC BY 4.0, credit above |
 | barbell-back-squat | Our own animation, player v21 | CC BY 4.0, credit above |
 | barbell-bench-press | Our own animation, player v21 | CC BY 4.0, credit above |
 | barbell-curl | Our own animation, player v21 | CC BY 4.0, credit above |
@@ -58,11 +67,11 @@ Each one is an `.mp4`, a `.webm` and a `.webp` still, all recorded with `tools/d
 | incline-push-up | Our own animation, player v27 | CC BY 4.0, credit above |
 | incline-treadmill-walk | Our own animation, player v21 | CC BY 4.0, credit above |
 | inverted-row | Our own animation, player v27 | CC BY 4.0, credit above |
-| kb-deadlift | Our own animation, player v30 | CC BY 4.0, credit above |
+| kb-deadlift | Our own animation, player v32 | CC BY 4.0, credit above |
 | kb-press | Our own animation, player v30 | CC BY 4.0, credit above |
 | kb-row | Our own animation, player v30 | CC BY 4.0, credit above |
 | kettlebell-goblet-squat | Our own animation, player v28 | CC BY 4.0, credit above |
-| kettlebell-swing | Our own animation, player v28 | CC BY 4.0, credit above |
+| kettlebell-swing | Our own animation, player v32 | CC BY 4.0, credit above |
 | lat-pulldown | Our own animation, player v21 | CC BY 4.0, credit above |
 | lateral-raise | Our own animation, player v21 | CC BY 4.0, credit above |
 | leg-extension | Our own animation, player v25 | CC BY 4.0, credit above |
