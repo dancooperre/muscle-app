@@ -1,0 +1,126 @@
+import { INGREDIENTS, SHAKES, type Amounts, type Ingredient } from '../data/shakes'
+import type { Profile } from './types'
+
+export interface Macros { kcal: number; protein: number; carbs: number; fat: number; fiber: number; fruit: number }
+const list = (a: Amounts): [Ingredient, number][] => Object.entries(a).flatMap(([id, n]) => (INGREDIENTS[id] && Number.isFinite(n) && n > 0 ? [[INGREDIENTS[id], n] as [Ingredient, number]] : []))
+/** Totals, always worked out from the ingredients. */
+export function totals(a: Amounts): Macros {
+  const t = { kcal: 0, protein: 0, carbs: 0, fat: 0, fiber: 0, fruit: 0 }
+  for (const [x, n] of list(a)) { t.kcal += x.kcal * n; t.protein += x.protein * n; t.carbs += x.carbs * n; t.fat += x.fat * n; t.fiber += (x.fiber ?? 0) * n; t.fruit += (x.fruit ?? 0) * n }
+  return t
+}
+
+// ---- who can have what -----------------------------------------------------------------------
+type Eater = Partial<Pick<Profile, 'dairyFree' | 'dislikes' | 'age' | 'appetite' | 'budget' | 'goal' | 'level'>>
+export const isMinor = (p: Eater): boolean => p.age !== undefined && p.age < 18
+const wordsOf = (dislikes = ''): string[] => dislikes.toLowerCase().split(/[,;\n]|\band\b/).map((x) => x.trim()).filter((x) => x.length > 2)
+const stem = (w: string) => w.replace(/(ies)$/, 'y').replace(/(es|s)$/, '')
+export const dislikesAny = (dislikes: string | undefined, words: string[]): boolean => wordsOf(dislikes).some((d) => words.some((w) => stem(w) === stem(d)))
+/** False when they cannot have it (dairy, powders under 18) or said they dislike it. */
+export const canHave = (x: Ingredient, p: Eater): boolean => !(p.dairyFree && x.dairy) && !(x.adult && isMinor(p)) && !dislikesAny(p.dislikes, x.words)
+
+const snap = (x: Ingredient, n: number) => Math.min(x.max, Math.max(0, Math.round(n / x.step) * x.step))
+export const setAmount = (a: Amounts, id: string, n: number): Amounts => { const x = INGREDIENTS[id]; return x && Number.isFinite(n) ? { ...a, [id]: snap(x, n) } : a }
+export function swapOptions(id: string, p: Eater): Ingredient[] {
+  // a swap may need its own swap: whey to pea protein to tofu
+  const out: Ingredient[] = [], seen = new Set([id]), queue = [...(INGREDIENTS[id]?.swaps ?? [])]
+  while (queue.length) {
+    const s = queue.shift()!
+    if (seen.has(s.id)) continue
+    seen.add(s.id)
+    const x = INGREDIENTS[s.id]
+    if (canHave(x, p)) out.push(x)
+    queue.push(...(x.swaps ?? []))
+  }
+  return out
+}
+/** How much of `to` replaces one unit of `from`, following the swaps between them. */
+function ratio(from: string, to: string, seen: string[] = []): number | undefined {
+  for (const s of INGREDIENTS[from]?.swaps ?? []) {
+    if (s.id === to) return s.per
+    if (seen.includes(s.id)) continue
+    const r = ratio(s.id, to, [...seen, from])
+    if (r !== undefined) return s.per * r
+  }
+  return undefined
+}
+export function swapIngredient(a: Amounts, from: string, to: string): Amounts {
+  const n = a[from] ?? 0, x = INGREDIENTS[to]
+  if (!x || !n) return a
+  const out: Amounts = {}
+  for (const [id, v] of Object.entries(a)) {
+    if (id !== from) out[id] = (out[id] ?? 0) + v
+    else out[to] = (out[to] ?? 0) + Math.max(x.step, snap(x, n * (ratio(from, to) ?? 1)))
+  }
+  return { ...out, [to]: Math.min(x.max, out[to]) }
+}
+/** Powder for someone under 18 becomes dry milk powder, or tofu without dairy. */
+const youngSwap = (p: Eater) => (canHave(INGREDIENTS['milk-powder'], p) ? { id: 'milk-powder', per: 35 } : { id: 'silken-tofu', per: 150 })
+/** The recipe with everything they cannot have or dislike swapped, or left out when nothing fits. */
+export function personalise(a: Amounts, p: Eater): { amounts: Amounts; changed: string[] } {
+  let out = { ...a }
+  const changed: string[] = []
+  for (const [x, n] of list(a)) {
+    if (canHave(x, p)) continue
+    if (x.adult && x.group === 'protein' && isMinor(p)) {
+      const y = youngSwap(p), z = INGREDIENTS[y.id]
+      delete out[x.id]
+      if (canHave(z, p)) { out[y.id] = snap(z, (out[y.id] ?? 0) + n * y.per); changed.push(`${z.name} instead of ${x.name.toLowerCase()}`) } else changed.push(`No ${x.name.toLowerCase()}`)
+      continue
+    }
+    const to = swapOptions(x.id, p)[0]
+    if (to) { out = swapIngredient(out, x.id, to.id); changed.push(`${to.name.split(',')[0]} instead of ${x.name.toLowerCase()}`) } else { delete out[x.id]; changed.push(`No ${x.name.toLowerCase()}`) }
+  }
+  return { amounts: out, changed }
+}
+
+// ---- which one first ---------------------------------------------------------------------------
+export function recommend(p: Eater, week = 1): { id: string; why: string } {
+  if (p.dairyFree) return { id: 'dairy-free', why: 'You asked for dairy-free food, so this one has soy milk and no dairy.' }
+  if (isMinor(p)) return { id: 'budget', why: 'Real food builds muscle too. Under 18 we leave out protein powder and creatine.' }
+  if (p.goal === 'cut') return { id: 'lean', why: 'High in protein for its calories, which protects your muscle while you lose fat.' }
+  if (p.appetite === 'small') return p.goal === 'hard' ? { id: 'full', why: 'You fill up fast and want to gain, so this packs a lot of calories into a small glass.' } : { id: 'starter', why: 'A small, easy shake for a small appetite.' }
+  if (p.budget === 'low') return { id: 'budget', why: 'You picked a low food budget. Milk, oats and peanut butter are cheap calories, and no powder is needed.' }
+  if (week <= 4 && (p.level === 'new' || p.level === 'beginner')) return { id: 'starter', why: 'Your first 4 weeks start simple: one easy shake a day. We build it up after that.' }
+  if (p.goal === 'hard') return { id: 'hard', why: 'You find it hard to gain, so this adds a lot of calories and protein in one glass.' }
+  return { id: 'lean', why: 'Plenty of protein with moderate calories, so you gain muscle without much fat.' }
+}
+/** All shakes, the recommended one first, then the ones that fit without changes. */
+export function orderShakes(p: Eater, first: string) {
+  const fits = (id: string) => list(SHAKES.find((s) => s.id === id)!.amounts).every(([x]) => canHave(x, p))
+  return [...SHAKES].sort((a, b) => Number(b.id === first) - Number(a.id === first) || Number(fits(b.id)) - Number(fits(a.id)))
+}
+
+// ---- fill my gap -------------------------------------------------------------------------------
+export const GAP_WITHIN = 50
+const ONE_GLASS = 1300
+/** Scale a shake to the calories still missing. A big gap becomes 2 or 3 of the same shake. */
+export interface Filled { amounts: Amounts; servings: number; kcal: number }
+export function fillGap(a: Amounts, gap: number): Filled | undefined {
+  const base = totals(a).kcal
+  if (!(gap >= 100) || base <= 0) return undefined
+  // a glass can hit the most an ingredient allows, so then it is one shake more
+  for (let n = Math.max(1, Math.ceil(gap / ONE_GLASS)); n <= 6; n++) { const r = scaleTo(a, base, gap, n); if (Math.abs(r.kcal - gap) <= GAP_WITHIN) return r }
+  return undefined
+}
+function scaleTo(a: Amounts, base: number, gap: number, servings: number): Filled {
+  const want = gap / servings, near = GAP_WITHIN / servings
+  let out: Amounts = Object.fromEntries(list(a).map(([x, n]) => [x.id, x.kcal ? snap(x, (n * want) / base) : n]))
+  // the small steps close the rest of the gap
+  for (let k = 0; k < 400; k++) {
+    const miss = want - totals(out).kcal
+    if (Math.abs(miss) <= Math.min(near, 15)) break
+    let best: { a: Amounts; off: number } | undefined
+    for (const [x] of list(a)) {
+      if (!x.kcal) continue
+      const next = setAmount(out, x.id, (out[x.id] ?? 0) + Math.sign(miss) * x.step)
+      const off = Math.abs(want - totals(next).kcal)
+      if (off < Math.abs(miss) - 1e-9 && (!best || off < best.off)) best = { a: next, off }
+    }
+    if (!best) break
+    out = best.a
+  }
+  return { amounts: Object.fromEntries(Object.entries(out).filter(([, n]) => n > 0)), servings, kcal: totals(out).kcal * servings }
+}
+export const cleanAmounts = (v: unknown): Amounts =>
+  Object.fromEntries(Object.entries(typeof v === 'object' && v !== null ? v : {}).filter(([id, n]) => INGREDIENTS[id] && typeof n === 'number' && Number.isFinite(n) && n > 0).map(([id, n]) => [id, Math.min(INGREDIENTS[id].max, n as number)]))

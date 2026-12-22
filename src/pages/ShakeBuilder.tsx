@@ -1,0 +1,127 @@
+import { useState } from 'react'
+import { Navigate, useSearchParams } from 'react-router-dom'
+import Icon from '../components/Icon'
+import { Badge, Button, Card, Chip, LinkButton, Screen, SectionTitle, Why, inputCls } from '../components/ui'
+import { INGREDIENTS, INGREDIENT_LIST, type Amounts } from '../data/shakes'
+import { addEntry, addShopping, newId, shakeEntry, shakeShopping } from '../lib/food'
+import { canHave, fillGap, orderShakes, personalise, setAmount, swapIngredient, swapOptions, totals, type Filled } from '../lib/shakes'
+import type { Profile } from '../lib/types'
+import { fmtAmount } from '../lib/units'
+import { useEat } from '../lib/useEat'
+import { isComplete, useStore } from '../store'
+
+export default function ShakeBuilder() {
+  const profile = useStore((s) => s.profile)
+  return isComplete(profile) ? <Builder p={profile} /> : <Navigate to="/quiz" replace />
+}
+
+const ADDONS = ['creatine', 'cocoa', 'berries']
+const ADD_AMOUNT: Record<string, number> = { creatine: 5, cocoa: 1, berries: 75 }
+
+function Builder({ p }: { p: Profile }) {
+  const { units, food, setFood } = useStore()
+  const eat = useEat(p)
+  const { shake, pick, gap, hide, minor } = eat
+  const [params] = useSearchParams()
+  const [start] = useState(() => (params.get('fill') ? fillGap(shake.amounts, gap) : undefined))
+  const [a, setA] = useState<Amounts>(start?.amounts ?? shake.amounts)
+  const [servings, setServings] = useState(start?.servings ?? 1)
+  const [from, setFrom] = useState(shake.from)
+  const [note, setNote] = useState<string | undefined>(() => shake.changed.join('. ') || undefined)
+  const [swapping, setSwapping] = useState<string>()
+  const [adding, setAdding] = useState(false)
+  const [naming, setNaming] = useState<string>()
+  const filled = (r: Filled) => (r.servings > 1 ? `That is a big gap, so split it: ${r.servings} shakes like this, ${Math.round(r.kcal).toLocaleString()} kcal in all.` : `This shake is now ${Math.round(r.kcal).toLocaleString()} kcal, for the ${gap.toLocaleString()} you have left.`)
+  const [msg, setMsg] = useState<string | undefined>(() => (start ? filled(start) : undefined))
+  const [atTop, setAtTop] = useState(!!start) // after "Fill my gap" on the Eat page the answer shows first
+  const t = totals(a)
+  const fav = food.favs.find((x) => x.id === from)
+  const name = fav?.name ?? orderShakes(p, pick.id).find((s) => s.id === from)?.name ?? 'My shake'
+  // every change is kept, so leaving the page loses nothing
+  const save = (next: Amounts, source = from, n = 1) => { setA(next); setFrom(source); setServings(n); setMsg(undefined); setAtTop(false); setFood((f) => ({ ...f, shake: { from: source, amounts: next } })) }
+  const load = (id: string, amounts: Amounts) => { const r = personalise(amounts, p); save(r.amounts, id); setNote(r.changed.join('. ') || undefined); setSwapping(undefined); window.scrollTo({ top: 0 }) }
+  const fill = () => { const r = fillGap(a, gap); if (r) { save(r.amounts, from, r.servings); setMsg(filled(r)) } }
+  const rows = Object.entries(a).filter(([id]) => INGREDIENTS[id] && !ADDONS.includes(id))
+  const more = INGREDIENT_LIST.filter((x) => !ADDONS.includes(x.id) && !(a[x.id] !== undefined) && canHave(x, p))
+  return (
+    <Screen title="Shake builder" subtitle={name} action={<LinkButton to="/eat" size="sm" icon="back">Eat</LinkButton>}>
+      <Card tone="hero" className="sticky top-2 z-10 bg-surface!">
+        {hide ? <p className="font-semibold">{t.protein >= 25 ? 'Good for protein and energy' : 'Good for energy'}</p> : (
+          <dl className="grid grid-cols-4 gap-1 text-center" aria-live="polite">
+            {([['kcal', t.kcal], ['protein', t.protein], ['carbs', t.carbs], ['fat', t.fat]] as const).map(([k, v]) => <div key={k}><dd className="text-xl font-extrabold tabular-nums">{Math.round(v).toLocaleString()}{k === 'kcal' ? '' : ' g'}</dd><dt className="text-xs text-muted">{k}</dt></div>)}
+          </dl>
+        )}
+      </Card>
+      {atTop && msg && <p role="status" className="text-sm font-semibold">{msg}</p>}
+      {note && <p className="text-sm">{note}.</p>}
+      <Card>
+        <ul className="space-y-4">
+          {rows.map(([id, n]) => {
+            const x = INGREDIENTS[id], swaps = swapOptions(id, p).filter((s) => a[s.id] === undefined)
+            return (
+              <li key={id}>
+                <div className="flex items-center justify-between gap-2">
+                  <p className="min-w-0 font-semibold">{x.name}</p><p className="shrink-0 tabular-nums">{fmtAmount(n, x.unit, units)}</p>
+                </div>
+                <div className="flex items-center gap-1">
+                  <input type="range" min={0} max={x.max} step={x.step} value={n} aria-label={x.name} aria-valuetext={fmtAmount(n, x.unit, units)} className="h-11 min-w-0 flex-1 accent-[var(--color-accent)]" onChange={(e) => save(setAmount(a, id, Number(e.target.value)))} />
+                  {swaps.length > 0 && <button aria-label={`Swap ${x.name}`} aria-expanded={swapping === id} className="flex size-11 items-center justify-center text-accent" onClick={() => setSwapping(swapping === id ? undefined : id)}><Icon name="swap" size={18} /></button>}
+                  <button aria-label={`Remove ${x.name}`} className="flex size-11 items-center justify-center text-muted" onClick={() => { const next = { ...a }; delete next[id]; save(next) }}><Icon name="x" size={18} /></button>
+                </div>
+                {swapping === id && <div className="flex flex-wrap gap-2 pb-1" role="group" aria-label={`Instead of ${x.name}`}>{swaps.map((s) => <Button key={s.id} size="sm" variant="secondary" onClick={() => { save(swapIngredient(a, id, s.id)); setSwapping(undefined) }}>{s.name}</Button>)}</div>}
+              </li>
+            )
+          })}
+        </ul>
+        {rows.length === 0 && <p className="text-sm text-muted">Empty glass. Add something below, or pick a shake.</p>}
+        <Button variant="ghost" size="sm" icon="plus" aria-expanded={adding} className="mt-2" onClick={() => setAdding(!adding)}>Add an ingredient</Button>
+        {adding && <div className="mt-1 flex flex-wrap gap-2">{more.map((x) => <Button key={x.id} size="sm" variant="secondary" onClick={() => { save(setAmount(a, x.id, x.unit === 'ml' ? 200 : x.unit === 'g' ? 40 : 1)); setAdding(false) }}>{x.name}</Button>)}</div>}
+        <p className="mb-2 mt-4 text-sm font-semibold">Extras</p>
+        <div className="flex flex-wrap gap-2">
+          {ADDONS.filter((id) => !(minor && INGREDIENTS[id].adult)).map((id) => <Chip key={id} on={!!a[id]} onClick={() => { const next = { ...a }; if (next[id]) delete next[id]; else next[id] = ADD_AMOUNT[id]; save(next) }}>{INGREDIENTS[id].name.replace(', frozen', '')} {fmtAmount(ADD_AMOUNT[id], INGREDIENTS[id].unit, id === 'creatine' ? 'metric' : units)}</Chip>)}
+        </div>
+        {!minor && <Why label="About creatine">Creatine helps you get a few more reps, and 5 g a day is the usual amount. It adds no calories. Skip it if you have kidney problems, and ask your doctor if you are not sure.</Why>}
+      </Card>
+
+      {!atTop && msg && <p role="status" className="rounded-2xl border border-accent/60 bg-accent/10 p-3 text-sm font-semibold">{msg}</p>}
+      <div className="grid gap-2">
+        {!hide && (gap >= 100 ? <Button variant="secondary" block onClick={fill}>Fill my gap: {gap.toLocaleString()} kcal left today</Button> : <p className="text-sm text-muted">You have reached your calories for today. No gap to fill.</p>)}
+        <Button block icon="check" disabled={t.kcal <= 0} onClick={() => { setFood((f) => addEntry(f, eat.date, shakeEntry(name, a))); setAtTop(false); setMsg(servings > 1 ? 'Logged one. Tap again for the next one.' : 'Logged for today. Enjoy!') }}>I drank this</Button>
+        <div className="grid grid-cols-2 gap-2">
+          <Button variant="secondary" onClick={() => { setFood((f) => addShopping(f, shakeShopping(a, 7))); setAtTop(false); setMsg('Added a week of this shake to your shopping list.') }}>Shop for 7 days</Button>
+          <Button variant="secondary" onClick={() => setNaming(naming === undefined ? `My ${name}` : undefined)}>Save favorite</Button>
+        </div>
+        {naming !== undefined && (
+          <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); const id = `fav-${newId()}`, n = naming.trim().slice(0, 40) || 'My shake'; setFood((f) => ({ ...f, favs: [...f.favs, { id, name: n, amounts: a }], shake: { from: id, amounts: a } })); setFrom(id); setNaming(undefined); setMsg(`Saved as ${n}.`) }}>
+            <input aria-label="Name of your shake" value={naming} maxLength={40} onChange={(e) => setNaming(e.target.value)} className={inputCls} /><Button type="submit">Save</Button>
+          </form>
+        )}
+      </div>
+
+      {food.favs.length > 0 && (
+        <div><SectionTitle>Your favorites</SectionTitle>
+          <Card className="py-2!"><ul className="divide-y divide-line">{food.favs.map((x) => (
+            <li key={x.id} className="flex items-center gap-2"><button className="min-h-14 min-w-0 flex-1 text-left font-semibold" onClick={() => load(x.id, x.amounts)}>{x.name}{!hide && <span className="block text-sm font-normal text-muted">{Math.round(totals(x.amounts).kcal).toLocaleString()} kcal, {Math.round(totals(x.amounts).protein)} g protein</span>}</button>
+              <button aria-label={`Delete ${x.name}`} className="flex size-11 items-center justify-center text-muted" onClick={() => setFood((f) => ({ ...f, favs: f.favs.filter((y) => y.id !== x.id) }))}><Icon name="x" size={18} /></button></li>
+          ))}</ul></Card></div>
+      )}
+      <div>
+        <SectionTitle>All shakes</SectionTitle>
+        <Card className="py-2!">
+          <ul className="divide-y divide-line">
+            {orderShakes(p, pick.id).map((s) => {
+              const r = personalise(s.amounts, p), m = totals(r.amounts)
+              return (
+                <li key={s.id}><button aria-pressed={from === s.id} className="flex min-h-16 w-full items-center gap-2 py-2 text-left" onClick={() => load(s.id, s.amounts)}>
+                  <span className="min-w-0 flex-1"><span className="block font-semibold">{s.name}</span><span className="block text-sm text-muted">{s.best}{hide ? '' : `. ${Math.round(m.kcal).toLocaleString()} kcal, ${Math.round(m.protein)} g protein`}</span>{r.changed.length > 0 && <span className="block text-xs text-muted">{r.changed.join('. ')}</span>}</span>
+                  {s.id === pick.id ? <Badge tone="accent">Best for you</Badge> : from === s.id && <Icon name="check" size={18} className="text-accent" />}
+                </button></li>
+              )
+            })}
+          </ul>
+          <Why>{pick.why} Calories are worked out from the ingredients, so they change when you change the amounts.</Why>
+        </Card>
+      </div>
+    </Screen>
+  )
+}

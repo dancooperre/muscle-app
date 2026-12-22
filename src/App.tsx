@@ -1,4 +1,4 @@
-import { Suspense, lazy } from 'react'
+import { Suspense, lazy, useEffect } from 'react'
 import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import ErrorBoundary from './components/ErrorBoundary'
 import TabBar from './components/TabBar'
@@ -17,10 +17,14 @@ const More = lazy(() => import('./pages/More'))
 const Checkin = lazy(() => import('./pages/Checkin'))
 const Workout = lazy(() => import('./pages/Workout'))
 const MyPlan = lazy(() => import('./pages/MyPlan'))
+const Eat = lazy(() => import('./pages/Eat'))
+const ShakeBuilder = lazy(() => import('./pages/ShakeBuilder'))
+const Shopping = lazy(() => import('./pages/Shopping'))
 const Answers = lazy(() => import('./pages/Answers'))
 
 function Shell() {
   const { pathname } = useLocation()
+  useEffect(() => { window.scrollTo(0, 0) }, [pathname]) // a new page starts at the top
   const showTabs = pathname !== '/' && pathname !== '/quiz'
   return (
     <>
@@ -34,7 +38,9 @@ function Shell() {
         <Route path="/checkin" element={<Checkin />} />
         <Route path="/workout" element={<Workout />} />
         <Route path="/mine" element={<MyPlan />} />
-        <Route path="/eat" element={<Soon title="Eat" step={4} text="Shake builder, meal checklist and shopping list." />} />
+        <Route path="/eat" element={<Eat />} />
+        <Route path="/shake" element={<ShakeBuilder />} />
+        <Route path="/shopping" element={<Shopping />} />
         <Route path="/progress" element={<Soon title="Progress" step={5} text="Weight trend, personal records and weekly check." />} />
         <Route path="/more" element={<More />} />
         <Route path="*" element={<Navigate to="/" replace />} />

@@ -1,0 +1,67 @@
+import type { AmountUnit } from '../lib/units'
+
+/** Shake ingredients. Every number is per one unit (1 ml, 1 g, 1 tbsp, 1 scoop, 1 piece), so totals are always calculated. */
+export interface Ingredient {
+  id: string
+  name: string
+  unit: AmountUnit
+  kcal: number; protein: number; carbs: number; fat: number; fiber?: number
+  /** one move of the slider, and where it ends */
+  step: number; max: number
+  dairy?: boolean
+  /** protein powder or creatine: 18 and older only */
+  adult?: boolean
+  /** servings of fruit or vegetables in one unit */
+  fruit?: number
+  /** what can take its place, best first, and how much of it replaces one unit */
+  swaps?: { id: string; per: number }[]
+  /** words people type when they dislike it */
+  words: string[]
+  group: 'base' | 'protein' | 'energy' | 'flavour'
+}
+const i = (id: string, name: string, unit: AmountUnit, n: [kcal: number, protein: number, carbs: number, fat: number, fiber?: number], step: number, max: number, group: Ingredient['group'], words: string[], more: Partial<Ingredient> = {}): Ingredient =>
+  ({ id, name, unit, kcal: n[0], protein: n[1], carbs: n[2], fat: n[3], ...(n[4] ? { fiber: n[4] } : {}), step, max, group, words, ...more })
+const same = (...ids: string[]) => ids.map((id) => ({ id, per: 1 }))
+
+const LIST: Ingredient[] = [
+  i('whole-milk', 'Whole milk', 'ml', [0.63, 0.033, 0.049, 0.033], 25, 750, 'base', ['milk', 'dairy'], { dairy: true, swaps: same('soy-milk', 'oat-milk', 'semi-milk') }),
+  i('semi-milk', 'Semi-skimmed milk (2%)', 'ml', [0.51, 0.034, 0.049, 0.02], 25, 750, 'base', ['milk', 'dairy'], { dairy: true, swaps: same('soy-milk', 'oat-milk', 'whole-milk') }),
+  i('soy-milk', 'Soy milk', 'ml', [0.43, 0.035, 0.022, 0.018, 0.006], 25, 750, 'base', ['soy', 'soya'], { swaps: same('oat-milk') }),
+  i('oat-milk', 'Oat milk', 'ml', [0.5, 0.012, 0.067, 0.021, 0.008], 25, 750, 'base', ['oat milk'], { swaps: same('soy-milk') }),
+  i('whey', 'Whey protein', 'scoop', [120, 24, 3, 1.5], 0.5, 4, 'protein', ['whey', 'protein powder'], { dairy: true, adult: true, swaps: same('pea-protein', 'casein') }),
+  i('casein', 'Casein protein', 'scoop', [120, 24, 4, 1], 0.5, 4, 'protein', ['casein', 'protein powder'], { dairy: true, adult: true, swaps: same('pea-protein', 'whey') }),
+  i('pea-protein', 'Pea protein', 'scoop', [120, 22, 2, 2.5, 1], 0.5, 4, 'protein', ['pea', 'protein powder'], { adult: true, swaps: [{ id: 'silken-tofu', per: 150 }] }),
+  i('milk-powder', 'Dry milk powder', 'g', [3.6, 0.36, 0.52, 0.008], 5, 120, 'protein', ['milk powder', 'milk', 'dairy'], { dairy: true, swaps: [{ id: 'silken-tofu', per: 3 }] }),
+  i('silken-tofu', 'Silken tofu', 'g', [0.55, 0.05, 0.025, 0.027, 0.002], 25, 450, 'protein', ['tofu', 'soy']),
+  i('greek-yogurt', 'Greek yogurt', 'g', [0.97, 0.09, 0.04, 0.05], 25, 400, 'protein', ['yogurt', 'yoghurt', 'dairy'], { dairy: true, swaps: same('soy-yogurt') }),
+  i('soy-yogurt', 'Soy yogurt', 'g', [0.66, 0.04, 0.04, 0.026, 0.008], 25, 400, 'protein', ['soy yogurt', 'soy']),
+  i('oats', 'Ground oats', 'g', [3.79, 0.132, 0.677, 0.065, 0.101], 5, 150, 'energy', ['oat', 'oats', 'oatmeal', 'porridge'], { swaps: [{ id: 'rice-cereal', per: 1 }] }),
+  i('rice-cereal', 'Cream of rice', 'g', [3.7, 0.063, 0.826, 0.005, 0.007], 5, 150, 'energy', ['rice']),
+  i('peanut-butter', 'Peanut butter', 'tbsp', [95, 3.6, 3.5, 8.2, 0.8], 0.5, 6, 'energy', ['peanut', 'peanuts', 'peanut butter', 'nuts'], { swaps: same('almond-butter', 'sunflower-butter') }),
+  i('almond-butter', 'Almond butter', 'tbsp', [98, 3.4, 3, 8.9, 1.6], 0.5, 6, 'energy', ['almond', 'almonds', 'nuts'], { swaps: same('sunflower-butter', 'peanut-butter') }),
+  i('sunflower-butter', 'Sunflower seed butter', 'tbsp', [99, 2.8, 3.7, 8.8, 0.9], 0.5, 6, 'energy', ['sunflower', 'seeds']),
+  i('olive-oil', 'Olive oil', 'tbsp', [119, 0, 0, 13.5], 0.5, 4, 'energy', ['olive', 'oil', 'olive oil'], { swaps: same('avocado-oil') }),
+  i('avocado-oil', 'Avocado oil', 'tbsp', [124, 0, 0, 14], 0.5, 4, 'energy', ['avocado oil']),
+  i('honey', 'Honey', 'tbsp', [64, 0.1, 17.3, 0], 0.5, 6, 'energy', ['honey'], { swaps: same('maple-syrup') }),
+  i('maple-syrup', 'Maple syrup', 'tbsp', [52, 0, 13.4, 0], 0.5, 6, 'energy', ['maple', 'syrup']),
+  i('banana', 'Banana', 'piece', [105, 1.3, 27, 0.4, 3.1], 0.5, 3, 'energy', ['banana', 'bananas'], { fruit: 1, swaps: [{ id: 'mango', per: 150 }] }),
+  i('mango', 'Mango, frozen', 'g', [0.6, 0.008, 0.15, 0.004, 0.016], 25, 300, 'energy', ['mango'], { fruit: 0.007 }),
+  i('berries', 'Berries, frozen', 'g', [0.48, 0.007, 0.116, 0.004, 0.036], 25, 300, 'flavour', ['berry', 'berries', 'strawberry', 'strawberries', 'blueberries'], { fruit: 0.0125 }),
+  i('cocoa', 'Cocoa powder', 'tbsp', [12, 1.1, 3.1, 0.7, 1.8], 0.5, 4, 'flavour', ['cocoa', 'chocolate']),
+  i('creatine', 'Creatine', 'g', [0, 0, 0, 0], 5, 5, 'flavour', ['creatine'], { adult: true }),
+]
+export const INGREDIENTS: Record<string, Ingredient> = Object.fromEntries(LIST.map((x) => [x.id, x]))
+export const INGREDIENT_LIST = LIST
+
+export type Amounts = Record<string, number>
+export interface Shake { id: string; name: string; best: string; amounts: Amounts }
+export const SHAKES: Shake[] = [
+  { id: 'starter', name: 'Starter', best: 'Beginners, small appetite', amounts: { 'whole-milk': 300, whey: 1, banana: 1, 'peanut-butter': 1 } },
+  { id: 'lean', name: 'Lean bulk', best: 'Gaining without much fat', amounts: { 'semi-milk': 300, whey: 1.5, oats: 40, 'greek-yogurt': 150, banana: 0.5 } },
+  { id: 'hard', name: 'Hard gainer', best: 'Skinny build, struggles to gain', amounts: { 'whole-milk': 250, honey: 2, oats: 40, whey: 2, 'peanut-butter': 2, 'greek-yogurt': 150, 'olive-oil': 1, banana: 0.5 } },
+  { id: 'full', name: "Can't eat more", best: 'Feels full fast', amounts: { 'whole-milk': 200, whey: 1, 'peanut-butter': 2, 'olive-oil': 2, honey: 2 } },
+  { id: 'budget', name: 'Budget', best: 'No whey, low cost', amounts: { 'whole-milk': 500, oats: 80, 'peanut-butter': 2, banana: 1 } },
+  { id: 'dairy-free', name: 'Dairy-free', best: 'Lactose intolerant or vegan', amounts: { 'soy-milk': 300, 'pea-protein': 2, oats: 40, 'almond-butter': 2, banana: 1 } },
+  { id: 'bed', name: 'Before bed', best: 'Overnight protein', amounts: { 'whole-milk': 250, casein: 1, 'greek-yogurt': 200, 'peanut-butter': 1, cocoa: 1 } },
+]
+export const shakeById = (id: string): Shake | undefined => SHAKES.find((s) => s.id === id)

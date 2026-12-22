@@ -14,6 +14,7 @@ import { equipmentFrom } from './lib/equipment'
 import type { MaxEst, StrengthState } from './lib/strength'
 import type { PushMemory } from './lib/coach'
 import { ymd } from './lib/week'
+import { EMPTY_FOOD, type FoodState } from './lib/food'
 import type { CustomPlan } from './lib/plandraft'
 
 interface State {
@@ -54,6 +55,9 @@ interface State {
   /** partners' weights by first name, only on this phone */
   partners: Record<string, Record<string, number>>
   savePartners: (p: Record<string, Record<string, number>>) => void
+  /** meals, shakes and the shopping list */
+  food: FoodState
+  setFood: (f: (x: FoodState) => FoodState) => void
   setMax: (exId: string, m: MaxEst) => void
   setPush: (exId: string, m: PushMemory) => void
   setSetsPref: (exId: string, n: number | undefined) => void
@@ -109,6 +113,7 @@ const initial = {
   setsPref: {} as Record<string, number>,
   partners: {} as Record<string, Record<string, number>>,
   strength: undefined as StrengthState | undefined,
+  food: EMPTY_FOOD,
 }
 
 // zustand persist writes to localStorage synchronously on every state change.
@@ -125,6 +130,7 @@ export const useStore = create<State>()(
       setCustomPlan: (customPlan, own = []) => set((s) => ({ customPlan, ownExercises: { ...s.ownExercises, ...Object.fromEntries(own.map((e) => [e.id, e])) } })),
       setPrefs: (p) => set((s) => ({ prefs: { ...s.prefs, ...p } })),
       savePartners: (p) => set((s) => ({ partners: { ...s.partners, ...Object.fromEntries(Object.entries(p).map(([n, kg]) => [n, { ...s.partners[n], ...kg }])) } })),
+      setFood: (f) => set((s) => ({ food: f(s.food) })),
       setMax: (exId, m) => set((s) => ({ maxes: { ...s.maxes, [exId]: m } })),
       setPush: (exId, m) => set((s) => ({ pushes: { ...s.pushes, [exId]: m } })),
       setSetsPref: (exId, n) => set((s) => { const setsPref = { ...s.setsPref }; if (n) setsPref[exId] = n; else delete setsPref[exId]; return { setsPref } }),
