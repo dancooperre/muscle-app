@@ -1,4 +1,4 @@
-import type { QuizScreen, Step } from '../data/quiz'
+import { optionsFor, type QuizScreen, type Step } from '../data/quiz'
 import type { Profile, Units } from './types'
 import { DAY_NAMES, ACTIVITY_LABEL } from './plan'
 import { GEAR_NAME } from '../data/gear'
@@ -45,7 +45,7 @@ export function describe(step: Step, p: Partial<Profile>, units: Units, unitsSet
   if (step.kind === 'choice') {
     const v = p[step.key]
     const val = step.bool ? (v ? 'yes' : 'no') : String(v)
-    const label = step.options.find((o) => o.value === val)?.label ?? cap(val)
+    const label = optionsFor(step.options, p).find((o) => o.value === val)?.label ?? cap(val)
     return step.key === 'phone' && v === 'other' && p.phoneOther ? p.phoneOther
       : step.key === 'calendar' && v === 'other' && p.calendarOther ? p.calendarOther : label
   }

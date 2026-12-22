@@ -38,8 +38,22 @@ Full approved overview: https://claude.ai/artifact/7jGz7BwcpYPxbt8KNTUwnW
 - Weekly check (from the 7-day average weight): under target for 2 weeks, +150 kcal. Over 0.5% a week, −150 kcal.
 - Protein: 1.8 g per kg of body weight a day (range 1.6 to 2.2).
 
+### Max bulk (goal: "Gain a lot of weight and a lot of muscle")
+Dan's biggest plan: the most calories of the four goals, high protein, lots of carbs. The numbers live in src/lib/nutrition.ts, who can pick which goal in src/lib/goals.ts.
+
+| | Adults (18+) | Teens (14 to 17) |
+|---|---|---|
+| Max bulk | +600 kcal, 2.2 g protein per kg | +500 kcal, 2 g protein per kg |
+| Gain weight | +500 kcal | +400 kcal |
+| Build muscle and stay lean | +300 kcal | +300 kcal |
+
+- Protein is capped at 250 g. Carbs are what is left after protein and a quarter of the calories from fat, shown on My plan.
+- Target gain is the top of the normal range, 0.5% of body weight a week. The Sunday check offers "Build muscle and stay lean" when it runs faster for 2 weeks (Step 5).
+- Teens: real food only. No protein powder, creatine, caffeine or other supplements. Under 14 there are no goal choices. Under 18 there is no fat-loss goal: a saved one becomes "Build muscle and stay lean".
+- **Before launch: a sports dietitian or pediatrician must review the teen version** (calories, protein, wording and the weekly check).
+
 ### Fat loss with muscle (goal: "Build muscle and lose fat")
-Quiz goal choices: Gain weight (+500), Build muscle and stay lean (+300), Build muscle and lose fat.
+Quiz goal choices: Gain weight (+500), Max bulk (+600), Build muscle and stay lean (+300), Build muscle and lose fat. Teens see smaller numbers, above.
 - Calories: maintenance minus a modest 300 to 500 kcal (300 under 2,200 maintenance, 500 from 3,000), never more than 25% of maintenance, never below 1,500 (men) or 1,200 (women) or BMR. No crash diets.
 - Protein: 2.2 g per kg (range 1.8 to 2.4), capped at 250 g.
 - Loss target 0.5 to 1% of body weight a week. Every 2 weeks, from weekly average weight: under 0.5% a week, -150 kcal (not below the floor); over 1%, +150 kcal (src/lib/nutrition.ts cutCheck; wired up in Step 5).

@@ -7,10 +7,11 @@ import { buildIcs, downloadIcs, testEvent } from '../lib/ics'
 import { isOk } from '../lib/connect'
 import { cleanName } from '../lib/name'
 import { LEVEL_INFO } from '../lib/plan'
+import { goalsFor } from '../lib/goals'
 import { GOAL_LABEL } from '../lib/nutrition'
 import { steps } from '../data/quiz'
 import { describe } from '../lib/answers'
-import type { Goal, Level } from '../lib/types'
+import type { Level } from '../lib/types'
 import { loadChoice, saveChoice, type ThemeChoice } from '../lib/theme'
 import ReminderSettings from '../components/ReminderSettings'
 import TimeSettings from '../components/TimeSettings'
@@ -19,7 +20,6 @@ import { ymd } from '../lib/week'
 import UpdateCard from '../components/UpdateApp'
 import DataCard from '../components/DataCard'
 
-const GOALS: Goal[] = ['hard', 'lean', 'cut']
 const LEVELS: Level[] = ['new', 'beginner', 'intermediate', 'advanced']
 
 export default function More() {
@@ -95,7 +95,7 @@ export default function More() {
           <p className="text-sm text-muted">{summary}</p>
           <p className="mb-2 mt-4 text-sm font-semibold">Goal</p>
           <div className="flex flex-wrap gap-2" role="group" aria-label="Goal">
-            {GOALS.map((g) => <Chip key={g} on={p.goal === g} onClick={() => setAnswer('goal', g)}>{GOAL_LABEL[g]}</Chip>)}
+            {goalsFor(p.age).map((g) => <Chip key={g} on={p.goal === g} onClick={() => setAnswer('goal', g)}>{GOAL_LABEL[g]}</Chip>)}
           </div>
           <p className="mt-2 text-xs text-muted">Changing your goal updates your calories, protein and weekly plan right away.</p>
           <p className="mb-2 mt-4 text-sm font-semibold">Training level</p>

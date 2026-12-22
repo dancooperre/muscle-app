@@ -6,7 +6,7 @@ import { nearest } from './loading'
 import type { Equipment, Goal, Level } from './types'
 import type { Focus } from './plan'
 
-const GOALS: Goal[] = ['hard', 'lean', 'cut']
+const GOALS: Goal[] = ['hard', 'max', 'lean', 'cut']
 const LEVELS: Level[] = ['new', 'beginner', 'intermediate', 'advanced']
 const GEARS: Equipment[][] = [[], ['bodyweight'], ['barbell'], ['dumbbells'], ['machines', 'cables'], ['bands'], ['kettlebells'], ['pullup'], ['barbell', 'dumbbells', 'machines', 'cables', 'bands', 'kettlebells', 'pullup']]
 const INJ = [[], ['knee'], ['shoulder', 'lower back'], ['knee', 'shoulder', 'lower back', 'wrist', 'elbow']]

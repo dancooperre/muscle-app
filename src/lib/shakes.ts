@@ -79,9 +79,10 @@ export function recommend(p: Eater, week = 1): { id: string; why: string } {
   if (p.dairyFree) return { id: 'dairy-free', why: 'You asked for dairy-free food, so this one has soy milk and no dairy.' }
   if (isMinor(p)) return { id: 'budget', why: 'Real food builds muscle too. Under 18 we leave out protein powder and creatine.' }
   if (p.goal === 'cut') return { id: 'lean', why: 'High in protein for its calories, which protects your muscle while you lose fat.' }
-  if (p.appetite === 'small') return p.goal === 'hard' ? { id: 'full', why: 'You fill up fast and want to gain, so this packs a lot of calories into a small glass.' } : { id: 'starter', why: 'A small, easy shake for a small appetite.' }
+  if (p.appetite === 'small') return p.goal === 'hard' || p.goal === 'max' ? { id: 'full', why: 'You fill up fast and want to gain, so this packs a lot of calories into a small glass.' } : { id: 'starter', why: 'A small, easy shake for a small appetite.' }
   if (p.budget === 'low') return { id: 'budget', why: 'You picked a low food budget. Milk, oats and peanut butter are cheap calories, and no powder is needed.' }
   if (week <= 4 && (p.level === 'new' || p.level === 'beginner')) return { id: 'starter', why: 'Your first 4 weeks start simple: one easy shake a day. We build it up after that.' }
+  if (p.goal === 'max') return { id: 'hard', why: 'Your Max bulk plan needs the most food, and this has the most calories and protein in one glass.' }
   if (p.goal === 'hard') return { id: 'hard', why: 'You find it hard to gain, so this adds a lot of calories and protein in one glass.' }
   return { id: 'lean', why: 'Plenty of protein with moderate calories, so you gain muscle without much fat.' }
 }

@@ -1,3 +1,4 @@
+import { withGoal } from './goals'
 /**
  * Saved data can be damaged (an old version, a bad import, a browser glitch).
  * This keeps everything that is valid and drops only what would crash the app.
@@ -20,7 +21,7 @@ export function sanitizeProfile(raw: unknown): Obj {
   const out: Obj = { ...raw }
   const set = (k: string, v: unknown) => { if (v === undefined) delete out[k]; else out[k] = v }
   set('sex', oneOf(raw.sex, ['male', 'female'] as const))
-  set('goal', oneOf(raw.goal, ['lean', 'hard', 'cut'] as const))
+  set('goal', oneOf(raw.goal, ['lean', 'hard', 'cut', 'max'] as const))
   set('level', oneOf(raw.level, ['new', 'beginner', 'intermediate', 'advanced'] as const))
   set('focus', oneOf(raw.focus, ['upper', 'lower', 'both'] as const))
   set('appetite', oneOf(raw.appetite, ['small', 'normal', 'big'] as const))
@@ -47,7 +48,7 @@ export function sanitizeProfile(raw: unknown): Obj {
   set('vestKg', num(raw.vestKg, 0, 50))
   set('ankleKg', num(raw.ankleKg, 0, 20))
   if (Array.isArray(out.availableDays)) out.availableDays = weekdays(out.availableDays)
-  return out
+  return withGoal(out)
 }
 const weekdays = (v: unknown): number[] => (Array.isArray(v) ? [...new Set(v.filter((d): d is number => Number.isInteger(d) && d >= 0 && d < 7))].sort((a, b) => a - b) : [])
 

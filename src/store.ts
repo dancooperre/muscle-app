@@ -5,6 +5,7 @@ import type { ConnectionResult, Target } from './lib/connect'
 import { weekKey, type ActivityLog, type WeekOverride } from './lib/week'
 import type { SessionLog } from './lib/session'
 import type { Target as LiftTarget } from './lib/progress'
+import { withGoal } from './lib/goals'
 import { migrateState } from './lib/migrate'
 import { sanitizeState } from './lib/sanitize'
 import type { TimeOverride } from './lib/timeset'
@@ -121,7 +122,7 @@ export const useStore = create<State>()(
   persist(
     (set) => ({
       ...initial,
-      setAnswer: (k, v) => set((s) => ({ profile: { ...s.profile, [k]: v } })),
+      setAnswer: (k, v) => set((s) => ({ profile: withGoal({ ...s.profile, [k]: v }) })),
       setGear: (g) => set((s) => { const gear = g.gear ?? []; return { profile: { ...s.profile, ...g, gear, equipment: equipmentFrom(gear) } } }),
       updateLog: (id, p) => set((s) => ({ logs: s.logs.map((l) => (l.id === id ? { ...l, ...p } : l)) })),
       setStep: (step) => set({ step }),

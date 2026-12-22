@@ -6,7 +6,7 @@ import { cardioGear } from '../lib/equipment'
 import SpentButton from '../components/SpentButton'
 import { customDayFor, summary, type DDay } from '../lib/plandraft'
 import { dayTitle } from '../lib/plan'
-import { GENTLE_WEEKS, GOAL_LABEL, calorieTarget, deficitFor, isHeavyBeginner, maintenanceKcal, proteinTarget, surplusFor, weeklyGainRange, weeklyLossRange } from '../lib/nutrition'
+import { GENTLE_WEEKS, GOAL_LABEL, calorieTarget, carbTarget, deficitFor, isHeavyBeginner, maintenanceKcal, proteinPerKg, proteinTarget, surplusFor, weeklyGainRange, weeklyLossRange } from '../lib/nutrition'
 import { cardioSession } from '../lib/cardio'
 import { LEVEL_INFO, activityNames, effectiveTrainingDays, fitNotes } from '../lib/plan'
 import { addDays, logsInWeek, planWeek, weekKey, weekdayIndex, weeklyKcalAdjust, ymd, type DayPlan } from '../lib/week'
@@ -48,7 +48,9 @@ export default function Plan() {
   const maint = maintenanceKcal(p.sex, p.weightKg, p.heightCm, p.age, effDays)
   const kcal = calorieTarget({ sex: p.sex, kg: p.weightKg, cm: p.heightCm, age: p.age, days: effDays, goal: p.goal })
   const cut = p.goal === 'cut'
-  const protein = proteinTarget(p.weightKg, p.goal)
+  const max = p.goal === 'max'
+  const surplus = surplusFor(p.goal, p.age)
+  const protein = proteinTarget(p.weightKg, p.goal, p.age)
   const gain = weeklyGainRange(p.weightKg)
   const loss = weeklyLossRange(p.weightKg)
   const deficit = cut ? deficitFor({ sex: p.sex, kg: p.weightKg, cm: p.heightCm, age: p.age, days: effDays }) : 0
@@ -133,20 +135,21 @@ export default function Plan() {
           <Stat label={todayPlan ? 'Calories today' : 'Calories'} value={dayKcal.toLocaleString()} unit="kcal" badge={adj ? `+${adj}` : undefined} onInfo={() => setInfo(info === 'kcal' ? undefined : 'kcal')} infoOpen={info === 'kcal'} />
           <Stat label={todayPlan ? 'Protein today' : 'Protein'} value={dayProtein} unit="g" onInfo={() => setInfo(info === 'protein' ? undefined : 'protein')} infoOpen={info === 'protein'} />
         </div>
+        {max && <p className="mt-2 rounded-2xl border border-line bg-surface px-4 py-3 text-sm"><span className="font-bold">About {carbTarget(dayKcal, dayProtein)} g of carbs</span> <span className="text-muted">{p.age < 18 ? 'from rice, pasta, oats, potatoes, bread and fruit.' : 'a day, from rice, pasta, oats, potatoes, bread and fruit. Eat most of them before and after you train.'}</span></p>}
         {info === 'kcal' && (
           <div className="mt-2"><WhyPanel>
             Your body burns about {maint.toLocaleString()} kcal a day (Mifflin-St Jeor formula × {factorText(effDays)} for {effDays} active days a week).
             {cut
               ? ` We take off a modest ${deficit} kcal (never a crash diet) so you lose about ${fmtWeight(loss.min, units)} to ${fmtWeight(loss.max, units)} a week while you keep your muscle.`
-              : ` We add ${surplusFor(p.goal)} kcal for "${GOAL_LABEL[p.goal]}" so you gain about ${fmtWeight(gain.min, units)} to ${fmtWeight(gain.max, units)} a week.`}
+              : ` We add ${surplus} kcal for "${GOAL_LABEL[p.goal]}" so you gain about ${fmtWeight(gain.min, units)} to ${fmtWeight(gain.max, units)} a week.`}
             {adj ? ` Plus ${adj} kcal this week: ${lastWeek.why}` : ''}
             {todayPlan?.spent ? ' Plus a little extra today because you felt Spent.' : ''}
           </WhyPanel></div>
         )}
         {info === 'protein' && (
           <div className="mt-2"><WhyPanel>
-            {cut ? '2.2' : '1.8'} g per kg of body weight ({fmtWeight(p.weightKg, units)}). Anything from {protein.min} to {protein.max} g works. Hitting it matters more than the exact number.
-            {cut ? ' Protein is higher while you eat less, because it helps you keep muscle.' : ''}
+            {proteinPerKg(p.goal, p.age)} g per kg of body weight ({fmtWeight(p.weightKg, units)}). Anything from {protein.min} to {protein.max} g works. Hitting it matters more than the exact number.
+            {cut ? ' Protein is higher while you eat less, because it helps you keep muscle.' : max ? ' Max bulk aims high in that range, so the extra food has plenty to build with.' : ''}
             {todayPlan?.spent ? ' We add 10 g on a Spent day to help recovery.' : ''}
           </WhyPanel></div>
         )}
@@ -173,12 +176,14 @@ export default function Plan() {
             <p className="mt-1 text-sm text-muted">
               {cut
                 ? `Lose about ${fmtWeight(loss.min, units)} to ${fmtWeight(loss.max, units)} a week while you lift to keep your muscle.`
+                : max ? `Gain a lot of weight and a lot of muscle: about ${fmtWeight(gain.max, units)} a week, with plenty of protein and carbs.`
                 : `Gain about ${fmtWeight(gain.min, units)} to ${fmtWeight(gain.max, units)} a week.`}
             </p>
             <Why>
               {cut
                 ? `Fat loss works when you eat a little less than you burn, not a lot less. We use a modest deficit of ${deficit} kcal, high protein (${protein.min} to ${protein.max} g), 3 to 4 lifting days built on big compound lifts, 2 to 3 easy cardio sessions and a daily step goal (about ${(todayPlan?.steps ?? days[0].steps ?? 7000).toLocaleString()} steps now, rising by 1,000 every 2 weeks, up to 10,000). Every 2 weeks we check your weekly average weight and nudge calories by 150 kcal if you are losing slower than 0.5% or faster than 1% of your body weight a week.`
-                : `You gain best with a steady surplus of ${surplusFor(p.goal)} kcal a day and enough protein. Aim for 0.25 to 0.5% of your body weight a week.`}
+                : max ? `This is the biggest plan we offer${p.age < 18 ? ' for your age' : ''}: ${surplus} kcal a day over what you burn. More than that mostly adds fat, not muscle. Carbs fuel your heavy sets and protein builds the muscle. If you gain faster than 0.5% of your body weight a week, switch to "${GOAL_LABEL.lean}".${p.age < 18 ? ' Get it from real food, with no protein powder, creatine or caffeine, and show this plan to a parent and your doctor.' : ''}`
+                : `You gain best with a steady surplus of ${surplus} kcal a day and enough protein. Aim for 0.25 to 0.5% of your body weight a week.`}
             </Why>
             {gentle && <Why>You are starting with joint-friendly moves: incline push-ups, goblet squats, machines, and walking, cycling or swimming for cardio. Build up from week {GENTLE_WEEKS + 1}: heavier barbell lifts and lunges join your plan then, once your joints and technique have settled in (you are in week {weekNo}).</Why>}
           </div>

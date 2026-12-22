@@ -12,10 +12,18 @@ export function activityFactor(daysPerWeek: number): number {
   return 1.65
 }
 
-export const surplusFor = (goal: Goal): number => (goal === 'hard' ? 500 : goal === 'lean' ? 300 : 0)
+/** Extra calories a day for each goal. Under 18 the two bigger ones are 100 lower. */
+const SURPLUS: Record<Goal, { adult: number; teen: number }> = {
+  max: { adult: 600, teen: 500 },
+  hard: { adult: 500, teen: 400 },
+  lean: { adult: 300, teen: 300 },
+  cut: { adult: 0, teen: 0 },
+}
+export const surplusFor = (goal: Goal, age = 18): number => SURPLUS[goal][age < 18 ? 'teen' : 'adult']
 
 export const GOAL_LABEL: Record<Goal, string> = {
   hard: 'Gain weight',
+  max: 'Max bulk',
   lean: 'Build muscle and stay lean',
   cut: 'Build muscle and lose fat',
 }
@@ -45,21 +53,28 @@ export function calorieTarget(i: {
   sex: Sex; kg: number; cm: number; age: number; days: number; goal: Goal
 }): number {
   const maint = maintenanceKcal(i.sex, i.kg, i.cm, i.age, i.days)
-  const raw = i.goal === 'cut' ? maint - deficitFor(i) : maint + surplusFor(i.goal)
+  const raw = i.goal === 'cut' ? maint - deficitFor(i) : maint + surplusFor(i.goal, i.age)
   return Math.round(raw / 10) * 10
 }
 
 /**
  * Gaining: 1.8 g per kg (range 1.6 to 2.2).
  * Losing fat: 2.2 g per kg (range 1.8 to 2.4), capped at 250 g, to protect muscle in a deficit.
+ * Max bulk: 2.2 g per kg, or 2 g under 18, with the same cap.
  */
-export function proteinTarget(kg: number, goal: Goal = 'lean'): { grams: number; min: number; max: number } {
-  if (goal === 'cut') {
-    const cap = (g: number) => Math.min(250, Math.round(g))
-    return { grams: cap(2.2 * kg), min: cap(1.8 * kg), max: cap(2.4 * kg) }
-  }
-  return { grams: Math.round(1.8 * kg), min: Math.round(1.6 * kg), max: Math.round(2.2 * kg) }
+export function proteinPerKg(goal: Goal, age = 18): number {
+  if (goal === 'max') return age < 18 ? 2 : 2.2
+  return goal === 'cut' ? 2.2 : 1.8
 }
+const PROTEIN_CAP = 250
+export function proteinTarget(kg: number, goal: Goal = 'lean', age = 18): { grams: number; min: number; max: number } {
+  const cap = (g: number) => (goal === 'cut' || goal === 'max' ? Math.min(PROTEIN_CAP, Math.round(g)) : Math.round(g))
+  const [min, max] = goal === 'cut' ? [1.8, 2.4] : [1.6, 2.2]
+  return { grams: cap(proteinPerKg(goal, age) * kg), min: cap(min * kg), max: cap(max * kg) }
+}
+
+/** What is left for carbs once protein and fat (a quarter of the calories) are covered. */
+export const carbTarget = (kcal: number, protein: number): number => Math.max(0, Math.round((kcal * 0.75 - protein * 4) / 4 / 5) * 5)
 
 /** Target loss 0.5 to 1% of body weight a week (kg). */
 export function weeklyLossRange(kg: number): { min: number; max: number } {

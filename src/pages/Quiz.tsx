@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { screenOf, visibleScreens, type Step } from '../data/quiz'
+import { optionsFor, screenOf, visibleScreens, type Step } from '../data/quiz'
 import { useStore } from '../store'
 import { detectPhone } from '../lib/detect'
 import { toggleExclusive } from '../lib/reminders'
@@ -124,7 +124,7 @@ function StepBody({ s, next, last, editing }: { s: Step; next: () => void; last:
     }
     return (
       <div className="space-y-3">
-        {s.options.map((o) => (
+        {optionsFor(s.options, profile).map((o) => (
           <Option key={o.value} on={current === o.value} onClick={() => pick(o.value)} title={o.label} hint={o.hint} />
         ))}
       </div>

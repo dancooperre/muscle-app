@@ -4,7 +4,7 @@ import { cutLiftDays, weeklySchedule } from './plan'
 import { planWeek } from './week'
 import { GENTLE_IDS, generateSession, type GenProfile } from './program'
 import { getExercise } from '../data/exercises'
-import { steps } from '../data/quiz'
+import { optionsFor, steps } from '../data/quiz'
 
 describe('cardio', () => {
   it('zone 2 is 30 to 45 minutes', () => {
@@ -101,11 +101,11 @@ describe('joint-friendly start', () => {
 })
 
 describe('quiz goal question', () => {
-  it('offers the three goals in order', () => {
+  it('offers every goal in order to an adult', () => {
     const goal = steps.find((s) => s.id === 'goal')!
     if (goal.kind !== 'choice') throw new Error('not a choice')
-    expect(goal.options.map((o) => [o.value, o.label])).toEqual([
-      ['hard', 'Gain weight'], ['lean', 'Build muscle and stay lean'], ['cut', 'Build muscle and lose fat'],
+    expect(optionsFor(goal.options, { age: 30 }).map((o) => [o.value, o.label])).toEqual([
+      ['hard', 'Gain weight'], ['max', 'Max bulk'], ['lean', 'Build muscle and stay lean'], ['cut', 'Build muscle and lose fat'],
     ])
   })
 })

@@ -73,7 +73,7 @@ describe('fat loss: protein and weekly loss', () => {
   it('is capped at 250 g', () => expect(proteinTarget(160, 'cut').max).toBe(250))
   it('gaining protein is still 1.8 g/kg', () => expect(proteinTarget(70, 'hard').grams).toBe(126))
   it('0.5 to 1% of body weight a week', () => expect(weeklyLossRange(100)).toEqual({ min: 0.5, max: 1 }))
-  it('has a label for each goal', () => expect(Object.values(GOAL_LABEL)).toEqual(['Gain weight', 'Build muscle and stay lean', 'Build muscle and lose fat']))
+  it('has a label for each goal', () => expect(Object.values(GOAL_LABEL)).toEqual(['Gain weight', 'Max bulk', 'Build muscle and stay lean', 'Build muscle and lose fat']))
 })
 
 describe('cutCheck (every 2 weeks, from weekly average weight)', () => {

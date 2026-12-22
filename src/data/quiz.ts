@@ -1,7 +1,10 @@
-import type { Profile } from '../lib/types'
+import { goalsFor } from '../lib/goals'
+import type { Goal, Profile } from '../lib/types'
 
-export interface Option { value: string; label: string; hint?: string }
 type P = Partial<Profile>
+/** `when` leaves an option out for people it does not fit. */
+export interface Option { value: string; label: string; hint?: string; when?: (p: P) => boolean }
+export const optionsFor = (options: Option[], p: P): Option[] => options.filter((o) => !o.when || o.when(p))
 
 interface Base { id: string; title: string; hint?: string; when?: (p: P) => boolean }
 
@@ -17,6 +20,10 @@ export type Step = Base & (
   | { kind: 'connect'; key: 'calendarOther' | 'phoneOther' | 'remindOther'; target: 'calendar' | 'phone' | 'reminder'; label: string; placeholder: string }
 )
 
+const adult = (p: P) => (p.age ?? 18) >= 18
+const teen = (p: P) => !adult(p)
+const fits = (g: Goal) => (p: P) => goalsFor(p.age).includes(g)
+
 const hasOther = (a?: string[]) => !!a?.includes('other')
 const active = (p: P) => p.activeNow === true
 
@@ -28,9 +35,12 @@ export const steps: Step[] = [
   { id: 'height', kind: 'number', key: 'heightCm', title: 'How tall are you?', fallback: 175, min: 120, max: 230 },
   { id: 'weight', kind: 'number', key: 'weightKg', title: 'What do you weigh now?', fallback: 65, min: 30, max: 250 },
   { id: 'goal', kind: 'choice', key: 'goal', title: 'What is your goal?', options: [
-    { value: 'hard', label: 'Gain weight', hint: 'Skinny build, struggle to gain. +500 kcal a day.' },
+    { value: 'hard', label: 'Gain weight', hint: 'Skinny build, struggle to gain. +500 kcal a day.', when: adult },
+    { value: 'hard', label: 'Gain weight', hint: 'Skinny build, struggle to gain. +400 kcal a day.', when: (p) => teen(p) && fits('hard')(p) },
+    { value: 'max', label: 'Max bulk', hint: 'Gain a lot of weight and a lot of muscle. Lots of carbs and protein, +600 kcal a day.', when: adult },
+    { value: 'max', label: 'Max bulk', hint: 'The biggest plan for ages 14 to 17. Real food with lots of carbs and protein, no powders. +500 kcal a day.', when: (p) => teen(p) && fits('max')(p) },
     { value: 'lean', label: 'Build muscle and stay lean', hint: 'Gain muscle with little fat. +300 kcal a day.' },
-    { value: 'cut', label: 'Build muscle and lose fat', hint: 'Carry extra weight? Lift, walk and eat a modest deficit.' }] },
+    { value: 'cut', label: 'Build muscle and lose fat', hint: 'Carry extra weight? Lift, walk and eat a modest deficit.', when: fits('cut') }] },
   { id: 'level', kind: 'choice', key: 'level', title: 'How long have you trained?', options: [
     { value: 'new', label: 'New', hint: 'Under 3 months' },
     { value: 'beginner', label: 'Beginner', hint: '3 to 12 months' },

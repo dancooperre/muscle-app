@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { QuizScreen, Step } from '../data/quiz'
+import { optionsFor, type QuizScreen, type Step } from '../data/quiz'
 import { useStore } from '../store'
 import { detectPhone } from '../lib/detect'
 import { toggleExclusive } from '../lib/reminders'
@@ -130,7 +130,7 @@ export default function QuizGroup({ screen, label, onDone }: { screen: QuizScree
             )}
             {m.kind === 'choice' && (m.options.some((o) => o.hint) ? (
               <div className="space-y-2">
-                {m.options.map((o) => (
+                {optionsFor(m.options, profile).map((o) => (
                   <button key={o.value} onClick={() => put(m.id, o.value)} aria-pressed={vals[m.id] === o.value}
                     className={cx('flex w-full items-center gap-3 rounded-2xl border px-4 py-3 text-left font-semibold transition active:scale-[.99]', vals[m.id] === o.value ? 'border-accent bg-accent/15 text-accent' : 'border-line bg-surface')}>
                     <span className="min-w-0 flex-1"><span className="block">{o.label}</span>{o.hint && <span className="block text-sm font-normal text-muted">{o.hint}</span>}</span>
@@ -140,7 +140,7 @@ export default function QuizGroup({ screen, label, onDone }: { screen: QuizScree
               </div>
             ) : (
               <div className="flex flex-wrap gap-2">
-                {m.options.map((o) => <Chip key={o.value} on={vals[m.id] === o.value} onClick={() => put(m.id, o.value)}>{o.label}</Chip>)}
+                {optionsFor(m.options, profile).map((o) => <Chip key={o.value} on={vals[m.id] === o.value} onClick={() => put(m.id, o.value)}>{o.label}</Chip>)}
               </div>
             ))}
             {m.kind === 'multi' && (
