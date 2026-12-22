@@ -90,6 +90,7 @@ function Builder({ p }: { p: Profile }) {
         {rows.length === 0 && <p className="text-sm text-muted">Empty glass. Add something below, or pick a shake.</p>}
         <Button variant="ghost" size="sm" icon="plus" aria-expanded={adding} className="mt-2" onClick={() => setAdding(!adding)}>Add an ingredient</Button>
         {adding && <div className="mt-1 flex flex-wrap gap-2">{more.map((x) => <Button key={x.id} size="sm" variant="secondary" onClick={() => put(x)}>{x.name}</Button>)}</div>}
+        {!hide && !minor && <LinkButton to="/scan" size="sm" variant="ghost">Scan the products I use</LinkButton>}
         <OwnIngredient p={p} hide={hide} inShake={(id) => a[id] !== undefined} onAdd={put} onDrop={(id) => { if (a[id] !== undefined) { const next = { ...a }; delete next[id]; save(next) } }} />
         <p className="mb-2 mt-4 text-sm font-semibold">Extras</p>
         <div className="flex flex-wrap gap-2">

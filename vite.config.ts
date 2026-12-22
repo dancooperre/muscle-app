@@ -1,4 +1,5 @@
 import { execSync } from 'node:child_process'
+import { copyFileSync, existsSync, mkdirSync, statSync } from 'node:fs'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
@@ -13,6 +14,17 @@ const version = (() => {
     return { id, at: Number(at) }
   } catch { return { id: 'dev', at: 0 } }
 })()
+
+/** The label reader is served from our own site, never from a CDN. Its files are copied from node_modules, so they are not in git. */
+const OCR = [
+  ...['tesseract-core-lstm.wasm.js', 'tesseract-core-simd-lstm.wasm.js', 'tesseract-core-relaxedsimd-lstm.wasm.js'].map((f) => `tesseract.js-core/${f}`),
+  'tesseract.js/dist/worker.min.js', '@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz',
+]
+mkdirSync('public/ocr', { recursive: true })
+for (const f of OCR) {
+  const from = `node_modules/${f}`, to = `public/ocr/${f.split('/').pop()}`
+  if (existsSync(from) && !(existsSync(to) && statSync(to).size === statSync(from).size)) copyFileSync(from, to)
+}
 
 export default defineConfig({
   define: { __APP_VERSION__: JSON.stringify(version) },
@@ -46,12 +58,14 @@ export default defineConfig({
         // reminders while the app is closed
         importScripts: ['push-sw.js'],
         globPatterns: ['**/*.{js,css,html,svg,png,jpg,woff2,woff}', 'demos/*.webp'],
-        globIgnores: ['splash/**', 'badges/years-*', 'badges/workouts-[1-9][0-9][0-9][0-9]*'], // iPhones fetch the one they need when the app is installed
+        globIgnores: ['splash/**', 'ocr/**', 'badges/years-*', 'badges/workouts-[1-9][0-9][0-9][0-9]*'], // iPhones fetch the one they need when the app is installed
         ignoreURLParametersMatching: [/^utm_/, /^v$/],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
         // the barcode reader is big, so it is only kept once someone has scanned
         runtimeCaching: [
+          // the label reader is big, so it is only kept once someone has used it
+          { urlPattern: /\/ocr\//, handler: 'CacheFirst', options: { cacheName: 'label-reader', expiration: { maxEntries: 6 } } },
           // badges for later years are kept once they have been seen
           { urlPattern: /\/badges\/.+\.svg/, handler: 'CacheFirst', options: { cacheName: 'badges', expiration: { maxEntries: 120 }, cacheableResponse: { statuses: [200] } } },
           { urlPattern: /\.wasm$/, handler: 'CacheFirst', options: { cacheName: 'barcode-reader', expiration: { maxEntries: 2 } } },

@@ -26,6 +26,8 @@ export interface Ingredient {
   group: 'base' | 'protein' | 'energy' | 'flavour'
   /** allergens the label names, on scanned things */
   has?: string[]
+  /** the product they really use, when its label numbers took the place of ours */
+  product?: string
   // only on ingredients people typed in themselves
   /** how much to start with */
   start?: number
@@ -87,6 +89,19 @@ export const OWN = 'mine:'
 export function registerOwnIngredients(list: readonly Ingredient[]): void {
   for (const id of Object.keys(INGREDIENTS)) if (id.startsWith(OWN)) delete INGREDIENTS[id]
   for (const x of list) if (x.id.startsWith(OWN)) INGREDIENTS[x.id] = x
+}
+
+/** The numbers of the product they really use, for one unit of an ingredient. Saved with their data. */
+export interface Exact { name: string; /** the scanned food it came from */ food: string; kcal: number; protein: number; carbs: number; fat: number; fiber: number; /** grams in one scoop of theirs */ each?: number; has?: string[] }
+/** Our own numbers, as they were before any product took their place. */
+export const BASE: Readonly<Record<string, Ingredient>> = Object.fromEntries(LIST.map((x) => [x.id, { ...x }]))
+export function registerExact(all: Readonly<Record<string, Exact>>): void {
+  for (const x of LIST) {
+    const b = BASE[x.id], e = all[x.id]
+    for (const k of Object.keys(x)) if (!(k in b)) delete (x as unknown as Record<string, unknown>)[k]
+    Object.assign(x, b)
+    if (e) Object.assign(x, { kcal: e.kcal, protein: e.protein, carbs: e.carbs, fat: e.fat, fiber: e.fiber, product: e.name, ...(e.each ? { each: e.each } : {}), ...(e.has ? { has: e.has } : {}) })
+  }
 }
 
 export type Amounts = Record<string, number>

@@ -2,10 +2,11 @@ import type { Amounts } from '../data/shakes'
 import { cleanAmounts, powderIn, totals, type Macros } from './shakes'
 import { fmtAmount, type AmountUnit } from './units'
 import type { Units } from './types'
-import { INGREDIENTS, registerOwnIngredients, type Ingredient } from '../data/shakes'
+import { INGREDIENTS, registerExact, registerOwnIngredients, type Exact, type Ingredient } from '../data/shakes'
 import { MEASURES, type Measure } from './measure'
 import { cleanIngredient, MAX_OWN } from './ownfood'
 import type { Food } from '../data/foods'
+import { cleanExact, exactFor } from './exact'
 import { cleanUserFood } from './foods'
 import type { Idea } from './library'
 import { cleanRecipe, type Recipe } from './recipe'
@@ -32,6 +33,8 @@ export interface FoodState {
   ideas: Idea[]
   /** shake ingredients they typed in under "Other" */
   mine: Ingredient[]
+  /** products whose label numbers replace ours, by ingredient */
+  exact: Record<string, Exact>
   /** how they like to measure each shake ingredient */
   measures: Record<string, Measure>
   /** the portion they used last time, in grams */
@@ -50,7 +53,7 @@ export interface FoodState {
   /** they do not want to see any food numbers */
   hideNumbers?: boolean
 }
-export const EMPTY_FOOD: FoodState = { days: {}, favs: [], shopping: [], products: [], recipes: [], mine: [], likes: [], hidden: [], ideas: [], measures: {}, usual: {}, planned: {}, compare: [], seen: {} }
+export const EMPTY_FOOD: FoodState = { days: {}, favs: [], shopping: [], products: [], recipes: [], mine: [], exact: {}, likes: [], hidden: [], ideas: [], measures: {}, usual: {}, planned: {}, compare: [], seen: {} }
 export const dayOf = (f: FoodState, date: string): FoodDay => f.days[date] ?? { meals: {}, log: [] }
 const withDay = (f: FoodState, date: string, g: (d: FoodDay) => FoodDay): FoodState => ({ ...f, days: { ...f.days, [date]: g(dayOf(f, date)) } })
 
@@ -120,7 +123,11 @@ export function eatPlanned(f: FoodState, date: string, id: string, now = Date.no
   return x ? { ...unplan(f, date, id), days: withDay(f, date, (d) => ({ ...d, log: [...d.log, { ...x, at: now }] })).days } : f
 }
 /** Newest first. The same barcode or id is replaced, not doubled. */
-export const saveProduct = (f: FoodState, x: Food): FoodState => ({ ...f, products: [x, ...f.products.filter((y) => y.id !== x.id)].slice(0, 400) })
+export const saveProduct = (f: FoodState, x: Food): FoodState => ({
+  ...f, products: [x, ...f.products.filter((y) => y.id !== x.id)].slice(0, 400),
+  // corrected numbers also reach the shakes it is used in
+  exact: Object.fromEntries(Object.entries(f.exact).map(([id, e]) => [id, e.food === x.id ? exactFor(id, x) ?? e : e])),
+})
 
 /** Keep something they typed in. The same name is replaced, not doubled. */
 export const saveOwn = (f: FoodState, x: Ingredient): FoodState => ({ ...f, mine: [x, ...f.mine.filter((y) => y.id !== x.id)].slice(0, MAX_OWN) })
@@ -186,11 +193,13 @@ export function cleanFood(v: unknown): FoodState {
   // known before the amounts are read, or their own ingredients would be dropped
   const mine = rows(v.mine, MAX_OWN, cleanIngredient)
   registerOwnIngredients(mine)
+  const exact = cleanExact(v.exact)
+  registerExact(exact)
   const sh = isObj(v.shake) && typeof v.shake.from === 'string' ? { from: v.shake.from, amounts: cleanAmounts(v.shake.amounts) } : undefined
   const ex = isObj(v.extra) ? v.extra : {}, from = day(ex.from), exDays = n(ex.days, 14), exKcal = n(ex.kcal, 250)
   return {
     likes: ids(v.likes), hidden: ids(v.hidden), ideas: rows(v.ideas, 50, (x) => { const id = text(x.id, 40), t = text(x.text, 200); return id && t ? { id, text: t, at: n(x.at, 1e14) ?? 0 } : undefined }),
-    mine, products: rows(v.products, 400, cleanUserFood), recipes: rows(v.recipes, 200, cleanRecipe), measures: map(v.measures, (x) => MEASURES.find((m) => m === x)), usual: map(v.usual, (x) => n(x, 10000) || undefined), seen: map(v.seen, day),
+    mine, exact, products: rows(v.products, 400, cleanUserFood), recipes: rows(v.recipes, 200, cleanRecipe), measures: map(v.measures, (x) => MEASURES.find((m) => m === x)), usual: map(v.usual, (x) => n(x, 10000) || undefined), seen: map(v.seen, day),
     planned: map(v.planned, (x, k) => { const l = day(k) ? rows(x, 50, cleanEntry) : []; return l.length ? l : undefined }), compare: Array.isArray(v.compare) ? v.compare.filter((x): x is string => typeof x === 'string').slice(0, 3) : [],
     ...(day(v.easyUntil) ? { easyUntil: v.easyUntil as string } : {}), ...(from && exDays && exKcal ? { extra: { from, days: exDays, kcal: exKcal } } : {}), ...(v.tipsOff === true ? { tipsOff: true } : {}),
     days, ...(v.hideNumbers === true ? { hideNumbers: true } : {}), ...(sh && Object.keys(sh.amounts).length ? { shake: sh } : {}),

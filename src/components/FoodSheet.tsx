@@ -9,6 +9,7 @@ import { addDays, parseYmd, ymd } from '../lib/week'
 import { useStore } from '../store'
 import { FoodAllergy } from './Allergy'
 import { amountOf, ScoreBadge, scoreWhy, Sheet } from './food'
+import UseInShakes from './UseInShakes'
 import { Button, Card, Chip, Field, IconButton, inputCls } from './ui'
 
 const DAY = new Intl.DateTimeFormat('en-US', { weekday: 'long' })
@@ -63,6 +64,7 @@ export default function FoodSheet({ food: first, p, date, planDay, hide, onClose
           {f.off && <OffCredit code={f.code} />}
         </Card>
       )}
+      {!planDay && state.products.some((x) => x.id === f.id) && <UseInShakes key={f.id} food={f} p={p} hide={hide} />}
       {msg && <p role="status" className="text-sm font-semibold">{msg}</p>}
       <div className="grid grid-cols-2 gap-2">
         <Button variant="secondary" size="sm" onClick={() => { setFood((x) => addShopping(x, [shop])); say('On your shopping list.') }}>Shopping list</Button>
@@ -89,12 +91,12 @@ export function OffCredit({ code }: { code?: string }) {
 const CHOICES: { v: FoodCat; label: string }[] = [{ v: 'meal', label: 'Meal' }, { v: 'dairy', label: 'Dairy' }, { v: 'grain', label: 'Bread or cereal' }, { v: 'protein', label: 'Meat or eggs' }, { v: 'fish', label: 'Fish' }, { v: 'fruit', label: 'Fruit' }, { v: 'veg', label: 'Vegetable' }, { v: 'beans', label: 'Beans' }, { v: 'nuts', label: 'Nuts' }, { v: 'snack', label: 'Snack' }, { v: 'sweet', label: 'Sweet' }, { v: 'sauce', label: 'Sauce' }, { v: 'drink', label: 'Drink' }]
 const read = (s: string) => { const n = Number(s.trim().replace(',', '.')); return s.trim() && Number.isFinite(n) && n >= 0 ? n : undefined }
 /** Type the numbers from a label, for one serving, the way labels print them. */
-export function NumbersForm({ title, start, code, onSave, onClose }: { title: string; start?: Food; code?: string; onSave: (f: Food) => void; onClose: () => void }) {
+export function NumbersForm({ title, start, code, intro, numbers, onSave, onClose }: { title: string; start?: Food; /** read from a photo, for one serving */ numbers?: Partial<Nutri>; code?: string; /** shown instead of the usual line on top */ intro?: string; onSave: (f: Food) => void; onClose: () => void }) {
   const g = start?.grams ?? 0
   const [name, setName] = useState(start?.name ?? '')
   const [size, setSize] = useState(g ? String(Math.round(g)) : '')
   const [cat, setCat] = useState<FoodCat>(start?.cat ?? 'meal')
-  const [v, setV] = useState<Partial<Record<keyof Nutri, string>>>(() => (start ? Object.fromEntries(NUM.filter(([k]) => start.per[k] !== undefined).map(([k]) => [k, String(Math.round((start.per[k]! * g) / 10) / 10)])) : {}))
+  const [v, setV] = useState<Partial<Record<keyof Nutri, string>>>(() => (numbers ? Object.fromEntries(Object.entries(numbers).map(([k, x]) => [k, String(Math.round(x * 10) / 10)])) : start ? Object.fromEntries(NUM.filter(([k]) => start.per[k] !== undefined).map(([k]) => [k, String(Math.round((start.per[k]! * g) / 10) / 10)])) : {}))
   const grams = read(size), kcal = read(v.kcal ?? ''), protein = read(v.protein ?? '')
   const wrong = !name.trim() ? 'Give it a name.' : !grams || grams > 5000 ? 'Type the serving size.' : kcal === undefined || protein === undefined ? 'Calories and protein are needed.' : (kcal / grams) * 100 > 950 || (protein / grams) * 100 > 100 ? 'Those numbers are too high for that serving size. Check the label.' : undefined
   const save = () => {
@@ -105,7 +107,8 @@ export function NumbersForm({ title, start, code, onSave, onClose }: { title: st
   }
   return (
     <Sheet title={title} onClose={onClose}>
-      <p className="text-sm text-muted">Copy one serving from the label. Leave a line empty if the label doesn't say. {code && `Barcode ${code}.`}</p>
+      <p className="text-sm text-muted">{!numbers && 'Copy one serving from the label. '}Leave a line empty if the label doesn't say. {code && `Barcode ${code}.`}</p>
+      {intro && <p role="status" className="text-sm font-semibold">{intro}</p>}
       <Card className="space-y-4">
         <Field label="Name"><input className={inputCls} maxLength={80} value={name} onChange={(e) => setName(e.target.value)} /></Field>
         <Field label="Serving size (g or ml)"><input className={inputCls} inputMode="decimal" value={size} onChange={(e) => setSize(e.target.value)} /></Field>

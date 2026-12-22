@@ -23,11 +23,13 @@
     "react-router-dom": "^7.18.8",
     "read-excel-file": "^9.3.31",
     "recharts": "^3.11.3",
+    "tesseract.js": "^7.0.0",
     "zustand": "^5.1.0"
   },
   "devDependencies": {
     "@playwright/test": "1.63.0",
     "@tailwindcss/vite": "^4.3.5",
+    "@tesseract.js-data/eng": "^1.0.0",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",

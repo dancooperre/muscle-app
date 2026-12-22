@@ -1,8 +1,8 @@
 /** Reads barcodes from the camera. The pictures stay in memory and are never saved or sent. */
 export const FORMATS = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'qr_code'] as const
 export interface Seen { text: string; format: string }
-export interface Reader { read: (v: HTMLVideoElement) => Promise<Seen | undefined> }
-interface Detector { detect: (v: HTMLVideoElement) => Promise<{ rawValue: string; format: string }[]> }
+export interface Reader { read: (v: HTMLVideoElement | ImageBitmapSource) => Promise<Seen | undefined> }
+interface Detector { detect: (v: ImageBitmapSource) => Promise<{ rawValue: string; format: string }[]> }
 type DetectorClass = { new (o: { formats: string[] }): Detector; getSupportedFormats: () => Promise<string[]> }
 
 /** The phone's own reader when it has one, otherwise a library that is only downloaded now. */

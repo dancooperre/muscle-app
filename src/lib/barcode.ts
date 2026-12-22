@@ -27,7 +27,7 @@ export const sameCode = (a: string, b: string): boolean => a.replace(/^0+/, '') 
 
 export const KEEP_MS = 90 * 864e5
 export const PER_MINUTE = 15
-const FIELDS = 'product_name,product_name_en,brands,categories_tags,nutriments,serving_size,serving_quantity,product_quantity,allergens_tags,traces_tags'
+export const FIELDS = 'product_name,product_name_en,brands,categories_tags,nutriments,serving_size,serving_quantity,product_quantity,allergens_tags,traces_tags'
 /** The whole request. The barcode number is the only thing in it that depends on the user. */
 export const lookupUrl = (code: string): string => `https://world.openfoodfacts.org/api/v2/product/${code}?fields=${FIELDS}`
 export const LOOKUP_INIT: RequestInit = { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store' }
