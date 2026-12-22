@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { getExercise } from '../data/exercises'
 import type { Layout, Part } from '../lib/blocks'
 import {
   adjustClock, buildSteps, clearFinishedClock, clockLeftSec, finishTimedIfDone, gymBack, gymDone, gymLater, gymSkip,
-  newRecords, pauseSession, pending, pendingRating, resumeSession, startTimed, type Step,
+  newRecords, pauseSession, pending, pendingRating, resumeSession, startTimed, stepKey, stepStart, type Step,
 } from '../lib/gym'
-import { nearest, nextAbove, nextBelow, noLoadLabel } from '../lib/loading'
+import { nextAbove, nextBelow, noLoadLabel } from '../lib/loading'
 import type { Rating } from '../lib/progress'
 import type { Prefs } from '../lib/prefs'
 import { sessionStats, type SessionLog } from '../lib/session'
@@ -121,8 +122,9 @@ export default function GymMode({ session, layout, units, prefs, loadable, allSe
     </div>
   )
 
-  const shell = (body: React.ReactNode, footer?: React.ReactNode) => (
-    <div className="fixed inset-0 z-50 flex flex-col bg-bg text-text" role="dialog" aria-label="Gym mode">
+  // drawn on <body>, so no page animation or tab bar can sit over it or shift it
+  const shell = (body: React.ReactNode, footer?: React.ReactNode) => createPortal(
+    <div className="fixed inset-0 z-[100] flex flex-col bg-bg text-text" role="dialog" aria-modal="true" aria-label="Gym mode">
       {header}
       {!wake.held && !session.finishedAt && (
         <p className="bg-surface2 px-4 py-2 text-xs text-muted">
@@ -131,7 +133,8 @@ export default function GymMode({ session, layout, units, prefs, loadable, allSe
       )}
       <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4">{body}</div>
       {footer && <div className="border-t border-line bg-surface px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">{footer}</div>}
-    </div>
+    </div>,
+    document.body,
   )
 
   // ------------------------------------------------------------------ finish screen
@@ -199,7 +202,7 @@ export default function GymMode({ session, layout, units, prefs, loadable, allSe
   const step = cur!
   return (
     <StepScreen
-      key={step.id}
+      key={stepKey(session, step)}
       step={step} session={session} steps={steps} units={units} loadable={loadable} resting={resting} timedRunning={timedRunning}
       secLeft={secLeft} clock={clock} paused={paused} nextUp={left.slice(1, 5)} shell={shell} change={change}
       onSwap={onSwap}
@@ -221,7 +224,7 @@ function ClockStrip({ kind, sec, total, paused }: { kind: 'rest' | 'move' | 'wor
 function StepScreen({ step, session, steps, units, loadable, resting, timedRunning, secLeft, clock, paused, nextUp, shell, change, onSwap }: {
   step: Step; session: SessionLog; steps: Step[]; units: Units; loadable: (id: string) => number[]; resting: boolean; timedRunning: boolean
   secLeft: number; clock: SessionLog['clock']; paused: boolean; nextUp: Step[]
-  shell: (body: React.ReactNode, footer?: React.ReactNode) => React.ReactElement
+  shell: (body: React.ReactNode, footer?: React.ReactNode) => React.ReactNode
   change: (f: (s: SessionLog) => SessionLog) => void; onSwap: (i: number) => void
 }) {
   const log = step.ex !== undefined ? session.exercises[step.ex] : undefined
@@ -229,8 +232,7 @@ function StepScreen({ step, session, steps, units, loadable, resting, timedRunni
   const plan = log ? log.plan[Math.min(log.sets.length, log.plan.length - 1)] : undefined
   const list = ex ? loadable(ex.id) : []
   const noLoad = ex ? noLoadLabel(ex.equipment, plan?.kg ?? 0) : undefined
-  const startKg = step.kind === 'light' && log ? nearest(list, log.target.kg * (step.pct ?? 0.5)) : plan?.kg ?? 0
-  const startReps = step.kind === 'light' ? step.reps ?? 8 : plan?.reps ?? 8
+  const { kg: startKg, reps: startReps } = stepStart(session, step, list)
   const [kg, setKg] = useState(startKg)
   const [reps, setReps] = useState(startReps)
   const up = nextAbove(list, kg), down = nextBelow(list, kg)

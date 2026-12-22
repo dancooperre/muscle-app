@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { getExercise } from '../data/exercises'
 import {
-  changeSets, circuitHint, clockLabel, dropPart, fmtMinutes, layoutTimes, linkWithNext, moveBlock, nonCompeting, setExtra, sharedMuscles, unlink,
+  boxText, canLinkNext, changeSets, circuitHint, clockLabel, dropPart, fmtMinutes, layoutTimes, linkWithNext, moveBlock, nonCompeting, setExtra, sharedMuscles, unlink,
   type Block, type Extra, type Item, type Layout, type Part,
 } from '../lib/blocks'
 import { DETAIL_COLS, type DetailCol, type Prefs } from '../lib/prefs'
@@ -80,7 +80,7 @@ export default function DayTable({ session, layout, prefs, units, live, locked, 
                     open={open === `${b.id}-${k}`} toggle={() => setOpen(open === `${b.id}-${k}` ? undefined : `${b.id}-${k}`)} edit={edit} onLogNext={onLogNext} />
                 ))}
               </div>
-              {b.part === 'workout' && b.kind === 'circuit' && <CircuitTools b={b} session={session} edit={edit} locked={locked} />}
+              {b.part === 'workout' && b.kind === 'circuit' && <CircuitTools b={b} session={session} layout={layout} edit={edit} locked={locked} />}
             </Card>
           </div>
         )
@@ -89,7 +89,8 @@ export default function DayTable({ session, layout, prefs, units, live, locked, 
   )
 }
 
-function CircuitTools({ b, session, edit, locked }: { b: Block; session: SessionLog; edit: Props['onEdit']; locked: boolean }) {
+function CircuitTools({ b, session, layout, edit, locked }: { b: Block; session: SessionLog; layout: Layout; edit: Props['onEdit']; locked: boolean }) {
+  const canAdd = !locked && canLinkNext(session, layout, b.id)
   const shared = sharedMuscles(b, session)
   const free = b.items.length ? nonCompeting((b.items[0] as { ex: number }).ex, session) : []
   return (
@@ -105,7 +106,11 @@ function CircuitTools({ b, session, edit, locked }: { b: Block; session: Session
       {shared.length > 0 && (
         <p className="rounded-xl bg-surface2 p-2 text-xs text-muted">{circuitHint} {free.length > 0 && <>Pairs that do not compete: {free.slice(0, 2).map((i) => getExercise(session.exercises[i].exId).name).join(', ')}.</>}</p>
       )}
-      <Button variant="secondary" size="sm" disabled={locked} onClick={() => edit((s, l) => ({ session: s, layout: unlink(l, b.id, s) }))}>Split into separate exercises</Button>
+      <div className="flex flex-wrap gap-2">
+        <Button variant="secondary" size="sm" disabled={!canAdd} onClick={() => edit((s, l) => linkWithNext(s, l, b.id))}>Add next exercise</Button>
+        <Button variant="secondary" size="sm" disabled={locked} onClick={() => edit((s, l) => ({ session: s, layout: unlink(l, b.id, s) }))}>Split into separate exercises</Button>
+      </div>
+      {!canAdd && !locked && <p className="text-xs text-muted">{b.items.length >= 6 ? 'A circuit holds up to 6 exercises.' : 'Add next exercise joins the straight-set exercise right below this circuit. Sets already logged cannot be re-shaped.'}</p>}
     </div>
   )
 }
@@ -137,7 +142,7 @@ function Row({ b, it, k, session, prefs, units, live, locked, open, toggle, edit
     return (
       <span key={i} className={cx('flex min-h-9 min-w-11 flex-1 flex-col items-center justify-center rounded-lg border px-1 text-xs tabular-nums', logged ? 'border-accent bg-accent/15 font-bold text-accent' : 'border-line bg-surface2 text-muted')}>
         <span className="text-[10px] opacity-70">{b.kind === 'circuit' ? 'R' : 'S'}{i + 1}</span>
-        {logged ? `${logged.reps}${logged.kg ? `×${Math.round(logged.kg * 10) / 10}` : ''}` : log.plan[i].reps}
+        {logged ? boxText(logged.reps, logged.kg, units) : log.plan[i].reps}
       </span>
     )
   }

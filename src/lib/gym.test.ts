@@ -373,3 +373,190 @@ describe('time settings', () => {
     expect(activeTimes({}, n, '2026-01-07')).toEqual(DEFAULT_TIMES)
   })
 })
+
+// ---- Step 2B bug fixes -------------------------------------------------------------------------
+import gymSrc from '../components/GymMode.tsx?raw'
+import tabSrc from '../components/TabBar.tsx?raw'
+import { plan as planOne } from './program'
+import { boxText, canLinkNext, circuitRest, moveAfter, setExtra, tableMode, MAX_CIRCUIT } from './blocks'
+import { stepKey, stepStart } from './gym'
+import { swapExercise } from './session'
+
+describe('fix 1: swap resets the weight and reps on screen', () => {
+  it('the screen key and the starting numbers follow the new exercise', () => {
+    const s0 = session()
+    const l = defaultLayout(s0, ctx)
+    const s = { ...s0, layout: l, started: true }
+    const steps = buildSteps(l, s)
+    const step = steps.find((x) => x.kind === 'set')!
+    const oldId = s.exercises[step.ex!].exId
+    const other = [...new Set(s.exercises.map((e) => e.exId))]
+    const replacement = ['db-curl', 'lat-pulldown', 'leg-press', 'goblet-squat', 'push-up', 'plank'].map((id) => { try { return getExercise(id) } catch { return undefined } }).find((e) => e && e.id !== oldId && !other.includes(e.id))!
+    const planned = planOne(replacement, gp, { focus: 'Full body', loadout })
+    const swapped = swapExercise(s, step.ex!, { ...planned, sets: planned.sets.map((x) => ({ ...x, kg: 77, reps: 11 })) })
+    expect(swapped.exercises[step.ex!].exId).toBe(replacement.id)
+    expect(buildSteps(l, swapped).find((x) => x.id === step.id)!.name).toBe(replacement.name)
+    expect(stepKey(swapped, step)).not.toBe(stepKey(s, step))
+    expect(stepStart(swapped, step, [77])).toEqual({ kg: 77, reps: 11 })
+    expect(stepStart(s, step, [77]).kg).not.toBe(77)
+  })
+})
+
+describe('fix 2: circuit rest and move typed on a row count everywhere', () => {
+  const build = () => {
+    const { s, l } = circuitOf(session(), 3)
+    const b = l.blocks.find((x) => x.kind === 'circuit')!
+    return { s, l, b }
+  }
+  it('rest typed on a row is the rest between rounds, on the clock and in the day total', () => {
+    const { s, l, b } = build()
+    const before = blockSeconds(b, s)
+    const l2 = setExtra(l, b.id, 0, { restSec: 150 })
+    const b2 = l2.blocks.find((x) => x.id === b.id)!
+    expect(circuitRest(b2)).toBe(150)
+    expect(blockSeconds(b2, s) - before).toBe((150 - b.restSec) * 2) // 3 rounds, 2 gaps
+    const endOfRound = buildSteps(l2, s).find((x) => x.blockId === b.id && x.round === 1 && x.item === b.items.length - 1)!
+    expect(endOfRound.after).toEqual({ kind: 'rest', sec: 150 })
+  })
+  it('move time typed on a row runs in gym mode and is in the day total', () => {
+    const { s, l, b } = build()
+    const before = blockSeconds(b, s)
+    const l2 = setExtra(l, b.id, 0, { moveSec: 50 })
+    const b2 = l2.blocks.find((x) => x.id === b.id)!
+    expect(moveAfter(b2.items[0], b2)).toBe(50)
+    expect(blockSeconds(b2, s) - before).toBe((50 - b.moveSec) * 3) // once a round, 3 rounds
+    const first = buildSteps(l2, s).find((x) => x.blockId === b.id && x.round === 1 && x.item === 0)!
+    expect(first.after).toEqual({ kind: 'move', sec: 50 })
+  })
+  it('an untouched circuit keeps its old timing', () => {
+    const { s, b } = build()
+    expect(circuitRest(b)).toBe(b.restSec)
+    expect(moveAfter(b.items[0], b)).toBe(b.moveSec)
+    expect(blockSeconds(b, s)).toBeGreaterThan(0)
+  })
+})
+
+describe('fix 3: Do later postpones every remaining set of a straight-set exercise', () => {
+  const mk = () => { const s0 = session(); const l = defaultLayout(s0, ctx); const s = { ...s0, layout: l, started: true }; return { s, l, steps: buildSteps(l, s) } }
+  it('the same exercise does not come straight back', () => {
+    const { s, steps } = mk()
+    const lift = steps.find((x) => x.kind === 'set')!
+    const sets = steps.filter((x) => x.kind === 'set' && x.blockId === lift.blockId && x.item === lift.item)
+    expect(sets.length).toBeGreaterThan(1)
+    const later = gymLater(s, steps, lift)
+    const now = currentStep(later, steps)!
+    expect(now.blockId === lift.blockId && now.item === lift.item && now.kind === 'set').toBe(false)
+    const tail = pending(later, steps).slice(-sets.length).map((x) => x.id)
+    expect(tail).toEqual(sets.map((x) => x.id)) // all its sets, still in order, at the end
+  })
+  it('Back brings them all back', () => {
+    const { s, steps } = mk()
+    const lift = steps.find((x) => x.kind === 'set')!
+    const back = gymBack(gymLater(s, steps, lift), steps)
+    expect(currentStep(back, steps)!.id).toBe(currentStep(s, steps)!.id)
+    expect(back.later ?? []).toHaveLength(0)
+  })
+  it('a circuit step still moves alone, and the last thing to do cannot be postponed', () => {
+    const { s, l } = circuitOf(session(), 3)
+    const st = buildSteps(l, { ...s, layout: l, started: true })
+    const c = st.find((x) => x.circuit)!
+    const later = gymLater({ ...s, layout: l, started: true }, st, c)
+    expect(later.later).toEqual([c.id])
+    const only = st.filter((x) => x.id === c.id)
+    expect(gymLater({ ...s, layout: l, started: true, steps: Object.fromEntries(st.filter((x) => x.id !== c.id).map((x) => [x.id, 'skipped' as const])) }, only.length ? st : st, c).later ?? []).toHaveLength(0)
+  })
+})
+
+describe('fix 4: Done while paused resumes first', () => {
+  it('no PAUSED screen with a running clock', () => {
+    const s0 = session()
+    const l = defaultLayout(s0, ctx)
+    const s = { ...s0, layout: l, started: true }
+    const steps = buildSteps(l, s)
+    const lift = steps.find((x) => x.kind === 'set')!
+    const first = gymDone(s, steps, lift, { reps: 8, kg: 40 }, T0)
+    const paused = pauseSession(first, T0 + 5000)
+    expect(paused.pausedAt).toBeDefined()
+    const second = steps.filter((x) => x.kind === 'set' && x.blockId === lift.blockId && x.item === lift.item)[1]
+    const done = gymDone(paused, steps, second, { reps: 8, kg: 40 }, T0 + 20_000)
+    expect(done.pausedAt).toBeUndefined()
+    expect(done.pausedMs).toBe(15_000)
+    expect(done.clock?.pausedLeft).toBeUndefined()
+    expect(clockLeftSec(done.clock, T0 + 20_000)).toBeGreaterThan(0)
+    expect(clockLeftSec(done.clock, T0 + 21_000)).toBe(clockLeftSec(done.clock, T0 + 20_000) - 1) // it is counting down
+  })
+  it('starting a timed step while paused resumes too', () => {
+    const s0 = session()
+    const l = defaultLayout(s0, ctx)
+    const s = { ...s0, layout: l, started: true }
+    const timed = buildSteps(l, s).find((x) => x.kind === 'timed')!
+    const out = startTimed(pauseSession(s, T0), timed, T0 + 3000)
+    expect(out.pausedAt).toBeUndefined()
+    expect(out.clock?.pausedLeft).toBeUndefined()
+  })
+})
+
+describe('fix 5: the day table stays during and after the workout, in the right units', () => {
+  it('modes', () => {
+    const s = session()
+    expect(tableMode(undefined)).toBe('draft')
+    expect(tableMode({ ...s, started: false })).toBe('draft')
+    expect(tableMode(s)).toBe('live') // old saved workouts count as started
+    expect(tableMode({ ...s, finishedAt: 5 })).toBe('done')
+  })
+  it('filled boxes use the units helpers', () => {
+    expect(boxText(8, 100, 'metric')).toBe('8×100')
+    expect(boxText(8, 100, 'imperial')).toBe('8×220.5')
+    expect(boxText(12, 0, 'imperial')).toBe('12')
+  })
+  it('a round can be added mid-workout and the total grows', () => {
+    const { s, l } = circuitOf(session(), 3)
+    const started = { ...s, layout: l, started: true }
+    const b = l.blocks.find((x) => x.kind === 'circuit')!
+    const before = layoutTimes(l, started).totalSec
+    const r = changeSets(started, l, b.id, 1)
+    expect(layoutTimes(r.layout, r.session).totalSec).toBeGreaterThan(before)
+  })
+})
+
+describe('fix 6: add next exercise to a circuit', () => {
+  it('builds a 4-exercise circuit from the top, keeping its rounds and timing', () => {
+    const { s, l } = circuitOf(session(), 2, 3)
+    const b = l.blocks.find((x) => x.kind === 'circuit')!
+    const tuned = setExtra({ blocks: l.blocks.map((x) => (x.id === b.id ? { ...x, moveSec: 35, restSec: 100 } : x)) }, b.id, 0, { restSec: 120 })
+    expect(canLinkNext(s, tuned, b.id)).toBe(true)
+    let cur = { session: s, layout: tuned }
+    for (let n = 0; n < 2; n++) cur = linkWithNext(cur.session, cur.layout, b.id)
+    const c = cur.layout.blocks.find((x) => x.id === b.id)!
+    expect(c.kind).toBe('circuit')
+    expect(c.items).toHaveLength(4)
+    expect(c.rounds).toBe(3)
+    expect(c.moveSec).toBe(35)
+    expect(c.restSec).toBe(100)
+    expect(c.items.some((it) => it.type === 'lift' && it.extra?.restSec === 120)).toBe(true)
+    expect(cur.session.exercises.filter((_e, i) => c.items.some((it) => it.type === 'lift' && it.ex === i)).every((x) => x.plan.length === 3)).toBe(true)
+  })
+  it('stops at the maximum and when sets are already logged', () => {
+    let cur = { session: session('Upper'), layout: defaultLayout(session('Upper'), ctx) }
+    const id = cur.layout.blocks.find((b) => b.part === 'workout')!.id
+    for (let i = 0; i < 12; i++) cur = linkWithNext(cur.session, cur.layout, id)
+    expect(cur.layout.blocks.find((b) => b.id === id)!.items.length).toBeLessThanOrEqual(MAX_CIRCUIT)
+    const s = session()
+    const l = defaultLayout(s, ctx)
+    const first = l.blocks.find((b) => b.part === 'workout')!
+    const logged = logSet(s, (first.items[0] as { ex: number }).ex, { reps: 8, kg: 20 }, T0)
+    expect(canLinkNext(logged, l, first.id)).toBe(false)
+  })
+})
+
+describe('fix 7: gym mode covers the tab bar', () => {
+  const gym = gymSrc
+  const tab = tabSrc
+  const z = (src: string) => Number(/z-\[?(\d+)\]?/.exec(src.slice(src.search(/fixed inset/)))?.[1])
+  it('is drawn on the page body, above the tab bar', () => {
+    expect(gym).toContain('createPortal')
+    expect(gym).toContain('document.body')
+    expect(z(gym)).toBeGreaterThan(z(tab.replace(/^[\s\S]*?(?=fixed inset-x-0)/, 'fixed inset ')))
+    expect(gym).toMatch(/fixed inset-0/)
+  })
+})

@@ -44,14 +44,22 @@ export const restOf = (it: Item, b: Block, s: SessionLog): number => {
   return 0
 }
 
+/** Rest between rounds of a circuit: the longest rest typed on any row, else the circuit's own rest. */
+export const circuitRest = (b: Block): number => {
+  const typed = b.items.map((it) => (it.type === 'lift' ? it.extra?.restSec : undefined)).filter((n): n is number => typeof n === 'number' && Number.isFinite(n))
+  return typed.length ? Math.max(...typed) : b.restSec
+}
+/** Move time after one station of a circuit: typed on its row, else the circuit's own. */
+export const moveAfter = (it: Item, b: Block): number => (it.type === 'lift' && typeof it.extra?.moveSec === 'number' ? it.extra.moveSec : b.moveSec)
+
 /** Seconds a block takes, from sets, work time, rest and move time. */
 export function blockSeconds(b: Block, s: SessionLog): number {
   if (b.kind === 'timed') return b.items.reduce((n, it) => n + workOf(it), 0)
   if (b.kind === 'circuit') {
-    const rounds = b.rounds ?? 1, n = b.items.length
+    const rounds = b.rounds ?? 1
     const work = b.items.reduce((t, it) => t + workOf(it), 0)
-    const move = (n - 1) * b.moveSec
-    return rounds * (work + move) + Math.max(0, rounds - 1) * b.restSec
+    const move = b.items.slice(0, -1).reduce((t, it) => t + moveAfter(it, b), 0)
+    return rounds * (work + move) + Math.max(0, rounds - 1) * circuitRest(b)
   }
   // straight: every set is work + rest, with no rest after the last set of the block
   let total = 0, count = 0
@@ -204,17 +212,29 @@ export function changeSets(s: SessionLog, l: Layout, blockId: string, delta: 1 |
   return { session: { ...s, exercises: s.exercises.map((e, i) => (i === it.ex ? resizePlan(e, n) : e)) }, layout: l }
 }
 
+/** Can this block take the next exercise? Used by the "Add next exercise" button. */
+export function canLinkNext(s: SessionLog, l: Layout, blockId: string): boolean {
+  const i = l.blocks.findIndex((b) => b.id === blockId)
+  const a = l.blocks[i], n = l.blocks[i + 1]
+  if (!a || !n || a.part !== 'workout' || n.part !== 'workout' || a.kind === 'timed' || n.kind !== 'straight') return false
+  if (a.items.length + n.items.length > MAX_CIRCUIT) return false
+  const started = [...a.items, ...n.items].some((it) => it.type === 'lift' && (s.exercises[it.ex]?.sets.length ?? 0) > 0)
+  return !started
+}
+
 /** Join a straight block with the next straight workout block into a circuit (a superset is a circuit of 2). */
 export function linkWithNext(s: SessionLog, l: Layout, blockId: string): { session: SessionLog; layout: Layout } {
   const i = l.blocks.findIndex((b) => b.id === blockId)
   const a = l.blocks[i], n = l.blocks[i + 1]
-  if (!a || !n || a.part !== 'workout' || n.part !== 'workout' || n.kind === 'timed' || a.kind === 'timed') return { session: s, layout: l }
+  if (!canLinkNext(s, l, blockId)) return { session: s, layout: l }
   const items = [...a.items, ...n.items]
   if (items.length > MAX_CIRCUIT) return { session: s, layout: l }
   const rounds = a.kind === 'circuit' ? a.rounds ?? 3 : Math.max(1, s.exercises[(a.items[0] as { ex: number }).ex].plan.length)
   const ordered = orderCircuit(items, s)
   const exercises = s.exercises.map((e, k) => (ordered.some((it) => it.type === 'lift' && it.ex === k) ? resizePlan(e, rounds) : e))
-  const merged: Block = { id: a.id, part: 'workout', kind: 'circuit', items: ordered, rounds, restSec: Math.max(a.restSec, n.restSec), moveSec: DEFAULT_MOVE }
+  const merged: Block = a.kind === 'circuit'
+    ? { ...a, items: ordered, rounds }
+    : { id: a.id, part: 'workout', kind: 'circuit', items: ordered, rounds, restSec: Math.max(a.restSec, n.restSec), moveSec: DEFAULT_MOVE }
   return { session: { ...s, exercises }, layout: { blocks: [...l.blocks.slice(0, i), merged, ...l.blocks.slice(i + 2)] } }
 }
 
@@ -277,3 +297,13 @@ export function fitToMinutes(planned: PlannedExercise[], mins: number): PlannedE
   }
   return list
 }
+
+// ---- day table helpers -----------------------------------------------------------------------
+import { showWeight } from './units'
+import type { Units } from './types'
+
+/** Text inside a filled box of the day table, in the user's units. */
+export const boxText = (reps: number, kg: number, units: Units): string => (kg ? `${reps}×${showWeight(kg, units)}` : `${reps}`)
+
+/** How the day table behaves: edit before the workout, fill boxes during it, read-only after it. */
+export const tableMode = (s: Pick<SessionLog, 'started' | 'finishedAt'> | undefined): 'draft' | 'live' | 'done' => (!s || s.started === false ? 'draft' : s.finishedAt ? 'done' : 'live')

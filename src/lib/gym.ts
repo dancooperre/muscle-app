@@ -1,5 +1,6 @@
 import { getExercise } from '../data/exercises'
-import { restOf, type Block, type Layout, type Part } from './blocks'
+import { nearest as nearestKg } from './loading'
+import { circuitRest, moveAfter, restOf, type Block, type Layout, type Part } from './blocks'
 import { logSet, undoSet, type SessionLog } from './session'
 
 export interface Clock {
@@ -50,7 +51,7 @@ export function buildSteps(l: Layout, s: SessionLog): Step[] {
         if (it.type !== 'lift' || !s.exercises[it.ex]) return
         const lastInRound = k === b.items.length - 1
         const lastRound = r === rounds
-        const after: Step['after'] = lastInRound ? (lastRound ? { kind: 'none', sec: 0 } : { kind: 'rest', sec: b.restSec }) : { kind: 'move', sec: it.extra?.moveSec ?? b.moveSec }
+        const after: Step['after'] = lastInRound ? (lastRound ? { kind: 'none', sec: 0 } : { kind: 'rest', sec: circuitRest(b) }) : { kind: 'move', sec: moveAfter(it, b) }
         const ex = getExercise(s.exercises[it.ex].exId)
         push({ blockId: b.id, part: b.part, kind: 'set', ex: it.ex, item: k, round: r, of: rounds, circuit: true, name: ex.name, cues: ex.tips.slice(0, 2), after })
       })
@@ -118,6 +119,7 @@ const withHist = (s: SessionLog, id: string, act: 'done' | 'skipped' | 'later'):
 // ---- actions (each returns the new session, ready to save) ----------------------------------
 /** Done: logs a working set (or ticks a light or timed step), then starts the move or rest clock. */
 export function gymDone(s: SessionLog, steps: Step[], step: Step, set: { reps: number; kg: number }, now: number): SessionLog {
+  s = resumeSession(s, now) // tapping Done while paused carries on with the workout
   let next = s
   if (step.kind === 'set' && step.ex !== undefined) {
     const before = next.exercises[step.ex].sets.length
@@ -136,9 +138,16 @@ export function gymSkip(s: SessionLog, step: Step): SessionLog {
   return withHist({ ...s, steps: { ...s.steps, [step.id]: 'skipped' }, clock: undefined, restEndsAt: undefined }, step.id, 'skipped')
 }
 
+/** The steps "Do later" moves together: every set still to do of a straight-set exercise, or the one circuit step. */
+const laterGroup = (steps: Step[], step: Step): Step[] =>
+  step.kind === 'set' && !step.circuit ? steps.filter((x) => x.blockId === step.blockId && x.item === step.item && x.kind === 'set' && !x.circuit) : [step]
+
 export function gymLater(s: SessionLog, steps: Step[], step: Step): SessionLog {
-  if (pending(s, steps).length < 2) return s
-  return withHist({ ...s, later: [...(s.later ?? []).filter((id) => id !== step.id), step.id], clock: undefined }, step.id, 'later')
+  const left = pending(s, steps)
+  const ids = laterGroup(left, step).map((x) => x.id)
+  if (!ids.includes(step.id)) ids.push(step.id)
+  if (left.length - ids.length < 1) return s // nothing else to do first
+  return withHist({ ...s, later: [...(s.later ?? []).filter((id) => !ids.includes(id)), ...ids], clock: undefined }, step.id, 'later')
 }
 
 /** Back: undo the last thing. Never touches ratings. */
@@ -148,7 +157,10 @@ export function gymBack(s: SessionLog, steps: Step[]): SessionLog {
   if (!last) return s
   const step = steps.find((st) => st.id === last.id)
   let next: SessionLog = { ...s, hist, clock: undefined, restEndsAt: undefined }
-  if (last.act === 'later') return { ...next, later: (next.later ?? []).filter((id) => id !== last.id) }
+  if (last.act === 'later') {
+    const drop = step ? laterGroup(steps, step).map((x) => x.id) : [last.id]
+    return { ...next, later: (next.later ?? []).filter((id) => !drop.includes(id) && id !== last.id) }
+  }
   if (last.act === 'skipped') { const m = { ...next.steps }; delete m[last.id]; return { ...next, steps: m } }
   if (step?.kind === 'set' && step.ex !== undefined) return undoSet(next, step.ex)
   const m = { ...next.steps }
@@ -159,6 +171,7 @@ export function gymBack(s: SessionLog, steps: Step[]): SessionLog {
 
 export function startTimed(s: SessionLog, step: Step, now: number): SessionLog {
   if (step.kind !== 'timed' || !step.seconds) return s
+  s = resumeSession(s, now)
   return { ...s, clock: startClock('work', step.seconds, now, step.id) }
 }
 export function finishTimedIfDone(s: SessionLog, steps: Step[], now: number): SessionLog {
@@ -208,3 +221,15 @@ export function newRecords(s: SessionLog, all: Record<string, SessionLog>): stri
 }
 
 export type BlockOf = (id: string) => Block | undefined
+
+// ---- what the screen starts with ------------------------------------------------------------
+/** The reps and weight a step starts with: the exercise's own plan, or a light fraction for warm-up sets. */
+export function stepStart(s: SessionLog, step: Step, loadable: number[]): { kg: number; reps: number } {
+  const log = step.ex !== undefined ? s.exercises[step.ex] : undefined
+  if (!log) return { kg: 0, reps: step.reps ?? 8 }
+  if (step.kind === 'light') return { kg: nearestKg(loadable, log.target.kg * (step.pct ?? 0.5)), reps: step.reps ?? 8 }
+  const plan = log.plan[Math.min(log.sets.length, log.plan.length - 1)]
+  return { kg: plan?.kg ?? 0, reps: plan?.reps ?? 8 }
+}
+/** Changes when the exercise behind a step is swapped, so the screen starts again from the new plan. */
+export const stepKey = (s: SessionLog, step: Step): string => `${step.id}:${step.ex !== undefined ? s.exercises[step.ex]?.exId ?? '' : ''}`

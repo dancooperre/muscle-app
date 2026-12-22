@@ -7,7 +7,7 @@ import GymMode from '../components/GymMode'
 import { TimeBanner } from '../components/TimeBanner'
 import InstallCard from '../components/InstallCard'
 import { unlockAudio } from '../lib/audio'
-import { fitToMinutes, layoutOf, type Layout, type LayoutCtx } from '../lib/blocks'
+import { fitToMinutes, layoutOf, tableMode, type Layout, type LayoutCtx } from '../lib/blocks'
 import { activeTimes } from '../lib/timeset'
 import Icon from '../components/Icon'
 import ExerciseCard from '../components/ExerciseCard'
@@ -159,6 +159,11 @@ export default function Workout() {
             </Card>
           )}
         </>
+      )}
+
+      {session && (
+        <DayTable session={session} layout={layoutOf(session, lctx)} prefs={prefs} units={units} live={tableMode(session) === 'live'} locked={tableMode(session) === 'done'}
+          onEdit={(f) => updateSession(date, (x) => { const r = f(x, layoutOf(x, lctx)); return { ...r.session, layout: r.layout } })} onPrefs={setPrefs} onLogNext={logNext} />
       )}
 
       {session && !session.finishedAt && (
