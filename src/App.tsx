@@ -26,6 +26,8 @@ const Compare = lazy(() => import('./pages/Compare'))
 const Recipes = lazy(() => import('./pages/Recipes'))
 const Ahead = lazy(() => import('./pages/Ahead'))
 const Credits = lazy(() => import('./pages/Credits'))
+const Exercises = lazy(() => import('./pages/Exercises'))
+const DemoCheck = import.meta.env.DEV ? lazy(() => import('./pages/DemoCheck')) : undefined
 const Answers = lazy(() => import('./pages/Answers'))
 
 function Shell() {
@@ -53,6 +55,9 @@ function Shell() {
         <Route path="/recipes" element={<Recipes />} />
         <Route path="/ahead" element={<Ahead />} />
         <Route path="/credits" element={<Credits />} />
+        <Route path="/exercises" element={<Exercises />} />
+        <Route path="/exercises/:id" element={<Exercises />} />
+        {DemoCheck && <Route path="/dev/demos" element={<DemoCheck />} />}
         <Route path="/progress" element={<Soon title="Progress" step={5} text="Weight trend, personal records and weekly check." />} />
         <Route path="/more" element={<More />} />
         <Route path="*" element={<Navigate to="/" replace />} />

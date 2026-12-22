@@ -1,4 +1,5 @@
 import type { Equipment } from '../lib/types'
+import { demoFor, type Demo } from './demos'
 import { EXERCISE_NEEDS, MACHINE_IDS, type Need } from './gear'
 
 export type Muscle =
@@ -31,6 +32,9 @@ export interface Exercise {
   startPct: number
   steps: string[]
   tips: string[]
+  /** 2 or 3 short form cues shown with the demo, and the demo itself. The user's own exercises have none. */
+  cues?: string[]
+  demo?: Demo
   spot: Spot
   /** the user's own exercise from an imported plan (not in the library) */
   custom?: boolean
@@ -46,7 +50,7 @@ const spotFor = (id: string): Spot => (SPOTTER.has(id) ? 'spotter' : SAFETY.has(
 interface Opts { big?: boolean; simple?: boolean; avoid?: Injury[]; start?: number; sec?: Muscle[] }
 const x = (id: string, name: string, pattern: Pattern, equipment: Equipment, primary: Muscle[], o: Opts, steps: string[], tips: string[]): Exercise => ({
   id, name, pattern, equipment, region: regionOf(pattern), primary, secondary: o.sec ?? [],
-  big: !!o.big, simple: !!o.simple, avoid: o.avoid ?? [], startPct: o.start ?? 0, steps, tips, spot: spotFor(id),
+  big: !!o.big, simple: !!o.simple, avoid: o.avoid ?? [], startPct: o.start ?? 0, steps, tips, cues: tips.slice(0, 3), demo: demoFor(id), spot: spotFor(id),
 })
 
 export const EXERCISES: Exercise[] = [

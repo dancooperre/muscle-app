@@ -1,0 +1,94 @@
+// Records the exercise demo clips in public/demos/ from the 3D player (kept outside this repo).
+//
+//   node tools/demo-clips.cjs <folder with the player's index.html, body-mesh.json and three.min.js> <out folder> <id> [id...]
+//
+// One clean repetition per lift, on a fixed clock, so a clip loops without a jump and comes out the same every time.
+// Needs Playwright with Chromium, and ffmpeg.
+const { chromium } = require('playwright')
+const { execFileSync } = require('child_process')
+const fs = require('fs'), http = require('http'), os = require('os'), path = require('path')
+
+const SIZE = +process.env.SIZE || 640, FPS = 24
+const STILLS = process.env.STILLS ? +process.env.STILLS : 0 // only this many frames, as a quick look
+const [src, out, ...ids] = process.argv.slice(2)
+
+/** Side view for squats, hinges, rows and presses, where the bar path matters. Others from the front at an angle. */
+const SIDE = /squat|deadlift|good-morning|rack-pull|row$|barbell-row|bench-press|dumbbell-press|floor-press|skull|hip-thrust|push-up|clean|snatch|pull-through|kickback|running|walk|cycling|machine$|swing|dip|lunge|step-up|plank|crunch|straight-arm/
+const VIEW = JSON.parse(process.env.VIEW || '{}')
+
+const PATCH = [
+  ['requestAnimationFrame(frame)}\npick(cur)', 'if(!window.__skip)R.render(S,C)}\npick(cur)'],
+  ['R.render(S,C);if(!window.__skip)', 'if(!window.__skip)'],
+  ['requestAnimationFrame(frame);\n}\n</script>', `
+window.__set=t=>{T=t};window.__clock=c=>{clock=c};window.__step=ms=>{last=0;frame(ms)};window.__canvas=R.domElement;window.__R=R;
+window.__segs=id=>A[id].segs.map(s=>({t0:s.t0,d:s.d,work:!!s.work,rep:s.rep}));
+window.__yaw=(id,side)=>{const y=A[id].yaw||{};return side?Math.sign(y.s??80)*Math.min(66,Math.abs(y.s??80)):(y.q??38)};
+}
+</script>`],
+  ['Math.sin(clock*2*Math.PI/3.6)', 'Math.sin(clock*2*Math.PI/(window.__loop||3.6))'],
+  ['s.work?.2+.8*Math.min(1,(s.rep-1+u)/s.reps)', 's.work?.9'],
+  ['const lt=s.t0+u*s.d;k.p=', 'const lt=0;k.p='],
+]
+
+async function main() {
+  let html = fs.readFileSync(path.join(src, 'index.html'), 'utf8').replace(/https:\/\/cdn\.jsdelivr\.net\/npm\/three@[^"]*/, 'three.min.js')
+  for (const [a, b] of PATCH) { if (!html.includes(a)) throw new Error('The player changed, cannot find: ' + a); html = html.replace(a, () => b) }
+  const srv = http.createServer((q, r) => {
+    const f = q.url.split('?')[0].slice(1)
+    if (!f || f === 'index.html') { r.setHeader('content-type', 'text/html; charset=utf-8'); return r.end(html) }
+    const p = path.join(src, path.basename(f)); fs.existsSync(p) ? r.end(fs.readFileSync(p)) : (r.statusCode = 404, r.end())
+  }).listen(0)
+  const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
+  const p = await b.newPage({ viewport: { width: 900, height: 1200 } })
+  p.on('pageerror', (e) => console.log('PAGE', e.message))
+  await p.goto(`http://localhost:${srv.address().port}/`)
+  await p.waitForFunction(() => window.__int?.body, null, { timeout: 60000 })
+  await p.evaluate((n) => { const v = window.__canvas.parentElement; v.style.cssText += `;width:${n}px;height:${n}px;max-height:none;aspect-ratio:auto`; window.__R.setPixelRatio(1) }, SIZE)
+  await p.waitForTimeout(500)
+  fs.mkdirSync(out, { recursive: true })
+  for (const id of ids) {
+    const t0 = Date.now()
+    const info = await p.evaluate(({ id, side, yaw }) => {
+      const reps = window.__segs(id).filter((s) => s.work)
+      // the second of three reps starts and ends in the same pose
+      const seg = reps.length > 2 ? reps[1] : reps[0]
+      const I = window.__int, THREE = window.THREE
+      window.__loop = seg.d; window.__camOv = null; window.__seek(id, seg.t0, side ? 's' : 'q', false); window.__skip = true
+      if (id !== 'rack-pull' && !I.A[id].bench && !(I.A[id].props || []).some((q) => q.nm === 'bench')) I.rackG.clear() // he has stepped away from the rack by now
+      // frame the whole movement
+      const box = new THREE.Box3(), v = new THREE.Vector3()
+      for (let i = 0; i <= 12; i++) {
+        window.__set(seg.t0 + seg.d * Math.min(.999, i / 12)); window.__step(40)
+        const m = I.body.skeleton; for (const bn of m.bones) { v.setFromMatrixPosition(bn.matrix); box.expandByPoint(v) }
+      }
+      const c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3())
+      const a = (yaw ?? window.__yaw(id, side)) * Math.PI / 180
+      const lying = s.y < 1.4 && s.z > 1
+      const wide = Math.abs(Math.cos(a)) * s.x + Math.abs(Math.sin(a)) * s.z + (lying ? 1.4 : 1.1), high = s.y + .75
+      const cam = window.__cam, d = Math.max(wide, high) / 2 / Math.tan(cam.fov * Math.PI / 360) + .25
+      window.__camOv = { p: [c.x + Math.sin(a) * d, Math.max(.35, c.y + d * .16), c.z + Math.cos(a) * d], l: [c.x, c.y + .03, c.z] }
+      return seg
+    }, { id, side: SIDE.test(id), yaw: VIEW[id] })
+    const n = Math.max(24, Math.round(info.d * FPS))
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'clip-'))
+    const grab = (k, show) => p.evaluate(({ t, c, show }) => {
+      window.__set(t); window.__clock(c); window.__skip = !show; window.__step(1000 / 24)
+      return show ? window.__canvas.toDataURL('image/jpeg', .95).slice(23) : ''
+    }, { t: info.t0 + info.d * Math.min(.9999, (k % n) / n), c: (k / n) * info.d, show })
+    for (let k = 0; k < n; k++) await grab(k, false) // one silent rep, so glow and grip have settled
+    const want = STILLS ? Array.from({ length: STILLS }, (_, i) => n + Math.floor((i * n) / STILLS)) : Array.from({ length: n }, (_, i) => n + i)
+    for (let k = n, j = 0; k < 2 * n; k++) if (want.includes(k)) fs.writeFileSync(path.join(dir, `${String(j++).padStart(4, '0')}.jpg`), Buffer.from(await grab(k, true), 'base64')); else await grab(k, false)
+    const ff = (...a) => execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', ...a])
+    if (STILLS) ff('-i', path.join(dir, '%04d.jpg'), '-vf', `tile=${STILLS}x1`, '-frames:v', '1', path.join(out, id + '.jpg'))
+    else {
+      const input = ['-framerate', String(FPS), '-i', path.join(dir, '%04d.jpg')]
+      ff(...input, '-c:v', 'libx264', '-preset', 'slow', '-crf', '24', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-an', path.join(out, id + '.mp4'))
+      ff(...input, '-c:v', 'libvpx-vp9', '-crf', '34', '-b:v', '0', '-row-mt', '1', '-threads', '2', '-pix_fmt', 'yuv420p', '-an', path.join(out, id + '.webm'))
+      ff('-i', path.join(dir, `${String(Math.floor(n * .45)).padStart(4, '0')}.jpg`), '-c:v', 'libwebp', '-quality', '72', path.join(out, id + '.webp'))
+    }
+    fs.rmSync(dir, { recursive: true })
+    console.log(id, `${info.d.toFixed(2)}s`, n, 'frames', ((Date.now() - t0) / 1000).toFixed(0) + 's')
+  }
+  await b.close(); srv.close()
+}
+main().catch((e) => { console.error(e); process.exit(1) })

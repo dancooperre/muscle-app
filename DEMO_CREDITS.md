@@ -1,0 +1,54 @@
+# Exercise demo credits
+
+Every clip in `public/demos/` with where it came from. A test fails when a clip is missing here. Clips are never copied from other apps.
+
+## The figure and the muscle colours
+
+- This work is based on "Male Mesh - Bodybuilder" (https://sketchfab.com/3d-models/male-mesh-bodybuilder-a2f2a1642e074abd8acaf76b1f521aba) by minglanders1 (https://sketchfab.com/minglanders1), licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). Changes: re-rigged and animated, fists added, muscle regions painted.
+- The muscle regions were mapped with Z-Anatomy by Gauthier Kervyn and Marcin Zielinski (https://github.com/Z-Anatomy/Models-of-human-anatomy), CC BY-SA 4.0, derived from BodyParts3D, (c) The Database Center for Life Science, CC BY-SA 2.1 Japan. Model files converted by ArianArsenal (https://github.com/ArianArsenal/anatomy-explorer).
+- Rendered with three.js (MIT). The poses, movements, cameras and equipment are our own work.
+
+The same credits are in the app: More, then Sources and credits.
+
+## Clips
+
+Each one is an `.mp4`, a `.webm` and a `.webp` still, all recorded with `tools/demo-clips.cjs`.
+
+| Clip | Source | License of the figure |
+| --- | --- | --- |
+| barbell-back-squat | Our own animation, player v21 | CC BY 4.0, credit above |
+| barbell-bench-press | Our own animation, player v21 | CC BY 4.0, credit above |
+| barbell-curl | Our own animation, player v21 | CC BY 4.0, credit above |
+| barbell-row | Our own animation, player v21 | CC BY 4.0, credit above |
+| cable-crunch | Our own animation, player v21 | CC BY 4.0, credit above |
+| cable-curl | Our own animation, player v21 | CC BY 4.0, credit above |
+| cable-fly | Our own animation, player v21 | CC BY 4.0, credit above |
+| cable-lateral-raise | Our own animation, player v21 | CC BY 4.0, credit above |
+| chin-up | Our own animation, player v21 | CC BY 4.0, credit above |
+| close-grip-pulldown | Our own animation, player v21 | CC BY 4.0, credit above |
+| conventional-deadlift | Our own animation, player v21 | CC BY 4.0, credit above |
+| dumbbell-bench-press | Our own animation, player v21 | CC BY 4.0, credit above |
+| dumbbell-curl | Our own animation, player v21 | CC BY 4.0, credit above |
+| dumbbell-romanian-deadlift | Our own animation, player v21 | CC BY 4.0, credit above |
+| face-pull | Our own animation, player v21 | CC BY 4.0, credit above |
+| goblet-squat | Our own animation, player v21 | CC BY 4.0, credit above |
+| hip-thrust | Our own animation, player v21 | CC BY 4.0, credit above |
+| incline-barbell-bench-press | Our own animation, player v21 | CC BY 4.0, credit above |
+| incline-treadmill-walk | Our own animation, player v21 | CC BY 4.0, credit above |
+| lat-pulldown | Our own animation, player v21 | CC BY 4.0, credit above |
+| lateral-raise | Our own animation, player v21 | CC BY 4.0, credit above |
+| one-arm-dumbbell-row | Our own animation, player v21 | CC BY 4.0, credit above |
+| overhead-press | Our own animation, player v21 | CC BY 4.0, credit above |
+| pull-up | Our own animation, player v21 | CC BY 4.0, credit above |
+| push-up | Our own animation, player v21 | CC BY 4.0, credit above |
+| romanian-deadlift | Our own animation, player v21 | CC BY 4.0, credit above |
+| rowing-machine | Our own animation, player v21 | CC BY 4.0, credit above |
+| seated-cable-row | Our own animation, player v21 | CC BY 4.0, credit above |
+| skull-crusher | Our own animation, player v21 | CC BY 4.0, credit above |
+| stationary-cycling | Our own animation, player v21 | CC BY 4.0, credit above |
+| straight-arm-pulldown | Our own animation, player v21 | CC BY 4.0, credit above |
+| triceps-pushdown | Our own animation, player v21 | CC BY 4.0, credit above |
+
+## YouTube videos
+
+Exercises without a clip link to a public YouTube video, played by YouTube's own player. The list, with each channel, is in `src/data/demos.ts`. Nothing is downloaded or copied.

@@ -475,6 +475,8 @@ Build:
 - YouTube stopgap: use the privacy-enhanced embed (`youtube-nocookie.com`), load it only when the user taps "Watch how-to", and only pick videos that allow embedding. Show a plain text fallback if the video is removed.
 - A dev-only check page that lists exercises still on YouTube or with no demo, so Dan can see what to commission next.
 
+As built: clips are recorded from our own approved 3D figure with `node tools/demo-clips.cjs <player folder> <out folder> <ids>` (needs the exercise player prototype and ffmpeg). To add one: put its mp4, webm and webp in `public/demos/`, add a line to `CLIPS` in `src/data/demos.ts` and one to `DEMO_CREDITS.md`, and raise `CLIP_VERSION` if an old clip changed. A clip always wins over a YouTube video. Clips are kept on the phone after they have been seen once, for offline use. Every exercise is in the library at `/exercises` (More, Exercise library). The check page is `/#/dev/demos` in `npm run dev`. The kettlebell toss and seated kettlebell pass only have a YouTube search, because no video shows exactly that move. Still to check on a real iPhone and Android: autoplay without full screen.
+
 Done when:
 - [ ] Every exercise in the library has either a clip or a working YouTube how-to, plus 2 or 3 cues.
 - [ ] Clips autoplay muted and loop on iPhone Safari and Android Chrome without going full screen.

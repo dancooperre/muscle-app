@@ -6,6 +6,11 @@ const A = ({ href, children }: { href: string; children: string }) => <a classNa
 export default function Credits() {
   return (
     <Screen title="Sources and credits" action={<LinkButton to="/more" size="sm" icon="back">Settings</LinkButton>}>
+      <Card><h2 className="font-bold">Exercise animations</h2>
+        <p className="mt-1 text-sm text-muted">Animated for this app. The figure is based on <A href="https://sketchfab.com/3d-models/male-mesh-bodybuilder-a2f2a1642e074abd8acaf76b1f521aba">Male Mesh - Bodybuilder</A> by <A href="https://sketchfab.com/minglanders1">minglanders1</A>, licensed under <A href="http://creativecommons.org/licenses/by/4.0/">CC BY 4.0</A>. We re-rigged it, animated it, added fists and painted the muscle regions.</p>
+        <p className="mt-2 text-sm text-muted">Muscle regions were mapped with <A href="https://github.com/Z-Anatomy/Models-of-human-anatomy">Z-Anatomy</A> by Gauthier Kervyn and Marcin Zielinski (<A href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</A>), derived from <A href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/">BodyParts3D</A>, © The Database Center for Life Science (<A href="https://creativecommons.org/licenses/by-sa/2.1/jp/">CC BY-SA 2.1 Japan</A>). Files converted by <A href="https://github.com/ArianArsenal/anatomy-explorer">ArianArsenal</A>.</p>
+        <p className="mt-2 text-sm text-muted">Exercises without an animation link to how-to videos on YouTube. Those belong to their channels, which are named under each video.</p>
+      </Card>
       <Card><h2 className="font-bold">Built-in food list</h2><p className="mt-1 text-sm text-muted">U.S. Department of Agriculture, Agricultural Research Service. National Nutrient Database for Standard Reference, Release 28, now part of <A href="https://fdc.nal.usda.gov">FoodData Central</A>. Public domain.</p></Card>
       <Card><h2 className="font-bold">Scanned products</h2><p className="mt-1 text-sm text-muted">Looked up by barcode, kept on your phone for 90 days, and never mixed into our own list.</p><OffCredit /></Card>
       <Card><h2 className="font-bold">Food score and Daily Fuel</h2><p className="mt-1 text-sm text-muted">Our own formulas, made for building muscle. They are a guide, not medical advice.</p></Card>

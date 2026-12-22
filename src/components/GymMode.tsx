@@ -17,6 +17,8 @@ import type { Rating } from '../lib/progress'
 import type { Prefs } from '../lib/prefs'
 import { sessionStats, type SessionLog } from '../lib/session'
 import { targetAfter, type SetFix } from '../lib/fix'
+import Demo from './Demo'
+import { cardioClip } from '../data/demos'
 import FixWorkout from './FixWorkout'
 import TestPrompt from './TestPrompt'
 import { testQuestion } from '../lib/strength'
@@ -437,7 +439,7 @@ function StepScreen({ step, session, steps, layout, units, loadable, resting, ti
       {speed && <p className="text-lg font-semibold">{speed}</p>}
       {note && <p className="rounded-2xl bg-surface2 p-3 text-base"><span className="font-semibold">Your note: </span>{note}</p>}
 
-      {step.cues.length > 0 && (
+      {(ex ? !!ex.demo : !!cardioClip(step.name)) ? <Demo ex={ex} name={step.name} clip={cardioClip(step.name)} cues={step.cues.slice(0, 2)} compact /> : step.cues.length > 0 && (
         <ul className="space-y-1 text-lg">
           {step.cues.slice(0, 2).map((c) => <li key={c} className="flex gap-2"><span aria-hidden className="text-accent">•</span><span>{c}</span></li>)}
         </ul>

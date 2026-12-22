@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { getExercise, repUnit } from '../data/exercises'
+import Demo from './Demo'
 import { nextAbove, nextBelow, platesPerSide, barKg, nearest, noLoadLabel } from '../lib/loading'
 import { isExerciseDone, type ExerciseLog } from '../lib/session'
 import type { Rating } from '../lib/progress'
@@ -117,7 +118,9 @@ export default function ExerciseCard({ log, units, level, loadable, platesKg, lo
         {onSwap && cur === 0 && !locked && <Button variant="secondary" size="sm" icon="swap" onClick={onSwap} aria-label={ex.primary[0] ? `Swap ${ex.name} for another ${ex.primary[0]} exercise` : `Swap ${ex.name} for your other option`}>Swap</Button>}
       </div>
 
-      <p className="mt-2 font-semibold text-accent">
+      <Demo ex={ex} className="mt-3" />
+
+      <p className="mt-3 font-semibold text-accent">
         {log.plan.length} sets × {log.range[0] === log.range[1] ? log.range[0] : `${log.target.reps}`} {ru}{' '}
         {noLoadLabel(eq, first.kg) ?? `@ ${fmtWeight(first.kg, units)}`}
         <span className="font-normal text-muted"> (range {log.range[0]}-{log.range[1]})</span>
@@ -148,7 +151,6 @@ export default function ExerciseCard({ log, units, level, loadable, platesKg, lo
       <details className="mt-1" open={level === 'new'}>
         <summary className="flex min-h-11 cursor-pointer items-center gap-1 text-sm font-medium text-accent"><Icon name="info" size={16} />How to do it</summary>
         <ol className="list-decimal space-y-1 pl-5 text-sm text-muted">{ex.steps.map((s) => <li key={s}>{s}</li>)}</ol>
-        <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">{ex.tips.map((s) => <li key={s}>{s}</li>)}</ul>
       </details>
 
       <ul className="mt-2 space-y-1">

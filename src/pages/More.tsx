@@ -156,6 +156,7 @@ export default function More() {
         <ReminderSettings />
       </div>
 
+      <LinkButton to="/exercises" block>Exercise library</LinkButton>
       <LinkButton to="/credits" block>Sources and credits</LinkButton>
 
       <div>
