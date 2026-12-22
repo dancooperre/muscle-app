@@ -1,0 +1,30 @@
+# Build status
+
+Everything in CLAUDE.md, steps 1 to 9, is built and live. December 22, 2026, update 36.
+
+## Needs a decision or an account
+
+1. **Reminders with the app closed**: a Cloudflare account and an OK to put the reminder server online. Steps in server/README.md. Also needed for encouraging messages every hour or two.
+2. **Google Calendar**: a Google Cloud client ID, saved as the repository variable `VITE_GOOGLE_CLIENT_ID`. Then ask Google to verify the app.
+3. **Teen version**: a sports dietitian or pediatrician checks calories, protein, powder and wording before launch.
+4. **The app's real name**.
+5. **Where feedback notes should go**. Until then people choose themselves who they share a note with.
+6. **Photos of food without a label**: a paid AI service and a small server.
+7. **Watches and rings**: a developer account with each maker, and a server. Apple Health needs a real iPhone app.
+
+## Needs a person or a real phone
+
+- Tick TESTING.md on a real iPhone and a real Android phone: installing, the screen staying on, music, notifications, camera, photos of labels.
+- Start and end times for the "Real video" clips: open the app with `/#/trim` at the end of the address.
+- A real product lookup at Open Food Facts, and one more look at their terms before launch.
+- Lighthouse scores of the live site.
+- The walkthrough with a screen reader.
+
+## Open boxes in CLAUDE.md
+
+A ticked box is proven by an automatic test. The open ones are in the two lists above, or were only checked by eye.
+
+## Pictures
+
+Meals: 63 of the first 75 pictures are in. When more are ready, run `python3 -I tools/recipes.py <recipes folder>`.
+Exercises: 97 of 116 have our own animation. The others show a YouTube how-to or a search.

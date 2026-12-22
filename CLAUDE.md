@@ -46,6 +46,7 @@ Full approved overview: https://claude.ai/artifact/7jGz7BwcpYPxbt8KNTUwnW
 - Show a short "Why this?" note next to every target or weight the app picks.
 - Finish one step at a time. Run npm test and npm run build before saying a step is done.
 - Commit to git at the end of each step with a clear message.
+- A ticked "Done when" box means an automatic test proves it. An open one needs a real phone, a real account or a look by a person: build-status.md lists them.
 
 ## Fitness rules (use these numbers)
 
@@ -144,9 +145,11 @@ Build:
 
 Done when:
 - [ ] A new user can finish the quiz on a phone in under 2 minutes.
-- [ ] Refreshing the page keeps all answers.
-- [ ] Calorie and protein maths has passing tests.
-- [ ] npm run build passes.
+- [x] Refreshing the page keeps all answers.
+- [x] Calorie and protein maths has passing tests.
+- [x] npm run build passes.
+
+As built: the quiz is src/pages/Quiz.tsx with its questions in src/data/quiz.ts, the numbers are in src/lib/nutrition.ts and src/lib/plan.ts, and everything is saved by one Zustand store (src/store.ts). What is loaded goes through src/lib/migrate.ts and src/lib/sanitize.ts first, so an old or damaged save never breaks the app. New saved data needs a line in both the store and sanitize.
 
 ## Step 2: Training
 
@@ -159,10 +162,12 @@ Build:
 - Deload every 5th week.
 
 Done when:
-- [ ] Closing the tab mid-workout and reopening loses nothing.
-- [ ] Rating Easy at the top of the range earns a heavier weight, offered at the next workout (Step 2E).
-- [ ] Every target weight can be loaded with the user's own plates.
-- [ ] Progression and rounding tests pass.
+- [x] Closing the tab mid-workout and reopening loses nothing.
+- [x] Rating Easy at the top of the range earns a heavier weight, offered at the next workout (Step 2E).
+- [x] Every target weight can be loaded with the user's own plates.
+- [x] Progression and rounding tests pass.
+
+As built: src/data/exercises.ts (the library), src/lib/program.ts (`generateSession`), src/lib/progress.ts (`nextTarget`, one place for progression), src/lib/loading.ts (what they can load), src/lib/session.ts (one workout, saved after every set). An own weight typed on one set stays for the next sets (`nextSet`).
 
 ## Step 2B: Gym mode and phone install
 
@@ -223,14 +228,16 @@ A full-screen mode that takes the user through a workout one exercise at a time 
 - Call `navigator.storage.persist()`.
 
 Done when:
-- [ ] A 4-exercise, 3-round circuit runs from warm-up to cool-down using only "Done" and the timers.
-- [ ] Closing the app mid-rest and reopening shows the right exercise and the right time left.
-- [ ] Adding a round adds a column and updates the day's total time.
-- [ ] A time change set until a date ends on that date and asks whether to go back to the default.
-- [ ] Workouts logged in Step 2 still show correctly.
+- [x] A 4-exercise, 3-round circuit runs from warm-up to cool-down using only "Done" and the timers.
+- [x] Closing the app mid-rest and reopening shows the right exercise and the right time left.
+- [x] Adding a round adds a column and updates the day's total time.
+- [x] A time change set until a date ends on that date and asks whether to go back to the default.
+- [x] Workouts logged in Step 2 still show correctly.
 - [ ] The site installs to a phone home screen and a whole workout works in airplane mode.
 - [ ] Dan has checked on a real phone that the screen stays on and the prompts don't stop his music.
-- [ ] Tests cover block timing, circuit order, clock recovery and time settings. All tests and the build pass.
+- [x] Tests cover block timing, circuit order, clock recovery and time settings. All tests and the build pass.
+
+As built: src/lib/blocks.ts (blocks, times, fitting to the minutes), src/lib/gym.ts (steps and clocks, all from saved end times), src/lib/timeset.ts (time settings), src/components/GymMode.tsx, DayTable.tsx, RestTimer.tsx and InstallCard.tsx. Real phones still have to show that the screen stays on and music keeps playing (TESTING.md).
 
 ## Step 2C: My own plan
 
@@ -271,11 +278,13 @@ Matching exercise names:
 Also add these to the library: machine row, kettlebell around-the-world, kettlebell side swing, kettlebell side bend, seated kettlebell pass, kettlebell toss, incline front raise, one-arm reverse-grip pushdown, single-arm pushdown, weighted plank, neutral-grip pulldown, reverse cable curl, reverse cable fly.
 
 Done when:
-- [ ] A made-up 5-day spreadsheet with every pattern in the table imports correctly after review.
-- [ ] A plan can be built and reordered with buttons only, without dragging.
-- [ ] An unknown exercise is kept, logged and timed.
-- [ ] Imported and self-built plans run in gym mode.
-- [ ] Import and matching tests pass. All tests and the build pass.
+- [x] A made-up 5-day spreadsheet with every pattern in the table imports correctly after review.
+- [x] A plan can be built and reordered with buttons only, without dragging.
+- [x] An unknown exercise is kept, logged and timed.
+- [x] Imported and self-built plans run in gym mode.
+- [x] Import and matching tests pass. All tests and the build pass.
+
+As built: src/lib/planparse.ts (reading text and sheets), src/lib/exmatch.ts (matching names), src/lib/plandraft.ts (the plan on its way in, buttons and dragging, running it), src/components/PlanImport.tsx (the review) and src/pages/MyPlan.tsx (`/mine`, building). Spreadsheets are read on the phone and the reader loads only when needed. Tests use made-up plans only.
 
 ## Step 2C fixes (do these before Step 2D)
 
@@ -295,9 +304,11 @@ Found while testing the import with a real-world style spreadsheet. Fix all of t
 12. **Holds are timed.** Show planks in seconds, not reps, on the review screen and in gym mode, and start a new plank at 20 to 30 seconds, not 8 to 12.
 
 Done when:
-- [ ] A made-up spreadsheet with an overview tab, title rows, "Target Sets × Reps" style headers, checkbox columns and "Rd 1" to "Rd 4" imports with the right sets, reps and weights, and asks no more than 5 questions for 40 exercises.
-- [ ] After a rated 135 lb Monday bench, a "15–20% lighter" Thursday shows about 110 lb and leaves Monday's target alone.
-- [ ] All tests and the build pass.
+- [x] A made-up spreadsheet with an overview tab, title rows, "Target Sets × Reps" style headers, checkbox columns and "Rd 1" to "Rd 4" imports with the right sets, reps and weights, and asks no more than 5 questions for 40 exercises.
+- [x] After a rated 135 lb Monday bench, a "15–20% lighter" Thursday shows about 110 lb and leaves Monday's target alone.
+- [x] All tests and the build pass.
+
+As built: all 12 are fixed, each with a test named after its number in src/lib/planfixes.test.ts.
 
 ## Step 2D: Equipment and the start screen
 
@@ -361,18 +372,20 @@ Needs Step 2C. Keep the manual "Done" mode, all saved data and the current quiz 
 - "I'm spent today" button (Plan and Workout tabs, for everyone): log what they did and for how long. It is the only thing that changes the plan for a hard day, and only when tapped. "Undo, I'm fine" removes it.
 
 Done when:
-- [ ] "Just the main workout" starts at the first big lift, updates the total time, and leaves the default times unchanged.
-- [ ] Marking the bike as missing swaps it for a no-equipment warm-up today only.
-- [ ] Weights set on the start list are the ones used all the way through the workout.
-- [ ] Fixing a finished workout updates the next target. The planned numbers are still saved.
-- [ ] A user with gym machines but no bike never sees a bike in a warm-up, cool-down or cardio plan. Same for every other item.
-- [ ] A test fails if any exercise, warm-up or cardio option has no equipment tag, or needs something the quiz never asks about.
-- [ ] Existing users keep their old equipment answers.
-- [ ] Picking Tuesday and Friday as rest days on Sunday moves those workouts to open days for that week only, for app-made and imported plans.
-- [ ] A week with only 2 open days gives 2 workouts that keep the big lifts, and nothing shows as missed.
-- [ ] Someone who ticked only Lifting in the quiz can log a lift. Saying it counts marks today's workout done and does not count the day twice.
-- [ ] Workouts saved before this step still show correctly.
-- [ ] All tests and the build pass.
+- [x] "Just the main workout" starts at the first big lift, updates the total time, and leaves the default times unchanged.
+- [x] Marking the bike as missing swaps it for a no-equipment warm-up today only.
+- [x] Weights set on the start list are the ones used all the way through the workout.
+- [x] Fixing a finished workout updates the next target. The planned numbers are still saved.
+- [x] A user with gym machines but no bike never sees a bike in a warm-up, cool-down or cardio plan. Same for every other item.
+- [x] A test fails if any exercise, warm-up or cardio option has no equipment tag, or needs something the quiz never asks about.
+- [x] Existing users keep their old equipment answers.
+- [x] Picking Tuesday and Friday as rest days on Sunday moves those workouts to open days for that week only, for app-made and imported plans.
+- [x] A week with only 2 open days gives 2 workouts that keep the big lifts, and nothing shows as missed.
+- [x] Someone who ticked only Lifting in the quiz can log a lift. Saying it counts marks today's workout done and does not count the day twice.
+- [x] Workouts saved before this step still show correctly.
+- [x] All tests and the build pass.
+
+As built: src/data/gear.ts (groups, and what every exercise needs), src/lib/equipment.ts, src/lib/start.ts and src/components/StartScreen.tsx (the one screen before a workout), src/lib/fix.ts (changing a finished workout), src/lib/restdays.ts and src/pages/Checkin.tsx (available days), src/components/ActivityLogCard.tsx and SpentButton.tsx. The trap bar and the landmine were added to the free weights later.
 
 ## Step 2E: Smart weights, spotter and week 1
 
@@ -439,15 +452,17 @@ Needs Step 2D. Keep the manual "Done" mode, all saved data and the current quiz 
 - Everything is a suggestion. Sets, reps and weight have plus and minus buttons, and the user's change always wins. If they change sets the same way 2 workouts in a row, that becomes their new starting point. Show "Use the suggestion" to go back.
 
 Done when:
-- [ ] Week 1 has no more than 2 hard tests per workout, and never a heavy barbell test without a spotter or safety bars.
-- [ ] A 5-rep test at 174 lb gives an estimated max of 200 lb, and week 2 starts at 140 to 150 lb, rounded down to loadable weights.
-- [ ] New lifters, under-18s and sore spots never get a max test.
-- [ ] An earned increase is offered, not forced. "Stay" keeps the weight for 2 weeks.
-- [ ] No spotter and no safety bars: an Advanced lifter is offered a dumbbell press, and keeping the barbell lowers it by about 5% to a loadable weight. The saved barbell target stays the same.
-- [ ] A push set is only offered with a spotter, and never to the New level or under 18. Only Advanced can go up to 5% heavier in more than one step.
-- [ ] Two Hard workouts in a row suggest one set fewer. A manual change beats the suggestion.
-- [ ] Workouts saved before this step still show correctly.
-- [ ] Tests cover the estimated max, spotter weights, push weeks and set suggestions. All tests and the build pass.
+- [x] Week 1 has no more than 2 hard tests per workout, and never a heavy barbell test without a spotter or safety bars.
+- [x] A 5-rep test at 174 lb gives an estimated max of 200 lb, and week 2 starts at 140 to 150 lb, rounded down to loadable weights.
+- [x] New lifters, under-18s and sore spots never get a max test.
+- [x] An earned increase is offered, not forced. "Stay" keeps the weight for 2 weeks.
+- [x] No spotter and no safety bars: an Advanced lifter is offered a dumbbell press, and keeping the barbell lowers it by about 5% to a loadable weight. The saved barbell target stays the same.
+- [x] A push set is only offered with a spotter, and never to the New level or under 18. Only Advanced can go up to 5% heavier in more than one step.
+- [x] Two Hard workouts in a row suggest one set fewer. A manual change beats the suggestion.
+- [x] Workouts saved before this step still show correctly.
+- [x] Tests cover the estimated max, spotter weights, push weeks and set suggestions. All tests and the build pass.
+
+As built: src/lib/spot.ts (who helps, lighter alone, safer swaps), src/lib/strength.ts (test week and estimated max), src/lib/coach.ts (push offers, push sets, number of sets). The tests are in src/lib/step2e.test.ts.
 
 ## Step 2F: Start loop and training partners
 
@@ -477,11 +492,11 @@ Needs Step 2E. Adds to gym mode (src/components/GymMode.tsx, src/lib/gym.ts, src
 - As built: the loop is src/lib/loop.ts and the rotation is src/lib/crew.ts, both plain functions. The loop never logs a strength test, a push set or a weight that was left blank: it waits for the person. If a clock ended more than 5 seconds ago, nobody was there, so it asks "Still going?". The start screen always opens on "Just me", so nobody is counted on as a spotter by accident.
 
 Done when:
-- [ ] One tap on Start runs a 4-exercise, 3-round circuit from top to bottom, rests, goes back to the top and finishes, with no other taps except ratings.
-- [ ] Closing the app mid-loop and coming back 10 minutes later logs nothing extra and asks "Still going?"
-- [ ] A 3-person rotation gives everyone every exercise once a round, and always gives the bench a spotter.
-- [ ] Workouts saved before this step still show correctly.
-- [ ] Tests cover the loop and the rotation. All tests and the build pass.
+- [x] One tap on Start runs a 4-exercise, 3-round circuit from top to bottom, rests, goes back to the top and finishes, with no other taps except ratings.
+- [x] Closing the app mid-loop and coming back 10 minutes later logs nothing extra and asks "Still going?"
+- [x] A 3-person rotation gives everyone every exercise once a round, and always gives the bench a spotter.
+- [x] Workouts saved before this step still show correctly.
+- [x] Tests cover the loop and the rotation. All tests and the build pass.
 
 ## Workout picks and rotations (added December 22, 2026)
 
@@ -522,9 +537,9 @@ Done when:
 - [ ] Every exercise in the library has either a clip or a working YouTube how-to, plus 2 or 3 cues.
 - [ ] Clips autoplay muted and loop on iPhone Safari and Android Chrome without going full screen.
 - [ ] Opening the workout page downloads only the clips on screen.
-- [ ] Every clip is listed in `DEMO_CREDITS.md` with its license. No clips or images copied from other apps.
-- [ ] A test fails if any exercise has no demo.
-- [ ] All tests and the build pass.
+- [x] Every clip is listed in `DEMO_CREDITS.md` with its license. No clips or images copied from other apps.
+- [x] A test fails if any exercise has no demo.
+- [x] All tests and the build pass.
 
 ## Step 4: Eating
 
@@ -538,10 +553,10 @@ Build:
 As built: under 18 the Eat tab shows no numbers, and no powders unless a teen switched one scoop on (see Max bulk).
 
 Done when:
-- [ ] Dan's shake shows about 1,180 kcal and 82 g protein.
-- [ ] A dairy-free user is never offered a dairy shake first.
-- [ ] "Fill my gap" lands within 50 kcal of the gap.
-- [ ] Shake maths tests pass.
+- [x] Dan's shake shows about 1,180 kcal and 82 g protein.
+- [x] A dairy-free user is never offered a dairy shake first.
+- [x] "Fill my gap" lands within 50 kcal of the gap.
+- [x] Shake maths tests pass.
 
 ## Step 4B: Food score, quick log and barcode scan
 
@@ -608,13 +623,13 @@ Start at 40, then per 100 kcal:
 As built: src/data/foods.ts (USDA SR28, generated once and checked by hand), src/lib/foodScore.ts, fuel.ts (ring, week, spread, tips), foods.ts (search, portions, better picks), barcode.ts (lookup, 15 a minute, 90 days), scanner.ts and zxing.ts (camera), recipe.ts. A day is on target from 80. SR28 lists total sugar only, so total sugar is used except for plain fruit, vegetables and milk. Scanned and typed foods are saved in store.food.products, never in our own list. Credits are on /credits (More, Sources and credits). Still to check before launch: Open Food Facts terms, a real lookup, and scanning on a real iPhone and Android.
 
 Done when:
-- [ ] Tests lock the scores: chicken breast, plain Greek yogurt and oats are Great. Banana, whole milk, olive oil and peanut butter are at least Good. Chips are Now and then. Soda is a Treat.
+- [x] Tests lock the scores: chicken breast, plain Greek yogurt and oats are Great. Banana, whole milk, olive oil and peanut butter are at least Good. Chips are Now and then. Soda is a Treat.
 - [ ] A user can log a drink in 2 taps, and search and quick calories work offline.
 - [ ] Scanning works on iPhone Safari and Android Chrome. An unknown barcode or no internet leads to typing it in, not an error.
-- [ ] Only the barcode number leaves the phone, and a test checks it.
-- [ ] A user who never logs food can still fill the Daily Fuel ring from the meal checklist.
-- [ ] Under-18 users never see scores, calorie logging or alcohol.
-- [ ] All tests and the build pass.
+- [x] Only the barcode number leaves the phone, and a test checks it.
+- [x] A user who never logs food can still fill the Daily Fuel ring from the meal checklist.
+- [x] Under-18 users never see scores, calorie logging or alcohol.
+- [x] All tests and the build pass.
 
 ## Step 5: Progress
 
@@ -625,8 +640,8 @@ Build:
 - Improve the export and import from Step 2B: one tap, with a reminder to back up.
 
 Done when:
-- [ ] 14 days of flat test weights trigger +150 kcal and the "Stalled" shake stage.
-- [ ] Export then import on a fresh browser restores everything.
+- [x] 14 days of flat test weights trigger +150 kcal and the "Stalled" shake stage.
+- [x] Export then import on a fresh browser restores everything.
 - [ ] Charts are readable on a phone screen.
 
 As built: src/lib/trend.ts (7-day average, target range), weekcheck.ts (what to offer), tuning.ts (what a weekly check changed, floors, undo; `targetsFor` is the one place every screen gets calories and protein from), records.ts (records, strength charts, are the big lifts going up). Saved in store.weights, store.waists and store.tuning. The rate is this week's average against last week's. Someone gaining, or anyone under 18, never goes below maintenance, and nothing is ever changed under 14. Max bulk that runs too fast is offered "Build muscle and stay lean" right away. Changing the goal by hand clears old corrections. The level-up hint shows after 3 level weeks with at least 6 workouts. Backup reminder: after 2 weeks, then every 30 days.
@@ -665,10 +680,10 @@ Uses the calorie rules at the top of this file and cutCheck in src/lib/nutrition
 - Kind wording only, no blame. If weight drops more than 1% a week for 3 weeks without trying, or they feel unwell, suggest talking to a doctor.
 
 Done when:
-- [ ] The Sunday check-in asks for weight and shows this week's change against the target.
-- [ ] Two weeks of gaining too fast offers fewer calories, and two more offers the leaner plan.
-- [ ] A stalled fat-loss plan asks what was hard and offers a matching change, never below the calorie floor.
-- [ ] Declining keeps the plan and stays quiet for 2 weeks.
+- [x] The Sunday check-in asks for weight and shows this week's change against the target.
+- [x] Two weeks of gaining too fast offers fewer calories, and two more offers the leaner plan.
+- [x] A stalled fat-loss plan asks what was hard and offers a matching change, never below the calorie floor.
+- [x] Declining keeps the plan and stays quiet for 2 weeks.
 
 ## Step 6: Extras
 
@@ -680,8 +695,8 @@ Build:
 
 Done when:
 - [ ] The installed app from Step 2B still opens with no internet.
-- [ ] A "bad sleep" check-in changes that day's workout.
-- [ ] All tests and the build pass.
+- [x] A "bad sleep" check-in changes that day's workout.
+- [x] All tests and the build pass.
 
 As built: src/lib/daycheck.ts (check-in, trimming, weeks in a row, body parts), src/lib/photos.ts (photos in IndexedDB, shrunk to 1280 px, never in the backup file, erased by "Erase all my data"), src/components/PlateCalc.tsx, src/pages/Body.tsx (/body). Bad sleep or very sore takes one set off each exercise (never below 2), with "I want the full workout" one tap away, and no pushes that day. Photos are only offered from 18. Badges replaced the weeks in a row. The reminders themselves are Step 7. Both can be switched off in Settings.
 
@@ -711,13 +726,13 @@ Build:
 
 Done when:
 - [ ] On an installed iPhone and an Android phone, the morning notification arrives at the set time with the app closed.
-- [ ] Ticking off nothing on a test day reschedules the workout and adds the missed calories to the next day's plan.
+- [x] Ticking off nothing on a test day reschedules the workout and adds the missed calories to the next day's plan.
 - [ ] With a test Google account, a 35 minute gap gets a 30 minute workout, and the button adds it to the calendar.
 - [ ] The .ics file opens in Apple Calendar.
-- [ ] Moving a calendar event over today's workout makes the next app open offer a new time.
+- [x] Moving a calendar event over today's workout makes the next app open offer a new time.
 - [ ] The Sunday review shows last week and a full proposed next week.
-- [ ] The server stores no personal data beyond push subscriptions, reminder times and reminder text.
-- [ ] All tests and the build pass.
+- [x] The server stores no personal data beyond push subscriptions, reminder times and reminder text.
+- [x] All tests and the build pass.
 
 As built: src/lib/planner.ts (missed workout and missed food, always an offer), freetime.ts (gaps, 45 and 30 minute versions), reminders.ts (`buildSchedule` makes every reminder, for the in-app banner, the calendar file and push), pushsync.ts and public/push-sw.js (push), google.ts (busy times and events, token in memory only). Saved in store.planner. The server in server/ uses a D1 database instead of KV, because free KV can not be searched every minute; setup is in server/README.md. Phone notifications switch on when the `VITE_PUSH_URL` repository variable is set, and Google Calendar when `VITE_GOOGLE_CLIENT_ID` is set. Until then calendar alerts are used, and the app says so. Missed food is only offered to people who use the meal list, never on fat loss or under 18. Still to do with Dan: deploy the server, create the Google client ID and ask Google to verify the app, test on real phones.
 
@@ -751,9 +766,9 @@ Do this after Step 7 and before Step 8, when every feature exists. Explain only 
 Done when:
 - [ ] A new user is asked once, on the very first open, and can say yes or no.
 - [ ] The tour covers every tab and every Settings section, and can be skipped, resumed and replayed.
-- [ ] A test fails if a tab or Settings section has no help text.
+- [x] A test fails if a tab or Settings section has no help text.
 - [ ] The tour changes no user data. It works offline, at 390 px wide, in light and dark mode, and with a screen reader.
-- [ ] All tests and the build pass.
+- [x] All tests and the build pass.
 
 As built: every word is in src/data/help.ts (TOUR, TIPS, TOPICS, FAQ). The bottom tabs and the Settings sections are listed in src/data/tabs.ts, and src/pages/More.tsx builds its sections with `<Section id>`, so src/data/help.test.ts fails when one has no help text. src/components/Tour.tsx points at things by their `data-help` name (`help` on a Card). Seen tips and the place in the tour are saved in store.help. A new feature needs a line in TOPICS.
 
@@ -770,12 +785,12 @@ Check and fix, don't add features.
 - Write TESTING.md: a short checklist for Dan on a real iPhone and a real Android phone.
 
 Done when:
-- [ ] All Playwright phone tests pass.
+- [x] All Playwright phone tests pass.
 - [ ] Lighthouse scores are 90 or higher.
 - [ ] Installs and opens offline on iPhone (Safari) and Android (Chrome), and works in Samsung Internet and Firefox.
 - [ ] Every setup combination from the quiz gives working reminders or a clear fallback.
 - [ ] TESTING.md exists and Dan has ticked it on his own phones.
-- [ ] All tests and the build pass.
+- [x] All tests and the build pass.
 
 As built: phone tests are in e2e/phone.spec.ts (`npm run build`, then `npm run e2e`; iPhones need WebKit, or set NO_WEBKIT=1 to use the iPhone sizes in Chromium). GitHub runs them with WebKit after every push to main (.github/workflows/phone-tests.yml); they do not hold up the deploy. Text follows the phone's text size setting: the `text-scale` tag on Android, a small script in index.html on iPhones, up to 200%. So size text in rem, let rows wrap, and use `repeat(auto-fit, minmax(...))` for button grids. Splash pictures are in public/splash. Still to do with Dan: tick TESTING.md on real phones, and pick the app's name.
 
