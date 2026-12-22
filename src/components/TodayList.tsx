@@ -16,7 +16,7 @@ export default function TodayList({ p, day }: { p: Profile; day: DayPlan }) {
   const rows = meals.length + 1 + (day.focus !== 'Rest' ? 1 : 0) + (hide ? 0 : 1)
   const done = meals.filter((m) => food.meals[m.id]).length + Number(shakes.length > 0) + Number(day.focus !== 'Rest' && trained) + Number(!hide && enough)
   return (
-    <Card>
+    <Card help="list">
       <div className="flex items-baseline justify-between"><h2 className="font-bold">Today's list</h2><p className="text-sm text-muted">{done} of {rows} done</p></div>
       <ul className="mt-1 divide-y divide-line">
         {day.focus !== 'Rest' && <li><Link to="/workout" className={ROW}><Box on={trained} /><span className="flex-1 font-semibold">{day.label ?? `${day.focus} workout`}<span className="sr-only">{trained ? ', done' : ', not done yet'}</span></span><Icon name="chevron" size={18} className="text-muted" /></Link></li>}

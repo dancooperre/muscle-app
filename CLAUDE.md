@@ -714,6 +714,8 @@ Done when:
 - [ ] The tour changes no user data. It works offline, at 390 px wide, in light and dark mode, and with a screen reader.
 - [ ] All tests and the build pass.
 
+As built: every word is in src/data/help.ts (TOUR, TIPS, TOPICS, FAQ). The bottom tabs and the Settings sections are listed in src/data/tabs.ts, and src/pages/More.tsx builds its sections with `<Section id>`, so src/data/help.test.ts fails when one has no help text. src/components/Tour.tsx points at things by their `data-help` name (`help` on a Card). Seen tips and the place in the tour are saved in store.help. A new feature needs a line in TOPICS.
+
 ## Step 8: Ready for all phones (run when Dan says "complete")
 
 Check and fix, don't add features.

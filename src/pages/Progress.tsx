@@ -60,7 +60,7 @@ function Mine({ p }: { p: Profile }) {
       )}
       {note && <p role="status" className="text-sm font-semibold text-accent">{note}</p>}
 
-      <Card tone="hero">
+      <Card tone="hero" help="progress">
         <label htmlFor="weight-today" className="block text-lg font-bold">Your weight today</label>
         <p className="mb-3 mt-1 text-sm text-muted">{lastDay && lastDay !== today ? `Last time: ${fmtWeight(weights[lastDay], units)} on ${shortDate(lastDay)}.` : 'Best in the morning, before you eat.'}</p>
         <BodyInput key={units} id="weight-today" kind="weight" units={units} value={weights[today]} hint={lastDay ? weights[lastDay] : p.weightKg} onSave={(v) => s.setWeight(today, v)} />

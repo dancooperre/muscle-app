@@ -122,7 +122,7 @@ export default function Plan() {
       )}
 
       {which === 'this' && todayPlan && (
-        <Card tone={restDay ? 'default' : 'hero'}>
+        <Card help="today" tone={restDay ? 'default' : 'hero'}>
           <p className="text-xs font-semibold uppercase tracking-widest text-muted">Today</p>
           {restDay ? (
             <>
@@ -189,9 +189,9 @@ export default function Plan() {
 
       {todayPlan && !store.sessions[todayPlan.date]?.finishedAt && <DayCheckCard workout={!restDay && !todayPlan.doneBy} />}
 
-      {todayPlan && <SpentButton />}
+      {todayPlan && <div data-help="spent"><SpentButton /></div>}
 
-      {which === 'this' && <ActivityLogCard days={days} />}
+      {which === 'this' && <div data-help="activity"><ActivityLogCard days={days} /></div>}
 
       <Card>
         <div className="flex items-start gap-3">
@@ -216,7 +216,7 @@ export default function Plan() {
         </div>
       </Card>
 
-      <Card>
+      <Card help="strip">
         <Segmented label="Week" value={which} onChange={(w) => { setWhich(w); setSel(undefined) }} options={[{ v: 'this', label: 'This week' }, { v: 'next', label: 'Next week' }]} />
         <div className="mt-4"><WeekStrip days={days} selected={shown?.date} today={ymd(today)} onPick={(d) => setSel(d.day)} /></div>
         {shown && (

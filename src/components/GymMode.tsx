@@ -1,3 +1,4 @@
+import Tip from './Tip'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { getExercise, repUnit } from '../data/exercises'
@@ -398,6 +399,7 @@ function StepScreen({ step, session, steps, layout, units, loadable, resting, ti
         </>
       ) : timedRunning && step.kind !== 'timed' ? <><GymClock kind="work" sec={secLeft} total={clock!.total} paused={paused} /><Plus15 change={change} /></> : null}
 
+      <Tip ids={step.circuit ? ['gym', 'circuit'] : ['gym']} />
       <div>
         <p className="text-sm font-semibold uppercase tracking-widest text-accent">{PART_LABEL[step.part]}{step.circuit ? ' · circuit' : ''}</p>
         <h1 className="mt-1 text-4xl font-extrabold leading-tight [overflow-wrap:anywhere]">{step.name}</h1>

@@ -54,6 +54,9 @@ export const CLIPS: Record<string, { file: string; angle: 'front' | 'side' }> = 
   'db-shoulder-press': { file: 'seated-dumbbell-shoulder-press', angle: 'front' },
   'overhead-triceps-extension': { file: 'overhead-dumbbell-triceps-extension', angle: 'front' },
   'incline-db-curl': { file: 'incline-dumbbell-curl', angle: 'front' },
+  'step-up': { file: 'step-up', angle: 'side' },
+  'concentration-curl': { file: 'concentration-curl', angle: 'front' },
+  'walking-lunge': { file: 'walking-lunge', angle: 'side' },
 }
 
 /** Stopgap until there is a clip: exercise id to [YouTube video, channel]. Only videos that allow embedding. */

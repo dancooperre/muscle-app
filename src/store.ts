@@ -20,6 +20,7 @@ import { NO_TUNING, resetForGoal, type Tuning } from './lib/tuning'
 import type { DayCheck, Measures, PartId } from './lib/daycheck'
 import type { Daily } from './lib/trend'
 import type { CustomPlan } from './lib/plandraft'
+import { NO_HELP, type HelpState } from './data/help'
 import { EMPTY_PLANNER, moveSlots, withMoves, type Move, type PlannerState } from './lib/planner'
 
 interface State {
@@ -81,6 +82,9 @@ interface State {
   setPlanner: (p: Partial<PlannerState> | ((p: PlannerState) => Partial<PlannerState>)) => void
   /** put a missed workout on a new day, with the ones after it */
   moveWorkouts: (m: Move[]) => void
+  /** the walkthrough and tips they have seen */
+  help: HelpState
+  setHelp: (h: Partial<HelpState>) => void
   /** the day of the last backup file */
   backupAt?: string
   setBackupAt: (date: string) => void
@@ -146,6 +150,7 @@ const initial = {
   measures: {} as Measures,
   tuning: NO_TUNING,
   planner: EMPTY_PLANNER,
+  help: NO_HELP,
   backupAt: undefined as string | undefined,
 }
 const put = (d: Daily, date: string, v: number | undefined): Daily => { const out = { ...d }; if (v === undefined) delete out[date]; else out[date] = v; return out }
@@ -169,6 +174,7 @@ export const useStore = create<State>()(
       setCheck: (date, c) => set((s) => ({ checks: { ...s.checks, [date]: c } })),
       setMeasure: (id, date, cm) => set((s) => ({ measures: { ...s.measures, [id]: put(s.measures[id] ?? {}, date, cm) } })),
       setTuning: (tuning, profile = {}) => set((s) => ({ tuning, profile: { ...s.profile, ...profile } })),
+      setHelp: (h) => set((s) => ({ help: { ...s.help, ...h } })),
       setPlanner: (f) => set((s) => ({ planner: { ...s.planner, ...(typeof f === 'function' ? f(s.planner) : f) } })),
       moveWorkouts: (m) => set((s) => {
         const days = new Set(m.flatMap((x) => [x.from, x.to])), keep = <T,>(o: Record<string, T>, ok: (v: T) => boolean) => Object.fromEntries(Object.entries(o).filter(([d, v]) => !days.has(d) || ok(v)))

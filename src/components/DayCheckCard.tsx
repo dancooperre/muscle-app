@@ -22,7 +22,7 @@ export default function DayCheckCard({ workout }: { workout: boolean }) {
   const why = badReason(c)
   const result = why && workout ? (c?.full ? 'Full workout today. Stop early if you need to.' : `Because ${why}, each exercise has one set less today.`) : why ? 'Take it easy today, and try to get to bed early.' : 'You are good to go.'
   return (
-    <Card>
+    <Card help="check">
       <div className="flex items-center justify-between gap-2"><h2 className="font-bold">How are you today?</h2>{!open && <Button size="sm" variant="ghost" onClick={() => setOpen(true)}>Change</Button>}</div>
       {open && (
         <>

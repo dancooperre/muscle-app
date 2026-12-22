@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store'
 import { Button, Card, Chip, LinkButton, Row, Screen, SectionTitle, Segmented } from '../components/ui'
@@ -10,6 +10,7 @@ import { LEVEL_INFO } from '../lib/plan'
 import { goalsFor } from '../lib/goals'
 import { GOAL_LABEL } from '../lib/nutrition'
 import { steps } from '../data/quiz'
+import { SETTINGS, type SettingId } from '../data/tabs'
 import { describe } from '../lib/answers'
 import type { Level } from '../lib/types'
 import { loadChoice, saveChoice, type ThemeChoice } from '../lib/theme'
@@ -23,6 +24,9 @@ import UpdateCard from '../components/UpdateApp'
 import DataCard from '../components/DataCard'
 
 const LEVELS: Level[] = ['new', 'beginner', 'intermediate', 'advanced']
+
+/** Every part of this page goes through here, so a test can check that each one is explained in Help. */
+const Section = ({ id, children }: { id: SettingId; children: ReactNode }) => <div data-help={`set-${id}`}><SectionTitle>{SETTINGS[id]}</SectionTitle>{children}</div>
 
 export default function More() {
   const nav = useNavigate()
@@ -58,18 +62,17 @@ export default function More() {
         <p className="mt-1 text-xs text-muted">Used for greetings and reminders. Stored only on this phone.</p>
       </Card>
 
-      <div>
-        <SectionTitle>Your plan</SectionTitle>
+      <LinkButton to="/help" block icon="info">Help and walkthrough</LinkButton>
+
+      <Section id="plan">
         <Card><Row title="Make me a plan, build my own, or import one" value={customPlan ? 'Using your own plan' : 'Using the plan we make'} onClick={() => nav('/mine')} /></Card>
-      </div>
+      </Section>
 
-      <div>
-        <SectionTitle>Workout times</SectionTitle>
+      <Section id="times">
         <TimeSettings />
-      </div>
+      </Section>
 
-      <div>
-        <SectionTitle>Gym mode</SectionTitle>
+      <Section id="gym">
         <Card>
           <label className="flex min-h-11 items-center justify-between gap-3 text-sm"><span>Voice says what is next</span>
             <input type="checkbox" className="size-6 accent-[var(--color-accent)]" checked={prefs.voice} onChange={(e) => setPrefs({ voice: e.target.checked })} /></label>
@@ -79,30 +82,26 @@ export default function More() {
             <input type="checkbox" className="size-6 shrink-0 accent-[var(--color-accent)]" checked={prefs.handsFree !== false} onChange={(e) => setPrefs({ handsFree: e.target.checked })} /></label>
           <p className="mt-1 text-xs text-muted">Sounds play only while the app is open. We cannot promise alerts while your phone is locked.</p>
         </Card>
-      </div>
+      </Section>
 
-      <div>
-        <SectionTitle>Check-in and streaks</SectionTitle>
+      <Section id="checks">
         <Card>
           <label className="flex min-h-11 items-center justify-between gap-3 text-sm"><span>Ask how I slept and how sore I am</span>
             <input type="checkbox" className="size-6 shrink-0 accent-[var(--color-accent)]" checked={prefs.dayCheck !== false} onChange={(e) => setPrefs({ dayCheck: e.target.checked })} /></label>
           <label className="flex min-h-11 items-center justify-between gap-3 text-sm"><span>Show my weeks in a row</span>
             <input type="checkbox" className="size-6 shrink-0 accent-[var(--color-accent)]" checked={prefs.streaks !== false} onChange={(e) => setPrefs({ streaks: e.target.checked })} /></label>
         </Card>
-      </div>
+      </Section>
 
-      <div>
-        <SectionTitle>Your data</SectionTitle>
+      <Section id="data">
         <DataCard />
-      </div>
+      </Section>
 
-      <div>
-        <SectionTitle>App updates</SectionTitle>
+      <Section id="updates">
         <UpdateCard />
-      </div>
+      </Section>
 
-      <div>
-        <SectionTitle>Training</SectionTitle>
+      <Section id="training">
         <Card>
           <p className="text-sm text-muted">{summary}</p>
           <p className="mb-2 mt-4 text-sm font-semibold">Goal</p>
@@ -127,25 +126,22 @@ export default function More() {
           <LinkButton to="/answers" variant="secondary" block icon="edit" className="mt-4">{p.weightKg ? 'Edit all my answers' : 'Open answers'}</LinkButton>
           {!p.weightKg && <LinkButton to="/quiz" block className="mt-2">Start quiz</LinkButton>}
         </Card>
-      </div>
+      </Section>
 
-      <div>
-        <SectionTitle>Appearance</SectionTitle>
+      <Section id="look">
         <Card>
           <Segmented label="Appearance" value={theme} onChange={(v) => { setTheme(v); saveChoice(v) }} options={[{ v: 'auto', label: 'Auto' }, { v: 'light', label: 'Light' }, { v: 'dark', label: 'Dark' }]} />
           <p className="mt-2 text-xs text-muted">Auto follows your phone's light or dark setting.</p>
         </Card>
-      </div>
+      </Section>
 
-      <div>
-        <SectionTitle>Units</SectionTitle>
+      <Section id="units">
         <Card>
           <Segmented label="Units" value={units} onChange={setUnits} options={[{ v: 'imperial', label: 'US (lb, ft, in)' }, { v: 'metric', label: 'Metric (kg, cm)' }]} />
         </Card>
-      </div>
+      </Section>
 
-      <div>
-        <SectionTitle>Phone and calendar</SectionTitle>
+      <Section id="phone">
         <Card className="divide-y divide-line py-1!">
           {rows.map((r) => (
             <div key={r.id}>
@@ -161,18 +157,16 @@ export default function More() {
         {Object.values(connections).some((c) => c && c.method === 'ics-file') && (
           <Button variant="secondary" block icon="download" className="mt-2" onClick={() => downloadIcs('muscle-app-test.ics', buildIcs([testEvent()]))}>Download a test calendar file</Button>
         )}
-      </div>
+      </Section>
 
-      <div>
-        <SectionTitle>Reminders</SectionTitle>
+      <Section id="reminders">
         <ReminderSettings />
-      </div>
+      </Section>
 
       <LinkButton to="/exercises" block>Exercise library</LinkButton>
       <LinkButton to="/credits" block>Sources and credits</LinkButton>
 
-      <div>
-        <SectionTitle>Danger zone</SectionTitle>
+      <Section id="erase">
         <Card>
           <h2 className="font-bold">Erase all my data</h2>
           <p className="mt-1 text-sm text-muted">Deletes your plan, workouts, weights, photos, reminders and settings from this phone. Only want the newest version? Use "Update app" above, it keeps everything.</p>
@@ -190,7 +184,7 @@ export default function More() {
             </div>
           )}
         </Card>
-      </div>
+      </Section>
     </Screen>
   )
 }

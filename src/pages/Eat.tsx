@@ -38,9 +38,9 @@ function EatToday({ p }: { p: Profile }) {
   return (
     <Screen title="Eat" kicker={greet(p.name)}>
       {minor ? (
-        <Card tone="hero"><h2 className="font-bold">Today</h2><p className="mt-1 text-sm text-muted">Eat {meals.length} good meals{cut ? '' : ' and your shake'}. Tick them off as you go.</p></Card>
+        <Card tone="hero" help="eat"><h2 className="font-bold">Today</h2><p className="mt-1 text-sm text-muted">Eat {meals.length} good meals{cut ? '' : ' and your shake'}. Tick them off as you go.</p></Card>
       ) : (
-        <Card tone="hero">
+        <Card tone="hero" help="eat">
           <div className="flex items-center gap-4">
             <FuelRing total={fuel.total} hide={hide} easy={easy} />
             <div className="min-w-0 flex-1"><h2 className="text-lg font-extrabold">Daily Fuel</h2><p className="mt-1 text-sm text-muted">{bite?.text && !hide ? bite.text : fuel.total >= 99 ? 'All filled up. Nice work.' : bite ? `Next: ${bite.foods.map((f) => f.name.replace(/,.*$/, '').toLowerCase()).join(' or ')}.` : ''}</p></div>

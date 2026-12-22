@@ -72,7 +72,7 @@ export default function Workout() {
     )
   }
   const strip = (selected: string) => (
-    <WeekStrip days={wk.days} selected={selected} today={todayStr} done={(d) => d.focus !== 'Rest' && (!!sessions[d.date]?.finishedAt || !!d.doneBy)} onPick={(d) => setPicked(d.date)} />
+    <div data-help="week"><WeekStrip days={wk.days} selected={selected} today={todayStr} done={(d) => d.focus !== 'Rest' && (!!sessions[d.date]?.finishedAt || !!d.doneBy)} onPick={(d) => setPicked(d.date)} /></div>
   )
   const rest = picked ? wk.days.find((d) => d.date === picked && d.focus === 'Rest') : undefined
   if (rest) {
@@ -310,12 +310,12 @@ export default function Workout() {
               <Stat label="Exercises" value={preview.length} />
               <Stat label="Sets" value={preview.reduce((n, e) => n + e.plan.length, 0)} />
             </div>
-            <Button size="lg" block className="mt-4" icon="bolt" onClick={() => { unlockAudio(); setStarting('gym') }}>Start gym mode</Button>
+            <Button size="lg" block className="mt-4" icon="bolt" data-help="gym" onClick={() => { unlockAudio(); setStarting('gym') }}>Start gym mode</Button>
             <Button variant="secondary" block className="mt-2" onClick={() => setStarting('list')}>Start in list view</Button>
             {stored && <Button variant="ghost" block size="sm" className="mt-1" onClick={() => dropDraft(date)}>Reset my changes</Button>}
             <Why>Built from your level ({p.level}), your equipment, your sore spots, and your times: {times.warmup} min warm-up, {times.workout} min workout, {times.cooldown} min cool-down. Smaller exercises drop first if time is short, and the big lifts stay. Rep ranges: 6-10 on big lifts, 8-12 on the rest.</Why>
           </Card>
-          <DayTable session={view} layout={layout} prefs={prefs} units={units} live={false} locked={false} onEdit={editDay} onPrefs={setPrefs} onLogNext={logNext} />
+          <div data-help="table"><DayTable session={view} layout={layout} prefs={prefs} units={units} live={false} locked={false} onEdit={editDay} onPrefs={setPrefs} onLogNext={logNext} /></div>
           {moveTargets.length > 0 && (
             <Card>
               <h3 className="font-bold">Move to another day</h3>

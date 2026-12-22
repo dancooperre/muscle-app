@@ -29,7 +29,7 @@ export default function RestDaysPicker({ input, pick, onPick, usual, when, from 
   const resting = week.days.filter((d) => d.focus === 'Rest').length
   return (
     <>
-      <Card>
+      <Card help="days">
         <h2 className="text-lg font-bold leading-snug">What days are you available this week to work out?</h2>
         <p className="mb-3 mt-1 text-sm text-muted">{when}. Tap a day to change it.</p>
         <DayChips label="Days you are available" value={pick.available} locked={ALL_DAYS.filter((d) => d < from)} onChange={(available) => onPick({ ...pick, available })} />

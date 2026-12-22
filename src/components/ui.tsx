@@ -52,9 +52,9 @@ export function Screen({ kicker, title, subtitle, action, children }: { kicker?:
 /** Back-compat name used by older screens. */
 export const Page = Screen
 
-export function Card({ children, className, tone = 'default' }: { children: ReactNode; className?: string; tone?: 'default' | 'hero' | 'flat' }) {
+export function Card({ children, className, tone = 'default', help }: { children: ReactNode; className?: string; tone?: 'default' | 'hero' | 'flat'; /** the name the walkthrough finds it by, see data/help.ts */ help?: string }) {
   return (
-    <section className={cx('rounded-3xl p-4',
+    <section data-help={help} className={cx('rounded-3xl p-4',
       tone === 'default' && 'border border-line bg-surface',
       tone === 'hero' && 'border border-accent/40 bg-gradient-to-br from-accent/15 via-surface to-surface',
       tone === 'flat' && 'bg-surface2', className)}>

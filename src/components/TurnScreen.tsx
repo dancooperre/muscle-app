@@ -1,3 +1,4 @@
+import Tip from './Tip'
 import { useEffect, useState } from 'react'
 import { getExercise, repUnit } from '../data/exercises'
 import { ME, partnerKg, setPartnerKg, working, type Turn } from '../lib/crew'
@@ -21,6 +22,7 @@ export default function TurnScreen({ session, turn, units, loadable, onDraft, ch
   useEffect(() => { onDraft(e ? { id: 'turn', ...me } : undefined); return () => onDraft(undefined) }, [e, me, onDraft])
   return (
     <div>
+      <div className="mb-3"><Tip ids={['partners']} /></div>
       <p className="text-sm font-semibold uppercase tracking-widest text-accent">Round {turn.round} of {turn.rounds}</p>
       <ul className="mt-2 space-y-3">
         {turn.roles.map((r) => {

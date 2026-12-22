@@ -1,3 +1,4 @@
+import Tip from '../components/Tip'
 import { useState } from 'react'
 import { Navigate, useSearchParams } from 'react-router-dom'
 import Icon from '../components/Icon'
@@ -45,6 +46,7 @@ function Builder({ p }: { p: Profile }) {
   const more = INGREDIENT_LIST.filter((x) => !ADDONS.includes(x.id) && !(a[x.id] !== undefined) && canHave(x, p))
   return (
     <Screen title="Shake builder" subtitle={name} action={<LinkButton to="/eat" size="sm" icon="back">Eat</LinkButton>}>
+      <Tip ids={['shake']} />
       <Card tone="hero" className="sticky top-2 z-10 bg-surface!">
         {hide ? <p className="font-semibold">{t.protein >= 25 ? 'Good for protein and energy' : 'Good for energy'}</p> : (
           <dl className="grid grid-cols-4 gap-1 text-center" aria-live="polite">

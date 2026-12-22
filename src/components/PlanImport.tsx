@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { getExercise } from '../data/exercises'
+import Tip from './Tip'
 import { Badge, Button, Card, Chip, Why, cx, inputCls } from './ui'
 import { fmtWeight } from '../lib/units'
 import { DAY_NAMES } from '../lib/plan'
@@ -75,6 +76,7 @@ export default function PlanImport({ units, equipment, daysPerWeek, onSave, onCa
   if (!parsed) {
     return (
       <div className="space-y-3">
+        <Tip ids={['import']} />
         <Card>
           <h2 className="text-lg font-bold">I already have a plan</h2>
           <p className="mt-1 text-sm text-muted">Your plan is read on this phone and never uploaded. Nothing is saved until you approve it.</p>

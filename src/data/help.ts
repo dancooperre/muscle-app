@@ -1,0 +1,143 @@
+import { SETTINGS, type SettingId } from './tabs'
+
+/**
+ * Every word of the walkthrough, the small tips and the Help page. New feature? Add a line to TOPICS, and to TOUR if
+ * people should see it on day one. `target` is the data-help name of the thing on the screen to point at.
+ */
+export const WELCOME: { icon: 'workout' | 'bolt' | 'eat' | 'progress'; title: string; text: string }[] = [
+  { icon: 'workout', title: 'It plans your workouts', text: 'You get a week of workouts that fits your level, your days and the equipment you have.' },
+  { icon: 'bolt', title: 'It coaches you at the gym', text: 'Gym mode shows one exercise at a time, counts your rest and says what is next.' },
+  { icon: 'eat', title: 'It helps you eat enough', text: 'You get a daily target, a simple meal list and shakes that make it easier.' },
+  { icon: 'progress', title: 'It tracks your progress', text: 'Weigh in and log your lifts. Every Sunday the app shows how you are doing and offers changes.' },
+]
+
+export interface Stop { id: string; path: string; target?: string; title: string; text: string }
+const setting = (id: SettingId, text: string): Stop => ({ id: `set-${id}`, path: '/more', target: `set-${id}`, title: SETTINGS[id], text })
+export const TOUR: Stop[] = [
+  { id: 'plan', path: '/plan', target: 'today', title: 'Plan', text: 'Your day starts here: what to train and how much to eat. Open it every morning.' },
+  { id: 'list', path: '/plan', target: 'list', title: "Today's list", text: 'Tick off your workout, meals and shake as you go.' },
+  { id: 'workout', path: '/workout', target: 'week', title: 'Workout', text: 'Your whole week, Monday to Sunday. Tap a day to see its exercises.' },
+  { id: 'gym', path: '/workout', target: 'gym', title: 'Gym mode', text: 'Tap this button at the gym. It leads you through every set, and saves as you go.' },
+  { id: 'eat', path: '/eat', target: 'eat', title: 'Eat', text: 'See how your eating is going today. Ticking off meals is enough, so you never have to weigh food.' },
+  { id: 'progress', path: '/progress', target: 'progress', title: 'Progress', text: 'Weigh in here, in the morning before you eat. Your records and charts are here too.' },
+  { id: 'sunday', path: '/checkin', target: 'days', title: 'Sunday check-in', text: 'Every Sunday, tell us which days you are available. Your workouts move to those days.' },
+  { id: 'more', path: '/more', title: 'More: your settings', text: 'Here you can change anything about the app. Let us go through it one part at a time.' },
+  setting('plan', 'Use the plan we make, build your own, or bring one you already have.'),
+  setting('times', 'Choose how long you train. A change can last a week, until a date, or for good.'),
+  setting('gym', 'Switch the voice, the beeps and the hands-free timer on or off.'),
+  setting('checks', 'Hide the daily question about sleep, or your weeks in a row, if you do not want them.'),
+  setting('data', 'Everything you enter is kept on this phone. Export a backup file now and then to be safe.'),
+  setting('updates', 'Get the newest version of the app here. Your data stays as it is.'),
+  setting('training', 'Change your goal, your level and the equipment you have. Your plan follows right away.'),
+  setting('look', 'Pick light or dark, or let it follow your phone.'),
+  setting('units', 'Switch between pounds and kilograms any time.'),
+  setting('phone', 'Tell us your phone and calendar, so reminders work the right way.'),
+  setting('reminders', 'Choose what we remind you about and when. Set quiet hours, so nothing wakes you up.'),
+  setting('erase', 'This deletes everything on this phone, and it asks twice. To start fresh, export a backup first.'),
+]
+
+export const TIPS = {
+  gym: 'Tap Done after each set and the rest timer starts by itself. With Hands-free on, tap Start once and the timer logs your sets.',
+  circuit: 'In a circuit you do one set of each exercise, then go around again. The short clock between them is time to move.',
+  partners: 'Everyone gets a job each turn: lift, spot or rest. Swap jobs when the screen changes.',
+  import: 'Paste your plan or pick a spreadsheet. You check everything before it is saved.',
+  shake: 'Drag a slider to change an ingredient. The numbers at the top change with it.',
+} as const
+export type TipId = keyof typeof TIPS
+
+export interface Topic { id: string; group: string; title: string; text: string; path: string; target?: string; /** extra words people may search for */ words?: string; /** only shown to people of 18 and older */ adult?: boolean }
+const S = 'Settings'
+const set = (id: SettingId, title: string, text: string, words?: string): Topic => ({ id: `${id}-${title}`, group: S, title, text, path: '/more', target: `set-${id}`, words })
+export const TOPICS: Topic[] = [
+  { id: 'plan', group: 'Plan', title: 'Plan tab', text: 'Shows today: your workout, your calories and your protein. Below that is your whole week.', path: '/plan', target: 'today', words: 'home start' },
+  { id: 'list', group: 'Plan', title: "Today's list", text: 'Tick off your workout, meals, shake and protein goal. It is the same list as on the Eat tab.', path: '/plan', target: 'list', words: 'checklist tick' },
+  { id: 'catch', group: 'Plan', title: 'Update my plan', text: 'If you miss a workout, a card offers a new day for it. Tap "Update my plan" to use it, or "Leave it" to skip it.', path: '/plan', words: 'missed skip catch up' },
+  { id: 'time', group: 'Plan', title: "Today's workout time", text: 'Set when you want to train today and add it to your calendar. If your Google Calendar is connected, the app finds a free gap.', path: '/plan', target: 'time', words: 'calendar busy schedule' },
+  { id: 'check', group: 'Plan', title: 'How are you today?', text: 'Tell us if you slept badly or are very sore. That workout gets one set shorter, and you can still do the full one.', path: '/plan', target: 'check', words: 'sleep sore tired' },
+  { id: 'spent', group: 'Plan', title: "I'm spent today", text: 'For days when sport or work wore you out. Your workout moves to a free day, and you get some extra food.', path: '/plan', target: 'spent', words: 'tired exhausted' },
+  { id: 'log', group: 'Plan', title: 'Log a workout or sport', text: 'Write down something you did outside this plan. A lift can count as your workout for that day.', path: '/plan', target: 'activity', words: 'running already lifted' },
+  { id: 'why', group: 'Plan', title: 'Why this?', text: 'Tap it next to any number to see how we picked it.', path: '/plan', words: 'explain reason' },
+  { id: 'week', group: 'Plan', title: 'This week and Next week', text: 'All seven days, with rest days. Tap a day for its details.', path: '/plan', target: 'strip', words: 'calendar days' },
+  { id: 'checkin', group: 'Plan', title: 'Sunday check-in', text: 'Weigh in, look back at your week and pick the days you are available. The card shows up on your Plan tab every Sunday.', path: '/checkin', target: 'days', words: 'weekly available rest days' },
+  { id: 'midweek', group: 'Plan', title: 'Change my days this week', text: 'Something came up? Pick new days in the middle of the week, and your workouts move.', path: '/checkin?week=this', target: 'days', words: 'rest day move' },
+
+  { id: 'workout', group: 'Workout', title: 'Workout tab', text: "Today's exercises with sets, reps and weights. Tap another day at the top to look ahead.", path: '/workout', target: 'week' },
+  { id: 'gym', group: 'Workout', title: 'Start gym mode', text: 'Goes full screen and takes you through the workout one step at a time. It saves after every set, so you can close the app.', path: '/workout', target: 'gym', words: 'timer rest coach' },
+  { id: 'listview', group: 'Workout', title: 'Start in list view', text: 'Shows all exercises at once, and you log sets in any order.', path: '/workout', target: 'gym' },
+  { id: 'startscreen', group: 'Workout', title: 'The start screen', text: 'Skip the warm-up or cool-down, say who trains with you and check your weights. Then tap "Looks good, start".', path: '/workout', target: 'gym', words: 'weights warm-up cool-down spotter' },
+  { id: 'hands', group: 'Workout', title: 'Hands-free', text: 'The timer runs the workout and logs each set for you. Tap Fix if you did something else.', path: '/more', target: 'set-gym', words: 'loop automatic auto' },
+  { id: 'gymbuttons', group: 'Workout', title: 'Back, Skip, Do later, Swap and Pause', text: 'These are in gym mode. Skip has no penalty, Do later puts the exercise at the end, and Swap gives you another one for the same muscles.', path: '/workout', target: 'gym', words: 'machine taken busy' },
+  { id: 'rating', group: 'Workout', title: 'Easy, Ideal or Hard', text: 'Rate an exercise after its last set. The app uses it to pick your next weight.', path: '/workout', words: 'rate feel' },
+  { id: 'push', group: 'Workout', title: 'Push week', text: 'When you have earned more weight, we ask if you want to try it. "Stay" keeps your weight for 2 weeks.', path: '/workout', words: 'heavier increase progress' },
+  { id: 'strength', group: 'Workout', title: 'Find your strength week', text: 'A week of careful test sets that shows what you can lift. Run it again any time under Training.', path: '/more', target: 'set-training', words: 'max test 1rm' },
+  { id: 'table', group: 'Workout', title: 'The day table', text: 'Each box is one set. Tap an exercise to add or remove sets, change the rest or link it into a circuit.', path: '/workout', target: 'table', words: 'columns circuit superset' },
+  { id: 'move', group: 'Workout', title: 'Move to another day', text: 'One tap moves the whole workout to a rest day this week.', path: '/workout', words: 'reschedule' },
+  { id: 'partners', group: 'Workout', title: 'Training partners', text: 'Pick 2, 3 or 4 people on the start screen. One phone tells everyone when to lift, spot or rest.', path: '/workout', target: 'gym', words: 'friends together spotter' },
+  { id: 'plates', group: 'Workout', title: 'Plate calculator', text: 'Type a weight and see which plates go on each side of the bar.', path: '/workout', words: 'barbell' },
+  { id: 'fix', group: 'Workout', title: 'Change what I did', text: 'Fix the sets, reps or weight of a finished workout. Your next targets follow.', path: '/workout', words: 'edit mistake wrong' },
+  { id: 'library', group: 'Workout', title: 'Exercise library', text: 'Every exercise with a demo, the muscles it works and form tips.', path: '/exercises', words: 'video how to form' },
+  { id: 'own', group: 'Workout', title: 'Build or import your own plan', text: 'Pick exercises yourself, or paste a plan or spreadsheet you already have. It is read on your phone and never uploaded.', path: '/mine', words: 'custom excel csv' },
+
+  { id: 'eat', group: 'Eat', title: 'Eat tab', text: 'Your meals and your shake for today. Tick them off as you eat.', path: '/eat', target: 'eat' },
+  { id: 'fuel', group: 'Eat', title: 'Daily Fuel', text: 'A ring that fills up as you eat: protein, calories, fruit and vegetables. Going over your target never empties it.', path: '/eat', target: 'eat', words: 'ring score', adult: true },
+  { id: 'addfood', group: 'Eat', title: 'Add food or a drink', text: 'Search, type calories or pick a usual portion. This is optional, ticking meals is enough.', path: '/log', words: 'log calories track', adult: true },
+  { id: 'scan', group: 'Eat', title: 'Scan a food', text: 'Scan the barcode on a package to see its numbers and score. Only the barcode number leaves your phone.', path: '/scan', words: 'barcode camera store', adult: true },
+  { id: 'score', group: 'Eat', title: 'Food score', text: 'From 0 to 100: how well a food fits your goal. Great is 70 or more.', path: '/log', words: 'points rating', adult: true },
+  { id: 'shake', group: 'Eat', title: 'Shake builder', text: 'Start from a shake that fits you and change any ingredient. You can save your favorites.', path: '/shake', words: 'recipe protein' },
+  { id: 'gap', group: 'Eat', title: 'Fill my gap', text: 'Makes your shake bigger or smaller, so it covers what you still need today.', path: '/shake', words: 'calories left', adult: true },
+  { id: 'ahead', group: 'Eat', title: 'Plan ahead', text: 'Put meals on tomorrow or the whole week, then tap once to log them.', path: '/ahead', words: 'meal prep', adult: true },
+  { id: 'recipes', group: 'Eat', title: 'My recipes', text: 'Paste a list of ingredients to save a recipe. You can share it with a friend by QR code.', path: '/recipes', words: 'cook meals' },
+  { id: 'shopping', group: 'Eat', title: 'Shopping list', text: 'What you need for your shakes and planned meals. Tick things off in the store.', path: '/shopping', words: 'groceries' },
+  { id: 'easy', group: 'Eat', title: 'Eating settings', text: 'Hide all numbers, switch off the daily tip, or start an easy week where only protein counts.', path: '/eat', words: 'holiday travel hide numbers', adult: true },
+
+  { id: 'progress', group: 'Progress', title: 'Progress tab', text: 'Your weight, records and strength charts in one place.', path: '/progress', target: 'progress' },
+  { id: 'weigh', group: 'Progress', title: 'Weigh in', text: 'Type your weight in the morning, before you eat. We look at the average of the week, because one day can jump around.', path: '/progress', target: 'progress', words: 'scale weight trend' },
+  { id: 'records', group: 'Progress', title: 'Records and strength', text: 'Your best lift for each exercise, and a chart of how it grows.', path: '/progress', words: 'pr max chart' },
+  { id: 'weekly', group: 'Progress', title: 'Weekly check', text: 'If your weight goes too fast or too slow for 2 weeks, we offer a change. Nothing changes unless you say yes.', path: '/checkin', words: 'calories adjust' },
+  { id: 'body', group: 'Progress', title: 'Photos and measurements', text: 'Measure your arms, chest and more. From 18 you can also take progress photos, which never leave your phone.', path: '/body', words: 'pictures tape waist' },
+  { id: 'streak', group: 'Progress', title: 'Weeks in a row', text: 'Counts the weeks with at least one workout. Rest days never break it.', path: '/progress', words: 'streak' },
+
+  { id: 'more', group: S, title: 'More tab', text: 'All your settings, this Help page and the exercise library.', path: '/more' },
+  set('plan', 'Your plan', 'Switch between the plan we make and your own.'),
+  set('times', 'Workout times', 'Minutes for the warm-up, workout and cool-down. Pick how long a change lasts.', 'duration shorter longer busy'),
+  set('gym', 'Voice and beeps', 'The voice says what is next, and beeps end your rest. Both work only while the app is open.', 'sound music mute'),
+  set('checks', 'Check-in and streaks', 'Switch the daily sleep question and your weeks in a row on or off.'),
+  set('data', 'Export and Import', 'Export saves everything in one file. Import puts it back, for example on a new phone.', 'backup transfer restore save'),
+  set('updates', 'Update app', 'Loads the newest version. It never touches what you saved.', 'version new features'),
+  set('training', 'Goal, level and equipment', 'Change any of these and your plan follows right away.', 'bulk lean gym home'),
+  set('training', 'Edit all my answers', 'Every quiz answer in one list. Tap one to change it.', 'quiz sore injury'),
+  set('look', 'Light and dark', 'Auto follows your phone.', 'theme color'),
+  set('units', 'Pounds or kilograms', 'Changes every number in the app. Nothing you saved is lost.', 'lb kg feet cm'),
+  set('phone', 'Phone and calendar', 'Pick the phone and calendar you use, so we set up reminders the right way.', 'google apple outlook'),
+  set('reminders', 'Reminders', 'Pick how, when and about what we remind you. "Test reminder" shows if it works.', 'notifications alerts quiet hours'),
+  set('erase', 'Erase all my data', 'Deletes everything on this phone. It asks twice, because it cannot be undone.', 'delete reset'),
+]
+
+export const FAQ: { q: string; a: string; path?: string; target?: string }[] = [
+  { q: 'How do I put it on my home screen?', a: 'iPhone: open the site in Safari, tap Share, then "Add to Home Screen". Android: open the browser menu and tap "Install app". On an iPhone, export your data first, because the installed app starts empty.', path: '/more', target: 'set-data' },
+  { q: 'What if I miss a workout?', a: 'Nothing bad happens. Your Plan tab offers a new day for it, and you can also just skip it.', path: '/plan' },
+  { q: 'How does it pick my weight?', a: 'It starts with a safe guess or your test sets. Then it adds reps first, and offers more weight when you hit them all and it was not hard. You can always change it.', path: '/workout' },
+  { q: 'Where is my data kept?', a: 'Only on this phone. There is no account. Export a backup file now and then, so you can bring it to a new phone.', path: '/more', target: 'set-data' },
+  { q: 'Does it work without internet?', a: 'Yes, after you have opened it once. YouTube videos, looking up a new barcode and calendar checks need internet.' },
+  { q: 'Why did my calories change?', a: 'You said yes to a change in the weekly check, tapped "I\'m spent today", or changed your goal. Tap the small i next to your calories to see why.', path: '/plan' },
+]
+/** "What can this app do for me?" */
+export const SUMMARY = ['Plans your workouts around your level, days and equipment.', 'Leads you through each workout, set by set.', 'Tells you how much to eat, and builds shakes to help.', 'Shows your weight and strength over time, and offers changes on Sundays.', 'Keeps everything on your phone. No account.']
+
+/** Every word has to be found somewhere in the topic. */
+export function searchHelp(text: string, adult: boolean): Topic[] {
+  const words = text.toLowerCase().split(/\s+/).filter(Boolean)
+  return TOPICS.filter((t) => adult || !t.adult).filter((t) => { const all = `${t.group} ${t.title} ${t.text} ${t.words ?? ''}`.toLowerCase(); return words.every((w) => all.includes(w)) })
+}
+
+/** What someone has seen, saved on the phone and in the backup. */
+export interface HelpState { /** their answer to "Would you like a quick walkthrough?" */ asked?: 'yes' | 'no'; /** the stop they are at. Missing = not running. */ at?: number; tips: string[] }
+export const NO_HELP: HelpState = { tips: [] }
+export function cleanHelp(raw: unknown): HelpState {
+  const r = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>
+  return {
+    ...(r.asked === 'yes' || r.asked === 'no' ? { asked: r.asked } : {}),
+    ...(Number.isInteger(r.at) && (r.at as number) >= 0 && (r.at as number) < TOUR.length ? { at: r.at as number } : {}),
+    tips: Array.isArray(r.tips) ? Object.keys(TIPS).filter((t) => (r.tips as unknown[]).includes(t)) : [],
+  }
+}

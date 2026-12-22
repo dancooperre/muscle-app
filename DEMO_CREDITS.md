@@ -26,6 +26,7 @@ Each one is an `.mp4`, a `.webm` and a `.webp` still, all recorded with `tools/d
 | cable-lateral-raise | Our own animation, player v21 | CC BY 4.0, credit above |
 | chin-up | Our own animation, player v21 | CC BY 4.0, credit above |
 | close-grip-pulldown | Our own animation, player v21 | CC BY 4.0, credit above |
+| concentration-curl | Our own animation, player v23 | CC BY 4.0, credit above |
 | conventional-deadlift | Our own animation, player v21 | CC BY 4.0, credit above |
 | dumbbell-bench-press | Our own animation, player v21 | CC BY 4.0, credit above |
 | dumbbell-curl | Our own animation, player v21 | CC BY 4.0, credit above |
@@ -54,8 +55,10 @@ Each one is an `.mp4`, a `.webm` and a `.webp` still, all recorded with `tools/d
 | seated-dumbbell-shoulder-press | Our own animation, player v22 | CC BY 4.0, credit above |
 | skull-crusher | Our own animation, player v21 | CC BY 4.0, credit above |
 | stationary-cycling | Our own animation, player v21 | CC BY 4.0, credit above |
+| step-up | Our own animation, player v23 | CC BY 4.0, credit above |
 | straight-arm-pulldown | Our own animation, player v21 | CC BY 4.0, credit above |
 | triceps-pushdown | Our own animation, player v21 | CC BY 4.0, credit above |
+| walking-lunge | Our own animation, player v23 | CC BY 4.0, credit above |
 
 ## YouTube videos
 

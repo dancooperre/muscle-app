@@ -6,6 +6,8 @@ import { UpdateBanner } from './components/UpdateApp'
 import Home from './pages/Home'
 import Quiz from './pages/Quiz'
 
+const Tour = lazy(() => import('./components/Tour'))
+const Help = lazy(() => import('./pages/Help'))
 const ReminderSync = lazy(() => import('./components/ReminderSync'))
 const Plan = lazy(() => import('./pages/Plan'))
 const More = lazy(() => import('./pages/More'))
@@ -57,12 +59,13 @@ function Shell() {
         {DemoCheck && <Route path="/dev/demos" element={<DemoCheck />} />}
         <Route path="/progress" element={<Progress />} />
         <Route path="/body" element={<Body />} />
+        <Route path="/help" element={<Help />} />
         <Route path="/more" element={<More />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       </Suspense>
       {showTabs && <TabBar />}
-      <Suspense fallback={null}><ReminderSync /></Suspense>
+      <Suspense fallback={null}><ReminderSync /><Tour /></Suspense>
     </>
   )
 }

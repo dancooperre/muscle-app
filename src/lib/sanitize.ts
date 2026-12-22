@@ -9,6 +9,7 @@ import { isGearId } from './equipment'
 import { cleanChecks, cleanMeasures } from './daycheck'
 import { cleanFood } from './food'
 import { cleanDaily, cleanTuning } from './tuning'
+import { cleanHelp } from '../data/help'
 import { cleanPlanner } from './planner'
 import { START_LABEL } from './start'
 type Obj = Record<string, unknown>
@@ -182,6 +183,7 @@ export function sanitizeState(raw: unknown): Obj {
   if ('checks' in raw) s.checks = cleanChecks(raw.checks)
   if ('measures' in raw) s.measures = cleanMeasures(raw.measures)
   if ('tuning' in raw) s.tuning = cleanTuning(raw.tuning)
+  if ('help' in raw) s.help = cleanHelp(raw.help)
   if ('planner' in raw) s.planner = cleanPlanner(raw.planner)
   if ('backupAt' in raw && !ymd(raw.backupAt)) delete s.backupAt
   if ('food' in raw) s.food = cleanFood(raw.food)
