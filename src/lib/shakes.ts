@@ -77,7 +77,7 @@ export function personalise(a: Amounts, p: Eater): { amounts: Amounts; changed: 
 // ---- which one first ---------------------------------------------------------------------------
 export function recommend(p: Eater, week = 1, stage?: ShakeStage): { id: string; why: string } {
   const plain = pick(p, week)
-  if (p.goal === 'cut' || p.dairyFree || isMinor(p)) return plain
+  if (p.goal === 'cut' || p.goal === 'same' || p.dairyFree || isMinor(p)) return plain
   if (stage === 'fast') return { id: 'lean', why: 'You gained faster than planned, so this one has plenty of protein and fewer calories.' }
   if (stage === 'heavier') return { ...plain, why: `${plain.why} You are heavier now, so it has extra protein. The Before bed shake is a good second one.` }
   return plain
@@ -85,6 +85,7 @@ export function recommend(p: Eater, week = 1, stage?: ShakeStage): { id: string;
 function pick(p: Eater, week: number): { id: string; why: string } {
   if (p.dairyFree) return { id: 'dairy-free', why: 'You asked for dairy-free food, so this one has soy milk and no dairy.' }
   if (isMinor(p)) return { id: 'budget', why: 'Real food builds muscle too. Under 18 we leave out protein powder and creatine.' }
+  if (p.goal === 'same') return { id: 'lean', why: 'High in protein for its calories, which is what builds muscle while your weight stays the same.' }
   if (p.goal === 'cut') return { id: 'lean', why: 'High in protein for its calories, which protects your muscle while you lose fat.' }
   if (p.appetite === 'small') return p.goal === 'hard' || p.goal === 'max' ? { id: 'full', why: 'You fill up fast and want to gain, so this packs a lot of calories into a small glass.' } : { id: 'starter', why: 'A small, easy shake for a small appetite.' }
   if (p.budget === 'low') return { id: 'budget', why: 'You picked a low food budget. Milk, oats and peanut butter are cheap calories, and no powder is needed.' }

@@ -38,7 +38,7 @@ export function nextBite(had: Required<Eaten>, goal: DayGoal, p: Partial<Profile
     const foods = uniq(turn(pool.filter((f) => ['fruit', 'veg', 'beans'].includes(f.cat) && (f.per.fiber ?? 0) >= 2)))
     return { text: `Fruit, vegetables and fiber are next. Try ${list(foods.map(said))}.`, foods }
   }
-  const lean = p.goal === 'cut'
+  const lean = p.goal === 'cut' || p.goal === 'same'
   const foods = uniq(turn(pool.filter((f) => (lean ? ['fruit', 'beans', 'protein'].includes(f.cat) : ['nuts', 'grain'].includes(f.cat)) && (lean || (f.per.kcal * f.grams) / 100 >= 100))))
   return { text: `You have ${(Math.round(needK / 10) * 10).toLocaleString()} kcal left today. Try ${list(foods.map(said))}.`, foods }
 }

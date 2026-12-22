@@ -8,7 +8,7 @@ import { addDays, parseYmd, ymd } from './week'
 
 /** Percent of body weight a week that each goal aims for. */
 export const AIM: Record<Goal, { min: number; max: number }> = {
-  lean: { min: 0.25, max: 0.5 }, hard: { min: 0.25, max: 0.5 }, max: { min: 0.25, max: 0.5 }, cut: { min: -1, max: -0.5 },
+  lean: { min: 0.25, max: 0.5 }, hard: { min: 0.25, max: 0.5 }, max: { min: 0.25, max: 0.5 }, cut: { min: -1, max: -0.5 }, same: { min: -0.25, max: 0.25 },
 }
 export const HEAVIER_KG = 5
 const RE_WEIGH_KG = 2.5
@@ -62,9 +62,9 @@ export function droppingFast({ p, weights, date, tuning }: Pick<CheckInput, 'p' 
   return [0, 7, 14].every((k) => { const r = weekTrend(weights, plus(date, -k)); return r.change !== undefined && r.before !== undefined && r.change / r.before < -0.01 })
 }
 
-/** The shake stage that fits right now, with the reason in one line. Fat loss has no stages. */
+/** The shake stage that fits right now, with the reason in one line. Fat loss and same weight have no stages. */
 export function stageFor(i: Pick<CheckInput, 'p' | 'weights' | 'week' | 'date' | 'programStart' | 'tuning'>, rate?: number): Check['stage'] {
-  if (i.p.goal === 'cut') return undefined
+  if (i.p.goal === 'cut' || i.p.goal === 'same') return undefined
   if (i.week <= 4) return { id: 'start', why: 'Your first 4 weeks: one easy shake a day while your body gets used to eating more.' }
   const dates = Object.keys(i.weights).filter((d) => d <= i.date).sort(), first = dates[0] ? i.weights[dates[0]] : i.p.weightKg
   const now = weekTrend(i.weights, i.date).now
@@ -107,6 +107,20 @@ function findOffer(i: CheckInput, trend: WeekTrend): Offer | undefined {
     return reWeigh(i, trend)
   }
 
+  if (p.goal === 'same') {
+    if (rate > 0.25) {
+      const second = !!again('fast')
+      if (!room) return undefined
+      return { kind: 'fast', again: second, title: 'Eat a little less', why: `Your weight has gone up for 2 weeks, and this plan keeps it the same.${waist === 'up' ? ' Your waist is growing too.' : ''}`,
+        choices: [eat(-CUT_STEP_KCAL), second && waist === 'up' ? { id: 'cut', label: `Switch to "${GOAL_LABEL.cut}"`, change: switchTo(i, 'cut', -1) } : { id: 'lean', label: 'I want to gain', note: `This switches your goal to "${GOAL_LABEL.lean}".`, change: { goal: 'lean', kcal: 0, steps: 0, cardio: 0 } }] }
+    }
+    if (rate < -0.25) return { kind: 'slow', again: !!again('slow'), title: 'Eat a little more', why: 'Your weight has gone down for 2 weeks, and this plan keeps it the same.', choices: [eat(CUT_STEP_KCAL)] }
+    if (i.lifts === 'down') return again('weaker')
+      ? { kind: 'weaker', again: true, title: `Switch to "${GOAL_LABEL.lean}"`, why: 'Your weight is steady, but your big lifts are still going down. A little extra food helps you build.', choices: [{ id: 'lean', label: `Switch to "${GOAL_LABEL.lean}"`, change: switchTo(i, 'lean', 1) }] }
+      : { kind: 'weaker', again: false, title: 'Eat a little more to get stronger', why: 'Your weight is steady, but your big lifts went down for 2 weeks. That can mean you eat too little to build muscle.', choices: [{ ...eat(CUT_STEP_KCAL), note: 'Hit your protein goal every day, and sleep 7 to 9 hours.' }] }
+    return reWeigh(i, trend)
+  }
+
   if (rate > 0.5) {
     const second = again('fast'), leaner = p.goal !== 'lean'
     const why = 'You gained more than 0.5% of your body weight a week for 2 weeks. Faster than that is mostly fat, not muscle.'
@@ -124,6 +138,16 @@ function findOffer(i: CheckInput, trend: WeekTrend): Offer | undefined {
     return { kind: 'slow', again: second, stage: 'stalled', title: second ? 'Add a second shake' : 'Eat a little more', why, choices: second && p.goal === 'lean' ? [more, { id: 'hard', label: `Switch to "${GOAL_LABEL.hard}"`, change: switchTo(i, 'hard', 1) }] : [more] }
   }
   return reWeigh(i, trend)
+}
+
+/** "Is it working?" for people who stay at the same weight: the scale can not say, so the waist and the lifts do. */
+export function sameWeightNews(c: Pick<Check, 'waist' | 'lifts'>): string {
+  const { waist, lifts } = c
+  if (!waist && !lifts) return 'Log your workouts and measure your waist once a month. Then we can tell you if it is working.'
+  if (lifts === 'up') return waist === 'up' ? 'You are getting stronger, but your waist is growing too. Check your portions.' : waist === 'down' ? 'It is working: you are getting stronger and your waist is smaller.' : waist === 'same' ? 'It is working: you are getting stronger and your waist is the same.' : 'You are getting stronger, which is a good sign. Measure your waist once a month to be sure.'
+  if (waist === 'down') return 'Your waist is getting smaller, which is a good sign. Now try to add a rep here and there.'
+  if (waist === 'up') return 'Your waist is growing and your lifts are not. Check your portions and your protein.'
+  return `${lifts === 'down' ? 'Your big lifts are going down.' : lifts === 'same' ? 'Your big lifts are holding steady.' : 'Your waist is the same.'} This plan is slow, so give it 8 to 12 weeks, and hit your protein every day.`
 }
 
 /** The plan still uses the weight from the quiz. After a real change, offer to use the new one. */

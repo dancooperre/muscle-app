@@ -4,6 +4,7 @@
  */
 export interface Update { n: number; name: string; /** YYYY-MM-DD */ date: string; lines: string[] }
 export const UPDATES: Update[] = [
+  { n: 13, name: 'Same Weight, New You', date: '2026-12-22', lines: ['New goal: gain muscle and stay at the same weight.', 'The app watches your waist and your lifts, because the scale will not move much.', 'Pick it in Settings, under Training.'] },
   { n: 12, name: 'In Rotation', date: '2026-12-22', lines: ['Every workout day now gives you three workouts to pick from.', 'Search any exercise, and tick or swap what you want to do.', 'Exercises for different muscles take turns, so you wait less between sets.'] },
   { n: 11, name: 'Right on Time', date: '2026-12-22', lines: ["Today's list, reminders and calendar alerts.", 'Missed a workout? The app offers a new day for it.', 'A walkthrough and a Help page explain everything.'] },
   { n: 10, name: 'Watch It Grow', date: '2026-12-22', lines: ['Weigh in and see your trend, records and strength charts.', 'Every Sunday the app checks your pace and offers changes.', 'Log body measurements, and tell us how you slept.'] },

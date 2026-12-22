@@ -55,12 +55,18 @@ Dan's biggest plan: the most calories of the four goals, high protein, lots of c
 - **Before launch: a sports dietitian or pediatrician must review the teen version** (calories, protein, wording and the weekly check).
 
 ### Fat loss with muscle (goal: "Build muscle and lose fat")
-Quiz goal choices: Gain weight (+500), Max bulk (+600), Build muscle and stay lean (+300), Build muscle and lose fat. Teens see smaller numbers, above.
+Quiz goal choices: Gain weight (+500), Max bulk (+600), Build muscle and stay lean (+300), Gain muscle at the same weight (0), Build muscle and lose fat. Teens see smaller numbers, above.
 - Calories: maintenance minus a modest 300 to 500 kcal (300 under 2,200 maintenance, 500 from 3,000), never more than 25% of maintenance, never below 1,500 (men) or 1,200 (women) or BMR. No crash diets.
 - Protein: 2.2 g per kg (range 1.8 to 2.4), capped at 250 g.
 - Loss target 0.5 to 1% of body weight a week. Every 2 weeks, from weekly average weight: under 0.5% a week, -150 kcal (not below the floor); over 1%, +150 kcal (src/lib/nutrition.ts cutCheck; wired up in Step 5).
 - Training: 3 to 4 lifting days (full body or upper/lower) built on big compound lifts, plus 2 to 3 cardio days on rest days: zone 2 for 30 to 45 minutes and, when there is room and the user is past the New level, one short interval session (src/lib/cardio.ts). Daily step goal 7,000, +1,000 every 2 weeks, up to 10,000.
 - Heavier beginners (New or Beginner with BMI 30 or more) get joint-friendly picks for weeks 1 to 5: incline push-ups, goblet squats, machines, no lunges, and walking, cycling or swimming for cardio. Heavier lifts join from week 6, and the plan page says so.
+
+### Same weight, more muscle (goal: "Gain muscle, same weight")
+Adults only: under 18 it becomes "Build muscle and stay lean", because a growing body should gain. In code it is the goal `same`.
+- Calories: maintenance. Protein: 2.2 g per kg (range 1.8 to 2.4), capped at 250 g. 3 to 4 lifting days.
+- Target: within 0.25% of body weight a week. Two weeks outside it offers 150 kcal more or less, never below the floors for fat loss. If the waist keeps growing, the second offer includes fat loss. If big lifts fall at a steady weight, it offers more food.
+- Progress shows "Is it working?" from the waist and the big lifts, because the scale will not move much.
 
 ### Workouts
 Levels (the app works for all of them):

@@ -1,4 +1,4 @@
-import { withGoal } from './goals'
+import { GOALS, withGoal } from './goals'
 /**
  * Saved data can be damaged (an old version, a bad import, a browser glitch).
  * This keeps everything that is valid and drops only what would crash the app.
@@ -25,7 +25,7 @@ export function sanitizeProfile(raw: unknown): Obj {
   const out: Obj = { ...raw }
   const set = (k: string, v: unknown) => { if (v === undefined) delete out[k]; else out[k] = v }
   set('sex', oneOf(raw.sex, ['male', 'female'] as const))
-  set('goal', oneOf(raw.goal, ['lean', 'hard', 'cut', 'max'] as const))
+  set('goal', oneOf(raw.goal, GOALS))
   set('level', oneOf(raw.level, ['new', 'beginner', 'intermediate', 'advanced'] as const))
   set('focus', oneOf(raw.focus, ['upper', 'lower', 'both'] as const))
   set('appetite', oneOf(raw.appetite, ['small', 'normal', 'big'] as const))

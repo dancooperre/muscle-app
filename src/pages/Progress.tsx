@@ -13,6 +13,7 @@ import { greet } from '../lib/name'
 import { LEVEL_INFO } from '../lib/plan'
 import { bigLiftTrend, chartKind, liftHistory, personalRecords, type Best } from '../lib/records'
 import { shortDate } from '../lib/timeset'
+import { sameWeightNews } from '../lib/weekcheck'
 import { undoChange } from '../lib/tuning'
 import type { Level, Profile, Units } from '../lib/types'
 import { fmtMax, fmtWeight, kgToLb, showHeight, heightUnit, weightUnit } from '../lib/units'
@@ -68,6 +69,14 @@ function Mine({ p }: { p: Profile }) {
         {check.offer && <p className="mt-2 text-sm">We have a suggestion for you: {check.offer.title.toLowerCase()}.</p>}
         <LinkButton to="/checkin" size="sm" className="mt-3" variant={check.offer ? 'primary' : 'secondary'}>Open the weekly check</LinkButton>
       </Card>
+
+      {p.goal === 'same' && (
+        <Card>
+          <h2 className="font-bold">Is it working?</h2>
+          <p className="mt-1 text-sm">{sameWeightNews(check)}</p>
+          <Why>On this plan your weight stays about the same, so the scale cannot show new muscle. A steady or smaller waist while your lifts go up can.</Why>
+        </Card>
+      )}
 
       <Card>
         <h2 className="mb-3 font-bold">Weight trend</h2>

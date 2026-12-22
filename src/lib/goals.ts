@@ -1,9 +1,9 @@
 import type { Goal, Profile } from './types'
 
-const GOALS: Goal[] = ['hard', 'max', 'lean', 'cut']
+export const GOALS: Goal[] = ['hard', 'max', 'lean', 'same', 'cut']
 const TEEN_GOALS: Goal[] = ['hard', 'max', 'lean']
 
-/** The goals a person can pick. Under 18 there is no fat-loss plan, and under 14 nothing but steady growth. */
+/** The goals a person can pick. Under 18 there is no fat-loss or same-weight plan, because a growing body should gain, and under 14 nothing but steady growth. */
 export function goalsFor(age?: number): Goal[] {
   if (age === undefined || age >= 18) return GOALS
   return age >= 14 ? TEEN_GOALS : ['lean']

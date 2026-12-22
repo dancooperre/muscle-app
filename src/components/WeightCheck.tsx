@@ -23,6 +23,7 @@ export function resultLine(c: Check, units: Units): string {
   const dir = Math.abs(change) < 0.05 ? 'About the same as last week.' : `${change > 0 ? 'Up' : 'Down'} ${fmtWeight(Math.abs(change), units)} this week.`
   if (c.status === 'maint') return `${dir} You are at maintenance, so staying about the same is the goal.`
   if (c.status === 'young') return dir
+  if (c.aim.min < 0 && c.aim.max > 0) return `${dir} Your target is to stay within ${fmtWeight((c.aim.max / 100) * before, units)} a week.`
   const lose = c.aim.max < 0, [lo, hi] = [c.aim.min, c.aim.max].map((x) => Math.abs((x / 100) * before)).sort((a, b) => a - b)
   return `${dir} Your target is ${lose ? 'to lose ' : ''}${fmtWeight(lo, units).replace(/ \D+$/, '')} to ${fmtWeight(hi, units)}.`
 }
@@ -72,7 +73,7 @@ export default function WeightCheck({ p }: { p: Profile }) {
       )}
       <Why>
         We compare your average weight this week with last week, not single days. {check.waist ? `Your waist is ${check.waist === 'same' ? 'about the same' : check.waist === 'up' ? 'growing' : 'getting smaller'}. ` : ''}{check.lifts ? `Your big lifts are ${check.lifts === 'same' ? 'holding steady' : `going ${check.lifts}`}. ` : ''}The scale alone cannot tell muscle from fat, so we look at your weight, your waist and your big lifts together.
-        {check.stage && p.goal !== 'cut' ? ` Shake stage: ${STAGE_LABEL[tuning.stage?.id ?? check.stage.id]}.` : ''}
+        {check.stage ? ` Shake stage: ${STAGE_LABEL[tuning.stage?.id ?? check.stage.id]}.` : ''}
       </Why>
     </Card>
   )

@@ -29,7 +29,7 @@ function EatToday({ p }: { p: Profile }) {
   const planned = food.planned[date] ?? []
   const teen = minor ? teenIdeas(p) : undefined
   const [allIdeas, setAllIdeas] = useState(false)
-  const cut = p.goal === 'cut' && !minor
+  const cut = (p.goal === 'cut' || p.goal === 'same') && !minor
   const ideas = (cut ? LEAN_MEALS : GAIN_MEALS).filter((m) => !(p.dairyFree && m.dairy) && !dislikesAny(p.dislikes, m.words)).sort((a, b) => (p.budget === 'low' ? Number(a.cost !== 'low') - Number(b.cost !== 'low') : 0))
   const shakes = day.log.filter((x) => x.kind === 'shake')
   const others = day.log.filter((x) => x.kind !== 'shake')

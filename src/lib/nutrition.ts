@@ -17,6 +17,7 @@ const SURPLUS: Record<Goal, { adult: number; teen: number }> = {
   max: { adult: 600, teen: 500 },
   hard: { adult: 500, teen: 400 },
   lean: { adult: 300, teen: 300 },
+  same: { adult: 0, teen: 0 },
   cut: { adult: 0, teen: 0 },
 }
 export const surplusFor = (goal: Goal, age = 18): number => SURPLUS[goal][age < 18 ? 'teen' : 'adult']
@@ -25,6 +26,7 @@ export const GOAL_LABEL: Record<Goal, string> = {
   hard: 'Gain weight',
   max: 'Max bulk',
   lean: 'Build muscle and stay lean',
+  same: 'Gain muscle, same weight',
   cut: 'Build muscle and lose fat',
 }
 
@@ -60,16 +62,17 @@ export function calorieTarget(i: {
 /**
  * Gaining: 1.8 g per kg (range 1.6 to 2.2).
  * Losing fat: 2.2 g per kg (range 1.8 to 2.4), capped at 250 g, to protect muscle in a deficit.
+ * Same weight: like losing fat. With no extra calories, protein does the building.
  * Max bulk: 2.2 g per kg, or 2 g under 18, with the same cap.
  */
 export function proteinPerKg(goal: Goal, age = 18): number {
   if (goal === 'max') return age < 18 ? 2 : 2.2
-  return goal === 'cut' ? 2.2 : 1.8
+  return goal === 'cut' || goal === 'same' ? 2.2 : 1.8
 }
 const PROTEIN_CAP = 250
 export function proteinTarget(kg: number, goal: Goal = 'lean', age = 18): { grams: number; min: number; max: number } {
-  const cap = (g: number) => (goal === 'cut' || goal === 'max' ? Math.min(PROTEIN_CAP, Math.round(g)) : Math.round(g))
-  const [min, max] = goal === 'cut' ? [1.8, 2.4] : [1.6, 2.2]
+  const cap = (g: number) => (goal !== 'hard' && goal !== 'lean' ? Math.min(PROTEIN_CAP, Math.round(g)) : Math.round(g))
+  const [min, max] = goal === 'cut' || goal === 'same' ? [1.8, 2.4] : [1.6, 2.2]
   return { grams: cap(proteinPerKg(goal, age) * kg), min: cap(min * kg), max: cap(max * kg) }
 }
 

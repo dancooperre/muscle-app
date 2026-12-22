@@ -15,7 +15,7 @@ export function useEat(p: Profile, date = ymd(new Date())) {
     const plan = dayTarget(s, p, date), extra = isMinor(p) ? 0 : extraFor(s.food, date)
     const target = { ...plan, kcal: plan.kcal + extra }
     const pick = recommend(p, target.week, s.tuning.stage?.id)
-    const own = personalise(shakeById(pick.id)!.amounts, p), staged = stageRecipe(own.amounts, p.goal === 'cut' ? undefined : s.tuning.stage?.id, p)
+    const own = personalise(shakeById(pick.id)!.amounts, p), staged = stageRecipe(own.amounts, p.goal === 'cut' || p.goal === 'same' ? undefined : s.tuning.stage?.id, p)
     const recipe = { amounts: staged.amounts, changed: staged.note ? [...own.changed, staged.note] : own.changed }
     const from = s.food.shake?.from ?? pick.id
     const fav = s.food.favs.find((x) => x.id === from)

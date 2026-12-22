@@ -105,7 +105,7 @@ describe('quiz goal question', () => {
     const goal = steps.find((s) => s.id === 'goal')!
     if (goal.kind !== 'choice') throw new Error('not a choice')
     expect(optionsFor(goal.options, { age: 30 }).map((o) => [o.value, o.label])).toEqual([
-      ['hard', 'Gain weight'], ['max', 'Max bulk'], ['lean', 'Build muscle and stay lean'], ['cut', 'Build muscle and lose fat'],
+      ['hard', 'Gain weight'], ['max', 'Max bulk'], ['lean', 'Build muscle and stay lean'], ['same', 'Gain muscle, same weight'], ['cut', 'Build muscle and lose fat'],
     ])
   })
 })

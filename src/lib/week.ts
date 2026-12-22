@@ -1,4 +1,4 @@
-import { weeklySchedule, type PlanDay, type Split } from './plan'
+import { liftDays, weeklySchedule, type PlanDay, type Split } from './plan'
 import type { CustomDay } from './plandraft'
 import { deloadSets } from './program'
 import { placeCardio } from './cardio'
@@ -145,7 +145,7 @@ export function planWeek(i: WeekInput): { split: Split; days: DayPlan[]; notes: 
   const weekNo = i.weekNo ?? 1
   const heavy = cut && p.weightKg !== undefined && p.heightCm !== undefined && isHeavyBeginner({ level: p.level, weightKg: p.weightKg, heightCm: p.heightCm })
   const gentle = heavy && weekNo <= GENTLE_WEEKS
-  const { split, week } = weeklySchedule(p.level, p.daysPerWeek, { focus: p.focus, cut, gentle })
+  const { split, week } = weeklySchedule(p.level, liftDays(p), { focus: p.focus, cut, gentle })
   const start = parseYmd(i.key)
   const adj = i.kcalAdjust ?? 0
   const days: DayPlan[] = week.map((d) => ({

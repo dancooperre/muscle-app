@@ -86,8 +86,9 @@ export interface ScheduleOptions {
   gentle?: boolean
 }
 
-/** Fat loss: lift 3 to 4 days, no more, so there is room to recover and walk. */
+/** Fat loss and same weight: lift 3 to 4 days, no more, because there is little extra food to recover with. */
 export const cutLiftDays = (days: number) => Math.min(4, Math.max(3, Math.round(days)))
+export const liftDays = (p: { daysPerWeek: number; goal?: string }): number => (p.goal === 'cut' || p.goal === 'same' ? cutLiftDays(p.daysPerWeek) : p.daysPerWeek)
 
 export function weeklySchedule(level: Level, days: number, opts: ScheduleOptions = {}): { split: Split; week: PlanDay[] } {
   if (opts.cut) days = cutLiftDays(days)
@@ -107,7 +108,7 @@ export function weeklySchedule(level: Level, days: number, opts: ScheduleOptions
 
 /** Days per week used for the calorie activity factor. Only the plan's own days count: sport adds food when they tap "I'm spent today". */
 export const effectiveTrainingDays = (p: { daysPerWeek: number; goal?: string }): number =>
-  Math.min(6, Math.max(2, p.goal === 'cut' ? cutLiftDays(p.daysPerWeek) : p.daysPerWeek))
+  Math.min(6, Math.max(2, liftDays(p)))
 
 /** True when the user does sport or other exercise besides lifting. */
 export const hasSports = (p: { activeNow?: boolean; activities?: Activity[] }): boolean =>

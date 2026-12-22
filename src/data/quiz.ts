@@ -40,6 +40,7 @@ export const steps: Step[] = [
     { value: 'max', label: 'Max bulk', hint: 'Gain a lot of weight and a lot of muscle. Lots of carbs and protein, +600 kcal a day.', when: adult },
     { value: 'max', label: 'Max bulk', hint: 'The biggest plan for ages 14 to 17. Real food with lots of carbs and protein, no powders. +500 kcal a day.', when: (p) => teen(p) && fits('max')(p) },
     { value: 'lean', label: 'Build muscle and stay lean', hint: 'Gain muscle with little fat. +300 kcal a day.' },
+    { value: 'same', label: 'Gain muscle, same weight', hint: 'Eat what you burn, with lots of protein, and lift 3 to 4 days. Watch your waist and your lifts, not the scale.', when: fits('same') },
     { value: 'cut', label: 'Build muscle and lose fat', hint: 'Carry extra weight? Lift, walk and eat a modest deficit.', when: fits('cut') }] },
   { id: 'level', kind: 'choice', key: 'level', title: 'How long have you trained?', options: [
     { value: 'new', label: 'New', hint: 'Under 3 months' },

@@ -1,7 +1,7 @@
 import type { GearId } from '../data/gear'
 export type Sex = 'male' | 'female'
-/** hard = gain weight, lean = build muscle and stay lean, cut = build muscle and lose fat */
-export type Goal = 'lean' | 'hard' | 'cut' | 'max'
+/** hard = gain weight, lean = build muscle and stay lean, cut = build muscle and lose fat, same = gain muscle at the same weight */
+export type Goal = 'lean' | 'hard' | 'cut' | 'max' | 'same'
 export type Level = 'new' | 'beginner' | 'intermediate' | 'advanced'
 export type Units = 'metric' | 'imperial'
 /** What an exercise needs. 'bodyweight' needs nothing, so everyone can do it. */

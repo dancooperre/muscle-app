@@ -1,4 +1,5 @@
 import { bmr, calorieFloor, calorieTarget, maintenanceKcal, proteinTarget } from './nutrition'
+import { GOALS } from './goals'
 import { effectiveTrainingDays } from './plan'
 import type { ShakeStage } from './shakes'
 import type { Goal, Profile } from './types'
@@ -22,10 +23,10 @@ export const MAX_TUNE = 600
 
 type Body = Pick<Profile, 'sex' | 'age' | 'heightCm' | 'weightKg' | 'goal' | 'daysPerWeek' | 'level'> & Partial<Profile>
 export interface Targets { kcal: number; protein: number; /** what the plan says before any weekly check */ base: number; maint: number; atMaint: boolean }
-/** The least this person's plan may ask for: the safe floors for fat loss, and never a deficit for anyone who is gaining or under 18. */
+/** The least this person's plan may ask for: the safe floors for fat loss and same weight (where what they burn is only a guess), and never a deficit for anyone who is gaining or under 18. */
 export function floorFor(p: Body): number {
   const maint = maintenanceKcal(p.sex, p.weightKg, p.heightCm, p.age, effectiveTrainingDays(p as Profile))
-  if (p.goal !== 'cut' || p.age < 18) return Math.round(maint / 10) * 10
+  if ((p.goal !== 'cut' && p.goal !== 'same') || p.age < 18) return Math.round(maint / 10) * 10
   return Math.ceil(Math.max(calorieFloor(p.sex), bmr(p.sex, p.weightKg, p.heightCm, p.age)) / 10) * 10
 }
 /** Daily calories and protein: the plan, plus what the weekly checks changed. Every screen gets its numbers here. */
@@ -89,7 +90,7 @@ export function cleanTuning(v: unknown): Tuning {
   const changes = (Array.isArray(v.changes) ? v.changes : []).flatMap((c): PlanChange[] => {
     if (!isObj(c) || !day(c.date) || typeof c.kind !== 'string' || typeof c.title !== 'string' || !isObj(c.before)) return []
     const b = c.before, days = num(b.daysPerWeek, 1, 7)
-    if (!['lean', 'hard', 'cut', 'max'].includes(b.goal as string) || days === undefined) return []
+    if (!GOALS.includes(b.goal as Goal) || days === undefined) return []
     return [{ date: c.date as string, kind: c.kind.slice(0, 40), title: c.title.slice(0, 120), ...(typeof c.pick === 'string' ? { pick: c.pick.slice(0, 40) } : {}), before: { ...dialsOf(b), goal: b.goal as Goal, daysPerWeek: days, ...(num(b.workoutMins, 10, 150) ? { workoutMins: b.workoutMins as number } : {}), ...(num(b.weightKg, 20, 400) ? { weightKg: b.weightKg as number } : {}) } }]
   })
   const st = v.stage

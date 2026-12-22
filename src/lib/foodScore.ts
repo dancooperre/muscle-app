@@ -23,7 +23,7 @@ export function foodScore(f: Scorable, goal: Goal): Score | undefined {
   let n = 40 + up.protein + up.fiber + up.whole + up.fat - down.sugar - down.sat - down.salt
   const drink = f.cat === 'drink' || f.cat === 'alcohol'
   const empty = drink && protein * k < 2 && fiber * k < 2
-  if (n >= 50 && !empty && (goal === 'cut' ? kcal < 150 && (protein * k >= 5 || fiber * k >= 2) : kcal >= 250 || !!f.milky)) n += 10
+  if (n >= 50 && !empty && (goal === 'cut' || goal === 'same' ? kcal < 150 && (protein * k >= 5 || fiber * k >= 2) : kcal >= 250 || !!f.milky)) n += 10
   if (empty) n = Math.min(30, n)
   const score = Math.round(cap(n, 100))
   return { score, label: labelFor(score), why: empty ? (down.sugar >= 8 ? 'Quick energy from sugar, with almost no protein or fiber.' : 'Calories with almost no protein or fiber.') : reason(up, { ...down, salt: sodium! >= 250 ? down.salt : 0 }) }
