@@ -41,6 +41,7 @@ Each one is an `.mp4`, a `.webm` and a `.webp` still, all recorded with `tools/d
 | face-pull | Our own animation, player v21 | CC BY 4.0, credit above |
 | goblet-squat | Our own animation, player v21 | CC BY 4.0, credit above |
 | hammer-curl | Our own animation, player v22 | CC BY 4.0, credit above |
+| hanging-knee-raise | Our own animation, player v25 | CC BY 4.0, credit above |
 | hip-thrust | Our own animation, player v21 | CC BY 4.0, credit above |
 | incline-barbell-bench-press | Our own animation, player v21 | CC BY 4.0, credit above |
 | incline-dumbbell-curl | Our own animation, player v22 | CC BY 4.0, credit above |
@@ -48,6 +49,10 @@ Each one is an `.mp4`, a `.webm` and a `.webp` still, all recorded with `tools/d
 | incline-treadmill-walk | Our own animation, player v21 | CC BY 4.0, credit above |
 | lat-pulldown | Our own animation, player v21 | CC BY 4.0, credit above |
 | lateral-raise | Our own animation, player v21 | CC BY 4.0, credit above |
+| leg-extension | Our own animation, player v25 | CC BY 4.0, credit above |
+| leg-press | Our own animation, player v25 | CC BY 4.0, credit above |
+| lying-leg-curl | Our own animation, player v25 | CC BY 4.0, credit above |
+| machine-chest-press | Our own animation, player v25 | CC BY 4.0, credit above |
 | one-arm-dumbbell-row | Our own animation, player v21 | CC BY 4.0, credit above |
 | overhead-dumbbell-triceps-extension | Our own animation, player v22 | CC BY 4.0, credit above |
 | overhead-press | Our own animation, player v21 | CC BY 4.0, credit above |
@@ -58,8 +63,11 @@ Each one is an `.mp4`, a `.webm` and a `.webp` still, all recorded with `tools/d
 | romanian-deadlift | Our own animation, player v21 | CC BY 4.0, credit above |
 | rowing-machine | Our own animation, player v21 | CC BY 4.0, credit above |
 | seated-cable-row | Our own animation, player v21 | CC BY 4.0, credit above |
+| seated-calf-raise | Our own animation, player v25 | CC BY 4.0, credit above |
 | seated-dumbbell-shoulder-press | Our own animation, player v22 | CC BY 4.0, credit above |
+| seated-leg-curl | Our own animation, player v25 | CC BY 4.0, credit above |
 | skull-crusher | Our own animation, player v21 | CC BY 4.0, credit above |
+| standing-calf-raise | Our own animation, player v25 | CC BY 4.0, credit above |
 | stationary-cycling | Our own animation, player v21 | CC BY 4.0, credit above |
 | step-up | Our own animation, player v23 | CC BY 4.0, credit above |
 | straight-arm-pulldown | Our own animation, player v21 | CC BY 4.0, credit above |

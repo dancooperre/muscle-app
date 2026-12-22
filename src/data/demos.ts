@@ -63,6 +63,14 @@ export const CLIPS: Record<string, { file: string; angle: 'front' | 'side' }> = 
   'bodyweight-squat': { file: 'bodyweight-squat', angle: 'side' },
   'reverse-lunge': { file: 'bodyweight-reverse-lunge', angle: 'side' },
   'bw-split-squat': { file: 'bodyweight-split-squat', angle: 'side' },
+  'leg-press': { file: 'leg-press', angle: 'front' },
+  'leg-extension': { file: 'leg-extension', angle: 'front' },
+  'seated-leg-curl': { file: 'seated-leg-curl', angle: 'front' },
+  'lying-leg-curl': { file: 'lying-leg-curl', angle: 'front' },
+  'standing-calf-raise': { file: 'standing-calf-raise', angle: 'front' },
+  'seated-calf-raise': { file: 'seated-calf-raise', angle: 'front' },
+  'machine-chest-press': { file: 'machine-chest-press', angle: 'front' },
+  'hanging-leg-raise': { file: 'hanging-knee-raise', angle: 'front' },
 }
 
 /** Stopgap until there is a clip: exercise id to [YouTube video, channel]. Only videos that allow embedding. */
