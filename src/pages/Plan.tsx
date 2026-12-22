@@ -3,6 +3,7 @@ import { Navigate } from 'react-router-dom'
 import { isComplete, useStore } from '../store'
 import { weekArgs } from '../lib/weekargs'
 import { cardioGear } from '../lib/equipment'
+import DayCheckCard from '../components/DayCheckCard'
 import SpentButton from '../components/SpentButton'
 import { customDayFor, summary, type DDay } from '../lib/plandraft'
 import { dayTitle } from '../lib/plan'
@@ -165,6 +166,8 @@ export default function Plan() {
           <LinkButton to="/quiz?edit=equipment" variant="primary" size="sm" className="mt-3">Update my equipment</LinkButton>
         </Card>
       )}
+
+      {todayPlan && !store.sessions[todayPlan.date]?.finishedAt && <DayCheckCard workout={!restDay && !todayPlan.doneBy} />}
 
       {todayPlan && <SpentButton />}
 

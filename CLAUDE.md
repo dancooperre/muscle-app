@@ -642,6 +642,8 @@ Done when:
 - [ ] A "bad sleep" check-in changes that day's workout.
 - [ ] All tests and the build pass.
 
+As built: src/lib/daycheck.ts (check-in, trimming, weeks in a row, body parts), src/lib/photos.ts (photos in IndexedDB, shrunk to 1280 px, never in the backup file, erased by "Erase all my data"), src/components/PlateCalc.tsx, src/pages/Body.tsx (/body). Bad sleep or very sore takes one set off each exercise (never below 2), with "I want the full workout" one tap away, and no pushes that day. Photos are only offered from 18. Streaks count weeks, so rest days never break them. The reminders themselves are Step 7. Both can be switched off in Settings.
+
 ## Step 7: Daily planner, reminders and calendar
 
 Needs: Steps 2B and 6 done (the site must be installed on the home screen for iPhone notifications). Before starting, ask Dan for a Google Cloud project and OAuth client ID, and tell him to apply for Google's app verification early (unverified apps show a warning and are capped at 100 users).

@@ -17,6 +17,7 @@ import type { PushMemory } from './lib/coach'
 import { ymd } from './lib/week'
 import { EMPTY_FOOD, type FoodState } from './lib/food'
 import { NO_TUNING, resetForGoal, type Tuning } from './lib/tuning'
+import type { DayCheck, Measures, PartId } from './lib/daycheck'
 import type { Daily } from './lib/trend'
 import type { CustomPlan } from './lib/plandraft'
 
@@ -66,6 +67,11 @@ interface State {
   waists: Daily
   setWeight: (date: string, kg: number | undefined) => void
   setWaist: (date: string, cm: number | undefined) => void
+  /** how they felt, by day */
+  checks: Record<string, DayCheck>
+  setCheck: (date: string, c: DayCheck) => void
+  measures: Measures
+  setMeasure: (id: PartId, date: string, cm: number) => void
   /** what the weekly checks changed */
   tuning: Tuning
   setTuning: (t: Tuning, profile?: Partial<Profile>) => void
@@ -130,6 +136,8 @@ const initial = {
   food: EMPTY_FOOD,
   weights: {} as Daily,
   waists: {} as Daily,
+  checks: {} as Record<string, DayCheck>,
+  measures: {} as Measures,
   tuning: NO_TUNING,
   backupAt: undefined as string | undefined,
 }
@@ -151,6 +159,8 @@ export const useStore = create<State>()(
       }),
       setWeight: (date, kg) => set((s) => ({ weights: put(s.weights, date, kg) })),
       setWaist: (date, cm) => set((s) => ({ waists: put(s.waists, date, cm) })),
+      setCheck: (date, c) => set((s) => ({ checks: { ...s.checks, [date]: c } })),
+      setMeasure: (id, date, cm) => set((s) => ({ measures: { ...s.measures, [id]: put(s.measures[id] ?? {}, date, cm) } })),
       setTuning: (tuning, profile = {}) => set((s) => ({ tuning, profile: { ...s.profile, ...profile } })),
       setBackupAt: (backupAt) => set({ backupAt }),
       setGear: (g) => set((s) => { const gear = g.gear ?? []; return { profile: { ...s.profile, ...g, gear, equipment: equipmentFrom(gear) } } }),

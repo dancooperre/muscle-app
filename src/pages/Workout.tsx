@@ -29,6 +29,9 @@ import RestTimer from '../components/RestTimer'
 import { weekArgs } from '../lib/weekargs'
 import { addDays, parseYmd, planWeek, weekKey, ymd } from '../lib/week'
 import { canSwap, generateSession, isDeloadWeek, joinSessions, nextSwap, plan, programWeek, shrinkSets, type GenProfile, type PlannedExercise } from '../lib/program'
+import { isBadDay, trimDay } from '../lib/daycheck'
+import DayCheckCard from '../components/DayCheckCard'
+import PlateCalc from '../components/PlateCalc'
 import { toLog, finishSession, isExerciseDone, isStarted, logSet, rateExercise, restSeconds, sessionProgress, sessionStats, startSession, swapExercise, undoSet, type ExerciseLog, type SessionLog } from '../lib/session'
 import type { Rating } from '../lib/progress'
 import { loadableFor, type Loadout } from '../lib/loading'
@@ -41,7 +44,7 @@ import { fmtWeight } from '../lib/units'
 
 export default function Workout() {
   const s = useStore()
-  const { profile, units, sessions, progress, swaps, moves, logs, putSession, updateSession, dropDraft, setProgress, setSwap, moveWorkout, undoMove, ensureStart, prefs, setPrefs, timeOverride, customPlan, gearAsked, markGearAsked, setAnswer, setGear, maxes, setMax, pushes, setPush, setsPref, setSetsPref, strength, setStrength, partners, savePartners } = s
+  const { profile, units, sessions, progress, swaps, moves, logs, putSession, updateSession, dropDraft, setProgress, setSwap, moveWorkout, undoMove, ensureStart, prefs, setPrefs, timeOverride, customPlan, gearAsked, markGearAsked, setAnswer, setGear, maxes, setMax, pushes, setPush, setsPref, setSetsPref, strength, setStrength, partners, savePartners, checks } = s
   const today = useMemo(() => new Date(), [])
   const todayStr = ymd(today)
   const key = weekKey(today)
@@ -49,6 +52,7 @@ export default function Workout() {
   const [picked, setPicked] = useState<string | undefined>()
   const [starting, setStarting] = useState<'gym' | 'list' | undefined>()
   const [liftOpen, setLiftOpen] = useState(false)
+  const [calc, setCalc] = useState(false)
   const history = useMemo(() => withLiftLogs(sessions, logs), [sessions, logs])
   if (!isComplete(profile)) return <Navigate to="/quiz" replace />
   const p = profile
@@ -117,7 +121,8 @@ export default function Workout() {
   const custom = cday ? toSession(cday, { loadout, progress, deload, startKg, refKg, asked: (eq, kg) => !!gearAsked[gearKey(eq, kg)] }, date) : undefined
 
   /** Sets from their last 3 workouts. Quiet on deload, light and Spent days. */
-  const easyDay = deload || !!day.shrunk || !!day.spent
+  const bad = date === todayStr && !session && isBadDay(checks[date])
+  const easyDay = deload || !!day.shrunk || !!day.spent || bad
   const suggested = (list: PlannedExercise[]): PlannedExercise[] => {
     if (easyDay || day.light) return list
     const room = (extra: number) => list.reduce((n, x) => n + plannedSeconds(x), 0) + extra <= times.workout * 60
@@ -136,9 +141,11 @@ export default function Workout() {
     return suggested(fitToMinutes(shrunk, times.workout))
   }
   // the day as a table: the saved draft if there is one, otherwise built fresh
-  const view: SessionLog = stored ?? (custom ? { ...custom.session, exercises: suggested(custom.planned).map((x, i) => ({ ...custom.session.exercises[i], ...(x.sugg ? { sugg: x.sugg } : {}) })), startedAt: Date.now() } : { ...startSession(date, day.focus, build(), deload, Date.now()), started: false })
+  const made: SessionLog = stored ?? (custom ? { ...custom.session, exercises: suggested(custom.planned).map((x, i) => ({ ...custom.session.exercises[i], ...(x.sugg ? { sugg: x.sugg } : {}) })), startedAt: Date.now() } : { ...startSession(date, day.focus, build(), deload, Date.now()), started: false })
   const lctx: LayoutCtx = { gear: cardioGear(p), warmupMins: times.warmup, cooldownMins: times.cooldown }
-  const layout: Layout = layoutOf(view, lctx)
+  const madeLayout = layoutOf(made, lctx)
+  // a bad night or a very sore body: one set less, unless they want it all
+  const { session: view, layout } = bad ? trimDay(made, madeLayout) : { session: made, layout: madeLayout }
   const preview = session ? [] : view.exercises
   const begin = (x: SessionLog, l: Layout, picks: Record<string, ExerciseLog>) => {
     unlockAudio()
@@ -288,6 +295,8 @@ export default function Workout() {
         </Card>
       )}
 
+      {!session && !day.doneBy && date === todayStr && <DayCheckCard workout />}
+
       {!session && !day.doneBy && date === todayStr && (liftOpen
         ? <ActivityLogCard days={wk.days} lifting onSaved={() => setLiftOpen(false)} />
         : <div className="grid gap-2"><Button variant="ghost" size="sm" onClick={() => setLiftOpen(true)}>I already lifted today</Button><SpentButton /></div>)}
@@ -363,6 +372,9 @@ export default function Workout() {
           onGear={e.need ? (yes) => answerGear(i, yes) : undefined}
         />
       ))}
+
+      {!session?.finishedAt && !day.doneBy && (gp.equipment.includes('barbell') || loadout.platesKg.length > 0) && <Button variant="secondary" block onClick={() => setCalc(true)}>Plate calculator</Button>}
+      {calc && <PlateCalc platesKg={loadout.platesKg} units={units} onClose={() => setCalc(false)} />}
 
       {session && !session.finishedAt && prog && prog.sets > 0 && (
         <Button size="lg" block variant={prog.sets >= prog.planned ? 'primary' : 'secondary'} onClick={finish}>Finish workout</Button>

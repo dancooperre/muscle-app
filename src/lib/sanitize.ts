@@ -6,6 +6,7 @@ import { withGoal } from './goals'
 import { sanitizeCustomPlan } from './plandraft'
 import { hasExercise } from '../data/exercises'
 import { isGearId } from './equipment'
+import { cleanChecks, cleanMeasures } from './daycheck'
 import { cleanFood } from './food'
 import { cleanDaily, cleanTuning } from './tuning'
 import { START_LABEL } from './start'
@@ -128,7 +129,7 @@ function cleanSession(x: Obj): Obj {
   if ('clock' in x && !(isObj(c) && ['rest', 'move', 'work', 'ready'].includes(c.kind as string) && fin(c.endsAt) && fin(c.total) && (c.pausedLeft === undefined || fin(c.pausedLeft)))) delete out.clock
   for (const k of ['pausedAt', 'pausedMs', 'restEndsAt', 'finishedAt']) if (k in x && !fin(x[k])) delete out[k]
   if ('crew' in x) { const c2 = cleanCrew(x.crew, n); if (c2) out.crew = c2; else delete out.crew }
-  for (const k of ['started', 'gymOn', 'run', 'away']) if (k in x && typeof x[k] !== 'boolean') delete out[k]
+  for (const k of ['started', 'gymOn', 'run', 'away', 'trimmed']) if (k in x && typeof x[k] !== 'boolean') delete out[k]
   if ('ratingSkipped' in x) out.ratingSkipped = Array.isArray(x.ratingSkipped) ? x.ratingSkipped.filter(fin) : []
   return out
 }
@@ -155,7 +156,7 @@ export function sanitizeState(raw: unknown): Obj {
     if (!isObj(pr)) delete s.prefs
     else {
       const cols = strings(pr.cols)?.filter((c) => ['weight', 'rest', 'move', 'work', 'speed', 'tempo', 'effort', 'notes'].includes(c))
-      s.prefs = { voice: pr.voice !== false, beep: pr.beep !== false, startTime: typeof pr.startTime === 'string' && /^\d{1,2}:\d{2}$/.test(pr.startTime) ? pr.startTime : '18:00', cols: cols ?? ['weight', 'rest'], ...(typeof pr.startChoice === 'string' && pr.startChoice in START_LABEL ? { startChoice: pr.startChoice } : {}), ...(typeof pr.keepLight === 'boolean' ? { keepLight: pr.keepLight } : {}), ...(isSpot(pr.spot) ? { spot: pr.spot } : {}), ...(typeof pr.handsFree === 'boolean' ? { handsFree: pr.handsFree } : {}), ...(strings(pr.crew) ? { crew: strings(pr.crew)!.slice(0, 3) } : {}) }
+      s.prefs = { voice: pr.voice !== false, beep: pr.beep !== false, startTime: typeof pr.startTime === 'string' && /^\d{1,2}:\d{2}$/.test(pr.startTime) ? pr.startTime : '18:00', cols: cols ?? ['weight', 'rest'], ...(typeof pr.startChoice === 'string' && pr.startChoice in START_LABEL ? { startChoice: pr.startChoice } : {}), ...(typeof pr.keepLight === 'boolean' ? { keepLight: pr.keepLight } : {}), ...(isSpot(pr.spot) ? { spot: pr.spot } : {}), ...(pr.dayCheck === false ? { dayCheck: false } : {}), ...(pr.streaks === false ? { streaks: false } : {}), ...(typeof pr.handsFree === 'boolean' ? { handsFree: pr.handsFree } : {}), ...(strings(pr.crew) ? { crew: strings(pr.crew)!.slice(0, 3) } : {}) }
     }
   }
   // the person's own exercises, and the plan built from them
@@ -177,6 +178,8 @@ export function sanitizeState(raw: unknown): Obj {
   if ('strength' in raw) { if (isObj(raw.strength)) s.strength = ymd(raw.strength.since) ? { since: raw.strength.since } : {}; else delete s.strength }
   if ('weights' in raw) s.weights = cleanDaily(raw.weights, 20, 400)
   if ('waists' in raw) s.waists = cleanDaily(raw.waists, 30, 250)
+  if ('checks' in raw) s.checks = cleanChecks(raw.checks)
+  if ('measures' in raw) s.measures = cleanMeasures(raw.measures)
   if ('tuning' in raw) s.tuning = cleanTuning(raw.tuning)
   if ('backupAt' in raw && !ymd(raw.backupAt)) delete s.backupAt
   if ('food' in raw) s.food = cleanFood(raw.food)

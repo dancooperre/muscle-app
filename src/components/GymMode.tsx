@@ -17,6 +17,7 @@ import type { Rating } from '../lib/progress'
 import type { Prefs } from '../lib/prefs'
 import { sessionStats, type SessionLog } from '../lib/session'
 import { targetAfter, type SetFix } from '../lib/fix'
+import PlateLine from './PlateLine'
 import Demo from './Demo'
 import { cardioClip } from '../data/demos'
 import FixWorkout from './FixWorkout'
@@ -432,6 +433,7 @@ function StepScreen({ step, session, steps, layout, units, loadable, resting, ti
               <button aria-label="Heavier" className={stepBtn} disabled={up === undefined} onClick={() => up !== undefined && setKg(roundKg(up))}><Icon name="plus" size={22} /></button>
             </div>
           )}
+          {ex?.equipment === 'barbell' && !noLoad && <PlateLine kg={kg} units={units} />}
         </div>
       )}
 

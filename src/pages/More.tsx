@@ -16,6 +16,7 @@ import { loadChoice, saveChoice, type ThemeChoice } from '../lib/theme'
 import ReminderSettings from '../components/ReminderSettings'
 import TimeSettings from '../components/TimeSettings'
 import { testWeekOn } from '../lib/strength'
+import { erasePhotos } from '../lib/photos'
 import { ymd } from '../lib/week'
 import UpdateCard from '../components/UpdateApp'
 import DataCard from '../components/DataCard'
@@ -76,6 +77,16 @@ export default function More() {
           <label className="flex min-h-11 items-center justify-between gap-3 text-sm"><span>Hands-free: the timer runs the workout and logs each set</span>
             <input type="checkbox" className="size-6 shrink-0 accent-[var(--color-accent)]" checked={prefs.handsFree !== false} onChange={(e) => setPrefs({ handsFree: e.target.checked })} /></label>
           <p className="mt-1 text-xs text-muted">Sounds play only while the app is open. We cannot promise alerts while your phone is locked.</p>
+        </Card>
+      </div>
+
+      <div>
+        <SectionTitle>Check-in and streaks</SectionTitle>
+        <Card>
+          <label className="flex min-h-11 items-center justify-between gap-3 text-sm"><span>Ask how I slept and how sore I am</span>
+            <input type="checkbox" className="size-6 shrink-0 accent-[var(--color-accent)]" checked={prefs.dayCheck !== false} onChange={(e) => setPrefs({ dayCheck: e.target.checked })} /></label>
+          <label className="flex min-h-11 items-center justify-between gap-3 text-sm"><span>Show my weeks in a row</span>
+            <input type="checkbox" className="size-6 shrink-0 accent-[var(--color-accent)]" checked={prefs.streaks !== false} onChange={(e) => setPrefs({ streaks: e.target.checked })} /></label>
         </Card>
       </div>
 
@@ -163,7 +174,7 @@ export default function More() {
         <SectionTitle>Danger zone</SectionTitle>
         <Card>
           <h2 className="font-bold">Erase all my data</h2>
-          <p className="mt-1 text-sm text-muted">Deletes your plan, workouts, weights and settings from this phone. Only want the newest version? Use "Update app" above, it keeps everything.</p>
+          <p className="mt-1 text-sm text-muted">Deletes your plan, workouts, weights, photos and settings from this phone. Only want the newest version? Use "Update app" above, it keeps everything.</p>
           {confirm === 0 ? (
             <Button variant="danger" block className="mt-3" onClick={() => setConfirm(1)}>Erase all my data</Button>
           ) : (
@@ -173,7 +184,7 @@ export default function More() {
                 <Button variant="secondary" className="flex-1" onClick={() => setConfirm(0)}>Cancel</Button>
                 {confirm === 1
                   ? <Button key="1" variant="danger" className="flex-1" onClick={() => setConfirm(2)}>Yes, go on</Button>
-                  : <Button key="2" variant="danger" className="flex-1" onClick={() => { reset(); nav('/') }}>Erase it all</Button>}
+                  : <Button key="2" variant="danger" className="flex-1" onClick={() => { reset(); void erasePhotos(); nav('/') }}>Erase it all</Button>}
               </div>
             </div>
           )}

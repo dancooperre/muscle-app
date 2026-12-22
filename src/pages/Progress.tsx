@@ -5,9 +5,10 @@ import { saveBackupFile } from '../lib/savebackup'
 import TrendChart from '../components/TrendChart'
 import WeightChart from '../components/WeightChart'
 import { resultLine } from '../components/WeightCheck'
-import { Badge, Button, Card, LinkButton, Screen, SectionTitle, Segmented, Why, inputCls } from '../components/ui'
+import { Badge, Button, Card, LinkButton, Screen, SectionTitle, Segmented, Stat, Why, inputCls } from '../components/ui'
 import { getExercise } from '../data/exercises'
 import { backupDue } from '../lib/backup'
+import { streak, streakText } from '../lib/daycheck'
 import { greet } from '../lib/name'
 import { LEVEL_INFO } from '../lib/plan'
 import { bigLiftTrend, chartKind, liftHistory, personalRecords, type Best } from '../lib/records'
@@ -28,7 +29,7 @@ type Range = '30' | '90' | 'all'
 const UP: Partial<Record<Level, Level>> = { new: 'beginner', beginner: 'intermediate', intermediate: 'advanced' }
 
 function Mine({ p }: { p: Profile }) {
-  const s = useStore(), { weights, waists, units, sessions, logs, tuning } = s
+  const s = useStore(), { weights, waists, units, sessions, logs, tuning, prefs } = s
   const today = ymd(new Date())
   const { check } = useCheck(p, today)
   const [range, setRange] = useState<Range>('30')
@@ -39,6 +40,7 @@ function Mine({ p }: { p: Profile }) {
   const [note, setNote] = useState<string>()
   const undo = () => { const r = undoChange(tuning, today); if (r) { s.setTuning(r.tuning, r.profile); setNote('Your old plan is back.') } }
   const done = Object.values(sessions).filter((x) => x.finishedAt).length
+  const run = streak([...Object.values(sessions).filter((x) => x.finishedAt).map((x) => x.date), ...logs.filter((l) => l.lift).map((l) => l.date)], today)
   const due = backupDue({ backupAt: s.backupAt, programStart: s.programStart, entries: done + days.length, today })
   const waistDays = Object.keys(waists).sort()
   const cm = (v: number) => (units === 'metric' ? v : v / 2.54)
@@ -92,6 +94,13 @@ function Mine({ p }: { p: Profile }) {
         </Card>
       )}
 
+      {prefs.streaks !== false && done > 0 && (
+        <Card>
+          <div className="flex gap-3"><Stat label="Workouts" value={run.workouts} /><Stat label="Weeks in a row" value={run.weeks} caption={run.best > run.weeks ? `Best: ${run.best}` : undefined} /></div>
+          <p className="mt-3 text-sm">{streakText(run)}</p>
+        </Card>
+      )}
+
       <Strength sessions={sessions} logs={logs} units={units} />
 
       {(p.age >= 18 || waistDays.length > 0) && (
@@ -102,6 +111,8 @@ function Mine({ p }: { p: Profile }) {
           {waistDays.length >= 2 && <TrendChart points={waistDays.map((d) => ({ t: parseYmd(d).getTime(), date: d, line: cm(waists[d]) }))} unit={heightUnit(units)} lineName="Waist" height={160} label="Waist over time" />}
         </Card>
       )}
+
+      <LinkButton to="/body" block>{p.age >= 18 ? 'Measurements and photos' : 'Measurements'}</LinkButton>
 
       {!due && (
         <Card>

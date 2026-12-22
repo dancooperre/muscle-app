@@ -78,6 +78,8 @@ export interface SessionLog {
   away?: boolean
   /** training partners, on this phone only */
   crew?: Crew
+  /** already made one set shorter for a bad day */
+  trimmed?: boolean
 }
 export const isStarted = (s: SessionLog | undefined): s is SessionLog => !!s && s.started !== false
 

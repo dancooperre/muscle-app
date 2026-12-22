@@ -4,7 +4,7 @@ import type { Units } from '../lib/types'
 import { heightUnit, readHeight, readWeight, showHeight, showWeight, weightUnit } from '../lib/units'
 
 /** Type a body weight or a waist measurement, in the person's own units. */
-export default function BodyInput({ kind, value, hint, units, onSave, id }: { kind: 'weight' | 'waist'; value?: number; hint?: number; units: Units; onSave: (v: number) => void; id: string }) {
+export default function BodyInput({ kind, value, hint, units, onSave, id }: { kind: 'weight' | 'waist' | 'part'; value?: number; hint?: number; units: Units; onSave: (v: number) => void; id: string }) {
   const w = kind === 'weight'
   const show = (v: number) => String(w ? showWeight(v, units) : showHeight(v, units))
   const [text, setText] = useState(value === undefined ? '' : show(value))
@@ -14,7 +14,7 @@ export default function BodyInput({ kind, value, hint, units, onSave, id }: { ki
   const save = () => {
     const n = Number(text.trim().replace(',', '.'))
     const v = w ? readWeight(n, units) : readHeight(n, units)
-    if (!text.trim() || !Number.isFinite(n) || (w ? v < 20 || v > 400 : v < 30 || v > 250)) return setError(`Type a number in ${unit}, like ${show(hint ?? (w ? 80 : 85))}.`)
+    if (!text.trim() || !Number.isFinite(n) || (w ? v < 20 || v > 400 : v < (kind === 'waist' ? 30 : 10) || v > 250)) return setError(`Type a number in ${unit}, like ${show(hint ?? (w ? 80 : kind === 'waist' ? 85 : 38))}.`)
     // re-saving the shown number must not lose the exact one
     onSave(value !== undefined && show(value) === String(n) ? value : Math.round(v * 100) / 100)
     setError(undefined); setSaved(true)
