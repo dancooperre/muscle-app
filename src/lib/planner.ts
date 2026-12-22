@@ -17,6 +17,8 @@ export interface PlannerState {
   asked: Record<string, string>
   /** the first day with the app: nothing before it can be missed */
   since?: string
+  /** weekdays (0 = Monday) with a second workout they asked for */
+  doubles?: number[]
   /** they allowed notifications on this phone */
   push?: boolean
 }
@@ -130,6 +132,7 @@ export function cleanPlanner(raw: unknown): PlannerState {
   }))
   return {
     times, slots, asked: cleanAsked(r.asked),
+    ...(Array.isArray(r.doubles) ? { doubles: [0, 1, 2, 3, 4, 5, 6].filter((d) => (r.doubles as unknown[]).includes(d)) } : {}),
     ...(isDate(r.since) ? { since: r.since } : {}), ...(r.push === true ? { push: true } : {}),
   }
 }

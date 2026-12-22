@@ -1,3 +1,4 @@
+import { isDouble } from '../lib/another'
 import WelcomeBack from '../components/WelcomeBack'
 import BirthdayCard from '../components/BirthdayCard'
 import { useEffect, useMemo, useState } from 'react'
@@ -233,6 +234,7 @@ export default function Plan() {
               {shown.focus !== 'Rest' ? `${shown.custom ? ownSummary(customDayFor(customPlan, shown.custom)) : setsText(shown)}${shown.shrunk ? ' · shrunk' : ''}. ` : ''}
               {cardioOf(shown) ? `${cardioOf(shown)!.title}, ${cardioOf(shown)!.mins} min: ${cardioOf(shown)!.options.join(', ')}. ` : ''}
               {cut && shown.steps ? `${shown.steps.toLocaleString()} steps. ` : ''}
+              {shown.focus !== 'Rest' && isDouble(store.planner, p, shown.date) ? 'Plus a second workout for other muscles. ' : ''}
               {shown.busy ? `Plus your ${mine || 'activity'}. ` : ''}
               {shown.movedFrom !== undefined ? `Moved from ${days[shown.movedFrom].name}. ` : ''}
               {shown.movedTo !== undefined ? `Moved to ${days[shown.movedTo].name}. ` : ''}

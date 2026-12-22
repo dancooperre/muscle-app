@@ -8,5 +8,5 @@ export interface WeekSource { logs: ActivityLog[]; weeks: Record<string, WeekOve
 export const weekArgs = (s: WeekSource, key: string): Pick<WeekInput, 'key' | 'logs' | 'rest' | 'moves' | 'customDays' | 'doneDates' | 'cardioAdj' | 'stepsAdj'> => ({
   key, logs: s.logs, rest: s.weeks[key]?.rest, moves: movesForWeek(s.moves, key), customDays: customSchedule(s.customPlan),
   cardioAdj: s.tuning?.cardio, stepsAdj: s.tuning?.steps,
-  doneDates: Object.values(s.sessions).filter(isStarted).map((x) => x.date),
+  doneDates: Object.values(s.sessions).filter((x) => isStarted(x) && (x.no ?? 1) === 1).map((x) => x.date),
 })

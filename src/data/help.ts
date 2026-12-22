@@ -101,6 +101,7 @@ export const TOPICS: Topic[] = [
   { id: 'records', group: 'Progress', title: 'Records and strength', text: 'Your best lift for each exercise, and a chart of how it grows.', path: '/progress', words: 'pr max chart' },
   { id: 'weekly', group: 'Progress', title: 'Weekly check', text: 'If your weight goes too fast or too slow for 2 weeks, we offer a change. Nothing changes unless you say yes.', path: '/checkin', words: 'calories adjust' },
   { id: 'body', group: 'Progress', title: 'Photos and measurements', text: 'Measure your arms, chest and more. From 18 you can also take progress photos, which never leave your phone.', path: '/body', words: 'pictures tape waist' },
+  { id: 'another', group: 'Workout', title: 'Do another workout', text: 'At the bottom of a finished workout. It trains other muscles than today. Do it on the same day 3 weeks in a row, and the Sunday check-in offers to plan it.', path: '/workout', words: 'second extra two a day double more' },
   { id: 'badges', group: 'Progress', title: 'Badges', text: 'You earn them for workouts done and time with the app. The bar shows how close the next one is. Rest days never take anything away.', path: '/badges', words: 'streak milestone anniversary confetti trophy' },
   { id: 'yearly', group: 'Progress', title: 'Yearly look at your answers', text: 'Once a year, the Sunday check-in shows your answers and asks if anything has changed.', path: '/answers', words: 'questionnaire quiz anniversary' },
 

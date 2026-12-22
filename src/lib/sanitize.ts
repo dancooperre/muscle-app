@@ -112,6 +112,7 @@ function cleanSession(x: Obj): Obj {
   const out: Obj = { ...x }
   const n = Array.isArray(x.exercises) ? x.exercises.length : 0
   if ('layout' in x && !goodLayout(x.layout, n)) delete out.layout
+  if ('no' in x && !(Number.isInteger(x.no) && (x.no as number) > 1 && (x.no as number) < 10)) delete out.no
   if ('steps' in x) out.steps = plain(x.steps, (v) => v === 'done' || v === 'skipped')
   if ('later' in x) out.later = strings(x.later) ?? []
   if ('hist' in x) out.hist = Array.isArray(x.hist) ? x.hist.filter((h) => isObj(h) && typeof h.id === 'string' && ['done', 'skipped', 'later'].includes(h.act as string)) : []

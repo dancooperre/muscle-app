@@ -4,6 +4,7 @@
  */
 export interface Update { n: number; name: string; /** YYYY-MM-DD */ date: string; lines: string[] }
 export const UPDATES: Update[] = [
+  { n: 17, name: 'Double Day', date: '2026-12-22', lines: ['Finished and still fresh? Tap "Do another workout" at the bottom.', 'It trains other muscles and leaves the rest of your week alone.'] },
   { n: 16, name: 'Badge Hunter', date: '2026-12-22', lines: ['Earn badges for your workouts and for every year with the app.', 'See how close your next badge is on the Progress tab.', 'Changing an answer now updates everything at once.'] },
   { n: 15, name: 'Happy Birthday', date: '2026-12-22', lines: ['Add your birth date and your plan keeps up with your age.', 'On your 18th birthday the adult goals and creatine open by themselves.', 'Your birth date stays on your phone.'] },
   { n: 14, name: 'Your Way', date: '2026-12-22', lines: ['Create your own workout for today from an empty list.', 'Clips for nine resistance band moves.', 'Ages 14 to 17 can add one scoop of protein powder a day, with an OK from a parent.'] },

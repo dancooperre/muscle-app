@@ -53,6 +53,8 @@ export interface HomeLine { exId: string; range: [number, number]; target: Targe
 /** One workout. Saved to the phone after every single set. */
 export interface SessionLog {
   date: string
+  /** 2 or more for an extra workout on the same day. Missing = the day's own workout. */
+  no?: number
   focus: string
   deload: boolean
   startedAt: number

@@ -233,7 +233,7 @@ export function newRecords(s: SessionLog, all: Record<string, SessionLog>): stri
     const today = Math.max(0, ...e.sets.filter((x, k) => e.plan[k]?.kind !== 'ramp' && !(x.auto && !e.rating)).map((x) => x.kg))
     let prior = -1
     for (const other of Object.values(all)) {
-      if (other.date === s.date || other.started === false) continue
+      if ((other.date === s.date && (other.no ?? 1) === (s.no ?? 1)) || other.started === false) continue
       for (const oe of other.exercises) if (oe.exId === e.exId) for (const x of oe.sets) prior = Math.max(prior, x.kg)
     }
     if (prior >= 0 && today > prior + 1e-6) out.push(e.exId)

@@ -34,7 +34,7 @@ export function useEat(p: Profile, date = ymd(new Date())) {
       extra, easy, fuel: fuel(had, target, easy), days, week: days.slice(-1 - weekdayIndex(now)),
       bite: nextBite(had, target, p, { easy, shake: !day.log.some((x) => x.kind === 'shake'), day: now.getDate() }),
       spread: minor ? undefined : spreadOffer(s.food, date, days[days.length - 2], p), care: !minor && careNote(s.food, date, days), tip: minor ? undefined : dailyTip(s.food, date, days, p),
-      trained: !!s.sessions[date]?.finishedAt || s.logs.some((l) => l.date === date && l.activity === 'lifting'),
+      trained: Object.values(s.sessions).some((x) => x.date === date && x.finishedAt) || s.logs.some((l) => l.date === date && l.activity === 'lifting'),
     }
     return { ...fueled, date, target, pick, shake, day, had, meals, gap, minor, hide: minor || !!s.food.hideNumbers }
   }, [s, p, date])

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import { isComplete, useStore } from '../store'
-import { Badge, Button, Card, LinkButton, ProgressBar, Screen, Stat, Why } from '../components/ui'
+import { Badge, Button, Card, LinkButton, ProgressBar, Screen, Segmented, Stat, Why } from '../components/ui'
 import DayTable from '../components/DayTable'
 import GymMode from '../components/GymMode'
 import { TimeBanner } from '../components/TimeBanner'
@@ -26,6 +26,8 @@ import { gearKey } from '../lib/plandraft'
 import { customDayFor, mergeDays, toSession } from '../lib/plandraft'
 import { dayTitle } from '../lib/plan'
 import { cardioSession } from '../lib/cardio'
+import AnotherWorkout from '../components/AnotherWorkout'
+import { ORDINAL, another, dayCap, extrasOn, sessionKey } from '../lib/another'
 import WeekStrip from '../components/WeekStrip'
 import Icon from '../components/Icon'
 import ExerciseCard from '../components/ExerciseCard'
@@ -54,6 +56,7 @@ export default function Workout() {
   const key = weekKey(today)
   useEffect(() => { ensureStart(key) }, [ensureStart, key])
   const [picked, setPicked] = useState<string | undefined>()
+  const [pickedNo, setNo] = useState<number>() // which workout of the day: 2 is the first extra one
   const [starting, setStarting] = useState<'gym' | 'list' | undefined>()
   const [liftOpen, setLiftOpen] = useState(false)
   const [calc, setCalc] = useState(false)
@@ -77,11 +80,13 @@ export default function Workout() {
       </Screen>
     )
   }
+  const showDay = (d: string | undefined) => { setPicked(d); setNo(undefined) }
   const strip = (selected: string) => (
-    <div data-help="week"><WeekStrip days={wk.days} selected={selected} today={todayStr} done={(d) => d.focus !== 'Rest' && (!!sessions[d.date]?.finishedAt || !!d.doneBy)} onPick={(d) => setPicked(d.date)} /></div>
+    <div data-help="week"><WeekStrip days={wk.days} selected={selected} today={todayStr} done={(d) => d.focus !== 'Rest' && (!!sessions[d.date]?.finishedAt || !!d.doneBy)} onPick={(d) => showDay(d.date)} /></div>
   )
+  const extras = extrasOn(sessions, picked ?? todayStr), no = pickedNo ?? extras.find((x) => isStarted(x) && !x.finishedAt)?.no ?? 1, extra = no > 1
   const rest = picked ? wk.days.find((d) => d.date === picked && d.focus === 'Rest') : undefined
-  if (rest) {
+  if (rest && !extra) {
     const next = lifting.find((d) => d.date > rest.date)
     const cardio = rest.cardio ? cardioSession(rest.cardio, { gentle: p.goal === 'cut' && isHeavyBeginner(p), week: weekNo, gear: cardioGear(p) }) : undefined
     return (
@@ -91,24 +96,26 @@ export default function Workout() {
           <p className="font-semibold">{cardio ? `${cardio.mins} min: ${cardio.options.join(', ')}` : 'No workout planned'}</p>
           <p className="mt-1 text-sm text-muted">{cardio ? cardio.how : 'Muscle grows while you recover. Hit your calories and protein.'}</p>
           {rest.movedTo !== undefined && <p className="mt-2 text-sm">This day's workout moved to {wk.days[rest.movedTo].name}.</p>}
-          {next && <Button block className="mt-4" onClick={() => setPicked(next.date)}>See {next.name}: {dayTitle(next)}</Button>}
+          {next && <Button block className="mt-4" onClick={() => showDay(next.date)}>See {next.name}: {dayTitle(next)}</Button>}
           <LinkButton to="/checkin?week=this" block className="mt-2">Change my days this week</LinkButton>
           <Why>Your workouts go on the days you said you are available. Rest between them is when you get stronger.</Why>
         </Card>
         {rest.date === todayStr && (liftOpen
           ? <ActivityLogCard days={wk.days} lifting onSaved={() => setLiftOpen(false)} />
-          : <Button variant="ghost" size="sm" onClick={() => setLiftOpen(true)}>I already lifted today</Button>)}
+          : <div className="grid gap-2">{dayCap(p) > 1 && <Button variant="secondary" onClick={() => setNo(2)}>Do a workout anyway</Button>}<Button variant="ghost" size="sm" onClick={() => setLiftOpen(true)}>I already lifted today</Button></div>)}
       </Screen>
     )
   }
   const upcoming = lifting.find((d) => d.date >= todayStr) ?? lifting[lifting.length - 1]
-  const date = picked && lifting.some((d) => d.date === picked) ? picked : (lifting.find((d) => d.date === todayStr) ?? upcoming).date
-  const day = lifting.find((d) => d.date === date)!
-  const stored = sessions[date]
+  const date = extra ? picked ?? todayStr : picked && lifting.some((d) => d.date === picked) ? picked : (lifting.find((d) => d.date === todayStr) ?? upcoming).date
+  const dayPlan = wk.days.find((d) => d.date === date)!
+  // an extra workout has the day to itself: nothing of the day's own plan counts for it
+  const day: typeof dayPlan = extra ? { ...dayPlan, focus: 'Full body', label: `${ORDINAL[no]} workout`, custom: undefined, merged: undefined, light: undefined, shrunk: false, doneBy: undefined } : dayPlan
+  const skey = sessionKey(date, no), stored = sessions[skey]
   const session = isStarted(stored) ? stored : undefined // a draft (edited, not started) is not a workout yet
   const normal = activeTimes(p, timeOverride, todayStr), short = s.planner.slots[date]?.mins
   // a short gap in their calendar: the 45 or 30 minute version for that day only
-  const times = short && short < totalOf(normal) ? splitTotal(short) : normal
+  const times = extra ? { warmup: Math.min(5, normal.warmup), workout: Math.min(30, normal.workout), cooldown: 0 } : short && short < totalOf(normal) ? splitTotal(short) : normal
 
   const gp: GenProfile = { sex: p.sex, weightKg: p.weightKg, level: p.level, focus: p.focus, equipment: p.equipment ?? [], gear: p.gear, injuries: p.injuries ?? [], sessionMins: times.workout, gentle: p.goal === 'cut' && isHeavyBeginner(p) && weekNo <= GENTLE_WEEKS }
   const loadout: Loadout = { units, platesKg: p.platesKg ?? [], dumbbellsKg: p.dumbbellsKg ?? [], kettlebellsKg: p.kettlebellsKg ?? [] }
@@ -129,8 +136,8 @@ export default function Workout() {
   const custom = cday ? toSession(cday, { loadout, progress, deload, startKg, refKg, asked: (eq, kg) => !!gearAsked[gearKey(eq, kg)] }, date) : undefined
 
   /** Sets from their last 3 workouts. Quiet on deload, light and Spent days. */
-  const bad = date === todayStr && !session && isBadDay(checks[date])
-  const easyDay = deload || !!day.shrunk || !!day.spent || bad
+  const bad = !extra && date === todayStr && !session && isBadDay(checks[date])
+  const easyDay = extra || deload || !!day.shrunk || !!day.spent || bad
   const rotate = !cday && prefs.rotate !== false // their own plan is done the way they wrote it
   const suggested = (list: PlannedExercise[]): PlannedExercise[] => {
     if (easyDay || day.light) return list
@@ -154,19 +161,26 @@ export default function Workout() {
   }
   const lctx: LayoutCtx = { gear: cardioGear(p), warmupMins: times.warmup, cooldownMins: times.cooldown }
   const drafted = (planned: PlannedExercise[], pick?: PickId): SessionLog => {
-    const plain: SessionLog = { ...startSession(date, day.focus, planned, deload, Date.now()), started: false, ...(pick ? { pick } : {}) }
+    const plain: SessionLog = { ...startSession(date, day.focus, planned, deload, Date.now()), started: false, ...(extra ? { no } : {}), ...(pick ? { pick } : {}) }
     if (!rotate) return plain
     const r = makeRotations(plain, layoutOf(plain, lctx))
     return { ...r.session, layout: r.layout }
   }
   const ownDay: SessionLog | undefined = custom && { ...custom.session, exercises: suggested(custom.planned).map((x, i) => ({ ...custom.session.exercises[i], ...(x.sugg ? { sugg: x.sugg } : {}) })), startedAt: Date.now() }
   // three workouts to choose from. With their own plan, that plan is always the first.
-  const appPicks = session || day.doneBy ? [] : recommend({ gp, mins: times.workout, rotate, make: build })
+  const appPicks = extra || session || day.doneBy ? [] : recommend({ gp, mins: times.workout, rotate, make: build })
   const recs: Recommendation[] = custom
     ? [{ id: 'first' as const, title: 'Your own plan', why: 'This is the workout you built or imported.', planned: custom.planned }, ...appPicks.slice(0, 2).map((x, i) => ({ ...x, id: (['second', 'third'] as const)[i], ...(i ? {} : { title: 'Made by the app' }) }))]
     : appPicks
+  const todays = [sessions[date], ...extrasOn(sessions, date)].filter((x): x is SessionLog => isStarted(x) && (x.no ?? 1) !== no)
+  const nextNo = Math.max(1, ...extrasOn(sessions, date).filter(isStarted).map((x) => x.no)) + 1
+  const around = (n: number) => { const d = wk.days.find((x) => x.date === ymd(addDays(parseYmd(date), n))); return d ? groupsOfDay(d) : [] }
+  const more = extra && !stored ? another({
+    gp, loadout, progress, deload, no, done: todays.flatMap((x) => x.exercises.filter((e) => e.sets.length).map((e) => e.exId)),
+    groups: logs.filter((l) => l.date === date && l.lift).flatMap((l) => l.lift!.groups), yesterday: around(-1), tomorrow: around(1),
+  }) : undefined
   // the day as a list and a table: the saved draft if there is one, otherwise built fresh
-  const made: SessionLog = stored ?? ownDay ?? drafted(recs[0]?.planned ?? build({}))
+  const made: SessionLog = stored ?? ownDay ?? (more ? drafted(more.planned) : undefined) ?? drafted(recs[0]?.planned ?? build({}))
   const madeLayout = layoutOf(made, lctx)
   // a bad night or a very sore body: one set less, unless they want it all
   const { session: view, layout } = bad ? trimDay(made, madeLayout) : { session: made, layout: madeLayout }
@@ -187,7 +201,7 @@ export default function Workout() {
   /** After a rating, a test answer or a fix: remember the next target and the estimated max. */
   const learned = (next: SessionLog, i: number, latest = true) => {
     const { session: s2, max } = applyMax(next, i, maxes[next.exercises[i].exId], date)
-    updateSession(date, () => s2)
+    updateSession(skey, () => s2)
     if (max && latest) setMax(next.exercises[i].exId, max)
   }
   const rate = (i: number, r: Rating) => {
@@ -199,7 +213,7 @@ export default function Workout() {
     // a jump that was too much waits 2 weeks before we offer it again
     if (e.push) setPush(e.exId, { last: date, ...(result.target.kg === e.push.from.kg ? { quiet: inTwoWeeks(date) } : {}) })
   }
-  const felt = (i: number, r: Rating) => { if (session) updateSession(date, (x) => answerFelt(x, i, r, loadableOf(x.exercises[i].exId))) }
+  const felt = (i: number, r: Rating) => { if (session) updateSession(skey, (x) => answerFelt(x, i, r, loadableOf(x.exercises[i].exId))) }
   const left = (i: number, n: number) => {
     if (!session) return
     const next = answerLeft(session, i, n, { loadable: loadableOf(session.exercises[i].exId), level: p.level })
@@ -209,13 +223,13 @@ export default function Workout() {
   }
   const finish = () => {
     if (!session) return
-    const done = finishSession(useStore.getState().sessions[date], Date.now()) // the newest copy: gym mode may have just changed it
+    const done = finishSession(useStore.getState().sessions[skey], Date.now()) // the newest copy: gym mode may have just changed it
     savePartners(partnerWeights(done))
-    updateSession(date, () => done)
+    updateSession(skey, () => done)
     for (const [id, t] of Object.entries(unratedTargets(done))) setProgress(id, t)
   }
   const fix = (i: number, f: SetFix) => {
-    const cur = sessions[date]
+    const cur = sessions[skey]
     const id = cur.exercises[i].exId
     const next = fixWorkout(cur, i, f, { loadable: loadableOf(id), level: p.level }, Date.now())
     const latest = isLatest(sessions, date, id)
@@ -234,7 +248,7 @@ export default function Workout() {
     setBefore(stored)
     const rec = recs.find((x) => x.id === id)
     if (id === 'own') putSession(drafted([], 'own'))
-    else if (id === 'first' || !rec) dropDraft(date)
+    else if (id === 'first' || !rec) dropDraft(skey)
     else putSession(drafted(rec.planned, id))
   }
   const tickExercise = (id: string) => editDay((x, l) => {
@@ -252,7 +266,7 @@ export default function Workout() {
     if (!cday && !stored) return // nothing changed by hand, so it is simply built again
     editDay((x, l) => (on ? makeRotations(x, l) : { session: x, layout: splitRotations(x, l) }))
   }
-  const logNext = (i: number) => updateSession(date, (x) => { const e = x.exercises[i]; const pl = e.plan[Math.min(e.sets.length, e.plan.length - 1)]; return logInList(x, layoutOf(x, lctx), i, { reps: pl.reps, kg: pl.kg }, Date.now()) })
+  const logNext = (i: number) => updateSession(skey, (x) => { const e = x.exercises[i]; const pl = e.plan[Math.min(e.sets.length, e.plan.length - 1)]; return logInList(x, layoutOf(x, lctx), i, { reps: pl.reps, kg: pl.kg }, Date.now()) })
   /** "Do you have a 35 lb kettlebell?" Yes adds it to their equipment. Either answer is remembered. */
   const answerGear = (i: number, yes: boolean) => {
     const need = session?.exercises[i]?.need
@@ -264,7 +278,7 @@ export default function Workout() {
       if (p.gear && !p.gear.includes(need.eq)) setGear({ gear: [...p.gear, need.eq] })
       else if (!(p.equipment ?? []).includes(need.eq)) setAnswer('equipment', normalizeGear([...(p.equipment ?? []), need.eq]) as Equipment[])
     }
-    updateSession(date, (x) => ({ ...x, exercises: x.exercises.map((e, k) => (k === i ? { ...e, need: undefined } : e)) }))
+    updateSession(skey, (x) => ({ ...x, exercises: x.exercises.map((e, k) => (k === i ? { ...e, need: undefined } : e)) }))
   }
   const showGym = !!session && !!session.gymOn
   const noteOf = (i: number): string | undefined => { const it = layout.blocks.flatMap((b) => b.items).find((x) => x.type === 'lift' && x.ex === i); return it && it.type === 'lift' ? it.extra?.note : undefined }
@@ -276,7 +290,7 @@ export default function Workout() {
     if (!nextId) return
     const planned = plan(getExercise(nextId), gp, { focus: day.focus as Focus, deload: session.deload, progress, loadout })
     const kept = day.shrunk ? shrinkSets([planned], 'shrunk')[0] : day.light ? shrinkSets([planned], 'light')[0] : planned
-    updateSession(date, (x) => trade(x, layoutOf(x, lctx), i, kept).session)
+    updateSession(skey, (x) => trade(x, layoutOf(x, lctx), i, kept).session)
     if (nextId !== orig && !cur.alts) setSwap(orig, nextId)
   }
   const moveTargets = wk.days.filter((d) => d.focus === 'Rest' && !d.off && d.date >= todayStr)
@@ -294,20 +308,23 @@ export default function Workout() {
       {session && <RestTimer
         endsAt={session.restEndsAt}
         total={restFor === undefined ? 90 : restNow(session, layoutOf(session, lctx), restFor)}
-        onSkip={() => updateSession(date, (x) => ({ ...x, restEndsAt: undefined }))}
-        onAdd={() => updateSession(date, (x) => ({ ...x, restEndsAt: (x.restEndsAt ?? Date.now()) + 30000 }))}
+        onSkip={() => updateSession(skey, (x) => ({ ...x, restEndsAt: undefined }))}
+        onAdd={() => updateSession(skey, (x) => ({ ...x, restEndsAt: (x.restEndsAt ?? Date.now()) + 30000 }))}
       />}
       {showGym && session && (
         <GymMode session={session} layout={layoutOf(session, lctx)} units={units} prefs={prefs} loadable={loadableOf} allSessions={history}
-          change={(f) => updateSession(date, f)}
+          change={(f) => updateSession(skey, f)}
           onRate={rate}
           onSwap={swap} canSwap={(i) => canSwap(session.exercises, i, gp)}
-          onClose={() => updateSession(date, (x) => ({ ...x, gymOn: false }))}
+          onClose={() => updateSession(skey, (x) => ({ ...x, gymOn: false }))}
           onFinish={finish} onFix={fix} onFelt={felt} onLeft={left} level={p.level} onPrefs={setPrefs} me={p.name ?? ''} partnerKgFor={(n) => savedKg(partners, n)}
-          onLeave={(id) => { savePartners(partnerWeights(session)); updateSession(date, (x) => leaveCrew(x, id)) }} />
+          onLeave={(id) => { savePartners(partnerWeights(session)); updateSession(skey, (x) => leaveCrew(x, id)) }} />
       )}
 
       {strip(date)}
+      {(extra || extras.length > 0) && <Segmented label="Workout of the day" value={String(no)} onChange={(v) => setNo(Number(v))} options={[
+        ...(dayPlan.focus !== 'Rest' ? [{ v: '1', label: dayTitle(dayPlan) }] : []), ...[...new Set([...extras.map((x) => x.no), ...(extra ? [no] : [])])].sort().map((n) => ({ v: String(n), label: `${ORDINAL[n]} workout` }))]} />}
+      {more && more.planned.length > 0 && <Card><h2 className="font-bold">{more.muscles.join(', ')}</h2><p className="mt-1 text-sm text-muted">{more.why} Change anything you like below.</p></Card>}
 
       {deload && (
         <Card tone="hero">
@@ -317,7 +334,7 @@ export default function Workout() {
         </Card>
       )}
 
-      <TimeBanner short={times !== normal ? times : undefined} />
+      {!extra && <TimeBanner short={times !== normal ? times : undefined} />}
       {!session && Object.keys(sessions).length === 0 && <InstallCard />}
 
       {starting && <StartScreen session={view} layout={layout} prefs={prefs} units={units} loadable={loadableOf} onPrefs={setPrefs} onCancel={() => setStarting(undefined)} onStart={begin}
@@ -359,30 +376,30 @@ export default function Workout() {
             {preview.length === 0 && <p className="mt-3 text-sm">Add at least one exercise below, then start.</p>}
             <Button size="lg" block disabled={preview.length === 0} className="mt-4" icon="bolt" data-help="gym" onClick={() => { unlockAudio(); setStarting('gym') }}>Start gym mode</Button>
             <Button variant="secondary" block disabled={preview.length === 0} className="mt-2" onClick={() => setStarting('list')}>Start in list view</Button>
-            {stored && <Button variant="ghost" block size="sm" className="mt-1" onClick={() => dropDraft(date)}>Reset my changes</Button>}
+            {stored && <Button variant="ghost" block size="sm" className="mt-1" onClick={() => dropDraft(skey)}>Reset my changes</Button>}
             <Why>{making ? 'You choose the exercises. We fill in sets, reps and weights from your level and your equipment, and you can change those too. ' : ''}Built from your level ({p.level}), your equipment, your sore spots, and your times: {times.warmup} min warm-up, {times.workout} min workout, {times.cooldown} min cool-down. Smaller exercises drop first if time is short, and the big lifts stay.{hasRotations(layout) ? ' Exercises for different muscles rotate, so one muscle rests while the next one works.' : ''} Rep ranges: 6-10 on big lifts, 8-12 on the rest.</Why>
           </Card>
-          {date === todayStr && <DayCheckCard workout />}
+          {!extra && date === todayStr && <DayCheckCard workout />}
           <div id="checklist" className="scroll-mt-4"><WorkoutChecklist key={`${date}-${stored?.pick ?? 'first'}`} session={view} layout={layout} units={units} gp={gp} loadout={loadout} own={!!cday}
             onTick={tickExercise} onUntick={(i) => editDay((x, l) => tickOff(x, l, i))} onTrade={tradeExercise} onRotate={setRotate} /></div>
           {preview.length > 0 && <div data-help="table">
             <Button variant="secondary" block aria-expanded={details} icon={details ? 'up' : 'down'} onClick={() => setDetails(!details)}>Sets, rest and times</Button>
             {details && <div className="mt-3"><DayTable session={view} layout={layout} prefs={prefs} units={units} live={false} locked={false} onEdit={editDay} onPrefs={setPrefs} onLogNext={logNext} /></div>}
           </div>}
-          {date === todayStr && (liftOpen
+          {!extra && date === todayStr && (liftOpen
             ? <ActivityLogCard days={wk.days} lifting onSaved={() => setLiftOpen(false)} />
             : <div className="grid gap-2"><Button variant="ghost" size="sm" onClick={() => setLiftOpen(true)}>I already lifted today</Button><SpentButton /></div>)}
-          {moveTargets.length > 0 && (
+          {!extra && moveTargets.length > 0 && (
             <Card>
               <h3 className="font-bold">Move to another day</h3>
               <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Move workout">
                 {moveTargets.map((d) => (
-                  <Button key={d.date} variant="secondary" size="sm" onClick={() => { moveWorkout(date, d.date); setPicked(d.date) }}>
+                  <Button key={d.date} variant="secondary" size="sm" onClick={() => { moveWorkout(date, d.date); showDay(d.date) }}>
                     {d.name}
                   </Button>
                 ))}
               </div>
-              {movedHere && <Button variant="ghost" size="sm" icon="undo" className="mt-1" onClick={() => { undoMove(date); setPicked(movedHere[0]) }}>Undo move</Button>}
+              {movedHere && <Button variant="ghost" size="sm" icon="undo" className="mt-1" onClick={() => { undoMove(date); showDay(movedHere[0]) }}>Undo move</Button>}
               <Why>One tap moves the whole workout to a rest day this week.</Why>
             </Card>
           )}
@@ -391,11 +408,11 @@ export default function Workout() {
 
       {session && (
         <DayTable session={session} layout={layoutOf(session, lctx)} prefs={prefs} units={units} live={tableMode(session) === 'live'} locked={tableMode(session) === 'done'}
-          onEdit={(f) => updateSession(date, (x) => { const r = f(x, layoutOf(x, lctx)); return { ...r.session, layout: r.layout } })} onPrefs={setPrefs} onLogNext={logNext} />
+          onEdit={(f) => updateSession(skey, (x) => { const r = f(x, layoutOf(x, lctx)); return { ...r.session, layout: r.layout } })} onPrefs={setPrefs} onLogNext={logNext} />
       )}
 
       {session && !session.finishedAt && (
-        <Button size="lg" block icon="bolt" onClick={() => { unlockAudio(); updateSession(date, (x) => ({ ...x, gymOn: true })) }}>Open gym mode</Button>
+        <Button size="lg" block icon="bolt" onClick={() => { unlockAudio(); updateSession(skey, (x) => ({ ...x, gymOn: true })) }}>Open gym mode</Button>
       )}
 
       {session && prog && !stats && (
@@ -421,7 +438,7 @@ export default function Workout() {
       {session && !session.finishedAt && !session.crew && (
         <Card><h2 className="mb-2 font-bold">Add an exercise</h2>
           <ExerciseFinder gp={gp} loadout={loadout} used={session.exercises.map((e) => e.exId)} canRemove={false}
-            onChoose={(id) => updateSession(date, (x) => { const r = tickOn(x, layoutOf(x, lctx), toLog(planOne(id)), { rotate: false }); return { ...r.session, layout: r.layout } })} />
+            onChoose={(id) => updateSession(skey, (x) => { const r = tickOn(x, layoutOf(x, lctx), toLog(planOne(id)), { rotate: false }); return { ...r.session, layout: r.layout } })} />
         </Card>
       )}
 
@@ -429,8 +446,8 @@ export default function Workout() {
         <ExerciseCard
           key={`${i}-${e.exId}`} log={e} units={units} level={p.level} loadable={loadableOf(e.exId)} platesKg={loadout.platesKg}
           locked={!!session.finishedAt} active={i === activeIdx} index={i}
-          onLog={(reps, kg) => updateSession(date, (x) => logInList(x, layoutOf(x, lctx), i, { reps, kg }, Date.now()))}
-          onUndo={() => updateSession(date, (x) => undoSet(x, i))}
+          onLog={(reps, kg) => updateSession(skey, (x) => logInList(x, layoutOf(x, lctx), i, { reps, kg }, Date.now()))}
+          onUndo={() => updateSession(skey, (x) => undoSet(x, i))}
           onRate={(r) => rate(i, r)} onFelt={(r) => felt(i, r)} onLeft={(n) => left(i, n)} spot={session.start?.spot} max={maxes[e.exId]}
           onSwap={session.finishedAt ? undefined : canSwap(session.exercises, i, gp) ? () => swap(i) : undefined}
           note={noteOf(i)}
@@ -443,6 +460,9 @@ export default function Workout() {
 
       {session && !session.finishedAt && prog && prog.sets > 0 && (
         <Button size="lg" block variant={prog.sets >= prog.planned ? 'primary' : 'secondary'} onClick={finish}>Finish workout</Button>
+      )}
+      {date === todayStr && (stats || day.doneBy) && !extrasOn(sessions, date).some((x) => isStarted(x) && !x.finishedAt) && (
+        <AnotherWorkout p={p} no={nextNo} date={date} sets={todays.concat(session ?? []).reduce((n, x) => n + x.exercises.reduce((m, e) => m + e.sets.length, 0), 0)} onGo={() => { setNo(nextNo); window.scrollTo(0, 0) }} />
       )}
       {session && !session.finishedAt && <span className="sr-only"><Badge>{prog?.sets} sets</Badge></span>}
     </Screen>

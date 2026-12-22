@@ -6,6 +6,7 @@ import { weekKey, type ActivityLog, type WeekOverride } from './lib/week'
 import type { SessionLog } from './lib/session'
 import type { Target as LiftTarget } from './lib/progress'
 import { atAge, crossed, type StepUp } from './lib/age'
+import { keyOf } from './lib/another'
 import { ripple } from './lib/ripple'
 import { withGoal } from './lib/goals'
 import { migrateState } from './lib/migrate'
@@ -121,7 +122,8 @@ interface State {
   saveWeek: (key: string, w: WeekOverride) => void
   ensureStart: (key: string) => void
   putSession: (s: SessionLog) => void
-  updateSession: (date: string, f: (s: SessionLog) => SessionLog) => void
+  /** by session key: the date, or "2026-12-22#2" for an extra workout */
+  updateSession: (key: string, f: (s: SessionLog) => SessionLog) => void
   /** throw away a draft (edited but not started) so the plan is rebuilt */
   dropDraft: (date: string) => void
   setProgress: (exId: string, t: LiftTarget) => void
@@ -234,7 +236,7 @@ export const useStore = create<State>()(
       removeLog: (id) => set((s) => ({ logs: s.logs.filter((x) => x.id !== id) })),
       saveWeek: (key, w) => set((s) => ({ weeks: { ...s.weeks, [key]: w } })),
       ensureStart: (key) => set((s) => (s.programStart ? s : { programStart: key })),
-      putSession: (sess) => set((s) => ({ sessions: { ...s.sessions, [sess.date]: sess } })),
+      putSession: (sess) => set((s) => ({ sessions: { ...s.sessions, [keyOf(sess)]: sess } })),
       dropDraft: (date) => set((s) => (s.sessions[date]?.started === false ? { sessions: Object.fromEntries(Object.entries(s.sessions).filter(([k]) => k !== date)) } : s)),
       updateSession: (date, f) => set((s) => (s.sessions[date] ? { sessions: { ...s.sessions, [date]: f(s.sessions[date]) } } : s)),
       setProgress: (exId, t) => set((s) => ({ progress: { ...s.progress, [exId]: t } })),
