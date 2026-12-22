@@ -12,7 +12,7 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: false,
-      includeAssets: ['icon.svg', 'apple-touch-icon.png', 'favicon-32.png', 'logo.jpg'],
+      includeAssets: ['icon.svg', 'apple-touch-icon-v2.png', 'favicon-v2-32.png', 'logo-v2.jpg'],
       manifest: {
         id: './',
         name: 'Muscle App',
@@ -25,13 +25,13 @@ export default defineConfig({
         background_color: '#08080a',
         theme_color: '#08080a',
         icons: [
-          { src: 'logo-192.png', sizes: '192x192', type: 'image/png' },
-          { src: 'logo-512.png', sizes: '512x512', type: 'image/png' },
-          { src: 'logo-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: 'logo-v2-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'logo-v2-512.png', sizes: '512x512', type: 'image/png' },
+          { src: 'logo-v2-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2,woff}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,jpg,woff2,woff}'],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
       },

@@ -3,7 +3,7 @@ import { useStore, isComplete } from '../store'
 import { LinkButton } from '../components/ui'
 import Icon, { type IconName } from '../components/Icon'
 import { cleanName, greet } from '../lib/name'
-import logo from '../assets/logo.jpg'
+import logo from '../assets/logo-v2.jpg'
 
 const points: { icon: IconName; t: string; d: string }[] = [
   { icon: 'workout', t: 'A workout plan built for you', d: 'Fits your level, your days and the weights you own.' },
@@ -20,7 +20,7 @@ export default function Home() {
   const name = cleanName(profile.name)
   return (
     <main className="rise mx-auto flex min-h-dvh w-full max-w-md flex-col px-5 pt-[max(2.5rem,env(safe-area-inset-top))] md:max-w-xl">
-      <img src={logo} alt="Muscle: gain strength" width={320} height={320} className="mx-auto size-56 rounded-3xl object-cover" />
+      <img src={logo} alt="Flexed arm and M logo" width={320} height={320} className="mx-auto size-56 rounded-3xl object-cover" />
       <p className="sr-only">Muscle App</p>
       {name && <p className="mt-8 text-lg font-semibold">{greet(profile.name)}</p>}
       <h1 className={`${name ? 'mt-1' : 'mt-8'} text-[2.5rem] font-extrabold leading-[1.05] tracking-tight`}>Eat more.<br />Lift smart.<br /><span className="text-accent">Gain muscle.</span></h1>
