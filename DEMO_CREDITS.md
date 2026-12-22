@@ -110,3 +110,7 @@ Each one is an `.mp4`, a `.webm` and a `.webp` still, all recorded with `tools/d
 ## YouTube videos
 
 Exercises without a clip link to a public YouTube video, played by YouTube's own player. The list, with each channel, is in `src/data/demos.ts`. Nothing is downloaded or copied.
+
+## Badges
+
+The badges in `public/badges/` are our own work, drawn from code for this app, numbers included. No outside artwork or fonts.

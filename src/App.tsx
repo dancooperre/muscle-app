@@ -10,6 +10,7 @@ import { useStore } from './store'
 const Tour = lazy(() => import('./components/Tour'))
 const Celebrate = lazy(() => import('./components/Celebrate'))
 const Badges = lazy(() => import('./pages/Badges'))
+const Story = lazy(() => import('./pages/Story'))
 const Help = lazy(() => import('./pages/Help'))
 const ReminderSync = lazy(() => import('./components/ReminderSync'))
 const Plan = lazy(() => import('./pages/Plan'))
@@ -73,6 +74,7 @@ function Shell() {
         {DemoCheck && <Route path="/dev/demos" element={<DemoCheck />} />}
         <Route path="/progress" element={<Progress />} />
         <Route path="/badges" element={<Badges />} />
+        <Route path="/story" element={<Story />} />
         <Route path="/body" element={<Body />} />
         <Route path="/look" element={<LookPage />} />
         <Route path="/help" element={<Help />} />

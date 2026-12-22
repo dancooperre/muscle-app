@@ -18,14 +18,14 @@ export function nextCount(n: number): number {
   return FIRST.find((x) => x > n) ?? (Math.floor(n / step) + 1) * step
 }
 export const countsUpTo = (n: number): number[] => { const out: number[] = []; for (let x = nextCount(0); x <= n; x = nextCount(x)) out.push(x); return out }
-export const countSize = (n: number): Size => (n === 100 || n === 500 || (n >= 1000 && n % 1000 === 0) ? 'big' : n >= 250 ? 'medium' : 'small')
+export const countSize = (n: number): Size => (n === 100 || n === 500 || (n >= 1000 && n % 1000 === 0) ? 'big' : n >= 250 || n === 50 ? 'medium' : 'small')
 
 /** Time badges: 1 month, 6 months, then every year. `need` workouts make it count: a year off is not counted, and takes nothing away. */
 export interface Mark { months: number; need: number }
 export const YEAR_NEEDS = 12
 export const mark = (k: number): Mark => (k === 0 ? { months: 1, need: 1 } : k === 1 ? { months: 6, need: 6 } : { months: (k - 1) * 12, need: YEAR_NEEDS })
 export const yearSize = (y: number): Size => (y === 1 || y % 5 === 0 ? 'big' : y === 3 ? 'medium' : 'small')
-const markSize = (m: Mark): Size => (m.months < 12 ? (m.months === 6 ? 'medium' : 'small') : yearSize(m.months / 12))
+export const markSize = (m: Mark): Size => (m.months < 12 ? (m.months === 6 ? 'medium' : 'small') : yearSize(m.months / 12))
 
 /** The same day some months later, or the last day of a shorter month. */
 export function monthsAfter(date: string, n: number): string {
@@ -38,11 +38,11 @@ const ORD = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th',
 const WORDS = ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth']
 export const ordinal = (n: number): string => WORDS[n] ?? ORD(n)
 const METAL: Record<number, string> = { 3: 'Bronze', 5: 'Silver', 10: 'Gold', 15: 'Platinum', 20: 'Legend' }
-const countText = (n: number): string => n === 1 ? 'You started. That is the hardest one.' : n === 10 ? 'Ten times you showed up.' : n === 25 ? 'This is becoming a habit.' : n === 50 ? 'Fifty workouts. Look at your strength charts.'
+export const countText = (n: number): string => n === 1 ? 'You started. That is the hardest one.' : n === 10 ? 'Ten times you showed up.' : n === 25 ? 'This is becoming a habit.' : n === 50 ? 'Fifty workouts. Look at your strength charts.'
   : n === 100 ? 'One hundred workouts. That is a lot of showing up.' : n === 1000 ? 'One thousand workouts. This is who you are now.' : `${n.toLocaleString('en-US')} workouts, one at a time.`
-const countName = (n: number) => (n === 1 ? 'First workout' : `${n.toLocaleString('en-US')} workouts`)
-const timeName = (m: Mark) => (m.months === 1 ? '1 month' : m.months < 12 ? `${m.months} months` : m.months === 12 ? '1 year' : `${m.months / 12} years`)
-const timeText = (m: Mark) => (m.months === 1 ? 'One month in. You are building something.' : m.months < 12 ? 'Half a year of training. See how far you came.' : `Congrats, you made it to the end of your ${ordinal(m.months / 12)} year.${METAL[m.months / 12] ? ` This is the ${METAL[m.months / 12]} badge.` : ''}`)
+export const countName = (n: number) => (n === 1 ? 'First workout' : `${n.toLocaleString('en-US')} workouts`)
+export const timeName = (m: Mark) => (m.months === 1 ? '1 month' : m.months < 12 ? `${m.months} months` : m.months === 12 ? '1 year' : `${m.months / 12} years`)
+export const timeText = (m: Mark) => (m.months === 1 ? 'One month in. You are building something.' : m.months < 12 ? 'Half a year of training. See how far you came.' : `Congrats, you made it to the end of your ${ordinal(m.months / 12)} year.${METAL[m.months / 12] ? ` This is the ${METAL[m.months / 12]} badge.` : ''}`)
 
 // ---- what one person did --------------------------------------------------------------------------
 export interface Source { sessions: Record<string, SessionLog>; logs: ActivityLog[]; weights: Record<string, number>; planner: { since?: string } }
@@ -93,7 +93,7 @@ export function earned(s: Source, today: string): Badge[] {
 }
 
 // ---- how close the next one is ----------------------------------------------------------------------
-export interface Dot { label: string; name: string; size: Size; got: boolean }
+export interface Dot { /** the badge it stands for */ id: string; label: string; name: string; size: Size; got: boolean }
 export interface Track { /** the next badge */ name: string; left: string; /** 0 to 1 along the whole line */ at: number; dots: Dot[] }
 /** A line of landmarks around the next one, always with a big one to look forward to. `at` fills between the dots, which are evenly spaced. */
 function line(dots: Dot[], part: number): Pick<Track, 'at' | 'dots'> {
@@ -107,7 +107,7 @@ export function workoutTrack(total: number): Track {
   const next = nextCount(total), before = countsUpTo(total).pop() ?? 0, all = countsUpTo(total)
   for (let n = next, k = 0; k < 8; k++, n = nextCount(n)) all.push(n)
   const left = next - total
-  return { name: countName(next), left: left === 1 ? '1 more workout' : `${left.toLocaleString('en-US')} more workouts`, ...line(all.map((n) => ({ label: short(n), name: countName(n), size: countSize(n), got: n <= total })), (total - before) / (next - before)) }
+  return { name: countName(next), left: left === 1 ? '1 more workout' : `${left.toLocaleString('en-US')} more workouts`, ...line(all.map((n) => ({ id: `workouts:${n}`, label: short(n), name: countName(n), size: countSize(n), got: n <= total })), (total - before) / (next - before)) }
 }
 export function timeTrack(s: Source, today: string): Track | undefined {
   const start = startDate(s)
@@ -123,10 +123,10 @@ export function timeTrack(s: Source, today: string): Track | undefined {
   const marks = Array.from({ length: have + 8 }, (_, k) => mark(k))
   return {
     name: timeName(next), left: [when, work].filter(Boolean).join(' and ') || 'Today',
-    ...line(marks.map((m, k) => ({ label: m.months < 12 ? `${m.months}m` : `${m.months / 12}y`, name: timeName(m), size: markSize(m), got: k < have })), Math.min(1, Math.max(0, span(from, today) / Math.max(1, span(from, day))))),
+    ...line(marks.map((m, k) => ({ id: `time:${m.months}`, label: m.months < 12 ? `${m.months}m` : `${m.months / 12}y`, name: timeName(m), size: markSize(m), got: k < have })), Math.min(1, Math.max(0, span(from, today) / Math.max(1, span(from, day))))),
   }
 }
-function nextTimeDate(start: string, have: number, today: string): string {
+export function nextTimeDate(start: string, have: number, today: string): string {
   if (have < 2) { const d = monthsAfter(start, mark(have).months); return d > today ? d : today }
   let y = 1
   while (monthsAfter(start, y * 12) <= today) y++

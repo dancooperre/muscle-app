@@ -46,12 +46,14 @@ export default defineConfig({
         // reminders while the app is closed
         importScripts: ['push-sw.js'],
         globPatterns: ['**/*.{js,css,html,svg,png,jpg,woff2,woff}', 'demos/*.webp'],
-        globIgnores: ['splash/**'], // iPhones fetch the one they need when the app is installed
+        globIgnores: ['splash/**', 'badges/years-*', 'badges/workouts-[1-9][0-9][0-9][0-9]*'], // iPhones fetch the one they need when the app is installed
         ignoreURLParametersMatching: [/^utm_/, /^v$/],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
         // the barcode reader is big, so it is only kept once someone has scanned
         runtimeCaching: [
+          // badges for later years are kept once they have been seen
+          { urlPattern: /\/badges\/.+\.svg/, handler: 'CacheFirst', options: { cacheName: 'badges', expiration: { maxEntries: 120 }, cacheableResponse: { statuses: [200] } } },
           { urlPattern: /\.wasm$/, handler: 'CacheFirst', options: { cacheName: 'barcode-reader', expiration: { maxEntries: 2 } } },
           // meal pictures are kept once they have been seen
           { urlPattern: /\/meals\/.+\.webp/, handler: 'CacheFirst', options: { cacheName: 'meal-pictures', expiration: { maxEntries: 260 }, cacheableResponse: { statuses: [200] } } },

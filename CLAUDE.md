@@ -828,6 +828,8 @@ As built: src/lib/sleep.ts (hours needed by age from the CDC, how short a night 
 **9I. Timeline**
 - Day 1 to year 1, then 1 to 5 years, then 5 to 10, made one section at a time. Big badges with small ones between them. A button shows the whole story, and the year summary looks back on the milestones.
 
+As built: src/lib/timeline.ts (`sections`: day 1 to year 1, year 1 to 5, 5 to 10, then steps of 5, each opened by the big badge that ends the one before), src/components/Road.tsx, src/pages/Badges.tsx and src/pages/Story.tsx (`/story`, also linked from the year badge and the yearly check). Earned badges sit on the day they were earned. Ones ahead are sorted by a guess from the days a week, and no date is shown. Badge art: Dan picked "Forged metal". The files are in public/badges, named in src/data/badgeart.ts. The 21 main ones come from the badge generator, the years and counts between them from `python3 tools/badges-more.py <folder with generate_badges.py> public/badges`. A badge without art gets a plain medal.
+
 **9J. All plans, and sport plans**
 - Everyone can see every plan and switch, always asked first.
 - Sport and position: research first (sources in Credits), then what that position needs: strength, power, size, conditioning, injury-prone areas. Body weight is shown as what is common, never as a goal under 18.

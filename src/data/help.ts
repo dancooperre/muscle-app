@@ -114,6 +114,7 @@ export const TOPICS: Topic[] = [
   { id: 'lack', group: 'Workout', title: "I don't have it", text: 'On any exercise that needs equipment, also in gym mode. Choose another or let us recommend one. We take the missing thing off your equipment.', path: '/workout', words: 'missing equipment machine bench replace swap broken' },
   { id: 'another', group: 'Workout', title: 'Do another workout', text: 'At the bottom of a finished workout. It trains other muscles than today. Do it on the same day 3 weeks in a row, and the Sunday check-in offers to plan it.', path: '/workout', words: 'second extra two a day double more' },
   { id: 'badges', group: 'Progress', title: 'Badges', text: 'You earn them for workouts done and time with the app. The bar shows how close the next one is. Rest days never take anything away.', path: '/badges', words: 'streak milestone anniversary confetti trophy' },
+  { id: 'road', group: 'Progress', title: 'Your road', text: 'All badges on one line: the ones you have and the ones ahead. "See my whole story" looks back on your big moments.', path: '/badges', target: 'road', words: 'timeline story milestones years' },
   { id: 'yearly', group: 'Progress', title: 'Yearly look at your answers', text: 'Once a year, the Sunday check-in shows your answers and asks if anything has changed.', path: '/answers', words: 'questionnaire quiz anniversary' },
 
   { id: 'more', group: S, title: 'More tab', text: 'All your settings, this Help page and the exercise library.', path: '/more' },

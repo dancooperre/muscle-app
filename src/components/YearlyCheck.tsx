@@ -5,7 +5,7 @@ import { describe, isAnswered } from '../lib/answers'
 import { startDate, yearlyDue } from '../lib/milestones'
 import { ymd } from '../lib/week'
 import { useStore } from '../store'
-import { Button, Card, Row } from './ui'
+import { Button, Card, LinkButton, Row } from './ui'
 
 /** Shown first. The rest is one tap away, so the check stays short. */
 const FIRST = ['goal', 'level', 'height', 'days', 'available', 'workMins', 'equipment', 'injuries', 'allergies', 'diet', 'dislikes']
@@ -22,6 +22,7 @@ export default function YearlyCheck() {
       <h2 className="text-lg font-bold leading-snug">Has anything changed from these?</h2>
       <p className="mt-1 text-sm text-muted">You gave us these answers a while ago. Tap one to change it, and your whole plan updates.</p>
       <div className="mt-2 divide-y divide-line">{rows.map((x) => <Row key={x.id} title={x.title.replace(/\?$/, '')} value={describe(x, profile, units, unitsSet)} onClick={() => nav(`/quiz?edit=${x.id}`)} />)}</div>
+      <LinkButton to="/story" block icon="trophy" className="mt-3">Look back on your whole story</LinkButton>
       {!all && <Button variant="ghost" size="sm" onClick={() => setAll(true)}>Show all my answers</Button>}
       <Button block className="mt-2" onClick={() => setPlanner((p) => ({ asked: { ...p.asked, [`year:${year}`]: today } }))}>These are right</Button>
     </Card>
