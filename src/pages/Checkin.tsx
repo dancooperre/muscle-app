@@ -8,6 +8,7 @@ import { addDays, logsInWeek, parseYmd, weekKey, weekdayIndex, weeklyKcalAdjust 
 import { weekArgs } from '../lib/weekargs'
 import { isDeloadWeek, programWeek } from '../lib/program'
 import { greet } from '../lib/name'
+import WeightCheck from '../components/WeightCheck'
 import { TimeBanner } from '../components/TimeBanner'
 import { defaultTimes, nextWeekOverride, shortDate, splitTotal, totalOf } from '../lib/timeset'
 import { ymd } from '../lib/week'
@@ -57,6 +58,8 @@ export default function Checkin() {
         <p className="mt-1 text-sm text-muted">You logged {lastWeekLogs.length} {lastWeekLogs.length === 1 ? 'activity' : 'activities'}, {spent} felt Spent.</p>
         <Why>{adj.why}</Why>
       </Card>}
+
+      {!thisWeek && <WeightCheck p={p} />}
 
       <TimeBanner compact />
       <RestDaysPicker input={input} pick={pick} onPick={setPick} usual={usual} from={from} current={current}

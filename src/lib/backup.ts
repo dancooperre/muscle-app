@@ -15,6 +15,13 @@ export function makeBackup(raw: string | null, theme: string | null, now = new D
   }
 }
 
+/** Remind them when there is something to lose: 2 weeks of use, and no backup file for 30 days. */
+export function backupDue(i: { backupAt?: string; programStart?: string; entries: number; today: string }): boolean {
+  if (i.entries < 5 || !i.programStart) return false
+  const days = (a: string) => Math.round((Date.parse(`${i.today}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000)
+  return i.backupAt ? days(i.backupAt) >= 30 : days(i.programStart) >= 14
+}
+
 export type ParsedBackup = { ok: true; storeJson: string; theme?: string; summary: { sessions: number; hasProfile: boolean } } | { ok: false; error: string }
 
 /** Read a backup file. The data is cleaned the same way as on every app start, so a damaged file cannot break the app. */

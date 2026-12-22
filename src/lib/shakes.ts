@@ -75,7 +75,14 @@ export function personalise(a: Amounts, p: Eater): { amounts: Amounts; changed: 
 }
 
 // ---- which one first ---------------------------------------------------------------------------
-export function recommend(p: Eater, week = 1): { id: string; why: string } {
+export function recommend(p: Eater, week = 1, stage?: ShakeStage): { id: string; why: string } {
+  const plain = pick(p, week)
+  if (p.goal === 'cut' || p.dairyFree || isMinor(p)) return plain
+  if (stage === 'fast') return { id: 'lean', why: 'You gained faster than planned, so this one has plenty of protein and fewer calories.' }
+  if (stage === 'heavier') return { ...plain, why: `${plain.why} You are heavier now, so it has extra protein. The Before bed shake is a good second one.` }
+  return plain
+}
+function pick(p: Eater, week: number): { id: string; why: string } {
   if (p.dairyFree) return { id: 'dairy-free', why: 'You asked for dairy-free food, so this one has soy milk and no dairy.' }
   if (isMinor(p)) return { id: 'budget', why: 'Real food builds muscle too. Under 18 we leave out protein powder and creatine.' }
   if (p.goal === 'cut') return { id: 'lean', why: 'High in protein for its calories, which protects your muscle while you lose fat.' }
@@ -85,6 +92,36 @@ export function recommend(p: Eater, week = 1): { id: string; why: string } {
   if (p.goal === 'max') return { id: 'hard', why: 'Your Max bulk plan needs the most food, and this has the most calories and protein in one glass.' }
   if (p.goal === 'hard') return { id: 'hard', why: 'You find it hard to gain, so this adds a lot of calories and protein in one glass.' }
   return { id: 'lean', why: 'Plenty of protein with moderate calories, so you gain muscle without much fat.' }
+}
+// ---- stages, from the weekly weight check ------------------------------------------------------
+export type ShakeStage = 'start' | 'building' | 'stalled' | 'fast' | 'heavier'
+export const STAGE_LABEL: Record<ShakeStage, string> = { start: 'Starting out', building: 'Building', stalled: 'Stalled', fast: 'Too fast', heavier: 'Heavier' }
+/** About 250 kcal, from cheap things that blend in. The first ones they can have. */
+const BOOST: [string, number][] = [['peanut-butter', 1], ['oats', 25], ['olive-oil', 0.5], ['almond-butter', 1], ['banana', 0.5]]
+/** Change the recipe for the stage. Returns what changed in plain words. */
+export function stageRecipe(a: Amounts, stage: ShakeStage | undefined, p: Eater): { amounts: Amounts; note?: string } {
+  let out = { ...a }
+  if (stage === 'stalled') {
+    const start = totals(a).kcal, added: string[] = []
+    for (const [id, n] of BOOST) {
+      const x = INGREDIENTS[id]
+      if (totals(out).kcal - start >= 215 || !canHave(x, p) || (out[id] ?? 0) + n > x.max) continue
+      out[id] = (out[id] ?? 0) + n
+      added.push(x.name.toLowerCase())
+    }
+    return added.length ? { amounts: out, note: `About ${Math.round((totals(out).kcal - start) / 10) * 10} kcal bigger, because your weight was flat` } : { amounts: a }
+  }
+  if (stage === 'fast') {
+    out = Object.fromEntries(Object.entries(a).filter(([id]) => id !== 'honey' && id !== 'olive-oil'))
+    return Object.keys(out).length < Object.keys(a).length ? { amounts: out, note: 'No honey or oil, because you gained fast' } : { amounts: a }
+  }
+  if (stage === 'heavier') {
+    const id = Object.keys(a).find((k) => INGREDIENTS[k]?.adult && INGREDIENTS[k].group === 'protein') ?? (isMinor(p) ? 'milk-powder' : 'whey'), x = INGREDIENTS[id]
+    const n = x.unit === 'scoop' ? 0.5 : 15
+    if (!canHave(x, p) || (a[id] ?? 0) + n > x.max) return { amounts: a }
+    return { amounts: { ...a, [id]: (a[id] ?? 0) + n }, note: `More ${x.name.toLowerCase()}, because you are heavier now` }
+  }
+  return { amounts: a }
 }
 /** All shakes, the recommended one first, then the ones that fit without changes. */
 export function orderShakes(p: Eater, first: string) {

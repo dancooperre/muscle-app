@@ -95,6 +95,9 @@ export interface WeekInput {
   rest?: RestChoice
   /** dates with a workout already started or done in the app: those days are never changed */
   doneDates?: string[]
+  /** fat loss, from the weekly check: cardio days more or fewer, and extra daily steps */
+  cardioAdj?: number
+  stepsAdj?: number
 }
 
 const hasLift = (d: DayPlan) => d.focus !== 'Rest'
@@ -148,7 +151,7 @@ export function planWeek(i: WeekInput): { split: Split; days: DayPlan[]; notes: 
   const days: DayPlan[] = week.map((d) => ({
     ...d, date: ymd(addDays(start, d.day)), shrunk: false, spent: false,
     kcal: i.baseKcal + adj, protein: i.baseProtein,
-    ...(cut ? { steps: stepGoal({ heavyBeginner: heavy, week: weekNo }) } : {}),
+    ...(cut ? { steps: stepGoal({ heavyBeginner: heavy, week: weekNo }) + (i.stepsAdj ?? 0) } : {}),
   }))
   if (i.customDays?.length) {
     for (const d of days) {
@@ -183,6 +186,12 @@ export function planWeek(i: WeekInput): { split: Split; days: DayPlan[]; notes: 
     if (moved.length) notes.push(`Around the days you are available, we moved ${moved.map((s) => `${days[base[s.src[0]]].name}'s workout to ${days[s.day].name}`).join(', ')}.`)
     if (slots.some((s) => s.src.length > 1)) notes.push(`Your ${n} workouts fit into ${slots.length} this week. The big lifts of each one stay, and smaller exercises are dropped.`)
     else if (slots.length < n) notes.push(`This week has ${slots.length} of your ${n} workouts, because you are available on fewer days. The others are not missed.`)
+  }
+  if (cut && i.cardioAdj) {
+    const has = days.filter((d) => d.cardio)
+    // the short interval session goes first, then the last easy one
+    if (i.cardioAdj < 0) for (const d of [...has].sort((a, b) => Number(a.cardio === 'zone2') - Number(b.cardio === 'zone2') || b.day - a.day).slice(0, -i.cardioAdj)) d.cardio = undefined
+    else for (const d of days.filter((x) => !hasLift(x) && !x.off && !x.cardio).slice(0, i.cardioAdj)) d.cardio = 'zone2'
   }
   if (i.deload) {
     for (const d of days) d.sets = Object.fromEntries(Object.entries(d.sets).map(([r, n]) => [r, deloadSets(n as number)]))

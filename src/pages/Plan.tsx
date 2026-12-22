@@ -6,7 +6,8 @@ import { cardioGear } from '../lib/equipment'
 import SpentButton from '../components/SpentButton'
 import { customDayFor, summary, type DDay } from '../lib/plandraft'
 import { dayTitle } from '../lib/plan'
-import { GENTLE_WEEKS, GOAL_LABEL, calorieTarget, carbTarget, deficitFor, isHeavyBeginner, maintenanceKcal, proteinPerKg, proteinTarget, surplusFor, weeklyGainRange, weeklyLossRange } from '../lib/nutrition'
+import { GENTLE_WEEKS, GOAL_LABEL, carbTarget, deficitFor, isHeavyBeginner, maintenanceKcal, proteinPerKg, proteinTarget, surplusFor, weeklyGainRange, weeklyLossRange } from '../lib/nutrition'
+import { targetsFor } from '../lib/tuning'
 import { cardioSession } from '../lib/cardio'
 import { LEVEL_INFO, activityNames, effectiveTrainingDays, fitNotes } from '../lib/plan'
 import { addDays, logsInWeek, planWeek, weekKey, weekdayIndex, weeklyKcalAdjust, ymd, type DayPlan } from '../lib/week'
@@ -20,6 +21,7 @@ import Icon from '../components/Icon'
 import WeekStrip from '../components/WeekStrip'
 import ActivityLogCard from '../components/ActivityLogCard'
 import ReminderBanner from '../components/ReminderBanner'
+import { shortDate } from '../lib/timeset'
 import { TimeBanner } from '../components/TimeBanner'
 
 const factorText = (d: number) => (d <= 3 ? '1.45' : d === 4 ? '1.55' : '1.65')
@@ -46,7 +48,7 @@ export default function Plan() {
 
   const effDays = effectiveTrainingDays(p)
   const maint = maintenanceKcal(p.sex, p.weightKg, p.heightCm, p.age, effDays)
-  const kcal = calorieTarget({ sex: p.sex, kg: p.weightKg, cm: p.heightCm, age: p.age, days: effDays, goal: p.goal })
+  const tuned = targetsFor(p, store.tuning, ymd(today)), kcal = tuned.kcal
   const cut = p.goal === 'cut'
   const max = p.goal === 'max'
   const surplus = surplusFor(p.goal, p.age)
@@ -103,7 +105,7 @@ export default function Plan() {
             <Icon name="calendar" size={22} className="mt-0.5 text-accent" />
             <div className="flex-1">
               <h2 className="font-bold">{isSunday ? 'Sunday check-in' : 'Plan next week'}</h2>
-              <p className="mt-1 text-sm text-muted">What days are you available this week to work out? We fit your workouts into them.</p>
+              <p className="mt-1 text-sm text-muted">Weigh in, see how your week went, and pick the days you are available next week.</p>
               <LinkButton to="/checkin" variant={isSunday ? 'primary' : 'secondary'} size="sm" className="mt-3">Start the check-in</LinkButton>
             </div>
           </div>
@@ -142,6 +144,7 @@ export default function Plan() {
             {cut
               ? ` We take off a modest ${deficit} kcal (never a crash diet) so you lose about ${fmtWeight(loss.min, units)} to ${fmtWeight(loss.max, units)} a week while you keep your muscle.`
               : ` We add ${surplus} kcal for "${GOAL_LABEL[p.goal]}" so you gain about ${fmtWeight(gain.min, units)} to ${fmtWeight(gain.max, units)} a week.`}
+            {tuned.atMaint ? ` You are eating at maintenance until ${shortDate(store.tuning.maintUntil!)}, then your plan goes on.` : tuned.kcal !== tuned.base ? ` Your weekly weight checks ${tuned.kcal > tuned.base ? 'added' : 'took off'} ${Math.abs(tuned.kcal - tuned.base)} kcal.` : ''}
             {adj ? ` Plus ${adj} kcal this week: ${lastWeek.why}` : ''}
             {todayPlan?.spent ? ' Plus a little extra today because you felt Spent.' : ''}
           </WhyPanel></div>

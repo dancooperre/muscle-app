@@ -44,7 +44,8 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,jpg,woff2,woff}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,jpg,woff2,woff}', 'demos/*.webp'],
+        ignoreURLParametersMatching: [/^utm_/, /^v$/],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
         // the barcode reader is big, so it is only kept once someone has scanned

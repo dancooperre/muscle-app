@@ -662,8 +662,8 @@ describe('leftover 4: Swap is off when there is no alternative', () => {
 })
 
 describe('leftover 5: coming-soon tabs name the right steps', () => {
-  it('Eat is a real page now and Progress is Step 5', () => {
+  it('Eat and Progress are real pages', () => {
     expect(appSrc).toContain('path="/eat" element={<Eat />}')
-    expect(appSrc).toMatch(/title="Progress" step=\{5\}/)
+    expect(appSrc).toContain('path="/progress" element={<Progress />}')
   })
 })

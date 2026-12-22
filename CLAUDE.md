@@ -588,6 +588,8 @@ Done when:
 - [ ] Export then import on a fresh browser restores everything.
 - [ ] Charts are readable on a phone screen.
 
+As built: src/lib/trend.ts (7-day average, target range), weekcheck.ts (what to offer), tuning.ts (what a weekly check changed, floors, undo; `targetsFor` is the one place every screen gets calories and protein from), records.ts (records, strength charts, are the big lifts going up). Saved in store.weights, store.waists and store.tuning. The rate is this week's average against last week's. Someone gaining, or anyone under 18, never goes below maintenance, and nothing is ever changed under 14. Max bulk that runs too fast is offered "Build muscle and stay lean" right away. Changing the goal by hand clears old corrections. The level-up hint shows after 3 level weeks with at least 6 workouts. Backup reminder: after 2 weeks, then every 30 days.
+
 ### Sunday weight check and plan changes (part of Step 5)
 
 Uses the calorie rules at the top of this file and cutCheck in src/lib/nutrition.ts. Show it to everyone every Sunday, even people with no sports days and no weekly time question.

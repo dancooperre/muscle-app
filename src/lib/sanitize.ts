@@ -7,6 +7,7 @@ import { sanitizeCustomPlan } from './plandraft'
 import { hasExercise } from '../data/exercises'
 import { isGearId } from './equipment'
 import { cleanFood } from './food'
+import { cleanDaily, cleanTuning } from './tuning'
 import { START_LABEL } from './start'
 type Obj = Record<string, unknown>
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -174,6 +175,10 @@ export function sanitizeState(raw: unknown): Obj {
   s.partners = Object.fromEntries(Object.entries(plain(raw.partners, isObj)).slice(0, 50).map(([k, m]) => [k.slice(0, 20), kgMap(m)]))
   s.setsPref = plain(raw.setsPref, (v) => Number.isInteger(v) && (v as number) >= 1 && (v as number) <= 20)
   if ('strength' in raw) { if (isObj(raw.strength)) s.strength = ymd(raw.strength.since) ? { since: raw.strength.since } : {}; else delete s.strength }
+  if ('weights' in raw) s.weights = cleanDaily(raw.weights, 20, 400)
+  if ('waists' in raw) s.waists = cleanDaily(raw.waists, 30, 250)
+  if ('tuning' in raw) s.tuning = cleanTuning(raw.tuning)
+  if ('backupAt' in raw && !ymd(raw.backupAt)) delete s.backupAt
   if ('food' in raw) s.food = cleanFood(raw.food)
   const cp = sanitizeCustomPlan(raw.customPlan, (id) => hasExercise(id))
   if (cp) s.customPlan = cp

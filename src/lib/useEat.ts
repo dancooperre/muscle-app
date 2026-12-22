@@ -3,7 +3,7 @@ import { SHAKES, shakeById, type Amounts } from '../data/shakes'
 import { useStore } from '../store'
 import { dayTarget } from './daytarget'
 import { dayOf, eaten, mealsFor } from './food'
-import { isMinor, personalise, recommend, totals } from './shakes'
+import { isMinor, personalise, recommend, stageRecipe, totals } from './shakes'
 import type { Profile } from './types'
 import { weekdayIndex, ymd } from './week'
 import { careNote, dailyTip, extraFor, fuel, isEasy, nextBite, spreadOffer, weekOf } from './fuel'
@@ -14,8 +14,9 @@ export function useEat(p: Profile, date = ymd(new Date())) {
   return useMemo(() => {
     const plan = dayTarget(s, p, date), extra = isMinor(p) ? 0 : extraFor(s.food, date)
     const target = { ...plan, kcal: plan.kcal + extra }
-    const pick = recommend(p, target.week)
-    const recipe = personalise(shakeById(pick.id)!.amounts, p)
+    const pick = recommend(p, target.week, s.tuning.stage?.id)
+    const own = personalise(shakeById(pick.id)!.amounts, p), staged = stageRecipe(own.amounts, p.goal === 'cut' ? undefined : s.tuning.stage?.id, p)
+    const recipe = { amounts: staged.amounts, changed: staged.note ? [...own.changed, staged.note] : own.changed }
     const from = s.food.shake?.from ?? pick.id
     const fav = s.food.favs.find((x) => x.id === from)
     const amounts: Amounts = s.food.shake?.amounts ?? recipe.amounts

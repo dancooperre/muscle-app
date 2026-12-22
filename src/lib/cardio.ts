@@ -68,3 +68,6 @@ export function placeCardio(free: number[], o: { intervals: boolean }): { day: n
   const uniq = [...new Set(picks)]
   return uniq.map((day, i) => ({ day, kind: o.intervals && uniq.length === 3 && i === uniq.length - 1 ? ('intervals' as const) : ('zone2' as const) }))
 }
+
+/** Cardio days in a normal fat-loss week: 3 with intervals once someone is past the New level, otherwise 2, plus what the weekly check changed. */
+export const cardioDays = (p: { level: string; daysPerWeek: number }, adj = 0): number => Math.max(0, Math.min(7 - p.daysPerWeek, p.level === 'new' ? 2 : 3) + adj)

@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { Button, Card, Why } from './ui'
-import { makeBackup, parseBackup } from '../lib/backup'
+import { parseBackup } from '../lib/backup'
+import { saveBackupFile } from '../lib/savebackup'
 import { installInfo } from '../lib/pwa'
 import { useStore } from '../store'
 
@@ -16,13 +17,7 @@ export default function DataCard({ importOnly }: { importOnly?: boolean }) {
   const persist = useStore.persist
 
   const exportAll = () => {
-    const b = makeBackup(localStorage.getItem(KEY), localStorage.getItem('muscle-theme'))
-    const blob = new Blob([JSON.stringify(b, null, 2)], { type: 'application/json' })
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(blob)
-    a.download = `muscle-app-backup-${b.savedAt.slice(0, 10)}.json`
-    a.click()
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+    saveBackupFile()
     setMsg('Backup saved. Keep the file somewhere safe.')
   }
   const choose = async (f?: File) => {

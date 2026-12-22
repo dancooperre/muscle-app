@@ -16,6 +16,8 @@ import type { MaxEst, StrengthState } from './lib/strength'
 import type { PushMemory } from './lib/coach'
 import { ymd } from './lib/week'
 import { EMPTY_FOOD, type FoodState } from './lib/food'
+import { NO_TUNING, resetForGoal, type Tuning } from './lib/tuning'
+import type { Daily } from './lib/trend'
 import type { CustomPlan } from './lib/plandraft'
 
 interface State {
@@ -59,6 +61,17 @@ interface State {
   /** meals, shakes and the shopping list */
   food: FoodState
   setFood: (f: (x: FoodState) => FoodState) => void
+  /** body weight in kg and waist in cm, one a day */
+  weights: Daily
+  waists: Daily
+  setWeight: (date: string, kg: number | undefined) => void
+  setWaist: (date: string, cm: number | undefined) => void
+  /** what the weekly checks changed */
+  tuning: Tuning
+  setTuning: (t: Tuning, profile?: Partial<Profile>) => void
+  /** the day of the last backup file */
+  backupAt?: string
+  setBackupAt: (date: string) => void
   setMax: (exId: string, m: MaxEst) => void
   setPush: (exId: string, m: PushMemory) => void
   setSetsPref: (exId: string, n: number | undefined) => void
@@ -115,14 +128,31 @@ const initial = {
   partners: {} as Record<string, Record<string, number>>,
   strength: undefined as StrengthState | undefined,
   food: EMPTY_FOOD,
+  weights: {} as Daily,
+  waists: {} as Daily,
+  tuning: NO_TUNING,
+  backupAt: undefined as string | undefined,
 }
+const put = (d: Daily, date: string, v: number | undefined): Daily => { const out = { ...d }; if (v === undefined) delete out[date]; else out[date] = v; return out }
 
 // zustand persist writes to localStorage synchronously on every state change.
 export const useStore = create<State>()(
   persist(
     (set) => ({
       ...initial,
-      setAnswer: (k, v) => set((s) => ({ profile: withGoal({ ...s.profile, [k]: v }) })),
+      setAnswer: (k, v) => set((s) => {
+        const profile = withGoal({ ...s.profile, [k]: v }), today = ymd(new Date())
+        return {
+          profile,
+          // a new weight typed in the answers is a weigh-in too
+          ...(k === 'weightKg' && s.done && typeof v === 'number' && v >= 20 && v <= 400 ? { weights: { ...s.weights, [today]: v } } : {}),
+          ...(s.done && isComplete(s.profile) && profile.goal !== s.profile.goal ? { tuning: resetForGoal(s.profile, s.tuning, today) } : {}),
+        }
+      }),
+      setWeight: (date, kg) => set((s) => ({ weights: put(s.weights, date, kg) })),
+      setWaist: (date, cm) => set((s) => ({ waists: put(s.waists, date, cm) })),
+      setTuning: (tuning, profile = {}) => set((s) => ({ tuning, profile: { ...s.profile, ...profile } })),
+      setBackupAt: (backupAt) => set({ backupAt }),
       setGear: (g) => set((s) => { const gear = g.gear ?? []; return { profile: { ...s.profile, ...g, gear, equipment: equipmentFrom(gear) } } }),
       updateLog: (id, p) => set((s) => ({ logs: s.logs.map((l) => (l.id === id ? { ...l, ...p } : l)) })),
       setStep: (step) => set({ step }),
@@ -137,7 +167,7 @@ export const useStore = create<State>()(
       setSetsPref: (exId, n) => set((s) => { const setsPref = { ...s.setsPref }; if (n) setsPref[exId] = n; else delete setsPref[exId]; return { setsPref } }),
       setStrength: (strength) => set({ strength }),
       // someone new starts with a week of finding out what they can lift
-      finish: () => set((s) => ({ done: true, step: 0, ...(!s.done && !s.strength && Object.keys(s.sessions).length === 0 ? { strength: { since: ymd(new Date()) } } : {}), programStart: s.programStart ?? weekKey(new Date()) })),
+      finish: () => set((s) => ({ done: true, step: 0, ...(!s.done && s.profile.weightKg && !Object.keys(s.weights).length ? { weights: { [ymd(new Date())]: s.profile.weightKg } } : {}), ...(!s.done && !s.strength && Object.keys(s.sessions).length === 0 ? { strength: { since: ymd(new Date()) } } : {}), programStart: s.programStart ?? weekKey(new Date()) })),
       setUnits: (units) => set({ units, unitsSet: true }),
       setConnection: (t, r) =>
         set((s) => {
