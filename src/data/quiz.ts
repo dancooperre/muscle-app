@@ -1,5 +1,5 @@
 import { ALLERGENS } from '../lib/allergens'
-import { goalsFor } from '../lib/goals'
+import { goalsFor, tooLight } from '../lib/goals'
 import type { Goal, Profile } from '../lib/types'
 
 type P = Partial<Profile>
@@ -17,6 +17,7 @@ export type Step = Base & (
   | { kind: 'number'; key: 'heightCm' | 'weightKg'; fallback: number; min: number; max: number }
   | { kind: 'chips'; key: 'platesKg' | 'dumbbellsKg' | 'kettlebellsKg'; kg: number[]; lb: number[]; fallbackKg: number[]; fallbackLb: number[] }
   | { kind: 'gear'; key: 'gear' }
+  | { kind: 'sport'; key: 'sport' }
   | { kind: 'weekdays'; key: 'availableDays' }
   | { kind: 'text'; key: 'dislikes' | 'allergyOther' | 'activityOther' | 'name'; placeholder: string; required?: boolean }
   | { kind: 'connect'; key: 'calendarOther' | 'phoneOther' | 'remindOther'; target: 'calendar' | 'phone' | 'reminder'; label: string; placeholder: string }
@@ -43,7 +44,7 @@ export const steps: Step[] = [
     { value: 'max', label: 'Max bulk', hint: 'The biggest plan for ages 14 to 17. Real food with lots of carbs and protein. +500 kcal a day.', when: (p) => teen(p) && fits('max')(p) },
     { value: 'lean', label: 'Build muscle and stay lean', hint: 'Gain muscle with little fat. +300 kcal a day.' },
     { value: 'same', label: 'Gain muscle, same weight', hint: 'Eat what you burn, with lots of protein, and lift 3 to 4 days. Watch your waist and your lifts, not the scale.', when: fits('same') },
-    { value: 'cut', label: 'Build muscle and lose fat', hint: 'Carry extra weight? Lift, walk and eat a modest deficit.', when: fits('cut') }] },
+    { value: 'cut', label: 'Build muscle and lose fat', hint: 'Carry extra weight? Lift, walk and eat a modest deficit.', when: (p) => fits('cut')(p) && (p.goal === 'cut' || !tooLight(p)) }] },
   { id: 'level', kind: 'choice', key: 'level', title: 'How long have you trained?', options: [
     { value: 'new', label: 'New', hint: 'Under 3 months' },
     { value: 'beginner', label: 'Beginner', hint: '3 to 12 months' },
@@ -64,6 +65,7 @@ export const steps: Step[] = [
     { value: 'lifting', label: 'Lifting or powerlifting' }, { value: 'running', label: 'Running' }, { value: 'sports', label: 'Sports' },
     { value: 'bodyweight', label: 'Bodyweight' }, { value: 'classes', label: 'Classes' }, { value: 'other', label: 'Other' }] },
   { id: 'activityOther', kind: 'text', key: 'activityOther', required: true, when: (p) => active(p) && hasOther(p.activities), title: 'What else do you do?', placeholder: 'e.g. climbing, swimming' },
+  { id: 'sport', kind: 'sport', key: 'sport', when: (p) => active(p) && !!p.activities?.some((a) => a === 'sports' || a === 'running' || a === 'other'), title: 'Which sport, and which position?', hint: 'Every position needs something else. We show you what to work on. You can skip this.' },
   { id: 'equipment', kind: 'gear', key: 'gear', title: 'What equipment do you have access to?', hint: 'We only plan with what you tick. Bodyweight moves like push-ups and planks always work.' },
   { id: 'plates', kind: 'chips', key: 'platesKg', when: (p) => !!p.equipment?.includes('barbell'), title: 'Which plates do you own?', hint: 'In {w}. Weights are rounded to what you can load.',
     kg: [1.25, 2.5, 5, 10, 15, 20, 25], lb: [2.5, 5, 10, 25, 35, 45], fallbackKg: [1.25, 2.5, 5, 10, 20], fallbackLb: [2.5, 5, 10, 25, 45] },
@@ -111,7 +113,7 @@ const LAYOUT: Entry[] = [
   { id: 'body', title: 'About your body', hint: 'Used only for your calorie and protein targets.', ids: ['sex', 'height', 'weight'] },
   { id: 'goal', title: 'Your goal and experience', ids: ['goal', 'level', 'focus'] },
   { id: 'week', title: 'Your training week', ids: ['days', 'available', 'warmMins', 'workMins', 'coolMins', 'checkTimes', 'active'] },
-  'activities', 'activityOther',
+  'activities', 'activityOther', 'sport',
   'equipment', 'plates', 'dumbbells', 'kettlebells', 'injuries',
   { id: 'allergy', title: 'Food allergies', hint: 'We leave these out of every shake, meal and tip.', ids: ['allergies', 'allergyOther'] },
   { id: 'food', title: 'Food and appetite', hint: 'Pick what is closest. You can change it later.', ids: ['appetite', 'meals', 'budget', 'diet', 'dislikes'] },

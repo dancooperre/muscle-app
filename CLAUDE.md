@@ -835,6 +835,8 @@ As built: src/lib/timeline.ts (`sections`: day 1 to year 1, year 1 to 5, 5 to 10
 - Everyone can see every plan and switch, always asked first.
 - Sport and position: research first (sources in Credits), then what that position needs: strength, power, size, conditioning, injury-prone areas. Body weight is shown as what is common, never as a goal under 18.
 
+As built: src/pages/Plans.tsx (`/plans`) and src/lib/plans.ts list every goal for their age and every training week. A tap shows what they have to do and now next to new, and only "Yes, use this plan" changes it, with Undo. `bestPlan` puts a badge on one plan: from the weight for their height for adults, always steady growth under 18. Fat loss is not offered below the healthy weight for their height (`tooLight`, also in the quiz). src/data/sports.ts has 12 sports with positions: needs (1 to 3), areas to protect, the smaller exercises that go first (`work`) and common weights. src/lib/sportplan.ts and src/pages/Sport.tsx (`/sport`) turn that into tips. Saved as `profile.sport` (null means skipped), asked in the quiz after "Which one?". Workouts follow it only when `on` is true: `slotsFor` in src/lib/program.ts keeps the big lifts and puts the smaller exercises of the position first. Days never change. Weights are shown only to adults of the sex that was measured, never for weight classes, always as "common" and with the pace that is healthy. No study found means no number. A new sport or position is one entry in sports.ts, and sports.test.ts checks it.
+
 **9K. Exact ingredients**
 - Scan the barcode of their own peanut butter, honey or powder, and use its exact numbers in every shake. Reading a photo of a food: see "Needs Dan".
 

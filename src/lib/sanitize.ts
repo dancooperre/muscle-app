@@ -1,3 +1,4 @@
+import { cleanSport } from './sportplan'
 import { cleanSeen } from './milestones'
 import { GOALS, withGoal } from './goals'
 /**
@@ -31,6 +32,7 @@ export function sanitizeProfile(raw: unknown): Obj {
   const out: Obj = { ...raw }
   const set = (k: string, v: unknown) => { if (v === undefined) delete out[k]; else out[k] = v }
   set('allergies', cleanAllergies(raw.allergies))
+  set('sport', cleanSport(raw.sport))
   set('sex', oneOf(raw.sex, ['male', 'female'] as const))
   set('goal', oneOf(raw.goal, GOALS))
   set('level', oneOf(raw.level, ['new', 'beginner', 'intermediate', 'advanced'] as const))

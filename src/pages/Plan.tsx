@@ -25,6 +25,7 @@ import { downloadIcs } from '../lib/ics'
 import { isStarted } from '../lib/session'
 import { extraFor } from '../lib/fuel'
 import { isMinor } from '../lib/shakes'
+import { sportText } from '../lib/sportplan'
 import { useSchedule } from '../lib/useSchedule'
 import type { Profile } from '../lib/types'
 import Tracker from '../components/Tracker'
@@ -196,6 +197,7 @@ export default function Plan() {
                 : max ? `This is the biggest plan we offer${p.age < 18 ? ' for your age' : ''}: ${surplus} kcal a day over what you burn. More than that mostly adds fat, not muscle. Carbs fuel your heavy sets and protein builds the muscle. If you gain faster than 0.5% of your body weight a week, switch to "${GOAL_LABEL.lean}".${p.age < 18 ? ' Get it from real food first, with no creatine or caffeine, and show this plan to a parent and your doctor.' : ''}`
                 : `You gain best with a steady surplus of ${surplus} kcal a day and enough protein. Aim for 0.25 to 0.5% of your body weight a week.`}
             </Why>
+            <LinkButton to="/plans" size="sm" className="mt-1">Look at other plans</LinkButton>
             {gentle && <Why>You are starting with joint-friendly moves: incline push-ups, goblet squats, machines, and walking, cycling or swimming for cardio. Build up from week {GENTLE_WEEKS + 1}: heavier barbell lifts and lunges join your plan then, once your joints and technique have settled in (you are in week {weekNo}).</Why>}
           </div>
         </div>
@@ -248,6 +250,8 @@ export default function Plan() {
       )}
     </>),
     mine: (<>
+      <LinkButton to="/plans" variant="secondary" block icon="list">See all plans</LinkButton>
+      <LinkButton to="/sport" variant="secondary" block icon="trophy">{sportText(p.sport) ? `Training for ${sportText(p.sport)}` : 'Train for a sport'}</LinkButton>
       <LinkButton to="/mine" variant="secondary" block icon="edit">{customPlan ? 'Your own plan: edit or change' : 'Build my own plan or import one'}</LinkButton>
     </>),
   }

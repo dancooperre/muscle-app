@@ -17,6 +17,8 @@ export interface RecommendCtx {
   gp: GenProfile
   mins: number
   rotate: boolean
+  /** the sport and position the workouts are built for */
+  sport?: string
   /** makes a workout for this day: `avoid` passes over exercises, `count` limits how many */
   make: (o: { count?: number; avoid?: ReadonlySet<string> }) => PlannedExercise[]
 }
@@ -28,7 +30,7 @@ export function recommend(c: RecommendCtx): Recommendation[] {
   const count = c.rotate ? rotationCount(c.mins, c.gp.level) : undefined
   const first = c.make({ count })
   const ids = (l: PlannedExercise[]) => l.map((x) => x.exId)
-  add('Best fit for today', 'Picked for your level, your equipment, your sore spots and the time you have.', first)
+  add('Best fit for today', c.sport ? `Built for ${c.sport}: the big lifts, then what that needs most. It also fits your level, equipment, sore spots and time.` : 'Picked for your level, your equipment, your sore spots and the time you have.', first)
   const other = c.make({ count, avoid: new Set(ids(first)) })
   add('Same muscles, other exercises', 'Works the same muscles from other angles. Good when a machine is taken or you want a change.', other)
   if (c.mins > 30) add('Short on time', 'Four exercises that keep the most important lifts.', bestFew(first, 4))

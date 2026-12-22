@@ -1,6 +1,7 @@
 import { optionsFor, type QuizScreen, type Step } from '../data/quiz'
 import type { Profile, Units } from './types'
 import { DAY_NAMES, ACTIVITY_LABEL } from './plan'
+import { sportText } from './sportplan'
 import { shortDate } from './timeset'
 import { GEAR_NAME } from '../data/gear'
 import { GEAR_LABEL, ownedGear } from './equipment'
@@ -10,7 +11,7 @@ import { fmtHeight, fmtWeight, showPlate, weightUnit } from './units'
 export const SECTION: Record<string, string> = {
   name: 'About you', units: 'About you', sex: 'About you', age: 'About you', height: 'About you', weight: 'About you',
   goal: 'Training', level: 'Training', focus: 'Training', days: 'Training', available: 'Training', warmMins: 'Training', workMins: 'Training', coolMins: 'Training', checkTimes: 'Training',
-  active: 'Your sport', activities: 'Your sport', activityOther: 'Your sport',
+  active: 'Your sport', activities: 'Your sport', activityOther: 'Your sport', sport: 'Your sport',
   equipment: 'Equipment', plates: 'Equipment', dumbbells: 'Equipment', kettlebells: 'Equipment', injuries: 'Equipment',
   appetite: 'Food', meals: 'Food', budget: 'Food', diet: 'Food', allergies: 'Food', allergyOther: 'Food', dislikes: 'Food',
   phone: 'Reminders', phoneOther: 'Reminders', calendar: 'Reminders', calendarOther: 'Reminders', remindMethods: 'Reminders', remindOther: 'Reminders', remindCount: 'Reminders',
@@ -24,6 +25,7 @@ export function isAnswered(step: Step, p: Partial<Profile>, unitsSet: boolean): 
   if (step.kind === 'units') return unitsSet
   if (step.kind === 'birth') return p.birth !== undefined || p.age !== undefined
   if (step.kind === 'connect') return !!p[step.key]
+  if (step.kind === 'sport') return p.sport !== undefined
   if (step.kind === 'gear') return p.gear !== undefined || !!p.equipment?.length
   if (step.kind === 'text') return step.required ? !!p[step.key]?.toString().trim() : p[step.key] !== undefined
   if (step.kind === 'weekdays') return true // not answered means any day
@@ -39,6 +41,7 @@ export function describe(step: Step, p: Partial<Profile>, units: Units, unitsSet
     if (!names.length) return GEAR_LABEL.bodyweight
     return names.length > 6 ? `${names.slice(0, 5).join(', ')} and ${names.length - 5} more` : names.join(', ')
   }
+  if (step.kind === 'sport') return sportText(p.sport) ?? 'Skipped'
   if (step.kind === 'units') return units === 'imperial' ? 'US (lb, ft, in)' : 'Metric (kg, cm)'
   if (step.kind === 'birth') return p.birth ? `${shortDate(p.birth)}, ${p.birth.slice(0, 4)} (${p.age} years)` : `${p.age} years`
   if (step.kind === 'number') {

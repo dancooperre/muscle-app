@@ -21,6 +21,7 @@ import { erasePhotos } from '../lib/photos'
 import { disablePush } from '../lib/pushsync'
 import { ymd } from '../lib/week'
 import UpdateCard from '../components/UpdateApp'
+import { sportText } from '../lib/sportplan'
 import DataCard from '../components/DataCard'
 
 const LEVELS: Level[] = ['new', 'beginner', 'intermediate', 'advanced']
@@ -65,7 +66,9 @@ export default function More() {
       <LinkButton to="/help" block icon="info">Help and walkthrough</LinkButton>
 
       <Section id="plan">
-        <Card><Row title="Make me a plan, build my own, or import one" value={customPlan ? 'Using your own plan' : 'Using the plan we make'} onClick={() => nav('/mine')} /></Card>
+        <Card><Row title="Make me a plan, build my own, or import one" value={customPlan ? 'Using your own plan' : 'Using the plan we make'} onClick={() => nav('/mine')} />
+          <Row title="All plans" value="See them next to each other" onClick={() => nav('/plans')} />
+          <Row title="Your sport" value={sportText(p.sport) ?? 'Pick your sport and position'} onClick={() => nav('/sport')} /></Card>
       </Section>
 
       <Section id="times">

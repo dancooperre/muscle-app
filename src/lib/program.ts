@@ -57,6 +57,8 @@ export interface GenProfile {
   sessionMins: number
   /** joint-friendly choices first (heavier beginners, first weeks) */
   gentle?: boolean
+  /** smaller exercises that go first, because their sport needs them most (data/sports.ts) */
+  work?: Pattern[]
 }
 
 /** How many sets we suggest and why. `from` is what it was before. */
@@ -123,11 +125,28 @@ export interface SessionOptions {
   avoid?: ReadonlySet<string>
 }
 
+/**
+ * The day's places in order. Someone who trains for a sport gets the smaller exercises of that sport first.
+ * The big lifts stay in front. A full body day has no room after them, so there two of its places go to the sport, other ones each day.
+ */
+export function slotsFor(focus: Focus, work: Pattern[] | undefined, index = 0): Slot[] {
+  const all = SLOTS[focus]
+  if (!work?.length) return all
+  const region: Pattern[] = focus === 'Lower' || focus === 'Legs' ? ['lunge', 'legCurl', 'legExt', 'calf', 'glute', 'core']
+    : focus === 'Push' ? ['incPush', 'sideDelt', 'triceps', 'fly', 'core'] : focus === 'Pull' ? ['rearDelt', 'biceps', 'traps', 'core']
+    : focus === 'Upper' ? ['incPush', 'sideDelt', 'triceps', 'rearDelt', 'biceps', 'traps', 'core'] : ['lunge', 'legCurl', 'legExt', 'calf', 'glute', 'core', 'incPush', 'sideDelt', 'triceps', 'rearDelt', 'biceps', 'traps', 'vPull']
+  const mine = work.filter((p) => region.includes(p)), at = mine.length ? (index * 2) % mine.length : 0
+  const first = [...mine.slice(at), ...mine.slice(0, at)].map((p) => S(p, p === 'vPull'))
+  const lead = focus === 'Full body' ? 4 : all.filter((s) => s.big).length
+  const rest = all.slice(lead).filter((s, i, l) => !first.some((f) => f.pattern === s.pattern) || l.findIndex((x) => x.pattern === s.pattern) !== i)
+  return focus === 'Full body' ? [...all.slice(0, lead), ...first.slice(0, 2), ...rest, ...first.slice(2)] : [...all.slice(0, lead), ...first, ...rest]
+}
+
 /** Build one session: exercises, sets, rep ranges and target weights. */
 export function generateSession(p: GenProfile, o: SessionOptions): PlannedExercise[] {
   const want = o.count ?? exerciseCount(p.sessionMins, p.level)
   const chosen: Exercise[] = []
-  for (const slot of SLOTS[o.focus]) {
+  for (const slot of slotsFor(o.focus, p.work, o.sessionIndex)) {
     if (chosen.length >= want) break
     if (p.gentle && slot.pattern === 'lunge') continue // lunges come later, once joints are used to the load
     let pool = EXERCISES.filter((e) => e.pattern === slot.pattern && usable(e, p) && hasLoad(e, o) && !chosen.includes(e))
@@ -178,6 +197,7 @@ export function mixBodyweight(chosen: Exercise[], want: number, p: GenProfile, o
   const from = fresh.length ? fresh : options
   const add = from[(o.sessionIndex ?? 0) % from.length]
   if (chosen.length < want) { chosen.push(add); return }
+  if (p.work?.length) return // what their sport needs is not traded for a bodyweight move
   for (let i = chosen.length - 1; i >= 0; i--) {
     if (!chosen[i].big) { chosen[i] = add; return }
   }

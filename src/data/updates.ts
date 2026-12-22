@@ -4,6 +4,7 @@
  */
 export interface Update { n: number; name: string; /** YYYY-MM-DD */ date: string; lines: string[] }
 export const UPDATES: Update[] = [
+  { n: 32, name: 'Pick Your Position', date: '2026-12-22', lines: ['See every plan next to yours. Nothing changes until you say yes.', 'Tell us your sport and position, and see what to work on.', 'Say yes, and your workouts are built for that position.'] },
   { n: 31, name: 'Snap Your Label', date: '2026-12-22', lines: ['Take a picture of a nutrition label. Your phone reads the numbers for you.', 'No label? Search a product by its name.', 'Use your own peanut butter, honey or powder in every shake.'] },
   { n: 30, name: 'Forged in Metal', date: '2026-12-22', lines: ['Every badge has a new forged metal look, and opens its wings when you earn it.', 'See your road from day 1 to year 1. The next part opens when you get there.', '"See my whole story" looks back on your big moments.'] },
   { n: 29, name: 'Sleep Makes Muscle', date: '2026-12-22', lines: ['Tell us your hours of sleep. A short night gets a lighter workout and kind words.', 'Progress shows your week of sleep and when to go to bed.', 'You can switch on a bedtime reminder.'] },

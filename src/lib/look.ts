@@ -41,7 +41,7 @@ export const PLAN_PARTS = {
   log: { label: 'How are you today?', note: 'Sleep, sore, spent, or log a workout' },
   goal: { label: 'Your goal', note: 'What your plan aims for' },
   week: { label: 'Your week', note: 'All 7 days', keep: true },
-  mine: { label: 'Change my plan', note: 'Build or import your own' },
+  mine: { label: 'Change my plan', note: 'All plans, your sport, or your own' },
 } satisfies Record<string, { label: string; note: string; keep?: boolean }>
 export type PartId = keyof typeof PLAN_PARTS
 const PARTS = Object.keys(PLAN_PARTS) as PartId[]

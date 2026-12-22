@@ -38,6 +38,7 @@ import ExerciseCard from '../components/ExerciseCard'
 import RestTimer from '../components/RestTimer'
 import { weekArgs } from '../lib/weekargs'
 import { addDays, parseYmd, planWeek, weekKey, ymd } from '../lib/week'
+import { sportText, sportWork } from '../lib/sportplan'
 import { canSwap, generateSession, isDeloadWeek, joinSessions, nextSwap, plan, programWeek, shrinkSets, type GenProfile, type PlannedExercise } from '../lib/program'
 import { isBadDay, trimDay } from '../lib/daycheck'
 import DayCheckCard from '../components/DayCheckCard'
@@ -124,7 +125,7 @@ export default function Workout() {
   // a short gap in their calendar: the 45 or 30 minute version for that day only
   const times = extra ? { warmup: Math.min(5, normal.warmup), workout: Math.min(30, normal.workout), cooldown: 0 } : short && short < totalOf(normal) ? splitTotal(short) : normal
 
-  const gp: GenProfile = { sex: p.sex, weightKg: p.weightKg, level: p.level, focus: p.focus, equipment: p.equipment ?? [], gear: p.gear, injuries: p.injuries ?? [], sessionMins: times.workout, gentle: p.goal === 'cut' && isHeavyBeginner(p) && weekNo <= GENTLE_WEEKS }
+  const gp: GenProfile = { sex: p.sex, weightKg: p.weightKg, level: p.level, focus: p.focus, equipment: p.equipment ?? [], gear: p.gear, injuries: p.injuries ?? [], sessionMins: times.workout, gentle: p.goal === 'cut' && isHeavyBeginner(p) && weekNo <= GENTLE_WEEKS, work: sportWork(p) }
   const loadout: Loadout = { units, platesKg: p.platesKg ?? [], dumbbellsKg: p.dumbbellsKg ?? [], kettlebellsKg: p.kettlebellsKg ?? [] }
   const sameBefore = lifting.filter((d) => d.focus === day.focus && d.date < date).length
   const loadableOf = (id: string) => loadableFor(getExercise(id).equipment, loadout)
@@ -175,7 +176,7 @@ export default function Workout() {
   }
   const ownDay: SessionLog | undefined = custom && { ...custom.session, exercises: suggested(custom.planned).map((x, i) => ({ ...custom.session.exercises[i], ...(x.sugg ? { sugg: x.sugg } : {}) })), startedAt: Date.now() }
   // three workouts to choose from. With their own plan, that plan is always the first.
-  const appPicks = extra || session || day.doneBy ? [] : recommend({ gp, mins: times.workout, rotate, make: build })
+  const appPicks = extra || session || day.doneBy ? [] : recommend({ gp, mins: times.workout, rotate, make: build, sport: sportWork(p) ? sportText(p.sport) : undefined })
   const recs: Recommendation[] = custom
     ? [{ id: 'first' as const, title: 'Your own plan', why: 'This is the workout you built or imported.', planned: custom.planned }, ...appPicks.slice(0, 2).map((x, i) => ({ ...x, id: (['second', 'third'] as const)[i], ...(i ? {} : { title: 'Made by the app' }) }))]
     : appPicks

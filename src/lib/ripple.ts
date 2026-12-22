@@ -10,6 +10,7 @@ import type { Target } from './progress'
 import type { PlannerState } from './planner'
 import type { SessionLog } from './session'
 import { canHave, isMinor, personalise, recommend, swapIngredient, swapOptions } from './shakes'
+import { sportText, sportWork } from './sportplan'
 import { targetsFor } from './tuning'
 import type { Profile, Units } from './types'
 import { parseYmd, weekKey } from './week'
@@ -29,7 +30,7 @@ const LOADS = ['platesKg', 'dumbbellsKg', 'kettlebellsKg'] as const
 const KIT: (keyof Profile)[] = ['equipment', 'gear', 'injuries', ...LOADS]
 const TIMES: (keyof Profile)[] = ['warmupMins', 'workoutMins', 'cooldownMins']
 const DAYS: (keyof Profile)[] = ['daysPerWeek', 'availableDays', 'level', 'goal']
-const TRAINING: (keyof Profile)[] = [...KIT, ...TIMES, ...DAYS, 'focus', 'weightKg', 'sex', 'age']
+const TRAINING: (keyof Profile)[] = [...KIT, ...TIMES, ...DAYS, 'focus', 'weightKg', 'sex', 'age', 'sport']
 const TASTE: (keyof Profile)[] = ['dairyFree', 'dislikes', 'allergies', 'allergyOther', 'age', 'teenPowder']
 const PICKS: (keyof Profile)[] = [...TASTE, 'goal', 'appetite', 'budget', 'level']
 
@@ -122,6 +123,8 @@ export function whatChanged(a: Saved & { profile: Profile }, b: Saved & { profil
   const wa = week(a, p), wb = week(b, q), n = (w: string[]) => w.filter(Boolean).length
   if (!same(wa, wb)) out.push(n(wa) === n(wb) ? 'Your workout days are new. See the week on the Plan tab.' : `Workouts: ${n(wa)} to ${n(wb)} this week.`)
   if (touched(p, q, [...KIT, ...TIMES, 'focus', 'level'])) out.push('Your next workouts fit the new answer: exercises, sets, weights and time.')
+  if (sportWork(q) && !same(sportWork(p), sportWork(q))) out.push(`Your workouts now put first what ${sportText(q.sport)} needs.`)
+  else if (sportWork(p) && !sportWork(q)) out.push('Your workouts no longer follow your sport.')
   const w = programWeek(b.programStart ?? key, key), sa = recommend(p, w, a.tuning?.stage?.id).id, sb = recommend(q, w, b.tuning?.stage?.id).id
   if (sa !== sb) out.push(`Your shake: ${shakeById(sb)!.name}.`)
   if (touched(p, q, ['allergies', 'allergyOther'])) {

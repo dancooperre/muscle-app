@@ -1,5 +1,6 @@
 import type { AllergenId } from './allergens'
 import type { GearId } from '../data/gear'
+import type { SportPick } from './sportplan'
 export type Sex = 'male' | 'female'
 /** hard = gain weight, lean = build muscle and stay lean, cut = build muscle and lose fat, same = gain muscle at the same weight */
 export type Goal = 'lean' | 'hard' | 'cut' | 'max' | 'same'
@@ -37,6 +38,8 @@ export interface Profile {
   activeNow: boolean
   activities: Activity[]
   activityOther: string
+  /** their sport and position. null means they skipped the question. */
+  sport?: SportPick | null
   equipment: Equipment[]
   /** the detailed equipment list. Missing for people who only answered the older, shorter question. */
   gear: GearId[]

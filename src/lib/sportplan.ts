@@ -1,0 +1,56 @@
+import { AREAS, NEEDS, SPORTS, STAMINA, type Common, type Need, type Position, type Sport } from '../data/sports'
+import type { Pattern } from '../data/exercises'
+import { weeklyGainRange } from './nutrition'
+import type { Profile } from './types'
+
+/** What they play. `on`: they said yes to workouts built for it. */
+export interface SportPick { id: string; pos: string; /** typed name of a sport that is not in the list */ name?: string; on: boolean }
+type P = Partial<Profile>
+
+export const sportOf = (id?: string): Sport | undefined => SPORTS.find((s) => s.id === id)
+export function positionOf(pick?: Pick<SportPick, 'id' | 'pos'> | null): { sport: Sport; pos: Position } | undefined {
+  const sport = sportOf(pick?.id), pos = sport?.positions.find((x) => x.id === pick?.pos)
+  return sport && pos ? { sport, pos } : undefined
+}
+/** "Football, linebacker" */
+export function sportText(pick?: SportPick | null): string | undefined {
+  const x = positionOf(pick)
+  if (!x) return undefined
+  const name = x.sport.id === 'other' && pick?.name ? pick.name : x.sport.label
+  return x.sport.positions.length > 1 ? `${name}, ${x.pos.label.charAt(0).toLowerCase()}${x.pos.label.slice(1)}` : name
+}
+/** What the workouts put first, when they said yes. */
+export const sportWork = (p: P): Pattern[] | undefined => (p.sport?.on ? positionOf(p.sport)?.pos.work : undefined)
+
+export function cleanSport(v: unknown): SportPick | null | undefined {
+  if (v === null) return null
+  if (typeof v !== 'object') return undefined
+  const r = v as Record<string, unknown>, pick = { id: String(r.id), pos: String(r.pos) }
+  if (!positionOf(pick)) return undefined
+  const name = typeof r.name === 'string' ? r.name.trim().slice(0, 40) : ''
+  return { ...pick, ...(name ? { name } : {}), on: r.on === true }
+}
+
+export const NEED_WORD = { 1: 'Helps', 2: 'Matters', 3: 'Matters most' } as const
+/** What to work on, most important first. */
+export function needsFor(pick: SportPick): { need: Need; label: string; level: 1 | 2 | 3; train: string }[] {
+  const x = positionOf(pick)
+  if (!x) return []
+  return (Object.entries(x.pos.needs) as [Need, 1 | 2 | 3][]).sort((a, b) => b[1] - a[1])
+    .map(([need, level]) => ({ need, level, label: NEEDS[need].label, train: need === 'stamina' ? STAMINA[x.sport.stamina] : NEEDS[need].train }))
+}
+export const areasFor = (pick: SportPick) => (positionOf(pick)?.pos.protect ?? []).map((a) => AREAS[a])
+
+export interface SizeUp { common: Common; /** kg to the low end of what is common. 0 when they are there. */ short: number; /** about how long at the middle of a healthy pace */ months?: number }
+/** What players of the same sex usually weigh, next to this person. Adults only, and never for sports with weight classes. */
+export function sizeUp(p: P): SizeUp | undefined {
+  const x = positionOf(p.sport)
+  if (!x || x.sport.classes || p.age === undefined || p.age < 18 || !p.sex || !p.weightKg) return undefined
+  const common = x.pos.common?.[p.sex]
+  if (!common) return undefined
+  const short = Math.max(0, common.kg[0] - p.weightKg)
+  if (short < 0.5) return { common, short: 0 }
+  // the same share of body weight every week, so it goes on from the weight they have by then
+  const g = weeklyGainRange(100), rate = (g.min + g.max) / 200
+  return { common, short, months: Math.max(1, Math.round(Math.log(common.kg[0] / p.weightKg) / Math.log(1 + rate) / 4.35)) }
+}
