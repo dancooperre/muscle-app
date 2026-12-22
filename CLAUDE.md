@@ -3,7 +3,7 @@
 Put this file in the root of an empty folder and open Claude Code there. Claude Code reads it first in every session.
 
 First prompt: "Read CLAUDE.md. Do Step 1 only. When every "Done when" check passes, show me how to open the site on my phone, then stop and wait for me."
-For each later step: "Do Step N from CLAUDE.md." The order is 1, 2, 2B, 2C, 2D, 2E, 2F, 3, 4, 5, 6, 7, 7B, 8. When Dan says "complete", do Step 8.
+For each later step: "Do Step N from CLAUDE.md." The order is 1, 2, 2B, 2C, 2D, 2E, 2F, 3, 4, 4B, 5, 6, 7, 7B, 8. When Dan says "complete", do Step 8.
 
 ## What we are building
 
@@ -446,6 +446,68 @@ Done when:
 - [ ] "Fill my gap" lands within 50 kcal of the gap.
 - [ ] Shake maths tests pass.
 
+## Step 4B: Food score, quick log and barcode scan
+
+Needs Step 4. This adds optional food logging, so it changes the "no food-by-food logging" line in Step 4: the meal checklist stays the default, and logging is there for people who want it. Use our own names, look and formula. Never use the Weight Watchers, WW, Points, ZeroPoint or Yuka names or designs.
+
+**Daily Fuel (0 to 100)**
+- One ring on the Eat page that fills up through the day: protein up to 50, calories up to 30, fruit, vegetables and fiber up to 20.
+- The aim is to reach your target, not to stay under a limit. Going well over the calorie target stops adding fuel but never takes any away.
+- Each target comes from the user's plan. Show "Next best bite", for example "You need 32 g protein. Try Greek yogurt or a shake."
+- Ticking a meal in the checklist fills the ring too, so logging is never required.
+
+**Food score (0 to 100 per food, src/lib/foodScore.ts)**
+Start at 40, then per 100 kcal:
+
+| Adds | Takes away |
+| --- | --- |
+| Protein: 4 for each gram, up to 40 | Added sugar: 2 for each gram over 2, up to 25 |
+| Fiber: 5 for each gram, up to 15 | Saturated fat: 3 for each gram, up to 15 |
+| Fruit, vegetables, beans, nuts or whole grains: 10 | Sodium: 2 for each 100 mg over 150, up to 10 |
+| Fish, nuts, seeds, avocado or a plant oil on its own: 15 for the fat. Fried or salted snacks don't count | |
+
+- Goal fit: 10 more, only for foods that already score 50 or higher. Gaining: foods with 250 kcal or more per 100 g, or milk and shakes. Fat loss: foods under 150 kcal per 100 g with protein or fiber.
+- Keep between 0 and 100. Drinks with calories and no protein or fiber can't score over 30.
+- Labels: Great (70+), Good (50 to 69), Now and then (30 to 49), Treat (under 30). Always show the word with the number, never color alone.
+- Always say why in one line: "High protein, but a lot of added sugar." Never call a food bad.
+- If only total sugar is known, use it, except for plain fruit and plain milk. If data is missing, say "Not enough information" instead of guessing.
+
+**Quick log**
+- One big "+" with: Scan, Search, Quick calories (type calories, protein optional), Drink, My foods, and Yesterday again.
+- Drinks: water, milk, shake, coffee, soda, juice, sports drink, alcohol. One tap for a usual size.
+- Alcohol only for users 21 or older. Show its calories and one plain fact after training: "A lot of alcohol after lifting slows muscle building, even with protein." No scolding.
+- A small food list (about 400 common foods from USDA FoodData Central, public domain) ships with the app, so search works offline.
+
+**Barcode scan**
+- Food packages have a barcode, so scan EAN-13, EAN-8, UPC-A and UPC-E. Read QR codes only to open recipes shared from this app.
+- Use BarcodeDetector where it exists, otherwise a maintained barcode library loaded only when needed. iPhones need the library. Ask for the camera only from a tap, never save or send the picture, and always offer typing the number.
+- Look the product up in Open Food Facts by barcode. Only the barcode number is sent. Say this before the first scan: "We look the barcode up at Open Food Facts. Nothing about you is sent."
+- Respect its limit of 15 product lookups a minute, one lookup per scan, no search-as-you-type. Save results on the phone for 90 days.
+- Its data comes from volunteers and can be wrong: show "Check the label" and let the user fix any number. Not found: type the numbers from the label and save it to My foods.
+- Show Open Food Facts credit and its open database license on the result and on the credits page. Keep its data separate from our own food list. Check its terms again before launch.
+
+**In the store**
+- "Compare" puts 2 or 3 scanned products side by side: score, protein, calories, added sugar, and protein per dollar if the user types the price.
+- "Better picks" suggests the same kind of food with a higher score, from our food list. Do not claim a store has it in stock, and take no payment to rank a product.
+- "Add to shopping list" on every food.
+
+**My recipes**
+- Users can save their own recipes. Work out calories, protein and a score from the ingredients.
+- Share one as text or a QR code that another user can import. Nothing is uploaded. A public recipe feed comes later.
+
+**Safety**
+- Under 18: no food scores, no calorie logging, no alcohol and no fat-loss messages. Show only "good for energy" and "good for protein" ideas.
+- A setting hides all numbers. No streak loss, red warnings or shame. If someone logs very low calories for several days, suggest eating more and talking to a doctor or dietitian.
+
+Done when:
+- [ ] Tests lock the scores: chicken breast, plain Greek yogurt and oats are Great. Banana, whole milk, olive oil and peanut butter are at least Good. Chips are Now and then. Soda is a Treat.
+- [ ] A user can log a drink in 2 taps, and search and quick calories work offline.
+- [ ] Scanning works on iPhone Safari and Android Chrome. An unknown barcode or no internet leads to typing it in, not an error.
+- [ ] Only the barcode number leaves the phone, and a test checks it.
+- [ ] A user who never logs food can still fill the Daily Fuel ring from the meal checklist.
+- [ ] Under-18 users never see scores, calorie logging or alcohol.
+- [ ] All tests and the build pass.
+
 ## Step 5: Progress
 
 Build:
@@ -600,6 +662,8 @@ Done when:
 - [ ] All tests and the build pass.
 
 ## Later (not now)
+A public recipe feed where users share recipes (needs a server, reporting, and Dan or a moderator approving each recipe before others see it).
+
 Learning from many users' results to improve and add plans (opt-in only, no names, adults only, needs a server and a privacy policy; Dan approves every new plan before it goes live).
 
 Reading a photo or PDF of a plan (needs an AI service and a server), accounts and syncing across devices, calendar checks while the app is closed, Outlook Calendar and Apple Calendar free-time reading, watch support, a friends feed.
