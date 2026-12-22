@@ -13,9 +13,9 @@ const STILLS = process.env.STILLS ? +process.env.STILLS : 0 // only this many fr
 const [src, out, ...ids] = process.argv.slice(2)
 
 /** Side view for squats, hinges, rows and presses, where the bar path matters. Others from the front at an angle. */
-const SIDE = /squat|deadlift|good-morning|rack-pull|row$|barbell-row|bench-press|dumbbell-press|floor-press|skull|hip-thrust|push-up|clean|snatch|pull-through|kickback|running|walk|cycling|machine$|swing|dip|lunge|step-up|plank|crunch|straight-arm/
+const SIDE = /squat|deadlift|good-morning|rack-pull|row$|barbell-row|bench-press|dumbbell-press|floor-press|skull|hip-thrust|push-up|clean|snatch|pull-through|kickback|running|walk|cycling|machine$|swing|dip|lunge|step-up|plank|crunch|dead-bug|straight-arm/
 /** Angles where the working muscle would be hidden otherwise. */
-const VIEW = { 'step-up': -40, 'concentration-curl': 8, ...JSON.parse(process.env.VIEW || '{}') }
+const VIEW = { 'step-up': -40, 'concentration-curl': 8, 'dead-bug': -90, ...JSON.parse(process.env.VIEW || '{}') }
 
 const PATCH = [
   ['requestAnimationFrame(frame)}\npick(cur)', 'if(!window.__skip)R.render(S,C)}\npick(cur)'],

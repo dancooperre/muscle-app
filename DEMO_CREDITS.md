@@ -20,14 +20,19 @@ Each one is an `.mp4`, a `.webm` and a `.webp` still, all recorded with `tools/d
 | barbell-bench-press | Our own animation, player v21 | CC BY 4.0, credit above |
 | barbell-curl | Our own animation, player v21 | CC BY 4.0, credit above |
 | barbell-row | Our own animation, player v21 | CC BY 4.0, credit above |
+| bodyweight-reverse-lunge | Our own animation, player v24 | CC BY 4.0, credit above |
+| bodyweight-split-squat | Our own animation, player v24 | CC BY 4.0, credit above |
+| bodyweight-squat | Our own animation, player v24 | CC BY 4.0, credit above |
 | cable-crunch | Our own animation, player v21 | CC BY 4.0, credit above |
 | cable-curl | Our own animation, player v21 | CC BY 4.0, credit above |
 | cable-fly | Our own animation, player v21 | CC BY 4.0, credit above |
 | cable-lateral-raise | Our own animation, player v21 | CC BY 4.0, credit above |
+| chest-dip | Our own animation, player v24 | CC BY 4.0, credit above |
 | chin-up | Our own animation, player v21 | CC BY 4.0, credit above |
 | close-grip-pulldown | Our own animation, player v21 | CC BY 4.0, credit above |
 | concentration-curl | Our own animation, player v23 | CC BY 4.0, credit above |
 | conventional-deadlift | Our own animation, player v21 | CC BY 4.0, credit above |
+| dead-bug | Our own animation, player v24 | CC BY 4.0, credit above |
 | dumbbell-bench-press | Our own animation, player v21 | CC BY 4.0, credit above |
 | dumbbell-curl | Our own animation, player v21 | CC BY 4.0, credit above |
 | dumbbell-fly | Our own animation, player v22 | CC BY 4.0, credit above |
@@ -46,6 +51,7 @@ Each one is an `.mp4`, a `.webm` and a `.webp` still, all recorded with `tools/d
 | one-arm-dumbbell-row | Our own animation, player v21 | CC BY 4.0, credit above |
 | overhead-dumbbell-triceps-extension | Our own animation, player v22 | CC BY 4.0, credit above |
 | overhead-press | Our own animation, player v21 | CC BY 4.0, credit above |
+| plank | Our own animation, player v24 | CC BY 4.0, credit above |
 | pull-up | Our own animation, player v21 | CC BY 4.0, credit above |
 | push-up | Our own animation, player v21 | CC BY 4.0, credit above |
 | rear-delt-fly | Our own animation, player v22 | CC BY 4.0, credit above |
