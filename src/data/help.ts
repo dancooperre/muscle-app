@@ -122,6 +122,7 @@ export const TOPICS: Topic[] = [
   { id: 'road', group: 'Progress', title: 'Your road', text: 'All badges on one line: the ones you have and the ones ahead. "See my whole story" looks back on your big moments.', path: '/badges', target: 'road', words: 'timeline story milestones years' },
   { id: 'yearly', group: 'Progress', title: 'Yearly look at your answers', text: 'Once a year, the Sunday check-in shows your answers and asks if anything has changed.', path: '/answers', words: 'questionnaire quiz anniversary' },
 
+  { id: 'best', group: 'Workout', title: 'Personal bests', text: 'Before a set you see the best you did with that weight. One more clean rep or a heavier weight is a new best. On easy days it stays quiet.', path: '/workout', words: 'record pr pb beat start weight' },
   { id: 'feedback', group: S, title: 'Help make it better', text: 'Write down a problem, an idea, an exercise or a recipe. It stays on your phone until you tap Share.', path: '/feedback', target: 'feedback', words: 'bug report suggest contact testing beta' },
   { id: 'more', group: S, title: 'More tab', text: 'All your settings, this Help page and the exercise library.', path: '/more' },
   set('plan', 'Your plan', 'Switch between the plan we make and your own.'),

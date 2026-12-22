@@ -1,7 +1,7 @@
 import { getExercise } from '../data/exercises'
 import { nearest as nearestKg } from './loading'
 import { circuitRest, moveAfter, restOf, setSeconds, type Block, type Layout, type Part } from './blocks'
-import { logSet, restAfter, undoSet, type SessionLog } from './session'
+import { logSet, nextSet, restAfter, undoSet, type SessionLog } from './session'
 import { cancelTest } from './strength'
 
 export interface Clock {
@@ -225,22 +225,6 @@ export function pendingRating(s: SessionLog, l: Layout): number | undefined {
   return undefined
 }
 
-/** Exercises where today's heaviest set beats everything in earlier sessions. First-time lifts are not records. */
-export function newRecords(s: SessionLog, all: Record<string, SessionLog>): string[] {
-  const out: string[] = []
-  for (const e of s.exercises) {
-    if (!e.sets.length) continue
-    const today = Math.max(0, ...e.sets.filter((x, k) => e.plan[k]?.kind !== 'ramp' && !(x.auto && !e.rating)).map((x) => x.kg))
-    let prior = -1
-    for (const other of Object.values(all)) {
-      if ((other.date === s.date && (other.no ?? 1) === (s.no ?? 1)) || other.started === false) continue
-      for (const oe of other.exercises) if (oe.exId === e.exId) for (const x of oe.sets) prior = Math.max(prior, x.kg)
-    }
-    if (prior >= 0 && today > prior + 1e-6) out.push(e.exId)
-  }
-  return out
-}
-
 export type BlockOf = (id: string) => Block | undefined
 
 // ---- what the screen starts with ------------------------------------------------------------
@@ -249,8 +233,7 @@ export function stepStart(s: SessionLog, step: Step, loadable: number[]): { kg: 
   const log = step.ex !== undefined ? s.exercises[step.ex] : undefined
   if (!log) return { kg: 0, reps: step.reps ?? 8 }
   if (step.kind === 'light') return { kg: nearestKg(loadable, log.target.kg * (step.pct ?? 0.5)), reps: step.reps ?? 8 }
-  const plan = log.plan[Math.min(log.sets.length, log.plan.length - 1)]
-  return { kg: plan?.kg ?? 0, reps: plan?.reps ?? 8 }
+  return nextSet(log) ?? { kg: 0, reps: 8 }
 }
 /** Changes when the exercise behind a step is swapped, so the screen starts again from the new plan. */
 export const stepKey = (s: SessionLog, step: Step): string => `${step.id}:${step.ex !== undefined ? s.exercises[step.ex]?.exId ?? '' : ''}:${step.ex !== undefined ? s.exercises[step.ex]?.test?.felt ?? '' : ''}`

@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { getExercise, repUnit } from '../data/exercises'
 import Demo from './Demo'
 import { nextAbove, nextBelow, platesPerSide, barKg, nearest, noLoadLabel } from '../lib/loading'
-import { isExerciseDone, type ExerciseLog } from '../lib/session'
+import { aimFor, bestToday, type Lift } from '../lib/best'
+import { AimLine, BestCard } from './Best'
+import { isExerciseDone, nextSet, type ExerciseLog } from '../lib/session'
 import type { Rating } from '../lib/progress'
 import type { Equipment, Level, Units } from '../lib/types'
 import { fmtMax, fmtWeight, readWeight, showPlate, showWeight, weightUnit } from '../lib/units'
@@ -27,6 +29,10 @@ interface Props {
   onLeft?: (n: number) => void
   spot?: SpotAnswer
   max?: MaxEst
+  /** every set of this exercise before today */
+  past: Lift[]
+  /** a deload week, or a workout made shorter for a bad day */
+  easyDay: boolean
   onSwap?: () => void
   /** "I don't have it": the equipment turned out to be missing */
   onLack?: () => void
@@ -86,7 +92,7 @@ function SetEntry({ startKg, startReps, loadable, units, onLog, locked, label, u
   )
 }
 
-export default function ExerciseCard({ log, units, level, loadable, platesKg, locked, onLog, onUndo, onRate, onSwap, onLack, active = false, index = 0, note, onGear, onFelt, onLeft, spot, max }: Props) {
+export default function ExerciseCard({ log, units, level, loadable, platesKg, locked, onLog, onUndo, onRate, onSwap, onLack, active = false, index = 0, note, onGear, onFelt, onLeft, spot, max, past, easyDay }: Props) {
   const [openState, setOpen] = useState<boolean | undefined>(undefined)
   const ex = getExercise(log.exId)
   const done = isExerciseDone(log)
@@ -101,6 +107,8 @@ export default function ExerciseCard({ log, units, level, loadable, platesKg, lo
   const unit = weightUnit(units)
   const open = openState ?? (active || !!ask || (done && !log.rating))
   const ru = repUnit(log.exId)
+  const aim = locked ? undefined : aimFor(log, nextSet(log)?.kg ?? first.kg, past, { easy: easyDay, loaded: !noLoadLabel(eq, first.kg) })
+  const best = bestToday(log, past)
   const summary = `${log.plan.length} sets · ${first.reps} ${ru} ${noLoadLabel(eq, first.kg) ?? `@ ${fmtWeight(first.kg, units)}`}`
 
   return (
@@ -161,11 +169,13 @@ export default function ExerciseCard({ log, units, level, loadable, platesKg, lo
           const s = log.sets[i]
           if (s) return <li key={i} className="flex min-h-9 items-center gap-2 text-sm text-accent"><Icon name="check" size={16} strokeWidth={3} />Set {i + 1}: {s.reps}{ru === 'sec' ? ' sec' : ''} × {noLoadLabel(eq, s.kg) ?? fmtWeight(s.kg, units)}</li>
           if (i === cur && !locked && ask) return null
+          const go = nextSet(log) ?? p
           if (i === cur && !locked) return (
             <li key={i}>
+              {aim && <div className="mb-2"><AimLine aim={aim} exId={log.exId} units={units} /></div>}
               {setNote(log, i) && <p className="mb-2 text-sm">{setNote(log, i)!.text}</p>}
-              <SetEntry key={`${log.exId}-${i}-${p.kg}`} label={`Set ${i + 1} of ${log.plan.length}${setNote(log, i) ? ` (${setNote(log, i)!.label.toLowerCase()})` : ''}`}
-                startKg={p.kg} startReps={p.reps} loadable={loadable} units={units} locked={locked} onLog={onLog} unit={ru} />
+              <SetEntry key={`${log.exId}-${i}-${go.kg}`} label={`Set ${i + 1} of ${log.plan.length}${setNote(log, i) ? ` (${setNote(log, i)!.label.toLowerCase()})` : ''}`}
+                startKg={go.kg} startReps={p.reps} loadable={loadable} units={units} locked={locked} onLog={onLog} unit={ru} />
             </li>
           )
           return <li key={i} className="flex min-h-9 items-center text-sm text-muted">Set {i + 1}: {p.reps}{ru === 'sec' ? ' sec' : ''} × {noLoadLabel(eq, p.kg) ?? fmtWeight(p.kg, units)}</li>
@@ -173,6 +183,8 @@ export default function ExerciseCard({ log, units, level, loadable, platesKg, lo
       </ul>
 
       {cur > 0 && !locked && <Button variant="ghost" size="sm" icon="undo" className="mt-1" onClick={onUndo}>Undo last set</Button>}
+
+      {best && <BestCard best={best} units={units} exId={log.exId} quiet />}
 
       {ask && onFelt && onLeft && <TestPrompt small exId={log.exId} ask={ask} onFelt={onFelt} onLeft={onLeft} />}
 

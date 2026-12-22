@@ -7,12 +7,15 @@ import type { Layout, Part } from '../lib/blocks'
 import { crewOn, finishTurn, joinCrew, sayTurn, turnLater, undoTurn, type Turn } from '../lib/crew'
 import { LATE_MS, backAgain, loopDue, loopTick, ratingNow, startLoop, stopLoop, upNow, type Draft } from '../lib/loop'
 import GymClock, { mmss } from './GymClock'
+import { aimFor, bestsOf, justBeat, pastLifts } from '../lib/best'
+import type { TypedMax } from '../lib/typedmax'
+import { AimLine, BestCard, liftText } from './Best'
 import { AutoLogged, HandsFree } from './LoopParts'
 import Partners from './Partners'
 import TurnScreen from './TurnScreen'
 import {
   adjustClock, buildSteps, clearFinishedClock, clockLeftSec, endClock, finishTimedIfDone, gymBack, gymDone, gymLater, gymSkip,
-  mainDone, newRecords, pauseSession, pending, resumeSession, skipWarmup, startTimed, stepKey, stepStart, type Step,
+  mainDone, pauseSession, pending, resumeSession, skipWarmup, startTimed, stepKey, stepStart, type Step,
 } from '../lib/gym'
 import { nextAbove, nextBelow, noLoadLabel } from '../lib/loading'
 import type { Rating } from '../lib/progress'
@@ -62,11 +65,13 @@ interface Props {
   /** a partner's weights from earlier workouts, by first name */
   partnerKgFor: (name: string) => Record<string, number>
   onLeave: (id: string) => void
+  /** best sets they typed in themselves */
+  typed: readonly TypedMax[]
   /** the phone owner's first name */
   me: string
 }
 
-export default function GymMode({ session, layout, units, prefs, loadable, allSessions, change, onRate, onSwap, onLack, canSwap: swapOk, onClose, onFinish, onFix, onFelt, onLeft, level, onPrefs, partnerKgFor, onLeave, me }: Props) {
+export default function GymMode({ session, layout, units, prefs, loadable, allSessions, change, onRate, onSwap, onLack, canSwap: swapOk, onClose, onFinish, onFix, onFelt, onLeft, level, onPrefs, partnerKgFor, onLeave, typed, me }: Props) {
   const steps = useMemo(() => buildSteps(layout, session), [layout, session])
   const left = useMemo(() => pending(session, steps), [session, steps])
   const cur = left[0]
@@ -148,6 +153,16 @@ export default function GymMode({ session, layout, units, prefs, loadable, allSe
     else if (upcoming) speak(`${word}. Next, ${upcoming.name}${upcoming.of > 1 ? `, ${upcoming.circuit ? 'round' : 'set'} ${upcoming.round}` : ''}`)
   }, [clock, prefs.voice, upcoming, turnSay, doneCount, session.crew?.log.length])
 
+  // a new personal best, the moment it happens
+  const best = useMemo(() => justBeat(session, allSessions, typed), [session, allSessions, typed])
+  const cheered = useRef<string | undefined>(best?.key)
+  useEffect(() => {
+    if (!best || cheered.current === best.key) return
+    cheered.current = best.key
+    buzz(400)
+    if (prefs.voice) speak('New personal best!')
+  }, [best, prefs.voice])
+
   const stats = session.finishedAt ? sessionStats(session) : undefined
   const done = !!session.finishedAt || (!cur && !turn && rateIdx === undefined && !question)
 
@@ -194,7 +209,7 @@ export default function GymMode({ session, layout, units, prefs, loadable, allSe
   // ------------------------------------------------------------------ finish screen
   if (done) {
     const s = stats ?? sessionStats(session)
-    const records = newRecords(session, allSessions)
+    const records = bestsOf(session, allSessions, typed)
     const lifted = session.exercises.filter((e) => e.sets.length > 0)
     return shell(
       <>
@@ -202,12 +217,12 @@ export default function GymMode({ session, layout, units, prefs, loadable, allSe
         <div className="grid grid-cols-3 gap-3 text-center">
           <div className="rounded-2xl bg-surface2 p-3"><p className="text-2xl font-extrabold tabular-nums">{s.sets}</p><p className="text-xs text-muted">Sets done</p></div>
           <div className="rounded-2xl bg-surface2 p-3"><p className="text-2xl font-extrabold tabular-nums">{s.minutes}</p><p className="text-xs text-muted">Minutes</p></div>
-          <div className="rounded-2xl bg-surface2 p-3"><p className="text-2xl font-extrabold tabular-nums">{records.length}</p><p className="text-xs text-muted">New records</p></div>
+          <div className="rounded-2xl bg-surface2 p-3"><p className="text-2xl font-extrabold tabular-nums">{records.length}</p><p className="text-xs text-muted">Personal bests</p></div>
         </div>
         {records.length > 0 && (
           <div className="rounded-2xl border border-accent/60 bg-accent/10 p-3">
-            <p className="font-bold text-accent">New records</p>
-            <p className="mt-1 text-sm">{records.map((id) => getExercise(id).name).join(', ')}</p>
+            <p className="font-bold text-accent">{records.length === 1 ? 'New personal best' : 'New personal bests'}</p>
+            <ul className="mt-1 space-y-1 text-sm">{records.map((b) => <li key={b.exId}>{getExercise(b.exId).name}: <b>{liftText(b.exId, b.now, units)}</b>, before {liftText(b.exId, b.was, units)}</li>)}</ul>
           </div>
         )}
         {level !== 'new' && lifted.some((e) => e.max && e.max.now > (e.max.was ?? 0) + 0.2) && (
@@ -249,7 +264,7 @@ export default function GymMode({ session, layout, units, prefs, loadable, allSe
     </>,
   )
 
-  const logged = <AutoLogged session={session} units={units} loadable={loadable} change={change} />
+  const logged = <>{best && <BestCard key={best.key} best={best} units={units} />}<AutoLogged session={session} units={units} loadable={loadable} change={change} /></>
   const switchHands = (on: boolean) => { onPrefs({ handsFree: on }); if (!on) change((s) => stopLoop(s, Date.now())) }
   const partners = (
     <Partners session={session} onLeave={onLeave}
@@ -303,7 +318,7 @@ export default function GymMode({ session, layout, units, prefs, loadable, allSe
       key={stepKey(session, step)}
       step={step} session={session} steps={steps} layout={layout} units={units} loadable={loadable} resting={resting} timedRunning={timedRunning}
       secLeft={secLeft} clock={clock} paused={paused} nextUp={left.slice(1, 5)} shell={shell} change={change}
-      onSwap={onSwap} onLack={onLack} swapOk={swapOk} onFinish={onFinish}
+      onSwap={onSwap} onLack={onLack} swapOk={swapOk} onFinish={onFinish} allSessions={allSessions} typed={typed}
       running={running} startBtn={startBtn} logged={logged} hands={<HandsFree on={hands} onChange={switchHands} />} partners={partners} onDraft={onDraft}
     />
   )
@@ -362,9 +377,10 @@ function TeamStep({ session, turn, units, loadable, clock, secLeft, paused, runn
   )
 }
 
-function StepScreen({ step, session, steps, layout, units, loadable, resting, timedRunning, secLeft, clock, paused, nextUp, shell, change, onSwap, onLack, swapOk, onFinish, running, startBtn, logged, hands, partners, onDraft }: LoopBits & {
+function StepScreen({ step, session, steps, layout, units, loadable, resting, timedRunning, secLeft, clock, paused, nextUp, shell, change, onSwap, onLack, swapOk, onFinish, allSessions, typed, running, startBtn, logged, hands, partners, onDraft }: LoopBits & {
   step: Step; session: SessionLog; steps: Step[]; layout: Layout; units: Units; loadable: (id: string) => number[]; resting: boolean; timedRunning: boolean
   secLeft: number; clock: SessionLog['clock']; paused: boolean; nextUp: Step[]
+  allSessions: Record<string, SessionLog>; typed: readonly TypedMax[]
   shell: Shell; change: Change; onSwap: (i: number) => void; onLack: (i: number) => void; swapOk: (i: number) => boolean; onFinish: () => void
 }) {
   const log = step.ex !== undefined ? session.exercises[step.ex] : undefined
@@ -386,6 +402,8 @@ function StepScreen({ step, session, steps, layout, units, loadable, resting, ti
   const up = nextAbove(list, kg), down = nextBelow(list, kg)
   const what = log && step.kind === 'set' ? setNote(log, log.sets.length) : undefined
   const effort = log && step.kind === 'set' && (!what || what.label === 'Top set' || what.label === 'Back-off set') ? effortText(log.exId, session.start?.spot) : undefined
+  const past = useMemo(() => (log ? pastLifts(log.exId, session, allSessions, typed) : []), [log, session, allSessions, typed])
+  const aim = log && step.kind === 'set' ? aimFor(log, kg, past, { easy: session.deload || !!session.trimmed, loaded: !noLoad }) : undefined
   const nextText = (s: Step) => `${s.name}${s.of > 1 ? ` · ${s.circuit ? 'round' : 'set'} ${s.round}` : ''}`
 
   const done = () => change((s) => (step.kind === 'timed' ? gymDone(s, steps, step, { reps: 1, kg: 0 }, Date.now()) : gymDone(s, steps, step, { reps, kg }, Date.now())))
@@ -438,7 +456,7 @@ function StepScreen({ step, session, steps, layout, units, loadable, resting, ti
               <span className="min-w-16 text-sm text-muted">Weight</span>
               <div className="flex min-w-0 flex-[1_1_11rem] items-center justify-between gap-2">
                 <button aria-label="Lighter" className={stepBtn} disabled={down === undefined} onClick={() => down !== undefined && setKg(roundKg(down))}><Icon name="minus" size={22} /></button>
-                <span className="min-w-12 text-center text-3xl font-extrabold tabular-nums" aria-live="polite">{showWeight(kg, units)}<span className="ml-1 text-base font-semibold text-muted">{weightUnit(units)}</span></span>
+                <span className="min-w-12 text-center text-3xl font-extrabold tabular-nums" aria-live="polite">{showWeight(kg, units)}<span className="ml-1 inline-block whitespace-nowrap text-base font-semibold text-muted">{weightUnit(units)}</span></span>
                 <button aria-label="Heavier" className={stepBtn} disabled={up === undefined} onClick={() => up !== undefined && setKg(roundKg(up))}><Icon name="plus" size={22} /></button>
               </div>
             </div>
@@ -447,6 +465,7 @@ function StepScreen({ step, session, steps, layout, units, loadable, resting, ti
         </div>
       )}
 
+      {aim && log && <AimLine aim={aim} exId={log.exId} units={units} />}
       {ask !== undefined && <p role="note" className="rounded-2xl border border-accent/60 bg-accent/10 p-3 text-base font-semibold">Set your normal {ask}-rep weight now, then tap Done. Your plan left this one blank.</p>}
       {speed && <p className="text-lg font-semibold">{speed}</p>}
       {note && <p className="rounded-2xl bg-surface2 p-3 text-base"><span className="font-semibold">Your note: </span>{note}</p>}

@@ -1,7 +1,7 @@
 import { getExercise } from '../data/exercises'
 import { DEFAULT_MOVE, moveAfter, restOf, setSeconds, type Block, type Item, type Layout } from './blocks'
 import { doneIds, isSkipped, pending, startClock, type Step } from './gym'
-import { logSet, restSeconds, undoSet, type SessionLog } from './session'
+import { logSet, nextSet, restSeconds, undoSet, type SessionLog } from './session'
 import { spotOf } from './spot'
 
 /** People training together on one phone. The phone owner is always first, with id "me". */
@@ -167,7 +167,7 @@ export function finishTurn(s: SessionLog, l: Layout, steps: Step[], turn: Turn, 
       const st = pending(next, steps).find((x) => x.kind === 'set' && x.ex === r.ex)
       if (skipped) { step = st?.id; if (step) next = { ...next, steps: { ...next.steps, [step]: 'skipped' } } }
       else {
-        const p = e.plan[Math.min(e.sets.length, e.plan.length - 1)]
+        const p = nextSet(e)!
         next = { ...next, ...logSet(next, r.ex, mine ? { reps: mine.reps, kg: mine.kg } : { reps: p.reps, kg: p.kg }, now), crew: next.crew }
         if (auto) next = { ...next, exercises: next.exercises.map((x, i) => (i === r.ex ? { ...x, sets: x.sets.map((v, k) => (k === x.sets.length - 1 ? { ...v, auto: true } : v)) } : x)) }
         owner = r.ex

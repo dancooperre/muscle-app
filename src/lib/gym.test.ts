@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { blockSeconds, changeSets, circuitHint, clockLabel, defaultLayout, fitToMinutes, layoutOf, layoutTimes, linkWithNext, moveBlock, nonCompeting, orderCircuit, sharedMuscles, unlink, type Block, type Layout, type LayoutCtx } from './blocks'
-import { adjustClock, buildSteps, clockLeftSec, currentStep, doneIds, finishTimedIfDone, gymBack, gymDone, gymLater, gymSkip, newRecords, pauseSession, pendingRating, pending, resumeSession, startTimed, clearFinishedClock } from './gym'
+import { adjustClock, buildSteps, clockLeftSec, currentStep, doneIds, finishTimedIfDone, gymBack, gymDone, gymLater, gymSkip, pauseSession, pendingRating, pending, resumeSession, startTimed, clearFinishedClock } from './gym'
+import { bestsOf } from './best'
 import { generateSession, type GenProfile } from './program'
 import { isStarted, logSet, rateExercise, sessionStats, startSession, type SessionLog } from './session'
 import { nextTarget } from './progress'
@@ -298,8 +299,8 @@ describe('gym mode: buttons', () => {
     const a = logSet(session(), 0, { reps: 8, kg: 50 }, T0)
     const old = { ...session(), date: '2025-12-29' }
     const oldDone = logSet(old, 0, { reps: 8, kg: 45 }, T0)
-    expect(newRecords(a, { [a.date]: a, [old.date]: oldDone })).toEqual([a.exercises[0].exId])
-    expect(newRecords(a, { [a.date]: a })).toEqual([])
+    expect(bestsOf(a, { [a.date]: a, [old.date]: oldDone }).map((x) => x.exId)).toEqual([a.exercises[0].exId])
+    expect(bestsOf(a, { [a.date]: a }).map((x) => x.exId)).toEqual([])
   })
 })
 

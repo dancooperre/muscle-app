@@ -43,7 +43,8 @@ import { canSwap, generateSession, isDeloadWeek, joinSessions, nextSwap, plan, p
 import { isBadDay, trimDay } from '../lib/daycheck'
 import DayCheckCard from '../components/DayCheckCard'
 import PlateCalc from '../components/PlateCalc'
-import { toLog, finishSession, isStarted, rateExercise, restSeconds, sessionProgress, sessionStats, startSession, undoSet, type ExerciseLog, type PickId, type SessionLog } from '../lib/session'
+import { pastLifts } from '../lib/best'
+import { toLog, finishSession, isStarted, nextSet, rateExercise, restSeconds, sessionProgress, sessionStats, startSession, undoSet, type ExerciseLog, type PickId, type SessionLog } from '../lib/session'
 import type { Rating } from '../lib/progress'
 import { loadableFor, type Loadout } from '../lib/loading'
 import type { Focus } from '../lib/plan'
@@ -274,7 +275,7 @@ export default function Workout() {
     if (!cday && !stored) return // nothing changed by hand, so it is simply built again
     editDay((x, l) => (on ? makeRotations(x, l) : { session: x, layout: splitRotations(x, l) }))
   }
-  const logNext = (i: number) => updateSession(skey, (x) => { const e = x.exercises[i]; const pl = e.plan[Math.min(e.sets.length, e.plan.length - 1)]; return logInList(x, layoutOf(x, lctx), i, { reps: pl.reps, kg: pl.kg }, Date.now()) })
+  const logNext = (i: number) => updateSession(skey, (x) => { const e = x.exercises[i]; const pl = nextSet(e)!; return logInList(x, layoutOf(x, lctx), i, { reps: pl.reps, kg: pl.kg }, Date.now()) })
   /** "Do you have a 35 lb kettlebell?" Yes adds it to their equipment. Either answer is remembered. */
   const answerGear = (i: number, yes: boolean) => {
     const need = session?.exercises[i]?.need
@@ -338,7 +339,7 @@ export default function Workout() {
           onRate={rate}
           onSwap={swap} canSwap={(i) => canSwap(session.exercises, i, gp)} onLack={lack}
           onClose={() => updateSession(skey, (x) => ({ ...x, gymOn: false }))}
-          onFinish={finish} onFix={fix} onFelt={felt} onLeft={left} level={p.level} onPrefs={setPrefs} me={p.name ?? ''} partnerKgFor={(n) => savedKg(partners, n)}
+          onFinish={finish} onFix={fix} onFelt={felt} onLeft={left} level={p.level} onPrefs={setPrefs} typed={s.typedMax} me={p.name ?? ''} partnerKgFor={(n) => savedKg(partners, n)}
           onLeave={(id) => { savePartners(partnerWeights(session)); updateSession(skey, (x) => leaveCrew(x, id)) }} />
       )}
 
@@ -469,7 +470,7 @@ export default function Workout() {
           locked={!!session.finishedAt} active={i === activeIdx} index={i}
           onLog={(reps, kg) => updateSession(skey, (x) => logInList(x, layoutOf(x, lctx), i, { reps, kg }, Date.now()))}
           onUndo={() => updateSession(skey, (x) => undoSet(x, i))}
-          onRate={(r) => rate(i, r)} onFelt={(r) => felt(i, r)} onLeft={(n) => left(i, n)} spot={session.start?.spot} max={maxes[e.exId]}
+          onRate={(r) => rate(i, r)} onFelt={(r) => felt(i, r)} onLeft={(n) => left(i, n)} spot={session.start?.spot} max={maxes[e.exId]} past={pastLifts(e.exId, session, history, s.typedMax)} easyDay={session.deload || !!session.trimmed}
           onSwap={session.finishedAt ? undefined : canSwap(session.exercises, i, gp) ? () => swap(i) : undefined}
           onLack={session.finishedAt || !needsGear(e.exId) ? undefined : () => lack(i)}
           note={noteOf(i)}

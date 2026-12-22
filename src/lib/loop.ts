@@ -1,7 +1,7 @@
 import type { Layout } from './blocks'
 import { clockLeftMs, currentStep, gymDone, pendingRating, startClock, type Step } from './gym'
 import { crewOn, currentTurn, finishTurn, ME, working, type Turn } from './crew'
-import type { SessionLog, SetLog } from './session'
+import { nextSet, type SessionLog, type SetLog } from './session'
 import { testQuestion } from './strength'
 
 /** The start loop: get ready, work, move or rest, next exercise, and back to the top until the rounds are done. */
@@ -70,8 +70,7 @@ export function loopTick(s: SessionLog, steps: Step[], l: Layout, now: number, d
 function plannedSet(s: SessionLog, st: Step, draft?: { id: string; reps: number; kg: number }): { reps: number; kg: number } {
   if (draft?.id === st.id) return draft
   const e = st.ex !== undefined ? s.exercises[st.ex] : undefined
-  const p = e?.plan[Math.min(e.sets.length, e.plan.length - 1)]
-  return p ? { reps: p.reps, kg: p.kg } : { reps: 1, kg: 0 }
+  return (e && nextSet(e)) ?? { reps: 1, kg: 0 }
 }
 function markAuto(next: SessionLog, before: SessionLog, st: Step): SessionLog {
   if (st.kind !== 'set' || st.ex === undefined || next.exercises[st.ex].sets.length === before.exercises[st.ex].sets.length) return next

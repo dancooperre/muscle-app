@@ -126,6 +126,13 @@ export function logSet(s: SessionLog, i: number, set: { reps: number; kg: number
   return { ...withSet, restEndsAt: last ? undefined : now + restAfter(ex, ex.sets.length, restSeconds(ex.exId)) * 1000 }
 }
 
+/** The next set of an exercise. When they changed the weight on the last one, that weight stays for the sets after it. */
+export function nextSet(e: ExerciseLog): { reps: number; kg: number } | undefined {
+  const k = Math.min(e.sets.length, e.plan.length - 1), p = e.plan[k], q = e.plan[k - 1], last = e.sets[k - 1]
+  if (!p) return undefined
+  return q && last && k === e.sets.length && !e.test && p.kind === q.kind && p.kg === q.kg ? { reps: p.reps, kg: last.kg } : { reps: p.reps, kg: p.kg }
+}
+
 export const undoSet = (s: SessionLog, i: number): SessionLog =>
   setEx({ ...s, restEndsAt: undefined }, i, (e) => {
     const sets = e.sets.slice(0, -1)

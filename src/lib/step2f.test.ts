@@ -3,7 +3,8 @@ import { getExercise } from '../data/exercises'
 import { layoutTimes, type Layout } from './blocks'
 import { ME, assign, crewSeconds, currentTurn, finishTurn, joinCrew, leaveCrew, newCrew, partnerKg, partnerWeights, rotation, sayTurn, setPartnerKg, turnLater, undoTurn, working, type Crew } from './crew'
 import { targetAfter } from './fix'
-import { buildSteps, clockLeftMs, currentStep, endClock, newRecords, pauseSession, pending, resumeSession } from './gym'
+import { buildSteps, clockLeftMs, currentStep, endClock, pauseSession, pending, resumeSession } from './gym'
+import { bestsOf } from './best'
 import { LATE_MS, backAgain, confirmSet, lastAuto, loopDue, loopTick, ratingNow, startLoop, stopLoop, waitsForTap } from './loop'
 import { sanitizeState } from './sanitize'
 import { rateExercise, startSession, type SessionLog } from './session'
@@ -139,8 +140,8 @@ describe('start loop', () => {
     expect(targetAfter({ ...e, sets: [{ reps: 10, kg: 60, at: 1 }] })?.kg).toBe(60)
     const old: SessionLog = { ...base([IDS[0]], 1), date: '2026-12-01' }
     old.exercises[0].sets = [{ reps: 10, kg: 50, at: 1 }]
-    expect(newRecords({ ...s0, exercises: [e] }, { a: old })).toEqual([])
-    expect(newRecords({ ...s0, exercises: [{ ...e, rating: 'ideal' }] }, { a: old })).toEqual([IDS[0]])
+    expect(bestsOf({ ...s0, exercises: [e] }, { a: old }).map((x) => x.exId)).toEqual([])
+    expect(bestsOf({ ...s0, exercises: [{ ...e, rating: 'ideal' }] }, { a: old }).map((x) => x.exId)).toEqual([IDS[0]])
   })
 })
 

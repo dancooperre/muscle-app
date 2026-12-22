@@ -4,7 +4,7 @@ import { getExercise, repUnit } from '../data/exercises'
 import { ME, partnerKg, setPartnerKg, working, type Turn } from '../lib/crew'
 import { nextAbove, nextBelow, noLoadLabel } from '../lib/loading'
 import type { Draft } from '../lib/loop'
-import type { SessionLog } from '../lib/session'
+import { nextSet, type SessionLog } from '../lib/session'
 import type { Units } from '../lib/types'
 import { showWeight, weightUnit } from '../lib/units'
 import { Stepper } from './LoopParts'
@@ -17,7 +17,7 @@ export default function TurnScreen({ session, turn, units, loadable, onDraft, ch
 }) {
   const mine = turn.roles.find((r) => r.p.id === ME)
   const e = mine && working(mine) ? session.exercises[mine.ex] : undefined
-  const p = e?.plan[Math.min(e.sets.length, e.plan.length - 1)]
+  const p = e && nextSet(e)
   const [me, setMe] = useState({ reps: p?.reps ?? 8, kg: p?.kg ?? 0 })
   useEffect(() => { onDraft(e ? { id: 'turn', ...me } : undefined); return () => onDraft(undefined) }, [e, me, onDraft])
   return (
