@@ -40,6 +40,7 @@ Each one is an `.mp4`, a `.webm` and a `.webp` still, all recorded with `tools/d
 | dumbbell-shrug | Our own animation, player v22 | CC BY 4.0, credit above |
 | face-pull | Our own animation, player v21 | CC BY 4.0, credit above |
 | goblet-squat | Our own animation, player v21 | CC BY 4.0, credit above |
+| hack-squat | Our own animation, player v26 | CC BY 4.0, credit above |
 | hammer-curl | Our own animation, player v22 | CC BY 4.0, credit above |
 | hanging-knee-raise | Our own animation, player v25 | CC BY 4.0, credit above |
 | hip-thrust | Our own animation, player v21 | CC BY 4.0, credit above |
@@ -53,13 +54,16 @@ Each one is an `.mp4`, a `.webm` and a `.webp` still, all recorded with `tools/d
 | leg-press | Our own animation, player v25 | CC BY 4.0, credit above |
 | lying-leg-curl | Our own animation, player v25 | CC BY 4.0, credit above |
 | machine-chest-press | Our own animation, player v25 | CC BY 4.0, credit above |
+| machine-shoulder-press | Our own animation, player v26 | CC BY 4.0, credit above |
 | one-arm-dumbbell-row | Our own animation, player v21 | CC BY 4.0, credit above |
 | overhead-dumbbell-triceps-extension | Our own animation, player v22 | CC BY 4.0, credit above |
 | overhead-press | Our own animation, player v21 | CC BY 4.0, credit above |
+| pec-deck | Our own animation, player v26 | CC BY 4.0, credit above |
 | plank | Our own animation, player v24 | CC BY 4.0, credit above |
 | pull-up | Our own animation, player v21 | CC BY 4.0, credit above |
 | push-up | Our own animation, player v21 | CC BY 4.0, credit above |
 | rear-delt-fly | Our own animation, player v22 | CC BY 4.0, credit above |
+| reverse-pec-deck | Our own animation, player v26 | CC BY 4.0, credit above |
 | romanian-deadlift | Our own animation, player v21 | CC BY 4.0, credit above |
 | rowing-machine | Our own animation, player v21 | CC BY 4.0, credit above |
 | seated-cable-row | Our own animation, player v21 | CC BY 4.0, credit above |
