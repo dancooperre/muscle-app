@@ -212,11 +212,11 @@ export function changeSets(s: SessionLog, l: Layout, blockId: string, delta: 1 |
   return { session: { ...s, exercises: s.exercises.map((e, i) => (i === it.ex ? resizePlan(e, n) : e)) }, layout: l }
 }
 
-/** Can this block take the next exercise? Used by the "Add next exercise" button. */
+/** Can this block join the one below it (a straight exercise or a whole circuit)? Used by the link buttons. */
 export function canLinkNext(s: SessionLog, l: Layout, blockId: string): boolean {
   const i = l.blocks.findIndex((b) => b.id === blockId)
   const a = l.blocks[i], n = l.blocks[i + 1]
-  if (!a || !n || a.part !== 'workout' || n.part !== 'workout' || a.kind === 'timed' || n.kind !== 'straight') return false
+  if (!a || !n || a.part !== 'workout' || n.part !== 'workout' || a.kind === 'timed' || n.kind === 'timed') return false
   if (a.items.length + n.items.length > MAX_CIRCUIT) return false
   const started = [...a.items, ...n.items].some((it) => it.type === 'lift' && (s.exercises[it.ex]?.sets.length ?? 0) > 0)
   return !started
@@ -229,11 +229,12 @@ export function linkWithNext(s: SessionLog, l: Layout, blockId: string): { sessi
   if (!canLinkNext(s, l, blockId)) return { session: s, layout: l }
   const items = [...a.items, ...n.items]
   if (items.length > MAX_CIRCUIT) return { session: s, layout: l }
-  const rounds = a.kind === 'circuit' ? a.rounds ?? 3 : Math.max(1, s.exercises[(a.items[0] as { ex: number }).ex].plan.length)
+  const host = a.kind === 'circuit' ? a : n.kind === 'circuit' ? n : undefined // an existing circuit keeps its rounds and timing
+  const rounds = host ? host.rounds ?? 3 : Math.max(1, s.exercises[(a.items[0] as { ex: number }).ex].plan.length)
   const ordered = orderCircuit(items, s)
   const exercises = s.exercises.map((e, k) => (ordered.some((it) => it.type === 'lift' && it.ex === k) ? resizePlan(e, rounds) : e))
-  const merged: Block = a.kind === 'circuit'
-    ? { ...a, items: ordered, rounds }
+  const merged: Block = host
+    ? { ...host, id: a.id, items: ordered, rounds }
     : { id: a.id, part: 'workout', kind: 'circuit', items: ordered, rounds, restSec: Math.max(a.restSec, n.restSec), moveSec: DEFAULT_MOVE }
   return { session: { ...s, exercises }, layout: { blocks: [...l.blocks.slice(0, i), merged, ...l.blocks.slice(i + 2)] } }
 }

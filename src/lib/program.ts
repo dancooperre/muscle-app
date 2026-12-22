@@ -188,6 +188,13 @@ export function alternatives(exId: string, p: GenProfile, exclude: string[] = []
     .map((x) => x.e)
 }
 
+/** Is there another exercise Swap can move to? Used to disable the button when there is none. */
+export function canSwap(exercises: { exId: string; swappedFrom?: string }[], i: number, p: GenProfile): boolean {
+  const cur = exercises[i]
+  if (!cur) return false
+  return nextSwap(cur.exId, cur.swappedFrom ?? cur.exId, exercises.map((e) => e.exId), p) !== undefined
+}
+
 /** A lighter or shrunk day: one set fewer (light) or 2 sets (shrunk), never below 2. */
 export function shrinkSets(planned: PlannedExercise[], mode: 'light' | 'shrunk'): PlannedExercise[] {
   return planned.map((x) => ({ ...x, sets: x.sets.slice(0, mode === 'shrunk' ? 2 : Math.max(2, x.sets.length - 1)) }))

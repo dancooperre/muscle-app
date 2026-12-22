@@ -13,7 +13,7 @@ import Icon from '../components/Icon'
 import ExerciseCard from '../components/ExerciseCard'
 import RestTimer from '../components/RestTimer'
 import { movesForWeek, planWeek, weekKey, ymd } from '../lib/week'
-import { generateSession, isDeloadWeek, nextSwap, plan, programWeek, shrinkSets, type GenProfile } from '../lib/program'
+import { canSwap, generateSession, isDeloadWeek, nextSwap, plan, programWeek, shrinkSets, type GenProfile } from '../lib/program'
 import { finishSession, isExerciseDone, isStarted, logSet, rateExercise, restSeconds, sessionProgress, sessionStats, startSession, swapExercise, undoSet, type SessionLog } from '../lib/session'
 import { loadableFor, type Loadout } from '../lib/loading'
 import type { Focus } from '../lib/plan'
@@ -105,7 +105,7 @@ export default function Workout() {
         <GymMode session={session} layout={layoutOf(session, lctx)} units={units} prefs={prefs} loadable={loadableOf} allSessions={sessions}
           change={(f) => updateSession(date, f)}
           onRate={(i, r) => { const e = session.exercises[i]; const { session: next, result } = rateExercise(session, i, r, { loadable: loadableOf(e.exId), level: p.level }); updateSession(date, () => next); if (!session.deload) setProgress(e.exId, result.target) }}
-          onSwap={swap}
+          onSwap={swap} canSwap={(i) => canSwap(session.exercises, i, gp)}
           onClose={() => updateSession(date, (x) => ({ ...x, gymOn: false }))}
           onFinish={() => updateSession(date, (x) => finishSession(x, Date.now()))} />
       )}

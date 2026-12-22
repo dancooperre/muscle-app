@@ -87,6 +87,7 @@ export function doneIds(s: SessionLog, steps: Step[]): Set<string> {
   return done
 }
 
+const PART_ORDER: Record<Part, number> = { warmup: 0, workout: 1, cooldown: 2 }
 export const isSkipped = (s: SessionLog, id: string) => s.steps?.[id] === 'skipped'
 
 /** Steps still to do, in order: "Do later" ones go to the end. */
@@ -94,9 +95,15 @@ export function pending(s: SessionLog, steps: Step[]): Step[] {
   const done = doneIds(s, steps)
   const left = steps.filter((st) => !done.has(st.id) && !isSkipped(s, st.id))
   const later = s.later ?? []
-  const now = left.filter((st) => !later.includes(st.id))
-  const end = later.map((id) => left.find((st) => st.id === id)).filter((x): x is Step => !!x)
-  return [...now, ...end]
+  const out = left.filter((st) => !later.includes(st.id))
+  // "Do later" goes to the end of its own part, so a lift comes back before the cool-down, never after it
+  for (const id of later) {
+    const st = left.find((x) => x.id === id)
+    if (!st) continue
+    const at = out.findIndex((x) => PART_ORDER[x.part] > PART_ORDER[st.part])
+    out.splice(at === -1 ? out.length : at, 0, st)
+  }
+  return out
 }
 
 export const currentStep = (s: SessionLog, steps: Step[]): Step | undefined => pending(s, steps)[0]
@@ -146,7 +153,7 @@ export function gymLater(s: SessionLog, steps: Step[], step: Step): SessionLog {
   const left = pending(s, steps)
   const ids = laterGroup(left, step).map((x) => x.id)
   if (!ids.includes(step.id)) ids.push(step.id)
-  if (left.length - ids.length < 1) return s // nothing else to do first
+  if (!left.some((x) => !ids.includes(x.id) && x.part === step.part)) return s // nothing else in this part to do first
   return withHist({ ...s, later: [...(s.later ?? []).filter((id) => !ids.includes(id)), ...ids], clock: undefined }, step.id, 'later')
 }
 

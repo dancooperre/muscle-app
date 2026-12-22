@@ -13,7 +13,6 @@ import { Badge, Button, Card, Chip, cx, inputCls } from './ui'
 import Icon from './Icon'
 
 const PART_LABEL: Record<Part, string> = { warmup: 'Warm-up', workout: 'Workout', cooldown: 'Cool-down' }
-const MAX_COLS = 4
 
 interface Props {
   session: SessionLog
@@ -76,7 +75,7 @@ export default function DayTable({ session, layout, prefs, units, live, locked, 
               </div>
               <div className="divide-y divide-line">
                 {b.items.map((it, k) => (
-                  <Row key={`${b.id}-${k}`} b={b} it={it} k={k} session={session} prefs={prefs} units={units} live={live} locked={locked}
+                  <Row key={`${b.id}-${k}`} b={b} it={it} k={k} session={session} layout={layout} prefs={prefs} units={units} live={live} locked={locked}
                     open={open === `${b.id}-${k}`} toggle={() => setOpen(open === `${b.id}-${k}` ? undefined : `${b.id}-${k}`)} edit={edit} onLogNext={onLogNext} />
                 ))}
               </div>
@@ -115,8 +114,8 @@ function CircuitTools({ b, session, layout, edit, locked }: { b: Block; session:
   )
 }
 
-function Row({ b, it, k, session, prefs, units, live, locked, open, toggle, edit, onLogNext }: {
-  b: Block; it: Item; k: number; session: SessionLog; prefs: Prefs; units: Units; live: boolean; locked: boolean; open: boolean
+function Row({ b, it, k, session, layout, prefs, units, live, locked, open, toggle, edit, onLogNext }: {
+  b: Block; it: Item; k: number; session: SessionLog; layout: Layout; prefs: Prefs; units: Units; live: boolean; locked: boolean; open: boolean
   toggle: () => void; edit: Props['onEdit']; onLogNext: (i: number) => void
 }) {
   if (it.type === 'move') {
@@ -134,13 +133,12 @@ function Row({ b, it, k, session, prefs, units, live, locked, open, toggle, edit
     return <div className="flex min-h-12 items-center justify-between gap-3 px-3 py-2 text-sm"><span className="truncate font-semibold">{ex.name}, light set</span><span className="shrink-0 text-muted">{it.reps} reps · {Math.round(it.pct * 100)}%</span></div>
   }
   const n = log.plan.length
-  const shown = log.plan.slice(0, MAX_COLS)
   const extra: Extra = it.extra ?? {}
   const done = log.sets.length >= n
   const cell = (i: number) => {
     const logged = log.sets[i]
     return (
-      <span key={i} className={cx('flex min-h-9 min-w-11 flex-1 flex-col items-center justify-center rounded-lg border px-1 text-xs tabular-nums', logged ? 'border-accent bg-accent/15 font-bold text-accent' : 'border-line bg-surface2 text-muted')}>
+      <span key={i} className={cx('flex min-h-9 min-w-[3.75rem] flex-col items-center justify-center whitespace-nowrap rounded-lg border px-1.5 text-xs tabular-nums', logged ? 'border-accent bg-accent/15 font-bold text-accent' : 'border-line bg-surface2 text-muted')}>
         <span className="text-[10px] opacity-70">{b.kind === 'circuit' ? 'R' : 'S'}{i + 1}</span>
         {logged ? boxText(logged.reps, logged.kg, units) : log.plan[i].reps}
       </span>
@@ -159,14 +157,13 @@ function Row({ b, it, k, session, prefs, units, live, locked, open, toggle, edit
           </span>
           <Icon name={open ? 'up' : 'down'} size={16} className="shrink-0 text-muted" />
         </button>
-        <div className="flex w-[9.5rem] shrink-0 gap-1" aria-hidden={false}>{shown.map((_, i) => cell(i))}{n > MAX_COLS && <span className="flex min-w-8 items-center justify-center text-xs text-muted">+{n - MAX_COLS}</span>}</div>
         {live && !locked && (
           <Button size="sm" variant={done ? 'ghost' : 'primary'} disabled={done} aria-label={`Done: ${ex.name}`} onClick={() => onLogNext(it.ex)}>Done</Button>
         )}
       </div>
+      <div className="flex flex-wrap gap-1.5 px-3 pb-2" role="group" aria-label={`${ex.name} ${b.kind === 'circuit' ? 'rounds' : 'sets'}`}>{log.plan.map((_, i) => cell(i))}</div>
       {open && (
         <div className="rise space-y-3 bg-surface2/50 px-3 pb-3 pt-2">
-          <div className="flex flex-wrap gap-1.5">{log.plan.map((_, i) => cell(i))}</div>
           {b.kind !== 'circuit' && (
             <div className="flex items-center justify-between gap-2">
               <span className="text-sm font-semibold">Sets</span>
@@ -189,7 +186,7 @@ function Row({ b, it, k, session, prefs, units, live, locked, open, toggle, edit
           </div>
           {!live && !locked && b.part === 'workout' && b.kind === 'straight' && (
             <div className="flex flex-wrap gap-2">
-              <Button size="sm" variant="secondary" onClick={() => edit((s, l) => linkWithNext(s, l, b.id))}>Link with next (circuit)</Button>
+              <Button size="sm" variant="secondary" disabled={!canLinkNext(session, layout, b.id)} onClick={() => edit((s, l) => linkWithNext(s, l, b.id))}>Link with next (circuit)</Button>
               <Button size="sm" variant="secondary" aria-label={`Move ${ex.name} up`} onClick={() => edit((s, l) => ({ session: s, layout: moveBlock(l, b.id, -1) }))}>Move up</Button>
               <Button size="sm" variant="secondary" aria-label={`Move ${ex.name} down`} onClick={() => edit((s, l) => ({ session: s, layout: moveBlock(l, b.id, 1) }))}>Move down</Button>
             </div>

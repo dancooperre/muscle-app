@@ -30,8 +30,8 @@ function Shell() {
         <Route path="/answers" element={<Answers />} />
         <Route path="/checkin" element={<Checkin />} />
         <Route path="/workout" element={<Workout />} />
-        <Route path="/eat" element={<Soon title="Eat" step={3} text="Shake builder, meal checklist and shopping list." />} />
-        <Route path="/progress" element={<Soon title="Progress" step={4} text="Weight trend, personal records and weekly check." />} />
+        <Route path="/eat" element={<Soon title="Eat" step={4} text="Shake builder, meal checklist and shopping list." />} />
+        <Route path="/progress" element={<Soon title="Progress" step={5} text="Weight trend, personal records and weekly check." />} />
         <Route path="/more" element={<More />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

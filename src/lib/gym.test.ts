@@ -247,7 +247,10 @@ describe('gym mode: buttons', () => {
     const first = currentStep(s, steps)!
     const later = gymLater(s, steps, first)
     expect(currentStep(later, steps)!.id).not.toBe(first.id)
-    expect(pending(later, steps).at(-1)!.id).toBe(first.id)
+    const order = pending(later, steps)
+    const i = order.findIndex((x) => x.id === first.id)
+    expect(i).toBeGreaterThan(0)
+    expect(order.slice(i + 1).every((x) => x.part !== first.part || x.id === first.id)).toBe(true) // last of its own part
   })
   it('back undoes the last set', () => {
     const { s, steps } = mk()
@@ -446,8 +449,10 @@ describe('fix 3: Do later postpones every remaining set of a straight-set exerci
     const later = gymLater(s, steps, lift)
     const now = currentStep(later, steps)!
     expect(now.blockId === lift.blockId && now.item === lift.item && now.kind === 'set').toBe(false)
-    const tail = pending(later, steps).slice(-sets.length).map((x) => x.id)
-    expect(tail).toEqual(sets.map((x) => x.id)) // all its sets, still in order, at the end
+    const order = pending(later, steps)
+    const at = order.findIndex((x) => x.id === sets[0].id)
+    expect(order.slice(at, at + sets.length).map((x) => x.id)).toEqual(sets.map((x) => x.id)) // all its sets, still in order
+    expect(order.slice(at + sets.length).every((x) => x.part === 'cooldown')).toBe(true) // only the cool-down comes after
   })
   it('Back brings them all back', () => {
     const { s, steps } = mk()
@@ -558,5 +563,107 @@ describe('fix 7: gym mode covers the tab bar', () => {
     expect(gym).toContain('document.body')
     expect(z(gym)).toBeGreaterThan(z(tab.replace(/^[\s\S]*?(?=fixed inset-x-0)/, 'fixed inset ')))
     expect(gym).toMatch(/fixed inset-0/)
+  })
+})
+
+// ---- Step 2B leftovers ---------------------------------------------------------------------------
+import appSrc from '../App.tsx?raw'
+import tableSrc from '../components/DayTable.tsx?raw'
+import { canSwap, alternatives, nextSwap } from './program'
+import { EXERCISES } from '../data/exercises'
+
+describe('leftover 1: day table boxes fit at 390 px', () => {
+  it('boxes sit on their own wrapping line, never in a fixed-width strip beside Done', () => {
+    expect(tableSrc).not.toMatch(/w-\[9\.5rem\]/)
+    expect(tableSrc).toMatch(/flex flex-wrap gap-1\.5 px-3 pb-2/)
+    expect(tableSrc).toContain('whitespace-nowrap')
+  })
+  it('the longest box text is short enough for a box', () => {
+    expect(boxText(12, 999, 'imperial').length).toBeLessThanOrEqual(10)
+    expect(boxText(6, 56.7, 'imperial')).toBe('6×125')
+  })
+})
+
+describe('leftover 2: Do later stays before the cool-down', () => {
+  it('a postponed lift comes back after the other lifts and before the stretches', () => {
+    const s0 = session()
+    const l = defaultLayout(s0, ctx)
+    const s = { ...s0, layout: l, started: true }
+    const steps = buildSteps(l, s)
+    const lift = steps.find((x) => x.kind === 'set')!
+    const warm = steps.filter((x) => x.part === 'warmup')
+    let cur: SessionLog = s
+    for (const w of warm) cur = { ...cur, steps: { ...cur.steps, [w.id]: 'done' } }
+    cur = gymLater(cur, steps, lift)
+    const order = pending(cur, steps)
+    const lastLift = order.map((x) => x.part).lastIndexOf('workout')
+    expect(order[lastLift].blockId).toBe(lift.blockId)
+    const firstCool = order.findIndex((x) => x.part === 'cooldown')
+    expect(firstCool).toBe(lastLift + 1)
+  })
+  it('does nothing when only the cool-down is left to do first', () => {
+    const s0 = session()
+    const l = defaultLayout(s0, ctx)
+    const s = { ...s0, layout: l, started: true }
+    const steps = buildSteps(l, s)
+    const lifts = steps.filter((x) => x.kind === 'set')
+    const last = lifts.at(-1)!
+    let cur: SessionLog = s
+    for (const st of steps) if (st.part !== 'cooldown' && st.id !== last.id) cur = { ...cur, steps: { ...cur.steps, [st.id]: 'skipped' } }
+    expect(gymLater(cur, steps, currentStep(cur, steps)!).later ?? []).toHaveLength(0)
+  })
+})
+
+describe('leftover 3: Link with next joins a circuit below', () => {
+  it('a straight exercise joins the circuit below, keeping its rounds and timing', () => {
+    const { s, l } = circuitOf(session('Upper'), 2, 4)
+    // move the circuit down by one so a straight block sits above it
+    const wk = l.blocks.filter((b) => b.part === 'workout')
+    expect(wk[0].kind).toBe('circuit')
+    const moved = moveBlock(l, wk[0].id, 1)
+    const above = moved.blocks.filter((b) => b.part === 'workout')[0]
+    expect(above.kind).toBe('straight')
+    expect(canLinkNext(s, moved, above.id)).toBe(true)
+    const out = linkWithNext(s, moved, above.id)
+    const merged = out.layout.blocks.find((b) => b.id === above.id)!
+    expect(merged.kind).toBe('circuit')
+    expect(merged.items).toHaveLength(3)
+    expect(merged.rounds).toBe(4)
+    expect(merged.moveSec).toBe(wk[0].moveSec)
+    expect(out.session.exercises.filter((_e, i) => merged.items.some((it) => it.type === 'lift' && it.ex === i)).every((x) => x.plan.length === 4)).toBe(true)
+  })
+  it('stops at 6 exercises', () => {
+    const s0 = session('Upper')
+    let cur = { session: s0, layout: defaultLayout(s0, ctx) }
+    const id = cur.layout.blocks.find((b) => b.part === 'workout')!.id
+    for (let i = 0; i < 12; i++) cur = linkWithNext(cur.session, cur.layout, id)
+    const c = cur.layout.blocks.find((b) => b.id === id)!
+    expect(c.items.length).toBeLessThanOrEqual(MAX_CIRCUIT)
+    expect(canLinkNext(cur.session, cur.layout, id) && c.items.length >= MAX_CIRCUIT).toBe(false)
+  })
+})
+
+describe('leftover 4: Swap is off when there is no alternative', () => {
+  it('matches what Swap would really do', () => {
+    const exercises = (ids: string[]) => ids.map((exId) => ({ exId }))
+    const none = EXERCISES.find((e) => alternatives(e.id, gp).length === 0)
+    const some = EXERCISES.find((e) => alternatives(e.id, gp).length > 0)!
+    expect(canSwap(exercises([some.id]), 0, gp)).toBe(true)
+    if (none) expect(canSwap(exercises([none.id]), 0, gp)).toBe(false)
+    expect(canSwap([], 0, gp)).toBe(false)
+    for (const e of EXERCISES.slice(0, 40)) expect(canSwap(exercises([e.id]), 0, gp)).toBe(nextSwap(e.id, e.id, [e.id], gp) !== undefined)
+  })
+  it('only the exercise itself used: crowded sessions can run out of alternatives', () => {
+    const e = EXERCISES.find((x) => alternatives(x.id, gp).length === 1)
+    if (!e) return
+    const alt = alternatives(e.id, gp)[0].id
+    expect(canSwap([{ exId: e.id }, { exId: alt }], 0, gp)).toBe(false)
+  })
+})
+
+describe('leftover 5: coming-soon tabs name the right steps', () => {
+  it('Eat is Step 4 and Progress is Step 5', () => {
+    expect(appSrc).toMatch(/title="Eat" step=\{4\}/)
+    expect(appSrc).toMatch(/title="Progress" step=\{5\}/)
   })
 })
