@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { optionsFor, screenOf, visibleScreens, type Step } from '../data/quiz'
-import { useStore } from '../store'
+import { isComplete, useStore } from '../store'
+import { whatChanged } from '../lib/ripple'
+import { ymd } from '../lib/week'
 import { detectPhone } from '../lib/detect'
 import { toggleExclusive } from '../lib/reminders'
 import { cleanName } from '../lib/name'
@@ -53,6 +55,13 @@ export default function Quiz() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // what everything looked like before the edit, to say what it changed
+  const [was] = useState(() => useStore.getState())
+  const saved = () => {
+    const now = useStore.getState()
+    const news = isComplete(was.profile) && isComplete(now.profile) ? whatChanged({ ...was, profile: was.profile }, { ...now, profile: now.profile }, ymd(new Date())) : []
+    nav('/answers', { state: { news } })
+  }
   const next = () => {
     if (editing) {
       const st = useStore.getState()
@@ -60,7 +69,7 @@ export default function Quiz() {
       const at = vis.findIndex((x) => x.id === sc.id)
       const n = nextUnansweredScreen(vis, at, st.profile, st.unitsSet)
       if (n >= 0) setStep(n)
-      else nav('/answers')
+      else saved()
       return
     }
     if (last) {

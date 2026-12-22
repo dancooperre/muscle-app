@@ -56,8 +56,8 @@ export default function Checkin() {
   const accept = (slots: Record<string, DaySlot> = {}) => {
     const rest = restFrom(input, pick, from, current)
     const kcal = thisWeek ? weeks[key]?.kcalAdjust ?? weeklyKcalAdjust(logsInWeek(logs, weekKey(addDays(today, -7)))).kcal : adj.kcal
+    if (pick.usual) setAnswer('availableDays', pick.available) // first, because new usual days clear the days off picked before
     saveWeek(key, { kcalAdjust: kcal, acceptedAt: Date.now(), rest })
-    if (pick.usual) setAnswer('availableDays', pick.available)
     if (Object.keys(slots).length) store.setPlanner((x) => ({ slots: { ...x.slots, ...Object.fromEntries(Object.entries(slots).map(([d, v]) => [d, { ...v, ...(x.slots[d]?.eventId ? { eventId: x.slots[d].eventId } : {}) }])) } }))
     if (asksTime && tsel !== 'usual') setTimeOverride(nextWeekOverride(suggested, today))
     nav('/plan')

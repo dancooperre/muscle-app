@@ -6,6 +6,7 @@ import { weekKey, type ActivityLog, type WeekOverride } from './lib/week'
 import type { SessionLog } from './lib/session'
 import type { Target as LiftTarget } from './lib/progress'
 import { atAge, crossed, type StepUp } from './lib/age'
+import { ripple } from './lib/ripple'
 import { withGoal } from './lib/goals'
 import { migrateState } from './lib/migrate'
 import { sanitizeState } from './lib/sanitize'
@@ -164,34 +165,35 @@ const initial = {
 }
 const put = (d: Daily, date: string, v: number | undefined): Daily => { const out = { ...d }; if (v === undefined) delete out[date]; else out[date] = v; return out }
 
+/** Every change of the answers goes through here, so nothing saved earlier keeps showing the old answer (lib/ripple.ts). */
+function changed(s: State, p: Partial<Profile>): Partial<State> {
+  const today = ymd(new Date()), profile = withGoal({ ...s.profile, ...p })
+  if (!s.done || !isComplete(s.profile)) return { profile }
+  const tuning = profile.goal !== s.profile.goal ? resetForGoal(s.profile, s.tuning, today) : s.tuning
+  return { profile, tuning, ...ripple({ ...s, tuning }, s.profile, profile, today) }
+}
+
 // zustand persist writes to localStorage synchronously on every state change.
 export const useStore = create<State>()(
   persist(
     (set) => ({
       ...initial,
       setAnswer: (k, v) => set((s) => {
-        const profile = withGoal({ ...s.profile, [k]: v }), today = ymd(new Date())
-        return {
-          profile,
-          // a new weight typed in the answers is a weigh-in too
-          ...(k === 'weightKg' && s.done && typeof v === 'number' && v >= 20 && v <= 400 ? { weights: { ...s.weights, [today]: v } } : {}),
-          ...(s.done && isComplete(s.profile) && profile.goal !== s.profile.goal ? { tuning: resetForGoal(s.profile, s.tuning, today) } : {}),
-        }
+        const next = changed(s, { [k]: v })
+        // a new weight typed in the answers is a weigh-in too
+        return k === 'weightKg' && s.done && typeof v === 'number' && v >= 20 && v <= 400 ? { ...next, weights: { ...s.weights, [ymd(new Date())]: v } } : next
       }),
-      setBirth: (birth) => set((s) => {
-        const today = ymd(new Date()), profile = atAge({ ...s.profile, birth }, today)
-        return { profile, ...(s.done && isComplete(s.profile) && profile.goal !== s.profile.goal ? { tuning: resetForGoal(s.profile, s.tuning, today) } : {}) }
-      }),
+      setBirth: (birth) => set((s) => changed(s, atAge({ ...s.profile, birth }, ymd(new Date())))),
       refreshAge: () => set((s) => {
-        const profile = atAge(s.profile, ymd(new Date())), up = profile.age === undefined ? undefined : crossed(s.profile.age, profile.age)
-        return profile.age === s.profile.age ? s : { profile, ...(up ? { grown: up } : {}) }
+        const p = atAge(s.profile, ymd(new Date())), up = p.age === undefined ? undefined : crossed(s.profile.age, p.age)
+        return p.age === s.profile.age ? s : { ...changed(s, p), ...(up ? { grown: up } : {}) }
       }),
       clearGrown: () => set({ grown: undefined }),
       setWeight: (date, kg) => set((s) => ({ weights: put(s.weights, date, kg) })),
       setWaist: (date, cm) => set((s) => ({ waists: put(s.waists, date, cm) })),
       setCheck: (date, c) => set((s) => ({ checks: { ...s.checks, [date]: c } })),
       setMeasure: (id, date, cm) => set((s) => ({ measures: { ...s.measures, [id]: put(s.measures[id] ?? {}, date, cm) } })),
-      setTuning: (tuning, profile = {}) => set((s) => ({ tuning, profile: { ...s.profile, ...profile } })),
+      setTuning: (tuning, profile = {}) => set((s) => ({ ...changed(s, profile), tuning })),
       setHelp: (h) => set((s) => ({ help: { ...s.help, ...h } })),
       setPlanner: (f) => set((s) => ({ planner: { ...s.planner, ...(typeof f === 'function' ? f(s.planner) : f) } })),
       moveWorkouts: (m) => set((s) => {
@@ -200,7 +202,7 @@ export const useStore = create<State>()(
         return { moves: withMoves(s.moves, m), sessions: keep(s.sessions, (x) => x.started !== false), planner: { ...s.planner, slots: moveSlots(s.planner.slots, m) } }
       }),
       setBackupAt: (backupAt) => set({ backupAt }),
-      setGear: (g) => set((s) => { const gear = g.gear ?? []; return { profile: { ...s.profile, ...g, gear, equipment: equipmentFrom(gear) } } }),
+      setGear: (g) => set((s) => { const gear = g.gear ?? []; return changed(s, { ...g, gear, equipment: equipmentFrom(gear) }) }),
       updateLog: (id, p) => set((s) => ({ logs: s.logs.map((l) => (l.id === id ? { ...l, ...p } : l)) })),
       setStep: (step) => set({ step }),
       setTimeOverride: (timeOverride) => set({ timeOverride }),

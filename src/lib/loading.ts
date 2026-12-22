@@ -69,6 +69,8 @@ export function nearest(list: number[], target: number): number {
 /** The smallest loadable weight above w, or undefined when w is the heaviest. */
 export const nextAbove = (list: number[], w: number): number | undefined => list.find((x) => x > w + SAME_KG)
 export const nextBelow = (list: number[], w: number): number | undefined => [...list].reverse().find((x) => x < w - SAME_KG)
+/** A weight saved earlier, on what they own today: the same if they can load it, otherwise the next one down. */
+export const stillLoads = (list: number[], w: number): number => (!list.length || isLoadable(list, w) ? w : nextBelow(list, w) ?? nearest(list, w))
 export const isLoadable = (list: number[], w: number) => list.some((x) => Math.abs(x - w) < 0.01)
 
 /** What to show instead of "0 kg" for moves with no added weight: bodyweight, or a band. */
