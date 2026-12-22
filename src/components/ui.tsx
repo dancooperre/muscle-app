@@ -1,5 +1,6 @@
 import { useState, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import { Link, type LinkProps } from 'react-router-dom'
+import logoMark from '../assets/logo-mark.png'
 import Icon, { type IconName } from './Icon'
 
 export const cx = (...a: (string | false | null | undefined)[]) => a.filter(Boolean).join(' ')
@@ -35,7 +36,10 @@ export function Screen({ kicker, title, subtitle, action, children }: { kicker?:
     <main className="rise mx-auto w-full max-w-md px-4 pb-[calc(var(--tab-h)+2.5rem+env(safe-area-inset-bottom))] pt-[max(1.25rem,env(safe-area-inset-top))] md:max-w-3xl md:px-6">
       <header className="mb-5 flex items-start justify-between gap-3">
         <div className="min-w-0">
-          {kicker && <p className="text-xs font-semibold uppercase tracking-widest text-accent">{kicker}</p>}
+          <div className="mb-1 flex items-center gap-2">
+            <img src={logoMark} alt="" width={28} height={28} className="size-7 rounded-lg" />
+            {kicker && <p className="text-xs font-semibold uppercase tracking-widest text-accent">{kicker}</p>}
+          </div>
           <h1 className="text-balance break-words text-[1.75rem] font-extrabold leading-tight tracking-tight">{title}</h1>
           {subtitle && <p className="mt-0.5 text-sm text-muted">{subtitle}</p>}
         </div>
