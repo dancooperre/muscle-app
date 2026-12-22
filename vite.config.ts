@@ -1,14 +1,27 @@
+import { execSync } from 'node:child_process'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 import { defineConfig } from 'vitest/config'
 
 // The site is served from a subfolder on GitHub Pages with hash routing, so every path is relative.
+
+/** The version people see in Settings: the commit this build was made from, and its date. */
+const version = (() => {
+  try {
+    const [id, at] = execSync('git log -1 --format=%h,%ct', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim().split(',')
+    return { id, at: Number(at) }
+  } catch { return { id: 'dev', at: 0 } }
+})()
+
 export default defineConfig({
+  define: { __APP_VERSION__: JSON.stringify(version) },
   base: './',
   plugins: [
     react(),
     tailwindcss(),
+    // never kept offline, so the app can ask the site which version is the newest
+    { name: 'version-file', generateBundle() { this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify(version) }) } },
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: false,

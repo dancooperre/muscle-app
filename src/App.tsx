@@ -2,6 +2,7 @@ import { Suspense, lazy } from 'react'
 import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import ErrorBoundary from './components/ErrorBoundary'
 import TabBar from './components/TabBar'
+import { UpdateBanner } from './components/UpdateApp'
 import Home from './pages/Home'
 import Quiz from './pages/Quiz'
 
@@ -23,6 +24,7 @@ function Shell() {
   const showTabs = pathname !== '/' && pathname !== '/quiz'
   return (
     <>
+      {pathname !== '/quiz' && <UpdateBanner />}
       <Suspense fallback={null}>
       <Routes>
         <Route path="/" element={<Home />} />

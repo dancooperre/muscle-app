@@ -1,6 +1,8 @@
+import { useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import { useStore, isComplete } from '../store'
-import { LinkButton } from '../components/ui'
+import { Button, LinkButton } from '../components/ui'
+import DataCard from '../components/DataCard'
 import Icon, { type IconName } from '../components/Icon'
 import { cleanName, greet } from '../lib/name'
 import logo from '../assets/logo-v2.jpg'
@@ -13,6 +15,7 @@ const points: { icon: IconName; t: string; d: string }[] = [
 ]
 
 export default function Home() {
+  const [moving, setMoving] = useState(false)
   const profile = useStore((s) => s.profile)
   const done = useStore((s) => s.done)
   const started = Object.keys(profile).length > 0
@@ -33,6 +36,9 @@ export default function Home() {
           </li>
         ))}
       </ul>
+      <div className="mt-4">
+        {moving ? <DataCard importOnly /> : <Button variant="ghost" block onClick={() => setMoving(true)}>Used the app before? Import your backup</Button>}
+      </div>
       <div className="sticky bottom-0 mt-auto bg-gradient-to-t from-bg via-bg to-transparent pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-10">
         <LinkButton to="/quiz" variant="primary" size="lg" block>{started ? 'Continue quiz' : 'Start'}</LinkButton>
         <p className="mt-2 text-center text-xs text-muted">Takes about 2 minutes. Free.</p>

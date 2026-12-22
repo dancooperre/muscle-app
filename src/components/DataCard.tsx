@@ -1,13 +1,15 @@
 import { useRef, useState } from 'react'
 import { Button, Card, Why } from './ui'
 import { makeBackup, parseBackup } from '../lib/backup'
+import { installInfo } from '../lib/pwa'
 import { useStore } from '../store'
 
 const KEY = 'muscle-app'
 const STORE_VERSION = 7
 
 /** Export and import everything. An installed iPhone app does not share data with Safari, so this moves it across. */
-export default function DataCard() {
+export default function DataCard({ importOnly }: { importOnly?: boolean }) {
+  const installed = installInfo().standalone
   const [msg, setMsg] = useState<string | undefined>()
   const [pending, setPending] = useState<{ json: string; theme?: string; text: string } | undefined>()
   const file = useRef<HTMLInputElement>(null)
@@ -41,10 +43,15 @@ export default function DataCard() {
   }
   return (
     <Card>
-      <p className="text-sm text-muted">Everything stays on this phone. Export a backup now and then, and before you install the app on your home screen.</p>
-      <div className="mt-3 grid grid-cols-2 gap-2">
-        <Button variant="secondary" icon="download" onClick={exportAll}>Export</Button>
-        <Button variant="secondary" onClick={() => file.current?.click()}>Import</Button>
+      {importOnly
+        ? <p className="text-sm text-muted">On your old phone, open the app, go to More, then Your data, and tap Export. Send the file to this phone and choose it here.</p>
+        : <>
+          <p className="text-sm text-muted">{installed ? "Everything stays on this phone. Export a backup now and then, so you don't lose it if you change phones or clear your data." : 'Everything stays on this phone. Export a backup now and then, and before you install the app on your home screen.'}</p>
+          <p className="mt-2 text-sm text-muted">Moving to a new phone? Export here, then import the file on the new phone.</p>
+        </>}
+      <div className={importOnly ? 'mt-3' : 'mt-3 grid grid-cols-2 gap-2'}>
+        {!importOnly && <Button variant="secondary" icon="download" onClick={exportAll}>Export</Button>}
+        <Button variant="secondary" block={importOnly} onClick={() => file.current?.click()}>{importOnly ? 'Choose backup file' : 'Import'}</Button>
       </div>
       <input ref={file} type="file" accept="application/json,.json" className="sr-only" aria-label="Choose a backup file" onChange={(e) => { void choose(e.target.files?.[0]); e.target.value = '' }} />
       {pending && (
@@ -55,7 +62,7 @@ export default function DataCard() {
         </div>
       )}
       {msg && <p role="status" className="mt-3 text-sm">{msg}</p>}
-      <Why>The installed iPhone app keeps its own separate storage from Safari. Export in Safari, then import in the installed app, so nothing you entered is lost.</Why>
+      {!installed && <Why>The installed iPhone app keeps its own separate storage from Safari. Export in Safari, then import in the installed app, so nothing you entered is lost.</Why>}
     </Card>
   )
 }

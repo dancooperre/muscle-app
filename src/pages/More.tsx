@@ -16,6 +16,7 @@ import ReminderSettings from '../components/ReminderSettings'
 import TimeSettings from '../components/TimeSettings'
 import { testWeekOn } from '../lib/strength'
 import { ymd } from '../lib/week'
+import UpdateCard from '../components/UpdateApp'
 import DataCard from '../components/DataCard'
 
 const GOALS: Goal[] = ['hard', 'lean', 'cut']
@@ -26,7 +27,7 @@ export default function More() {
   const { profile: p, units, unitsSet, setUnits, reset, connections, setAnswer, prefs, setPrefs, customPlan, strength, setStrength } = useStore()
   const testing = testWeekOn({ strength, date: ymd(new Date()) })
   const equipStep = steps.find((x) => x.id === 'equipment')!
-  const [confirm, setConfirm] = useState(false)
+  const [confirm, setConfirm] = useState<0 | 1 | 2>(0)
   const [theme, setTheme] = useState<ThemeChoice>(loadChoice)
 
   const CAL: Record<string, string> = { google: 'Google Calendar', apple: 'Apple Calendar', outlook: 'Outlook Calendar', none: 'None', other: 'Other calendar' }
@@ -81,6 +82,11 @@ export default function More() {
       <div>
         <SectionTitle>Your data</SectionTitle>
         <DataCard />
+      </div>
+
+      <div>
+        <SectionTitle>App updates</SectionTitle>
+        <UpdateCard />
       </div>
 
       <div>
@@ -153,15 +159,20 @@ export default function More() {
       <div>
         <SectionTitle>Danger zone</SectionTitle>
         <Card>
-          <h2 className="font-bold">Reset all data</h2>
-          <p className="mt-1 text-sm text-muted">Deletes everything saved on this phone. This cannot be undone.</p>
-          {confirm ? (
-            <div className="mt-3 flex gap-2">
-              <Button variant="secondary" className="flex-1" onClick={() => setConfirm(false)}>Cancel</Button>
-              <Button variant="danger" className="flex-1" onClick={() => { reset(); nav('/') }}>Yes, delete</Button>
-            </div>
+          <h2 className="font-bold">Erase all my data</h2>
+          <p className="mt-1 text-sm text-muted">Deletes your plan, workouts, weights and settings from this phone. Only want the newest version? Use "Update app" above, it keeps everything.</p>
+          {confirm === 0 ? (
+            <Button variant="danger" block className="mt-3" onClick={() => setConfirm(1)}>Erase all my data</Button>
           ) : (
-            <Button variant="danger" block className="mt-3" onClick={() => setConfirm(true)}>Reset all data</Button>
+            <div role="alertdialog" aria-label="Erase all my data" className="mt-3 rounded-2xl border border-danger/40 p-3">
+              <p className="font-semibold">{confirm === 1 ? 'Are you sure? Export a backup first if you may want it back.' : 'Last check: this cannot be undone. Everything on this phone will be gone.'}</p>
+              <div className="mt-3 flex gap-2">
+                <Button variant="secondary" className="flex-1" onClick={() => setConfirm(0)}>Cancel</Button>
+                {confirm === 1
+                  ? <Button key="1" variant="danger" className="flex-1" onClick={() => setConfirm(2)}>Yes, go on</Button>
+                  : <Button key="2" variant="danger" className="flex-1" onClick={() => { reset(); nav('/') }}>Erase it all</Button>}
+              </div>
+            </div>
           )}
         </Card>
       </div>

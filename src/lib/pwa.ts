@@ -6,6 +6,15 @@ export function registerSW(): void {
       navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => { /* offline support is a bonus, never an error */ })
     })
   }
+  // a new version replaced the files of the page that is still open: load the new page once (saved data is not touched)
+  window.addEventListener('vite:preloadError', (e) => {
+    try {
+      if (Date.now() - Number(sessionStorage.getItem('muscle-reloaded') ?? 0) < 60_000) return
+      sessionStorage.setItem('muscle-reloaded', String(Date.now()))
+    } catch { return }
+    e.preventDefault()
+    window.location.reload()
+  })
   // ask the browser to keep our data even when the phone is short on space
   try { void navigator.storage?.persist?.() } catch { /* not supported */ }
 }
