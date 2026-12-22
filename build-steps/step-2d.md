@@ -16,6 +16,21 @@ Needs Step 2C. Adds to gym mode (src/components/GymMode.tsx, src/lib/gym.ts, src
 - The choice is for today only and never changes the default times. No guilt messages. A skipped part never counts as a missed or unfinished workout.
 - In gym mode, a "Skip to main workout" button shows during the warm-up, and "Finish now" shows once the main workout is done, for people who run short of time.
 
+**Set your weights before you start**
+- After the questions, show one list of today's exercises with sets, reps and weight already filled in. Use the user's set weight (the one they last chose or used), or the app's estimate the first time, marked "Our guess. Change it if you know better."
+- Plus and minus buttons on every number, only weights they can load. "Looks good" accepts the whole list in one tap. The user's number always wins and becomes their set weight.
+- The gym mode screen and the start loop then use these numbers without asking again.
+- Save the plan and what they really did separately for every set.
+- After the workout, the finish screen has "Change what I did" for sets, reps and weight. Finished workouts can be fixed later too. Any fix updates the next targets, records and suggestions, and never changes the original plan numbers.
+
+**Steady weeks and push weeks**
+- Most weeks the weight stays at the user's set weight, and only the reps build up.
+- When an exercise has earned more weight under the progression rules, offer it instead of changing it silently: "Push week: try 140 lb on bench? You hit every rep at 135 lb twice." Buttons: "Let's go" and "Stay at 135".
+- At most one weight push per exercise every 2 weeks. Spread pushes out, no more than 2 exercises in one workout. No pushes in a deload week, on a Spent day, or after a Hard rating.
+- "Stay" is remembered for 2 weeks, with no nagging. If a push goes badly, go back to the set weight and try again in 2 weeks.
+- The New level is the exception: small weight increases can come every session while it moves well, but still show the offer.
+- This changes the Step 2 rule that raises weight automatically. Update the progression text in this file and its tests to match.
+
 **Start loop**
 - Gym mode gets one large Start button and a Hands-free switch (on by default, remembered). Off keeps the current tap "Done" mode.
 - After Start: 5-second get ready, work, move, next exercise, and so on down the list. After the last exercise: rest, then back to the top for the next round. It repeats until the rounds are done, then goes to the next block. Straight sets loop work and rest the same way.
@@ -69,6 +84,9 @@ Done when:
 - [ ] One tap on Start runs a 4-exercise, 3-round circuit from top to bottom, rests, goes back to the top and finishes, with no other taps except ratings.
 - [ ] "Just the main workout" starts at the first big lift, updates the total time, and leaves the default times unchanged.
 - [ ] Marking the bike as missing swaps it for a no-equipment warm-up today only.
+- [ ] Weights set on the start list are the ones used all the way through the workout.
+- [ ] Fixing a finished workout updates the next target. The planned numbers are still saved.
+- [ ] An earned increase is offered, not forced. "Stay" keeps the weight for 2 weeks.
 - [ ] Closing the app mid-loop and coming back 10 minutes later logs nothing extra and asks "Still going?"
 - [ ] A 3-person rotation gives everyone every exercise once a round, and always gives the bench a spotter.
 - [ ] No spotter and no safety bars: an Advanced lifter is offered a dumbbell press, and keeping the barbell lowers it by about 5% to a loadable weight. The saved barbell target stays the same.
