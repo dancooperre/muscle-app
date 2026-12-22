@@ -7,7 +7,10 @@ import { GENTLE_WEEKS, isHeavyBeginner, stepGoal } from './nutrition'
 import type { BodyFocus, Goal, Level } from './types'
 
 export type Feel = 'fresh' | 'okay' | 'spent'
-export interface ActivityLog { id: string; date: string; activity: string; mins?: number; feel: Feel; /** a lift done outside the app */ lift?: LiftLog }
+export interface ActivityLog { id: string; date: string; activity: string; mins?: number; feel: Feel; /** a lift done outside the app */ lift?: LiftLog
+  /** false = only a note. Spent changes the plan only when the person tapped "I'm spent today" (older logs have no value and still count). */ adjust?: boolean }
+/** Does this log change the plan? Only a Spent day they asked for. */
+export const changesPlan = (l: Pick<ActivityLog, 'feel' | 'adjust'>): boolean => l.feel === 'spent' && l.adjust !== false
 export interface LiftLog {
   /** "Upper", "Full body" or the muscles they picked */
   what: string
@@ -39,7 +42,7 @@ export function logsInWeek(logs: ActivityLog[], key: string): ActivityLog[] {
 
 /** Weekly calorie change from last week's logs: two or more Spent days means +150 kcal a day. */
 export function weeklyKcalAdjust(lastWeek: ActivityLog[]): { kcal: number; why: string } {
-  const spent = lastWeek.filter((l) => l.feel === 'spent').length
+  const spent = lastWeek.filter(changesPlan).length
   if (spent >= 2) return { kcal: SPENT_WEEK_KCAL, why: `You logged ${spent} Spent days last week, so you burned more than planned. +${SPENT_WEEK_KCAL} kcal a day this week.` }
   if (lastWeek.length === 0) return { kcal: 0, why: 'No activity logged last week, so no change.' }
   return { kcal: 0, why: `You logged ${lastWeek.length} ${lastWeek.length === 1 ? 'session' : 'sessions'} and ${spent} felt Spent. Fewer than 2 Spent days, so no change.` }
@@ -125,8 +128,10 @@ export function previewRest(i: Omit<WeekInput, 'rest'>, blocked: number[], mode:
   const base = work.map((d) => d.day)
   const groups = work.map(groupsOfDay)
   // changing the middle of a week starts from where the workouts are now
+  const was = current?.blocked ?? blockedFrom(i.profile.availableDays ?? [])
   const now = from === 0 ? undefined : current && goodSlots(current, work.length) ? current.slots
-    : placeWorkouts({ work: groups, base, blocked: current?.blocked ?? blockedFrom(i.profile.availableDays ?? []), mode: current?.mode }).slots
+    : was.length ? placeWorkouts({ work: groups, base, blocked: was, mode: current?.mode }).slots
+    : base.map((day, k) => ({ day, src: [k] }))
   const p = placeWorkouts({ work: groups, base, blocked, mode, from, ...(now ? { current: now } : {}) })
   return { ...p, n: work.length, open: [0, 1, 2, 3, 4, 5, 6].filter((d) => d >= from && !blocked.includes(d)).length }
 }
@@ -201,7 +206,7 @@ export function planWeek(i: WeekInput): { split: Split; days: DayPlan[]; notes: 
     if (l.lift!.counts && hasLift(d)) { d.doneBy = l.lift!.what; notes.push(`You lifted on ${d.name} (${l.lift!.what}), and it counts as that day's workout.`) }
   }
 
-  const spentDays = [...new Set(logsInWeek(i.logs, i.key).filter((l) => l.feel === 'spent').map((l) => weekdayIndex(parseYmd(l.date))))].sort((a, b) => a - b)
+  const spentDays = [...new Set(logsInWeek(i.logs, i.key).filter(changesPlan).map((l) => weekdayIndex(parseYmd(l.date))))].sort((a, b) => a - b)
   for (const d of spentDays) {
     const day = days[d]
     day.spent = true

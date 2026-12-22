@@ -63,6 +63,7 @@ function cleanWeek(w: Obj): Obj {
 function cleanLog(l: Obj): Obj {
   const out: Obj = { ...l, activity: typeof l.activity === 'string' ? l.activity.slice(0, 60) : '', feel: oneOf(l.feel, ['fresh', 'okay', 'spent'] as const) ?? 'okay' }
   delete out.lift
+  if (typeof l.adjust !== 'boolean') delete out.adjust
   const x = l.lift
   if (!isObj(x)) return out
   const groups = (strings(x.groups) ?? []).filter((g) => ['push', 'pull', 'legs'].includes(g))

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useStore } from '../store'
 import { ACTIVITY_LABEL } from '../lib/plan'
-import { SPENT_KCAL, SPENT_PROTEIN, addDays, ymd, type DayPlan, type Feel, type LiftLog } from '../lib/week'
+import { addDays, ymd, type DayPlan, type Feel, type LiftLog } from '../lib/week'
 import { groupsOfFocus, groupsOfMuscles } from '../lib/restdays'
 import type { Muscle } from '../data/exercises'
 import { getExercise } from '../data/exercises'
@@ -13,7 +13,7 @@ import { Button, Card, Chip, Why, inputCls } from './ui'
 const FEELS: { v: Feel; label: string; hint: string }[] = [
   { v: 'fresh', label: 'Fresh', hint: 'Easy, could do more' },
   { v: 'okay', label: 'Okay', hint: 'A normal effort' },
-  { v: 'spent', label: 'Spent', hint: 'Hard, I am wiped' },
+  { v: 'spent', label: 'Spent', hint: 'Hard, a note only' },
 ]
 const TRAINED = ['Full body', 'Upper', 'Lower', 'Push', 'Pull', 'Legs'] as const
 const MUSCLES: Muscle[] = ['chest', 'shoulders', 'triceps', 'lats', 'upper back', 'biceps', 'quads', 'hamstrings', 'glutes', 'calves', 'core']
@@ -58,11 +58,11 @@ export default function ActivityLogCard({ days, lifting, onSaved }: { days: DayP
       }
       for (const e of sets) { const t = targetFromLog(e.exId, e.sets, rangeFor(getExercise(e.exId))); if (t) setProgress(e.exId, t) }
     }
-    addLog({ date, activity: activity === 'Other' ? other.trim().slice(0, 40) : activity, ...(m > 0 ? { mins: Math.round(m) } : {}), feel, ...(lift ? { lift } : {}) })
+    addLog({ date, activity: activity === 'Other' ? other.trim().slice(0, 40) : activity, ...(m > 0 ? { mins: Math.round(m) } : {}), feel, adjust: false, ...(lift ? { lift } : {}) })
     if (lift && planned && count === 'move' && free) moveWorkout(date, free.date)
     setSaved(lift && planned && count === 'yes' ? 'Saved. Today’s planned workout is marked done.'.replace('Today’s', when ? 'Yesterday’s' : 'Today’s')
       : lift && count === 'move' && free ? `Saved. The planned workout moved to ${free.name}.`
-      : feel === 'spent' ? `Saved. Spent day: that day’s workout moves or gets shorter, and you get ${SPENT_KCAL} kcal and ${SPENT_PROTEIN} g protein more.` : 'Saved.')
+      : feel === 'spent' ? 'Saved. Your plan is unchanged. If you want today’s plan to change, tap “I’m spent today”.' : 'Saved.')
     setFeel(null); setMins(''); setEntries([]); setCount(undefined); setWhat(undefined); setMuscles([]); setMore(false)
     onSaved?.()
   }
@@ -122,7 +122,7 @@ export default function ActivityLogCard({ days, lifting, onSaved }: { days: DayP
           ))}
         </ul>
       )}
-      <Why>Logging never changes your schedule by itself. Only Spent does: we move or shorten that day's workout and add a little food. After a lift we keep the same muscles off the next day. Two Spent days in a week add 150 kcal a day to the next week.</Why>
+      <Why>Logging is a note: it never changes your schedule by itself, and sport never moves your workouts. To change today, tap “I’m spent today”. After a lift we keep the same muscles off the next day.</Why>
     </Card>
   )
 }

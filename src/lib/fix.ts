@@ -1,7 +1,7 @@
 import type { ActivityLog } from './week'
 import { rateExercise, type ExerciseLog, type RateCtx, type SessionLog, type SetLog } from './session'
 import type { Target } from './progress'
-import { getExercise } from '../data/exercises'
+import { hasExercise } from '../data/exercises'
 
 /**
  * Fixing a workout after it is done. The plan (what was asked) is never touched: only what was
@@ -61,7 +61,7 @@ export function withLiftLogs(sessions: Record<string, SessionLog>, logs: Activit
 }
 /** The next target after a hand-logged lift: the heaviest weight used, inside the exercise's rep range. */
 export function targetFromLog(exId: string, sets: { reps: number; kg: number }[], range: [number, number]): Target | undefined {
-  if (!sets.length || !getExercise(exId)) return undefined
+  if (!sets.length || !hasExercise(exId)) return undefined
   const top = sets.reduce((a, b) => (b.kg > a.kg ? b : a))
   return { kg: top.kg, reps: Math.min(range[1], Math.max(range[0], top.reps)) }
 }

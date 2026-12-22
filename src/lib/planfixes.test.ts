@@ -5,6 +5,7 @@ import { extract, headerRole, parsePlanCsv, parsePlanSheets, parsePlanText } fro
 import { defaultLeft, finalizePlan, matchPlan, questions, toSession, type ToSessionCtx } from './plandraft'
 import { rateExercise, swapExercise, logSet, type SessionLog } from './session'
 import { plan as planOne, rangeFor } from './program'
+import { targetAfter, unratedTargets } from './fix'
 
 const ctx: ToSessionCtx = {
   loadout: { units: 'imperial', platesKg: [1.25, 2.5, 5, 10, 20], dumbbellsKg: [4, 8, 12, 16, 20, 24, 28, 32, 36, 40], kettlebellsKg: [] },
@@ -131,9 +132,14 @@ describe('Step 2C fixes: running a plan', () => {
     // Monday itself still uses the saved target
     expect(toSession(plan.days[0], c, '2026-01-05').planned[0].sets[0].kg).toBe(28)
   })
-  it('8b. rating a lighter day does not save a target (the page skips setProgress for it)', async () => {
-    const src = (await import('../pages/Workout.tsx?raw')).default
-    expect(src.match(/!e\.lighter\) setProgress/g)?.length).toBe(2)
+  it('8b. a lighter day never saves a target, rated or not, and a fix to it changes nothing either', () => {
+    const f = fin(matchPlan(parsePlanText('Mon\nDB curl 3 × 8–12 20 lb')))
+    const base = toSession(f.plan.days[0], ctx, '2026-01-05').session
+    const lighter: SessionLog = { ...base, exercises: base.exercises.map((e) => ({ ...e, lighter: true, rating: 'easy' as const, next: { kg: 30, reps: 8 }, sets: [{ reps: 12, kg: 9, at: 1 }] })) }
+    expect(targetAfter(lighter.exercises[0])).toBeUndefined()
+    expect(unratedTargets({ ...lighter, exercises: lighter.exercises.map((e) => ({ ...e, rating: undefined })) })).toEqual({})
+    const heavy: SessionLog = { ...lighter, exercises: lighter.exercises.map((e) => ({ ...e, lighter: undefined })) }
+    expect(targetAfter(heavy.exercises[0])).toEqual({ kg: 30, reps: 8 })
   })
   it('9. swapping away and back restores the plan\'s sets, reps and weight', () => {
     const p = parsePlanText('Mon\nBarbell bench press 4 × 6 135 lb')

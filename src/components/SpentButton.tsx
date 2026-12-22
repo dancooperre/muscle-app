@@ -1,20 +1,19 @@
 import { useState } from 'react'
 import { useStore } from '../store'
 import { ACTIVITY_LABEL } from '../lib/plan'
-import { SPENT_KCAL, SPENT_PROTEIN, ymd } from '../lib/week'
+import { SPENT_KCAL, SPENT_PROTEIN, changesPlan, ymd } from '../lib/week'
 import { Button, Card, Chip, inputCls } from './ui'
 
 /** "I'm spent today": one tap moves or shortens today's workout. Then, if they like, what they did and for how long. */
 export default function SpentButton() {
   const { profile, logs, addLog, updateLog, removeLog } = useStore()
   const today = ymd(new Date())
-  const log = logs.filter((l) => l.date === today && l.feel === 'spent').at(-1)
+  const log = logs.filter((l) => l.date === today && changesPlan(l)).at(-1)
   const mine = (profile.activities ?? []).map((a) => (a === 'other' && profile.activityOther ? profile.activityOther : ACTIVITY_LABEL[a]))
   const [text, setText] = useState('')
   const [mins, setMins] = useState('')
   const [open, setOpen] = useState(false)
-  if (!profile.activeNow) return null
-  if (!log) return <Button variant="secondary" block icon="moon" onClick={() => { addLog({ date: today, activity: '', feel: 'spent' }); setOpen(true) }}>I'm spent today</Button>
+  if (!log) return <Button variant="secondary" block icon="moon" onClick={() => { addLog({ date: today, activity: '', feel: 'spent', adjust: true }); setOpen(true) }}>I'm spent today</Button>
   return (
     <Card>
       <p role="status" className="font-bold">You are spent today, and that is fine</p>
