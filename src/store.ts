@@ -20,6 +20,7 @@ import type { MaxEst, StrengthState } from './lib/strength'
 import type { PushMemory } from './lib/coach'
 import { ymd } from './lib/week'
 import { EMPTY_FOOD, type FoodState } from './lib/food'
+import type { Note } from './lib/feedback'
 import { NO_TUNING, resetForGoal, type Tuning } from './lib/tuning'
 import type { DayCheck, Measures, PartId } from './lib/daycheck'
 import type { Daily } from './lib/trend'
@@ -85,6 +86,9 @@ interface State {
   setCheck: (date: string, c: DayCheck) => void
   measures: Measures
   setMeasure: (id: PartId, date: string, cm: number) => void
+  /** notes to help build the app. They leave the phone only when the person shares them. */
+  notes: Note[]
+  setNotes: (f: (l: Note[]) => Note[]) => void
   /** what the weekly checks changed */
   tuning: Tuning
   setTuning: (t: Tuning, profile?: Partial<Profile>) => void
@@ -177,6 +181,7 @@ const initial = {
   tuning: NO_TUNING,
   planner: EMPTY_PLANNER,
   help: NO_HELP,
+  notes: [] as Note[],
   badgesSeen: undefined as string[] | undefined,
   grown: undefined as StepUp | undefined,
   backupAt: undefined as string | undefined,
@@ -206,6 +211,7 @@ export const useStore = create<State>()(
         const p = atAge(s.profile, ymd(new Date())), up = p.age === undefined ? undefined : crossed(s.profile.age, p.age)
         return p.age === s.profile.age ? s : { ...changed(s, p), ...(up ? { grown: up } : {}) }
       }),
+      setNotes: (f) => set((s) => ({ notes: f(s.notes) })),
       setBadgesSeen: (badgesSeen) => set({ badgesSeen }),
       clearGrown: () => set({ grown: undefined }),
       setWeight: (date, kg) => set((s) => (okDay(date) ? { weights: put(s.weights, date, kg) } : s)),

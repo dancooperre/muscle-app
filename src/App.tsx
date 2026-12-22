@@ -31,6 +31,7 @@ const Credits = lazy(() => import('./pages/Credits'))
 const Exercises = lazy(() => import('./pages/Exercises'))
 const Trim = lazy(() => import('./pages/Trim'))
 const DemoCheck = import.meta.env.DEV ? lazy(() => import('./pages/DemoCheck')) : undefined
+const Feedback = lazy(() => import('./pages/Feedback'))
 const Plans = lazy(() => import('./pages/Plans'))
 const SportPage = lazy(() => import('./pages/Sport'))
 const LookPage = lazy(() => import('./pages/Look'))
@@ -59,6 +60,7 @@ function Shell() {
         <Route path="/answers" element={<Answers />} />
         <Route path="/checkin" element={<Checkin />} />
         <Route path="/workout" element={<Workout />} />
+        <Route path="/feedback" element={<Feedback />} />
         <Route path="/plans" element={<Plans />} />
         <Route path="/sport" element={<SportPage />} />
         <Route path="/mine" element={<MyPlan />} />

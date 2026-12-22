@@ -10,6 +10,7 @@ import { HARD, stallFix, type Check, type Choice, type Hard, type Offer } from '
 import { cardioDays } from '../lib/cardio'
 import { useCheck } from '../lib/useCheck'
 import { fmtWeight } from '../lib/units'
+import MeasureHow from './MeasureHow'
 import BodyInput from './BodyInput'
 import { Button, Card, Chip, Why } from './ui'
 
@@ -68,6 +69,7 @@ export default function WeightCheck({ p }: { p: Profile }) {
         <div className="mt-4 border-t border-line pt-4">
           <label htmlFor="waist" className="block font-semibold">Once a month: your waist (optional)</label>
           <p className="mb-2 mt-1 text-sm text-muted">Measure around your belly button, relaxed.</p>
+          <MeasureHow spot="waist" />
           <BodyInput key={`c${units}`} id="waist" kind="waist" units={units} value={waists[today]} hint={lastWaist ? waists[lastWaist] : undefined} onSave={(v) => setWaist(today, v)} />
         </div>
       )}

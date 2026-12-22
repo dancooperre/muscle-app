@@ -4,6 +4,7 @@ import { connect, detectEnv, isOk, skipResult, testLink, type Target } from '../
 import { connectGoogle, googleClientId } from '../lib/google'
 import { buildIcs, downloadIcs, testEvent } from '../lib/ics'
 import type { Profile } from '../lib/types'
+import Testing from './Testing'
 import { BottomBar, Button, btn, inputCls } from './ui'
 
 interface Props {
@@ -64,6 +65,8 @@ export default function ConnectPanel({ target, nameKey, label, placeholder, next
           {busy ? 'Connecting…' : result ? 'Try again' : 'Connect'}
         </Button>
       )}
+
+      {target === 'calendar' && !!googleClientId() && /google|gmail/i.test(name) && !ok && <div className="mt-4"><Testing calendar /></div>}
 
       {result && (
         <div role="status" aria-live="polite" className={`mt-4 rounded-2xl border p-4 ${ok ? 'border-accent/60 bg-accent/10' : 'border-danger/60 bg-danger/10'}`}>

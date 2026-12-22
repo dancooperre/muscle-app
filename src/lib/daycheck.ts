@@ -32,7 +32,7 @@ export function trimDay(s: SessionLog, l: Layout): { session: SessionLog; layout
 
 // ---- measurements -------------------------------------------------------------------------------
 export const PARTS = [
-  { id: 'chest', label: 'Chest', how: 'Around the widest part, arms down.' },
+  { id: 'chest', label: 'Chest', how: 'Around your chest at the nipples, arms down.' },
   { id: 'arm', label: 'Upper arm', how: 'Around the middle, arm flexed. Always the same arm.' },
   { id: 'thigh', label: 'Thigh', how: 'Around the widest part, standing. Always the same leg.' },
   { id: 'hips', label: 'Hips', how: 'Around the widest part.' },

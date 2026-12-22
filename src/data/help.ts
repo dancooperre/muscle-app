@@ -113,6 +113,7 @@ export const TOPICS: Topic[] = [
   { id: 'anyweigh', group: 'Progress', title: 'Weigh in any day', text: 'Tap "Weigh in" on your tracker. You can also add or fix an earlier day, but never one that has not come yet.', path: '/plan', target: 'tracker', words: 'scale weight date' },
   { id: 'sleep', group: 'Progress', title: 'Your sleep', text: 'Your last 7 nights next to what your age needs. Tap a day to fix it. It also works out your bedtime and can remind you.', path: '/progress', target: 'sleep', words: 'hours night bedtime tired rest' },
   { id: 'records', group: 'Progress', title: 'Records and strength', text: 'Your best lift for each exercise, and a chart of how it grows.', path: '/progress', words: 'pr max chart' },
+  { id: 'tape', group: 'Progress', title: 'How to measure', text: 'Next to every measurement. It shows where the tape goes and how to hold it, so your numbers can be compared.', path: '/body', words: 'tape waist arm chest thigh calf hips' },
   { id: 'weekly', group: 'Progress', title: 'Weekly check', text: 'If your weight goes too fast or too slow for 2 weeks, we offer a change. Nothing changes unless you say yes.', path: '/checkin', words: 'calories adjust' },
   { id: 'body', group: 'Progress', title: 'Photos and measurements', text: 'Measure your arms, chest and more. From 18 you can also take progress photos, which never leave your phone.', path: '/body', words: 'pictures tape waist' },
   { id: 'lack', group: 'Workout', title: "I don't have it", text: 'On any exercise that needs equipment, also in gym mode. Choose another or let us recommend one. We take the missing thing off your equipment.', path: '/workout', words: 'missing equipment machine bench replace swap broken' },
@@ -121,6 +122,7 @@ export const TOPICS: Topic[] = [
   { id: 'road', group: 'Progress', title: 'Your road', text: 'All badges on one line: the ones you have and the ones ahead. "See my whole story" looks back on your big moments.', path: '/badges', target: 'road', words: 'timeline story milestones years' },
   { id: 'yearly', group: 'Progress', title: 'Yearly look at your answers', text: 'Once a year, the Sunday check-in shows your answers and asks if anything has changed.', path: '/answers', words: 'questionnaire quiz anniversary' },
 
+  { id: 'feedback', group: S, title: 'Help make it better', text: 'Write down a problem, an idea, an exercise or a recipe. It stays on your phone until you tap Share.', path: '/feedback', target: 'feedback', words: 'bug report suggest contact testing beta' },
   { id: 'more', group: S, title: 'More tab', text: 'All your settings, this Help page and the exercise library.', path: '/more' },
   set('plan', 'Your plan', 'Switch between the plan we make and your own.'),
   set('times', 'Workout times', 'Minutes for the warm-up, workout and cool-down. Pick how long a change lasts.', 'duration shorter longer busy'),

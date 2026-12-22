@@ -6,6 +6,7 @@ import BodyInput from '../components/BodyInput'
 import { saveBackupFile } from '../lib/savebackup'
 import { Medal, TrackBar, useBadges } from '../components/badges'
 import SleepCard from '../components/SleepCard'
+import MeasureHow from '../components/MeasureHow'
 import TrendChart from '../components/TrendChart'
 import WeightChart from '../components/WeightChart'
 import { resultLine } from '../components/WeightCheck'
@@ -122,6 +123,7 @@ function Mine({ p }: { p: Profile }) {
         <Card>
           <label htmlFor="waist-today" className="block font-bold">Waist, once a month</label>
           <p className="mb-3 mt-1 text-sm text-muted">{waistDays.length ? `Last time: ${showHeight(waists[waistDays[waistDays.length - 1]], units)} ${heightUnit(units)} on ${shortDate(waistDays[waistDays.length - 1])}.` : 'Measure around your belly button, relaxed. It helps tell muscle from fat.'}</p>
+          <MeasureHow spot="waist" />
           <BodyInput key={units} id="waist-today" kind="waist" units={units} value={waists[today]} hint={waistDays.length ? waists[waistDays[waistDays.length - 1]] : undefined} onSave={(v) => s.setWaist(today, v)} />
           {waistDays.length >= 2 && <TrendChart points={waistDays.map((d) => ({ t: parseYmd(d).getTime(), date: d, line: cm(waists[d]) }))} unit={heightUnit(units)} lineName="Waist" height={160} label="Waist over time" />}
         </Card>

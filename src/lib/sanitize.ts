@@ -1,3 +1,4 @@
+import { cleanNotes } from './feedback'
 import { cleanSport } from './sportplan'
 import { cleanSeen } from './milestones'
 import { GOALS, withGoal } from './goals'
@@ -161,6 +162,7 @@ export function sanitizeState(raw: unknown): Obj {
   s.weeks = Object.fromEntries(Object.entries(plain(raw.weeks, (w) => isObj(w) && typeof w.kcalAdjust === 'number')).map(([k, w]) => [k, cleanWeek(w as Obj)]))
   s.sessions = Object.fromEntries(Object.entries(plain(raw.sessions, (x) => isObj(x) && ymd(x.date) && Array.isArray(x.exercises) && x.exercises.every((e) => isObj(e) && typeof e.exId === 'string' && Array.isArray(e.sets) && Array.isArray(e.plan)))).map(([k, v]) => [k, cleanSession(v as Obj)]))
   s.progress = plain(raw.progress, isObj)
+  s.notes = cleanNotes(raw.notes)
   s.swaps = plain(raw.swaps, (x) => typeof x === 'string')
   s.moves = plain(raw.moves, (x) => typeof x === 'string')
   s.connections = plain(raw.connections, isObj)

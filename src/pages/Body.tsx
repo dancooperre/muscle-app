@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import BodyInput from '../components/BodyInput'
+import MeasureHow from '../components/MeasureHow'
 import TrendChart from '../components/TrendChart'
 import { Sheet } from '../components/food'
 import { Button, Card, Chip, LinkButton, Screen, SectionTitle, Why } from '../components/ui'
@@ -37,6 +38,7 @@ function Measure({ units, measures, onSave }: { units: Units; measures: Partial<
       <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Body part">{PARTS.map((x) => <Chip key={x.id} on={x.id === id} onClick={() => setId(x.id)}>{x.label}</Chip>)}</div>
       <label htmlFor="measure" className="mt-4 block font-semibold">{part.label} today</label>
       <p className="mb-2 mt-1 text-sm text-muted">{part.how}{last ? ` Last time: ${show(all[last])} on ${shortDate(last)}.` : ''}</p>
+      <MeasureHow key={id} spot={id} />
       <BodyInput key={`${id}${units}`} id="measure" kind="part" units={units} value={all[today]} hint={last ? all[last] : undefined} onSave={(v) => onSave(id, today, v)} />
       {diff !== undefined && <p className="mt-1 text-sm font-semibold">{Math.abs(diff) < 0.3 ? 'About the same' : `${diff > 0 ? 'Up' : 'Down'} ${show(Math.abs(diff))}`} since {shortDate(first)}.</p>}
       {days.length > 1 && <TrendChart points={days.map((d) => ({ t: parseYmd(d).getTime(), date: d, line: showHeight(all[d], units) }))} unit={heightUnit(units)} lineName={part.label} height={160} label={`${part.label} over time`} />}

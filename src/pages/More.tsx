@@ -22,6 +22,7 @@ import { disablePush } from '../lib/pushsync'
 import { ymd } from '../lib/week'
 import UpdateCard from '../components/UpdateApp'
 import { sportText } from '../lib/sportplan'
+import Testing from '../components/Testing'
 import DataCard from '../components/DataCard'
 
 const LEVELS: Level[] = ['new', 'beginner', 'intermediate', 'advanced']
@@ -166,6 +167,8 @@ export default function More() {
       <Section id="reminders">
         <ReminderSettings />
       </Section>
+
+      <Testing />
 
       <LinkButton to="/credits" block>Sources and credits</LinkButton>
 
