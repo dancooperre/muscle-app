@@ -16,6 +16,9 @@ export type Activity = 'lifting' | 'running' | 'sports' | 'bodyweight' | 'classe
 export interface Profile {
   name: string
   sex: Sex
+  /** YYYY-MM-DD, only on this phone. Missing for people who typed their age before we asked. */
+  birth: string
+  /** whole years, kept up to date from the birth date when there is one */
   age: number
   heightCm: number
   weightKg: number

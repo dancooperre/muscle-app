@@ -10,9 +10,10 @@ interface Base { id: string; title: string; hint?: string; when?: (p: P) => bool
 
 export type Step = Base & (
   | { kind: 'units' }
+  | { kind: 'birth'; key: 'birth' }
   | { kind: 'choice'; key: keyof Profile; options: Option[]; bool?: boolean; num?: boolean }
   | { kind: 'multi'; key: keyof Profile; options: Option[]; none?: string; required?: boolean; exclusive?: string }
-  | { kind: 'number'; key: 'age' | 'heightCm' | 'weightKg'; fallback: number; min: number; max: number }
+  | { kind: 'number'; key: 'heightCm' | 'weightKg'; fallback: number; min: number; max: number }
   | { kind: 'chips'; key: 'platesKg' | 'dumbbellsKg' | 'kettlebellsKg'; kg: number[]; lb: number[]; fallbackKg: number[]; fallbackLb: number[] }
   | { kind: 'gear'; key: 'gear' }
   | { kind: 'weekdays'; key: 'availableDays' }
@@ -28,10 +29,10 @@ const hasOther = (a?: string[]) => !!a?.includes('other')
 const active = (p: P) => p.activeNow === true
 
 export const steps: Step[] = [
+  { id: 'age', kind: 'birth', key: 'birth', title: 'When were you born?', hint: 'Your plan depends on your age. This stays on your phone.' },
   { id: 'name', kind: 'text', key: 'name', title: "What's your name?", hint: 'First name is fine. It stays on your phone.', placeholder: 'Your first name' },
   { id: 'units', kind: 'units', title: 'Which units do you use?', hint: 'You can switch any time in Settings.' },
   { id: 'sex', kind: 'choice', key: 'sex', title: 'Are you male or female?', hint: 'Used only for the calorie formula.', options: [{ value: 'male', label: 'Male' }, { value: 'female', label: 'Female' }] },
-  { id: 'age', kind: 'number', key: 'age', title: 'How old are you?', fallback: 25, min: 14, max: 90 },
   { id: 'height', kind: 'number', key: 'heightCm', title: 'How tall are you?', fallback: 175, min: 120, max: 230 },
   { id: 'weight', kind: 'number', key: 'weightKg', title: 'What do you weigh now?', fallback: 65, min: 30, max: 250 },
   { id: 'goal', kind: 'choice', key: 'goal', title: 'What is your goal?', options: [
@@ -103,8 +104,8 @@ export interface QuizScreen { id: string; title: string; hint?: string; members:
 
 type Entry = string | { id: string; title: string; hint?: string; ids: string[] }
 const LAYOUT: Entry[] = [
-  { id: 'start', title: 'Let’s get to know you', hint: 'Your name stays on your phone.', ids: ['name', 'units'] },
-  { id: 'body', title: 'About your body', hint: 'Used only for your calorie and protein targets.', ids: ['sex', 'age', 'height', 'weight'] },
+  { id: 'start', title: 'Let’s get to know you', hint: 'Your answers stay on your phone.', ids: ['age', 'name', 'units'] },
+  { id: 'body', title: 'About your body', hint: 'Used only for your calorie and protein targets.', ids: ['sex', 'height', 'weight'] },
   { id: 'goal', title: 'Your goal and experience', ids: ['goal', 'level', 'focus'] },
   { id: 'week', title: 'Your training week', ids: ['days', 'available', 'warmMins', 'workMins', 'coolMins', 'checkTimes', 'active'] },
   'activities', 'activityOther',

@@ -36,7 +36,12 @@ test('a new person finishes the quiz and keeps their answers', async ({ page }) 
   await page.getByRole('button', { name: 'Not now' }).click()
   await page.getByRole('button', { name: 'Okay' }).click()
   await page.getByRole('button', { name: /^Start/ }).or(page.getByRole('link', { name: /^Start/ })).first().click()
+  await page.getByLabel('Month').selectOption('5')
+  await page.getByLabel('Day', { exact: true }).fill('14')
+  await page.getByLabel('Year').fill('2016')
   await page.getByPlaceholder('Your first name').fill('Sam')
+  await expect(page.getByText('ages 13 and up')).toBeVisible() // too young: no way on, and nothing saved
+  await page.getByLabel('Year').fill('1998')
   const next = page.getByRole('button', { name: /^(Next|Continue|See my plan|Finish|Done)/ })
   for (let i = 0; i < 14 && !page.url().includes('/plan'); i++) {
     await fits(page)
@@ -46,8 +51,8 @@ test('a new person finishes the quiz and keeps their answers', async ({ page }) 
       const first = group.locator('button[aria-pressed]:enabled').first()
       if (await first.count()) await first.click()
     }
-    // and the number boxes: age, feet, inches, weight
-    for (const [label, value] of [[/old are you/, '28'], [/feet/, '5'], [/inches/, '10'], [/weigh/, '160']] as const) {
+    // and the number boxes: feet, inches, weight
+    for (const [label, value] of [[/feet/, '5'], [/inches/, '10'], [/weigh/, '160']] as const) {
       const box = page.getByRole('textbox', { name: label })
       if (await box.count() && !(await box.inputValue())) await box.fill(value)
     }

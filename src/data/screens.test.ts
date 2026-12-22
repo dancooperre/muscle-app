@@ -18,7 +18,7 @@ describe('quiz screens', () => {
     expect(sc).toBeLessThan(qs * 0.6)
   })
   it('groups the related questions', () => {
-    expect(screenOf('age')?.members.map((m) => m.id)).toEqual(['sex', 'age', 'height', 'weight'])
+    expect(screenOf('age')?.members.map((m) => m.id)).toEqual(['age', 'name', 'units'])
     expect(screenOf('units')?.id).toBe('start')
     expect(screenOf('diet')?.members.map((m) => m.id)).toEqual(['appetite', 'meals', 'budget', 'diet', 'dislikes'])
     expect(screenOf('calendar')?.members.map((m) => m.id)).toEqual(['phone', 'calendar'])
@@ -34,8 +34,8 @@ describe('quiz screens', () => {
     expect(ids({ equipment: ['kettlebells'] })).toContain('kettlebells')
   })
   it('knows when a screen is finished and where to go next when an edit opens new questions', () => {
-    const p = { sex: 'male', age: 30, heightCm: 180, weightKg: 80 } as never
-    const body = screenOf('age')!
+    const p = { sex: 'male', heightCm: 180, weightKg: 80 } as never
+    const body = screenOf('height')!
     expect(isScreenAnswered(body, p, true)).toBe(true)
     expect(isScreenAnswered(body, { sex: 'male' } as never, true)).toBe(false)
     const list = visibleScreens({ activeNow: true })

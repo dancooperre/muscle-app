@@ -5,6 +5,7 @@ import type { ConnectionResult, Target } from './lib/connect'
 import { weekKey, type ActivityLog, type WeekOverride } from './lib/week'
 import type { SessionLog } from './lib/session'
 import type { Target as LiftTarget } from './lib/progress'
+import { atAge, crossed, type StepUp } from './lib/age'
 import { withGoal } from './lib/goals'
 import { migrateState } from './lib/migrate'
 import { sanitizeState } from './lib/sanitize'
@@ -85,6 +86,12 @@ interface State {
   moveWorkouts: (m: Move[]) => void
   /** the walkthrough and tips they have seen */
   help: HelpState
+  /** they just turned 14 or 18: said once on the Plan tab */
+  grown?: StepUp
+  setBirth: (birth: string) => void
+  /** the birthday may have been since the app was last open */
+  refreshAge: () => void
+  clearGrown: () => void
   setHelp: (h: Partial<HelpState>) => void
   /** the day of the last backup file */
   backupAt?: string
@@ -152,6 +159,7 @@ const initial = {
   tuning: NO_TUNING,
   planner: EMPTY_PLANNER,
   help: NO_HELP,
+  grown: undefined as StepUp | undefined,
   backupAt: undefined as string | undefined,
 }
 const put = (d: Daily, date: string, v: number | undefined): Daily => { const out = { ...d }; if (v === undefined) delete out[date]; else out[date] = v; return out }
@@ -170,6 +178,15 @@ export const useStore = create<State>()(
           ...(s.done && isComplete(s.profile) && profile.goal !== s.profile.goal ? { tuning: resetForGoal(s.profile, s.tuning, today) } : {}),
         }
       }),
+      setBirth: (birth) => set((s) => {
+        const today = ymd(new Date()), profile = atAge({ ...s.profile, birth }, today)
+        return { profile, ...(s.done && isComplete(s.profile) && profile.goal !== s.profile.goal ? { tuning: resetForGoal(s.profile, s.tuning, today) } : {}) }
+      }),
+      refreshAge: () => set((s) => {
+        const profile = atAge(s.profile, ymd(new Date())), up = profile.age === undefined ? undefined : crossed(s.profile.age, profile.age)
+        return profile.age === s.profile.age ? s : { profile, ...(up ? { grown: up } : {}) }
+      }),
+      clearGrown: () => set({ grown: undefined }),
       setWeight: (date, kg) => set((s) => ({ weights: put(s.weights, date, kg) })),
       setWaist: (date, cm) => set((s) => ({ waists: put(s.waists, date, cm) })),
       setCheck: (date, c) => set((s) => ({ checks: { ...s.checks, [date]: c } })),

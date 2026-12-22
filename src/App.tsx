@@ -5,6 +5,7 @@ import TabBar from './components/TabBar'
 import { UpdateBanner } from './components/UpdateApp'
 import Home from './pages/Home'
 import Quiz from './pages/Quiz'
+import { useStore } from './store'
 
 const Tour = lazy(() => import('./components/Tour'))
 const Help = lazy(() => import('./pages/Help'))
@@ -32,6 +33,12 @@ const Answers = lazy(() => import('./pages/Answers'))
 function Shell() {
   const { pathname } = useLocation()
   useEffect(() => { window.scrollTo(0, 0) }, [pathname]) // a new page starts at the top
+  useEffect(() => {
+    const look = () => { if (document.visibilityState === 'visible') useStore.getState().refreshAge() }
+    look()
+    document.addEventListener('visibilitychange', look)
+    return () => document.removeEventListener('visibilitychange', look)
+  }, [])
   const showTabs = pathname !== '/' && pathname !== '/quiz'
   return (
     <>

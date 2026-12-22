@@ -1,3 +1,4 @@
+import BirthdayCard from '../components/BirthdayCard'
 import { useEffect, useMemo, useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import { isComplete, useStore } from '../store'
@@ -106,6 +107,7 @@ export default function Plan() {
       action={<LinkButton to="/more" variant="secondary" size="sm" aria-label="Settings" icon="more">{''}</LinkButton>}>
       <ReminderBanner p={p} />
       {which === 'this' && <CatchUp p={p} today={todayKey} />}
+      <BirthdayCard />
       <TimeBanner compact />
 
       {needsCheckin && (

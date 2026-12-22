@@ -20,6 +20,8 @@ const strings = (v: unknown): string[] | undefined => (Array.isArray(v) ? v.filt
 const numbers = (v: unknown): number[] | undefined => (Array.isArray(v) ? v.filter((x): x is number => typeof x === 'number' && Number.isFinite(x) && x >= 0 && x <= 1000) : undefined)
 const ymd = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(new Date(v + 'T00:00:00').getTime())
 
+const realDate = (v: unknown): v is string => { if (!ymd(v)) return false; const [y, m, d] = v.split('-').map(Number); return new Date(y, m - 1, d).getDate() === d }
+
 export function sanitizeProfile(raw: unknown): Obj {
   if (!isObj(raw)) return {}
   const out: Obj = { ...raw }
@@ -34,6 +36,7 @@ export function sanitizeProfile(raw: unknown): Obj {
   set('calendar', oneOf(raw.calendar, ['google', 'apple', 'outlook', 'none', 'other'] as const))
   set('remindCount', oneOf(raw.remindCount, ['morning', 'workouts', 'everything'] as const))
   set('age', num(raw.age, 10, 100))
+  set('birth', realDate(raw.birth) ? raw.birth : undefined)
   set('heightCm', num(raw.heightCm, 100, 250))
   set('weightKg', num(raw.weightKg, 20, 400))
   set('daysPerWeek', num(raw.daysPerWeek, 1, 7))
@@ -185,6 +188,7 @@ export function sanitizeState(raw: unknown): Obj {
   if ('checks' in raw) s.checks = cleanChecks(raw.checks)
   if ('measures' in raw) s.measures = cleanMeasures(raw.measures)
   if ('tuning' in raw) s.tuning = cleanTuning(raw.tuning)
+  if ('grown' in raw && raw.grown !== 14 && raw.grown !== 18) delete s.grown
   if ('help' in raw) s.help = cleanHelp(raw.help)
   if ('planner' in raw) s.planner = cleanPlanner(raw.planner)
   if ('backupAt' in raw && !ymd(raw.backupAt)) delete s.backupAt

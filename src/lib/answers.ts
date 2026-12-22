@@ -1,6 +1,7 @@
 import { optionsFor, type QuizScreen, type Step } from '../data/quiz'
 import type { Profile, Units } from './types'
 import { DAY_NAMES, ACTIVITY_LABEL } from './plan'
+import { shortDate } from './timeset'
 import { GEAR_NAME } from '../data/gear'
 import { GEAR_LABEL, ownedGear } from './equipment'
 import { fmtHeight, fmtWeight, showPlate, weightUnit } from './units'
@@ -21,6 +22,7 @@ const cap = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s)
 /** Is this question already answered? Optional text/weekday questions count as answered once seen. */
 export function isAnswered(step: Step, p: Partial<Profile>, unitsSet: boolean): boolean {
   if (step.kind === 'units') return unitsSet
+  if (step.kind === 'birth') return p.birth !== undefined || p.age !== undefined
   if (step.kind === 'connect') return !!p[step.key]
   if (step.kind === 'gear') return p.gear !== undefined || !!p.equipment?.length
   if (step.kind === 'text') return step.required ? !!p[step.key]?.toString().trim() : p[step.key] !== undefined
@@ -38,9 +40,10 @@ export function describe(step: Step, p: Partial<Profile>, units: Units, unitsSet
     return names.length > 6 ? `${names.slice(0, 5).join(', ')} and ${names.length - 5} more` : names.join(', ')
   }
   if (step.kind === 'units') return units === 'imperial' ? 'US (lb, ft, in)' : 'Metric (kg, cm)'
+  if (step.kind === 'birth') return p.birth ? `${shortDate(p.birth)}, ${p.birth.slice(0, 4)} (${p.age} years)` : `${p.age} years`
   if (step.kind === 'number') {
     const v = p[step.key] as number
-    return step.key === 'weightKg' ? fmtWeight(v, units) : step.key === 'heightCm' ? fmtHeight(v, units) : `${v} years`
+    return step.key === 'weightKg' ? fmtWeight(v, units) : step.key === 'heightCm' ? fmtHeight(v, units) : String(v)
   }
   if (step.kind === 'choice') {
     const v = p[step.key]
