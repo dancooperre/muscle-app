@@ -22,7 +22,7 @@ Each one is an `.mp4`, a `.webm` and a `.webp` still, all recorded with `tools/d
 | barbell-bench-press | Our own animation, player v21 | CC BY 4.0, credit above |
 | barbell-curl | Our own animation, player v21 | CC BY 4.0, credit above |
 | barbell-row | Our own animation, player v21 | CC BY 4.0, credit above |
-| bench-dip | Our own animation, player v27 | CC BY 4.0, credit above |
+| bench-dip | Our own animation, player v29 | CC BY 4.0, credit above |
 | bodyweight-reverse-lunge | Our own animation, player v24 | CC BY 4.0, credit above |
 | bodyweight-split-squat | Our own animation, player v24 | CC BY 4.0, credit above |
 | bodyweight-squat | Our own animation, player v24 | CC BY 4.0, credit above |
@@ -35,7 +35,7 @@ Each one is an `.mp4`, a `.webm` and a `.webp` still, all recorded with `tools/d
 | close-grip-pulldown | Our own animation, player v21 | CC BY 4.0, credit above |
 | concentration-curl | Our own animation, player v23 | CC BY 4.0, credit above |
 | conventional-deadlift | Our own animation, player v21 | CC BY 4.0, credit above |
-| dead-bug | Our own animation, player v24 | CC BY 4.0, credit above |
+| dead-bug | Our own animation, player v29 | CC BY 4.0, credit above |
 | decline-push-up | Our own animation, player v27 | CC BY 4.0, credit above |
 | diamond-push-up | Our own animation, player v27 | CC BY 4.0, credit above |
 | dumbbell-bench-press | Our own animation, player v21 | CC BY 4.0, credit above |
@@ -44,7 +44,7 @@ Each one is an `.mp4`, a `.webm` and a `.webp` still, all recorded with `tools/d
 | dumbbell-romanian-deadlift | Our own animation, player v21 | CC BY 4.0, credit above |
 | dumbbell-shrug | Our own animation, player v22 | CC BY 4.0, credit above |
 | face-pull | Our own animation, player v21 | CC BY 4.0, credit above |
-| glute-bridge | Our own animation, player v27 | CC BY 4.0, credit above |
+| glute-bridge | Our own animation, player v29 | CC BY 4.0, credit above |
 | goblet-squat | Our own animation, player v21 | CC BY 4.0, credit above |
 | hack-squat | Our own animation, player v26 | CC BY 4.0, credit above |
 | hammer-curl | Our own animation, player v22 | CC BY 4.0, credit above |
@@ -69,7 +69,7 @@ Each one is an `.mp4`, a `.webm` and a `.webp` still, all recorded with `tools/d
 | overhead-dumbbell-triceps-extension | Our own animation, player v22 | CC BY 4.0, credit above |
 | overhead-press | Our own animation, player v21 | CC BY 4.0, credit above |
 | pec-deck | Our own animation, player v26 | CC BY 4.0, credit above |
-| plank | Our own animation, player v24 | CC BY 4.0, credit above |
+| plank | Our own animation, player v29 | CC BY 4.0, credit above |
 | pull-up | Our own animation, player v21 | CC BY 4.0, credit above |
 | push-up | Our own animation, player v21 | CC BY 4.0, credit above |
 | rear-delt-fly | Our own animation, player v22 | CC BY 4.0, credit above |
@@ -81,6 +81,7 @@ Each one is an `.mp4`, a `.webm` and a `.webp` still, all recorded with `tools/d
 | seated-calf-raise | Our own animation, player v25 | CC BY 4.0, credit above |
 | seated-dumbbell-shoulder-press | Our own animation, player v22 | CC BY 4.0, credit above |
 | seated-leg-curl | Our own animation, player v25 | CC BY 4.0, credit above |
+| side-plank | Our own animation, player v29 | CC BY 4.0, credit above |
 | skull-crusher | Our own animation, player v21 | CC BY 4.0, credit above |
 | standing-calf-raise | Our own animation, player v25 | CC BY 4.0, credit above |
 | stationary-cycling | Our own animation, player v21 | CC BY 4.0, credit above |

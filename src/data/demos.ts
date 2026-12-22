@@ -9,7 +9,7 @@ export type Demo =
   | { type: 'search' }
 
 /** Change this when clips are recorded again, so phones fetch the new ones. */
-export const CLIP_VERSION = '21'
+export const CLIP_VERSION = '29'
 export const CLIP_SOURCE = 'Our own animation, with the figure "Male Mesh - Bodybuilder" by minglanders1'
 export const CLIP_LICENSE = 'CC BY 4.0'
 
@@ -86,6 +86,7 @@ export const CLIPS: Record<string, { file: string; angle: 'front' | 'side' }> = 
   'kb-swing': { file: 'kettlebell-swing', angle: 'side' },
   'kb-goblet-squat': { file: 'kettlebell-goblet-squat', angle: 'side' },
   'ab-wheel-rollout': { file: 'ab-wheel-rollout', angle: 'side' },
+  'side-plank': { file: 'side-plank', angle: 'side' },
 }
 
 /** Stopgap until there is a clip: exercise id to [YouTube video, channel]. Only videos that allow embedding. */
