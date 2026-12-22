@@ -4,10 +4,15 @@ import { isComplete, useStore } from '../store'
 import { Button, Card, Chip, LinkButton, Screen, Why } from '../components/ui'
 import RestDaysPicker, { restFrom, startPick } from '../components/RestDaysPicker'
 import { ALL_DAYS } from '../components/DayChips'
-import { addDays, logsInWeek, parseYmd, weekKey, weekdayIndex, weeklyKcalAdjust } from '../lib/week'
+import { addDays, logsInWeek, parseYmd, planWeek, weekKey, weekdayIndex, weeklyKcalAdjust } from '../lib/week'
 import { weekArgs } from '../lib/weekargs'
 import { isDeloadWeek, programWeek } from '../lib/program'
 import { greet } from '../lib/name'
+import { weekDays } from '../lib/daytarget'
+import { onTarget, weekOf } from '../lib/fuel'
+import { isMinor } from '../lib/shakes'
+import type { DaySlot } from '../lib/freetime'
+import WeekTimes from '../components/WeekTimes'
 import WeightCheck from '../components/WeightCheck'
 import { TimeBanner } from '../components/TimeBanner'
 import { defaultTimes, nextWeekOverride, shortDate, splitTotal, totalOf } from '../lib/timeset'
@@ -42,21 +47,32 @@ export default function Checkin() {
   const current = weeks[key]?.rest
   const spent = lastWeekLogs.filter((l) => l.feel === 'spent').length
 
-  const accept = () => {
+  // last week in numbers, for everyone
+  const past = weekDays(store, p, thisKey, ymd(today)).days, planned = past.filter((d) => d.focus !== 'Rest'), date = ymd(today)
+  const trained = new Set([...past.filter((d) => store.sessions[d.date]?.finishedAt || d.doneBy).map((d) => d.date)]).size
+  const fuelDays = weekOf(store.food, date, (d) => past.find((x) => x.date === d) ?? past[0]).slice(-1 - weekdayIndex(today))
+  const next = pick.available.length ? planWeek({ ...input, rest: restFrom(input, pick, from, current) }).days : []
+
+  const accept = (slots: Record<string, DaySlot> = {}) => {
     const rest = restFrom(input, pick, from, current)
     const kcal = thisWeek ? weeks[key]?.kcalAdjust ?? weeklyKcalAdjust(logsInWeek(logs, weekKey(addDays(today, -7)))).kcal : adj.kcal
     saveWeek(key, { kcalAdjust: kcal, acceptedAt: Date.now(), rest })
     if (pick.usual) setAnswer('availableDays', pick.available)
+    if (Object.keys(slots).length) store.setPlanner((x) => ({ slots: { ...x.slots, ...Object.fromEntries(Object.entries(slots).map(([d, v]) => [d, { ...v, ...(x.slots[d]?.eventId ? { eventId: x.slots[d].eventId } : {}) }])) } }))
     if (asksTime && tsel !== 'usual') setTimeOverride(nextWeekOverride(suggested, today))
     nav('/plan')
   }
 
   return (
     <Screen title={thisWeek ? 'Change my days' : `${greet(p.name)}, let's plan next week`} kicker={thisWeek ? 'This week' : 'Sunday check-in'}>
-      {!thisWeek && lastWeekLogs.length > 0 && <Card>
-        <h2 className="text-lg font-bold leading-snug">Last week</h2>
-        <p className="mt-1 text-sm text-muted">You logged {lastWeekLogs.length} {lastWeekLogs.length === 1 ? 'activity' : 'activities'}, {spent} felt Spent.</p>
-        <Why>{adj.why}</Why>
+      {!thisWeek && <Card>
+        <h2 className="text-lg font-bold leading-snug">This past week</h2>
+        <ul className="mt-2 space-y-1.5 text-sm">
+          <li><b>{trained} of {planned.length}</b> {planned.length === 1 ? 'workout' : 'workouts'} done{trained >= planned.length && planned.length ? '. Great week!' : '.'}</li>
+          {!isMinor(p) && fuelDays.some((d) => d.logged) && <li>{onTarget(fuelDays).replace('This week: ', 'Food: ')}</li>}
+          {lastWeekLogs.length > 0 && <li>{lastWeekLogs.length} extra {lastWeekLogs.length === 1 ? 'activity' : 'activities'} logged{spent ? `, ${spent} felt Spent` : ''}.</li>}
+        </ul>
+        {lastWeekLogs.length > 0 && <Why>{adj.why}</Why>}
       </Card>}
 
       {!thisWeek && <WeightCheck p={p} />}
@@ -77,7 +93,9 @@ export default function Checkin() {
         </Card>
       )}
 
-      <Button size="lg" block disabled={pick.available.length === 0} onClick={accept}>{thisWeek ? 'Use this week' : 'Use this plan for next week'}</Button>
+      {thisWeek
+        ? <Button size="lg" block disabled={pick.available.length === 0} onClick={() => accept()}>Use this week</Button>
+        : <WeekTimes p={p} days={next} full={totalOf(suggested)} disabled={pick.available.length === 0} onAccept={accept} />}
       <LinkButton to="/plan" variant="ghost" block>Not now</LinkButton>
     </Screen>
   )

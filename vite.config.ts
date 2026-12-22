@@ -44,6 +44,8 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // reminders while the app is closed
+        importScripts: ['push-sw.js'],
         globPatterns: ['**/*.{js,css,html,svg,png,jpg,woff2,woff}', 'demos/*.webp'],
         ignoreURLParametersMatching: [/^utm_/, /^v$/],
         navigateFallback: 'index.html',
@@ -58,5 +60,5 @@ export default defineConfig({
     }),
   ],
   server: { host: true },
-  test: { environment: 'node', include: ['src/**/*.test.ts'] },
+  test: { environment: 'node', include: ['src/**/*.test.ts', 'server/**/*.test.ts'] },
 })

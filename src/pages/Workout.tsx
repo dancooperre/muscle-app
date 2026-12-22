@@ -17,7 +17,7 @@ import type { Equipment } from '../lib/types'
 import InstallCard from '../components/InstallCard'
 import { unlockAudio } from '../lib/audio'
 import { ASSUMED_SET_SECONDS, plannedSeconds, fitToMinutes, layoutOf, tableMode, type Layout, type LayoutCtx } from '../lib/blocks'
-import { activeTimes } from '../lib/timeset'
+import { activeTimes, splitTotal, totalOf } from '../lib/timeset'
 import { gearKey } from '../lib/plandraft'
 import { customDayFor, mergeDays, toSession } from '../lib/plandraft'
 import { dayTitle } from '../lib/plan'
@@ -100,7 +100,9 @@ export default function Workout() {
   const day = lifting.find((d) => d.date === date)!
   const stored = sessions[date]
   const session = isStarted(stored) ? stored : undefined // a draft (edited, not started) is not a workout yet
-  const times = activeTimes(p, timeOverride, todayStr)
+  const normal = activeTimes(p, timeOverride, todayStr), short = s.planner.slots[date]?.mins
+  // a short gap in their calendar: the 45 or 30 minute version for that day only
+  const times = short && short < totalOf(normal) ? splitTotal(short) : normal
 
   const gp: GenProfile = { sex: p.sex, weightKg: p.weightKg, level: p.level, focus: p.focus, equipment: p.equipment ?? [], gear: p.gear, injuries: p.injuries ?? [], sessionMins: times.workout, gentle: p.goal === 'cut' && isHeavyBeginner(p) && weekNo <= GENTLE_WEEKS }
   const loadout: Loadout = { units, platesKg: p.platesKg ?? [], dumbbellsKg: p.dumbbellsKg ?? [], kettlebellsKg: p.kettlebellsKg ?? [] }
@@ -264,7 +266,7 @@ export default function Workout() {
         </Card>
       )}
 
-      <TimeBanner />
+      <TimeBanner short={times !== normal ? times : undefined} />
       {!session && Object.keys(sessions).length === 0 && <InstallCard />}
 
       {starting && <StartScreen session={view} layout={layout} prefs={prefs} units={units} loadable={loadableOf} onPrefs={setPrefs} onCancel={() => setStarting(undefined)} onStart={begin}

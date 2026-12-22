@@ -11,12 +11,20 @@ import { GENTLE_WEEKS, GOAL_LABEL, carbTarget, deficitFor, isHeavyBeginner, main
 import { targetsFor } from '../lib/tuning'
 import { cardioSession } from '../lib/cardio'
 import { LEVEL_INFO, activityNames, effectiveTrainingDays, fitNotes } from '../lib/plan'
-import { addDays, logsInWeek, planWeek, weekKey, weekdayIndex, weeklyKcalAdjust, ymd, type DayPlan } from '../lib/week'
+import { addDays, logsInWeek, parseYmd, planWeek, weekKey, weekdayIndex, weeklyKcalAdjust, ymd, type DayPlan } from '../lib/week'
 import { isDeloadWeek, programWeek } from '../lib/program'
 import { fmtWeight } from '../lib/units'
 import { greet } from '../lib/name'
-import { buildWeekIcs, reminderText, workoutLabel } from '../lib/reminders'
+import { planIcs } from '../lib/reminders'
 import { downloadIcs } from '../lib/ics'
+import { isStarted } from '../lib/session'
+import { extraFor } from '../lib/fuel'
+import { isMinor } from '../lib/shakes'
+import { useSchedule } from '../lib/useSchedule'
+import type { Profile } from '../lib/types'
+import CatchUp from '../components/CatchUp'
+import TodayList from '../components/TodayList'
+import WorkoutTime from '../components/WorkoutTime'
 import { Badge, Button, Card, LinkButton, Screen, SectionTitle, Segmented, Stat, Why, WhyPanel, cx } from '../components/ui'
 import Icon from '../components/Icon'
 import WeekStrip from '../components/WeekStrip'
@@ -76,17 +84,16 @@ export default function Plan() {
   const fit = fitNotes(p)
   const todayPlan = which === 'this' ? days[weekdayIndex(today)] : undefined
   const isSunday = today.getDay() === 0
+  // someone who joined in the middle of a week plans the days that are left
+  const newHere = !!store.planner.since && weekKey(parseYmd(store.planner.since)) === thisKey && weekdayIndex(today) > 0 && !isSunday && !weeks[thisKey]?.acceptedAt && !store.planner.asked.firstweek
   const needsCheckin = isSunday && !weeks[nextKey]?.acceptedAt
   const methods = p.remindMethods ?? []
   const wantsFile = methods.includes('calendar') || methods.includes('other')
 
-  const banner = reminderText('morning', p.name, {
-    workout: todayPlan ? workoutLabel(todayPlan) : 'your plan', kcal: todayPlan?.kcal ?? kcal, protein: todayPlan?.protein ?? protein.grams,
-  })
-
   const shown = days[sel ?? (todayPlan ? weekdayIndex(today) : 0)]
   const dateLine = today.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })
-  const dayKcal = (todayPlan ?? days[0]).kcal ?? kcal + adj
+  const todayKey = ymd(today), extra = todayPlan && !isMinor(p) ? extraFor(store.food, todayKey) : 0
+  const dayKcal = (todayPlan ?? days[0]).kcal + extra
   const dayProtein = (todayPlan ?? days[0]).protein ?? protein.grams
   const restDay = !!todayPlan && todayPlan.focus === 'Rest'
   const sportDay = !!todayPlan?.busy
@@ -97,7 +104,8 @@ export default function Plan() {
   return (
     <Screen title={greet(p.name)} kicker={dateLine} subtitle={`Week ${weekNo}${deload ? ' · deload' : ''} · ${split.name}`}
       action={<LinkButton to="/more" variant="secondary" size="sm" aria-label="Settings" icon="more">{''}</LinkButton>}>
-      <ReminderBanner text={banner} />
+      <ReminderBanner p={p} />
+      {which === 'this' && <CatchUp p={p} today={todayKey} />}
       <TimeBanner compact />
 
       {needsCheckin && (
@@ -147,6 +155,7 @@ export default function Plan() {
               : ` We add ${surplus} kcal for "${GOAL_LABEL[p.goal]}" so you gain about ${fmtWeight(gain.min, units)} to ${fmtWeight(gain.max, units)} a week.`}
             {tuned.atMaint ? ` You are eating at maintenance until ${shortDate(store.tuning.maintUntil!)}, then your plan goes on.` : tuned.kcal !== tuned.base ? ` Your weekly weight checks ${tuned.kcal > tuned.base ? 'added' : 'took off'} ${Math.abs(tuned.kcal - tuned.base)} kcal.` : ''}
             {adj ? ` Plus ${adj} kcal this week: ${lastWeek.why}` : ''}
+            {extra ? ` Plus ${extra} kcal to make up for a low day.` : ''}
             {todayPlan?.spent ? ' Plus a little extra today because you felt Spent.' : ''}
           </WhyPanel></div>
         )}
@@ -158,6 +167,17 @@ export default function Plan() {
           </WhyPanel></div>
         )}
       </div>
+
+      {todayPlan && <TodayList p={p} day={todayPlan} />}
+      {todayPlan && !restDay && !todayPlan.doneBy && !isStarted(store.sessions[todayKey]) && <WorkoutTime p={p} date={todayKey} />}
+
+      {newHere && (
+        <Card tone="hero">
+          <h2 className="font-bold">Set up the rest of this week</h2>
+          <p className="mt-1 text-sm text-muted">Tell us which days you are available until Sunday, and your workouts go there.</p>
+          <div className="mt-3 flex gap-2"><LinkButton to="/checkin?week=this" variant="primary" size="sm">Pick my days</LinkButton><Button size="sm" variant="ghost" onClick={() => store.setPlanner((x) => ({ asked: { ...x.asked, firstweek: todayKey } }))}>It is fine as it is</Button></div>
+        </Card>
+      )}
 
       {!p.gear && (
         <Card tone="hero">
@@ -221,9 +241,7 @@ export default function Plan() {
           {override?.rest ? ' Your days come from your check-in.' : ''}
         </Why>
         {wantsFile && (
-          <Button variant="secondary" block icon="calendar" className="mt-2" onClick={() => downloadIcs(`muscle-app-${key}.ics`, buildWeekIcs(days, p.name, p.sessionMins ?? 60, p.remindCount ?? 'workouts'))}>
-            Add this week to my calendar
-          </Button>
+          <WeekFile p={p} dates={days.map((d) => d.date).filter((d) => d >= todayKey)} />
         )}
       </Card>
 
@@ -246,4 +264,10 @@ export default function Plan() {
       )}
     </Screen>
   )
+}
+
+/** The week as a calendar file, with an alert for every reminder they chose. */
+function WeekFile({ p, dates }: { p: Profile; dates: string[] }) {
+  const { input, full } = useSchedule(p)
+  return <Button variant="secondary" block icon="calendar" className="mt-2" onClick={() => downloadIcs(`muscle-app-${dates[0]}.ics`, planIcs({ ...input, days: input.days.filter((d) => dates.includes(d.date)), full }))}>Add this week to my calendar</Button>
 }

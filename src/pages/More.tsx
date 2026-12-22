@@ -17,6 +17,7 @@ import ReminderSettings from '../components/ReminderSettings'
 import TimeSettings from '../components/TimeSettings'
 import { testWeekOn } from '../lib/strength'
 import { erasePhotos } from '../lib/photos'
+import { disablePush } from '../lib/pushsync'
 import { ymd } from '../lib/week'
 import UpdateCard from '../components/UpdateApp'
 import DataCard from '../components/DataCard'
@@ -174,7 +175,7 @@ export default function More() {
         <SectionTitle>Danger zone</SectionTitle>
         <Card>
           <h2 className="font-bold">Erase all my data</h2>
-          <p className="mt-1 text-sm text-muted">Deletes your plan, workouts, weights, photos and settings from this phone. Only want the newest version? Use "Update app" above, it keeps everything.</p>
+          <p className="mt-1 text-sm text-muted">Deletes your plan, workouts, weights, photos, reminders and settings from this phone. Only want the newest version? Use "Update app" above, it keeps everything.</p>
           {confirm === 0 ? (
             <Button variant="danger" block className="mt-3" onClick={() => setConfirm(1)}>Erase all my data</Button>
           ) : (
@@ -184,7 +185,7 @@ export default function More() {
                 <Button variant="secondary" className="flex-1" onClick={() => setConfirm(0)}>Cancel</Button>
                 {confirm === 1
                   ? <Button key="1" variant="danger" className="flex-1" onClick={() => setConfirm(2)}>Yes, go on</Button>
-                  : <Button key="2" variant="danger" className="flex-1" onClick={() => { reset(); void erasePhotos(); nav('/') }}>Erase it all</Button>}
+                  : <Button key="2" variant="danger" className="flex-1" onClick={() => { reset(); void erasePhotos(); void disablePush(); nav('/') }}>Erase it all</Button>}
               </div>
             </div>
           )}

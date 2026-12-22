@@ -5,7 +5,7 @@ import { Button, Card, Why } from './ui'
 type Deferred = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> }
 
 /** Asks the user to install before the first workout. Hidden once installed or dismissed. */
-export default function InstallCard() {
+export default function InstallCard({ always }: { /** also after "Not now", when they need it for reminders */ always?: boolean } = {}) {
   const info = installInfo()
   const [ev, setEv] = useState<Deferred | undefined>()
   const [hidden, setHidden] = useState(() => { try { return localStorage.getItem('muscle-install-hidden') === '1' } catch { return false } })
@@ -14,11 +14,11 @@ export default function InstallCard() {
     window.addEventListener('beforeinstallprompt', h)
     return () => window.removeEventListener('beforeinstallprompt', h)
   }, [])
-  if (info.standalone || hidden) return null
+  if (info.standalone || (hidden && !always)) return null
   const hide = () => { try { localStorage.setItem('muscle-install-hidden', '1') } catch { /* private mode */ } setHidden(true) }
   return (
     <Card tone="hero">
-      <h2 className="text-lg font-bold">Install the app before your first workout</h2>
+      <h2 className="text-lg font-bold">{always ? 'Install the app to get notifications' : 'Install the app before your first workout'}</h2>
       <p className="mt-1 text-sm text-muted">It opens full screen, works offline in the gym, and keeps the screen on in gym mode.</p>
       {info.ios ? (
         <ol className="mt-3 space-y-2 text-sm">
@@ -35,7 +35,7 @@ export default function InstallCard() {
         <p className="mt-3 text-sm">Open your browser menu and choose <b>Install app</b> or <b>Add to Home screen</b>.</p>
       )}
       <Why>The installed iPhone app keeps its own storage, separate from Safari. Export your data in Settings first if you already entered answers in Safari, then import it in the installed app.</Why>
-      <Button variant="ghost" size="sm" className="mt-1" onClick={hide}>Not now</Button>
+      {!always && <Button variant="ghost" size="sm" className="mt-1" onClick={hide}>Not now</Button>}
     </Card>
   )
 }

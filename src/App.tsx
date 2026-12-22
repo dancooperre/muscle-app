@@ -6,11 +6,7 @@ import { UpdateBanner } from './components/UpdateApp'
 import Home from './pages/Home'
 import Quiz from './pages/Quiz'
 
-
-
-
-
-
+const ReminderSync = lazy(() => import('./components/ReminderSync'))
 const Plan = lazy(() => import('./pages/Plan'))
 const More = lazy(() => import('./pages/More'))
 const Checkin = lazy(() => import('./pages/Checkin'))
@@ -66,6 +62,7 @@ function Shell() {
       </Routes>
       </Suspense>
       {showTabs && <TabBar />}
+      <Suspense fallback={null}><ReminderSync /></Suspense>
     </>
   )
 }

@@ -1,0 +1,16 @@
+name = "muscle-reminders"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+[triggers]
+crons = ["* * * * *"]
+
+[vars]
+ALLOW_ORIGIN = "https://dancooperre.github.io"
+VAPID_SUBJECT = "https://dancooperre.github.io/muscle-app/"
+VAPID_PUBLIC = "" # from: node keys.mjs
+
+[[d1_databases]]
+binding = "DB"
+database_name = "muscle-reminders"
+database_id = "" # from: npx wrangler d1 create muscle-reminders

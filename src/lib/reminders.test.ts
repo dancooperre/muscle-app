@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { effectiveMethods, fillTemplate, kindsFor, migrateRemindStyle, normalizeMethods, reminderChannels, reminderText, TEMPLATES, toggleExclusive, toggleMethod, buildWeekIcs } from './reminders'
+import { effectiveMethods, fillTemplate, kindsFor, migrateRemindStyle, normalizeMethods, reminderChannels, reminderText, TEMPLATES, toggleExclusive, toggleMethod, planIcs } from './reminders'
 import { cleanName, firstName, greet } from './name'
 import { migrateState } from './migrate'
 import type { RemindMethod } from './types'
@@ -53,8 +53,8 @@ describe('reminder setup uses every chosen option', () => {
   })
   it('reminder count picks the reminder kinds', () => {
     expect(kindsFor('morning')).toEqual(['morning'])
-    expect(kindsFor('workouts')).toEqual(['morning', 'workout'])
-    expect(kindsFor('everything')).toHaveLength(4)
+    expect(kindsFor('workouts')).toEqual(['morning', 'workout', 'checkin'])
+    expect(kindsFor('everything')).toHaveLength(5)
   })
 })
 
@@ -73,14 +73,14 @@ describe('name in reminders', () => {
   it('fills the template on the phone', () => {
     expect(reminderText('morning', 'Dan', { workout: 'Upper workout', kcal: 3070, protein: 122 })).toBe('Hey Dan, today: Upper workout. Aim for 3070 kcal and 122 g protein.')
     expect(reminderText('shake', '')).toBe('Hey there, shake time.')
-    expect(reminderText('checkin', 'Dan')).toMatch(/^Hey Dan, Sunday check-in/)
+    expect(reminderText('checkin', 'Dan')).toMatch(/^Hey Dan, .*Sunday check-in/)
   })
   it('templates keep the name placeholder so a server never needs the name', () => {
     for (const t of Object.values(TEMPLATES)) expect(t).toContain('{name}')
     expect(fillTemplate('Hi {name} {unknown}', 'Dan')).toBe('Hi Dan {unknown}')
   })
   it('calendar file for the week is personalised and has alerts', () => {
-    const ics = buildWeekIcs([{ date: '2026-12-21', focus: 'Upper' }, { date: '2026-12-22', focus: 'Rest' }], 'Dan', 60, 'workouts')
+    const ics = planIcs({ days: [{ date: '2026-12-21', focus: 'Upper', kcal: 3000, protein: 150 }, { date: '2026-12-22', focus: 'Rest', kcal: 3000, protein: 150 }], slots: {}, times: { on: ['workout'] }, count: 'workouts', start: '18:00', meals: 3, name: 'Dan', full: 60 })
     expect(ics.match(/BEGIN:VEVENT/g)).toHaveLength(1)
     expect(ics).toContain('Hey Dan')
     expect(ics).toContain('TRIGGER:-PT30M')

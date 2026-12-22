@@ -678,6 +678,8 @@ Done when:
 - [ ] The server stores no personal data beyond push subscriptions, reminder times and reminder text.
 - [ ] All tests and the build pass.
 
+As built: src/lib/planner.ts (missed workout and missed food, always an offer), freetime.ts (gaps, 45 and 30 minute versions), reminders.ts (`buildSchedule` makes every reminder, for the in-app banner, the calendar file and push), pushsync.ts and public/push-sw.js (push), google.ts (busy times and events, token in memory only). Saved in store.planner. The server in server/ uses a D1 database instead of KV, because free KV can not be searched every minute; setup is in server/README.md. Phone notifications switch on when the `VITE_PUSH_URL` repository variable is set, and Google Calendar when `VITE_GOOGLE_CLIENT_ID` is set. Until then calendar alerts are used, and the app says so. Missed food is only offered to people who use the meal list, never on fat loss or under 18. Still to do with Dan: deploy the server, create the Google client ID and ask Google to verify the app, test on real phones.
+
 ## Step 7B: Walkthrough and Help
 
 Do this after Step 7 and before Step 8, when every feature exists. Explain only features that are really in the app. Use plain words a first-time gym-goer understands, at most 2 short sentences per card.

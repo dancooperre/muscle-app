@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useStore } from '../store'
 import { Button, Card, Chip, Segmented, inputCls } from './ui'
 import { TimeBanner } from './TimeBanner'
-import { activeTimes, cleanTimes, thisWeekOverride, totalOf, untilOverride, type Times } from '../lib/timeset'
+import { activeTimes, cleanTimes, overrideState, thisWeekOverride, totalOf, untilOverride, type Times } from '../lib/timeset'
 import { ymd } from '../lib/week'
 
 const WARM = [0, 5, 10, 15, 20]
@@ -14,6 +14,7 @@ type Mode = 'week' | 'until' | 'default'
 export default function TimeSettings() {
   const { profile, timeOverride, setTimeOverride, setAnswer } = useStore()
   const today = new Date()
+  const state = overrideState(timeOverride, ymd(today))
   const cur = activeTimes(profile, timeOverride, ymd(today))
   const [t, setT] = useState<Times>(cur)
   const [mode, setMode] = useState<Mode>('week')
@@ -47,7 +48,7 @@ export default function TimeSettings() {
   )
   return (
     <Card>
-      <TimeBanner compact />
+      {state !== 'none' && <TimeBanner />}
       <div className="space-y-3">
         {pick('Warm-up', WARM, 'warmup')}
         {pick('Workout', WORK, 'workout')}

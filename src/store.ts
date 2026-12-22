@@ -20,6 +20,7 @@ import { NO_TUNING, resetForGoal, type Tuning } from './lib/tuning'
 import type { DayCheck, Measures, PartId } from './lib/daycheck'
 import type { Daily } from './lib/trend'
 import type { CustomPlan } from './lib/plandraft'
+import { EMPTY_PLANNER, moveSlots, withMoves, type Move, type PlannerState } from './lib/planner'
 
 interface State {
   profile: Partial<Profile>
@@ -75,6 +76,11 @@ interface State {
   /** what the weekly checks changed */
   tuning: Tuning
   setTuning: (t: Tuning, profile?: Partial<Profile>) => void
+  /** reminder times, workout times and answers to "you missed a workout" */
+  planner: PlannerState
+  setPlanner: (p: Partial<PlannerState> | ((p: PlannerState) => Partial<PlannerState>)) => void
+  /** put a missed workout on a new day, with the ones after it */
+  moveWorkouts: (m: Move[]) => void
   /** the day of the last backup file */
   backupAt?: string
   setBackupAt: (date: string) => void
@@ -139,6 +145,7 @@ const initial = {
   checks: {} as Record<string, DayCheck>,
   measures: {} as Measures,
   tuning: NO_TUNING,
+  planner: EMPTY_PLANNER,
   backupAt: undefined as string | undefined,
 }
 const put = (d: Daily, date: string, v: number | undefined): Daily => { const out = { ...d }; if (v === undefined) delete out[date]; else out[date] = v; return out }
@@ -162,6 +169,12 @@ export const useStore = create<State>()(
       setCheck: (date, c) => set((s) => ({ checks: { ...s.checks, [date]: c } })),
       setMeasure: (id, date, cm) => set((s) => ({ measures: { ...s.measures, [id]: put(s.measures[id] ?? {}, date, cm) } })),
       setTuning: (tuning, profile = {}) => set((s) => ({ tuning, profile: { ...s.profile, ...profile } })),
+      setPlanner: (f) => set((s) => ({ planner: { ...s.planner, ...(typeof f === 'function' ? f(s.planner) : f) } })),
+      moveWorkouts: (m) => set((s) => {
+        const days = new Set(m.flatMap((x) => [x.from, x.to])), keep = <T,>(o: Record<string, T>, ok: (v: T) => boolean) => Object.fromEntries(Object.entries(o).filter(([d, v]) => !days.has(d) || ok(v)))
+        // a draft or a time picked for the old workout does not fit the new one
+        return { moves: withMoves(s.moves, m), sessions: keep(s.sessions, (x) => x.started !== false), planner: { ...s.planner, slots: moveSlots(s.planner.slots, m) } }
+      }),
       setBackupAt: (backupAt) => set({ backupAt }),
       setGear: (g) => set((s) => { const gear = g.gear ?? []; return { profile: { ...s.profile, ...g, gear, equipment: equipmentFrom(gear) } } }),
       updateLog: (id, p) => set((s) => ({ logs: s.logs.map((l) => (l.id === id ? { ...l, ...p } : l)) })),
@@ -177,7 +190,7 @@ export const useStore = create<State>()(
       setSetsPref: (exId, n) => set((s) => { const setsPref = { ...s.setsPref }; if (n) setsPref[exId] = n; else delete setsPref[exId]; return { setsPref } }),
       setStrength: (strength) => set({ strength }),
       // someone new starts with a week of finding out what they can lift
-      finish: () => set((s) => ({ done: true, step: 0, ...(!s.done && s.profile.weightKg && !Object.keys(s.weights).length ? { weights: { [ymd(new Date())]: s.profile.weightKg } } : {}), ...(!s.done && !s.strength && Object.keys(s.sessions).length === 0 ? { strength: { since: ymd(new Date()) } } : {}), programStart: s.programStart ?? weekKey(new Date()) })),
+      finish: () => set((s) => ({ done: true, step: 0, ...(!s.done && s.profile.weightKg && !Object.keys(s.weights).length ? { weights: { [ymd(new Date())]: s.profile.weightKg } } : {}), ...(!s.done && !s.strength && Object.keys(s.sessions).length === 0 ? { strength: { since: ymd(new Date()) } } : {}), programStart: s.programStart ?? weekKey(new Date()), ...(!s.done && !s.planner.since ? { planner: { ...s.planner, since: ymd(new Date()) } } : {}) })),
       setUnits: (units) => set({ units, unitsSet: true }),
       setConnection: (t, r) =>
         set((s) => {
@@ -195,7 +208,7 @@ export const useStore = create<State>()(
       updateSession: (date, f) => set((s) => (s.sessions[date] ? { sessions: { ...s.sessions, [date]: f(s.sessions[date]) } } : s)),
       setProgress: (exId, t) => set((s) => ({ progress: { ...s.progress, [exId]: t } })),
       setSwap: (from, to) => set((s) => ({ swaps: { ...s.swaps, [from]: to } })),
-      moveWorkout: (from, to) => set((s) => ({ moves: { ...s.moves, [from]: to } })),
+      moveWorkout: (from, to) => set((s) => ({ moves: { ...s.moves, [from]: to }, planner: { ...s.planner, slots: moveSlots(s.planner.slots, [{ from, to }]) } })),
       undoMove: (to) => set((s) => ({ moves: Object.fromEntries(Object.entries(s.moves).filter(([, v]) => v !== to)) })),
       reset: () => {
         set({ ...initial })
