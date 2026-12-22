@@ -163,7 +163,6 @@ export default function More() {
         <ReminderSettings />
       </Section>
 
-      <LinkButton to="/exercises" block>Exercise library</LinkButton>
       <LinkButton to="/credits" block>Sources and credits</LinkButton>
 
       <Section id="erase">

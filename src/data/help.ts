@@ -18,6 +18,7 @@ export const TOUR: Stop[] = [
   { id: 'list', path: '/plan', target: 'list', title: "Today's list", text: 'Tick off your workout, meals and shake as you go.' },
   { id: 'workout', path: '/workout', target: 'week', title: 'Workout', text: 'Your whole week, Monday to Sunday. Tap a day to see its exercises.' },
   { id: 'gym', path: '/workout', target: 'gym', title: 'Gym mode', text: 'Tap this button at the gym. It leads you through every set, and saves as you go.' },
+  { id: 'library', path: '/exercises', target: 'library', title: 'Exercises', text: 'Look up any exercise and see how it is done. Filter by muscle, equipment or level.' },
   { id: 'eat', path: '/eat', target: 'eat', title: 'Eat', text: 'See how your eating is going today. Ticking off meals is enough, so you never have to weigh food.' },
   { id: 'progress', path: '/progress', target: 'progress', title: 'Progress', text: 'Weigh in here, in the morning before you eat. Your records and charts are here too.' },
   { id: 'sunday', path: '/checkin', target: 'days', title: 'Sunday check-in', text: 'Every Sunday, tell us which days you are available. Your workouts move to those days.' },
@@ -79,7 +80,7 @@ export const TOPICS: Topic[] = [
   { id: 'partners', group: 'Workout', title: 'Training partners', text: 'Pick 2, 3 or 4 people on the start screen. One phone tells everyone when to lift, spot or rest.', path: '/workout', target: 'gym', words: 'friends together spotter' },
   { id: 'plates', group: 'Workout', title: 'Plate calculator', text: 'Type a weight and see which plates go on each side of the bar.', path: '/workout', words: 'barbell' },
   { id: 'fix', group: 'Workout', title: 'Change what I did', text: 'Fix the sets, reps or weight of a finished workout. Your next targets follow.', path: '/workout', words: 'edit mistake wrong' },
-  { id: 'library', group: 'Workout', title: 'Exercise library', text: 'Every exercise with a demo, the muscles it works and form tips.', path: '/exercises', words: 'video how to form' },
+  { id: 'library', group: 'Workout', title: 'Exercises tab', text: 'Every exercise with a demo and how to do it. Search, or filter by muscle, part of a muscle, equipment and level.', path: '/exercises', target: 'library', words: 'exercise library video how to form' },
   { id: 'own', group: 'Workout', title: 'Build or import your own plan', text: 'Pick exercises yourself, or paste a plan or spreadsheet you already have. It is read on your phone and never uploaded.', path: '/mine', words: 'custom excel csv' },
 
   { id: 'eat', group: 'Eat', title: 'Eat tab', text: 'Your meals and your shake for today. Tick them off as you eat.', path: '/eat', target: 'eat' },

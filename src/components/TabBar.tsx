@@ -3,7 +3,7 @@ import Icon from './Icon'
 import { TABS } from '../data/tabs'
 
 /** Pages that belong to a tab without being its first page. */
-const UNDER: Record<string, string> = { '/shake': '/eat', '/shopping': '/eat', '/log': '/eat', '/scan': '/eat', '/compare': '/eat', '/recipes': '/eat', '/ahead': '/eat', '/credits': '/more', '/help': '/more', '/answers': '/more', '/checkin': '/plan', '/mine': '/workout', '/exercises': '/workout', '/body': '/progress' }
+const UNDER: Record<string, string> = { '/shake': '/eat', '/shopping': '/eat', '/log': '/eat', '/scan': '/eat', '/compare': '/eat', '/recipes': '/eat', '/ahead': '/eat', '/credits': '/more', '/help': '/more', '/answers': '/more', '/checkin': '/plan', '/mine': '/workout', '/body': '/progress' }
 
 export default function TabBar() {
   const { pathname } = useLocation()
@@ -12,7 +12,7 @@ export default function TabBar() {
       <ul className="mx-auto flex h-[var(--tab-h)] max-w-md md:max-w-3xl">
         {TABS.map((t) => (
           <li key={t.to} className="min-w-0 flex-1">
-            <NavLink to={t.to} aria-current={UNDER[pathname] === t.to ? 'page' : undefined} className={({ isActive: at }) => { const isActive = at || UNDER[pathname] === t.to; return `relative flex h-full flex-col items-center justify-center gap-1 text-[min(.75rem,4vw)] font-semibold transition ${isActive ? 'text-accent' : 'text-muted'}` }}>
+            <NavLink to={t.to} aria-current={UNDER[pathname] === t.to ? 'page' : undefined} className={({ isActive: at }) => { const isActive = at || UNDER[pathname] === t.to; return `relative flex h-full flex-col items-center justify-center gap-1 text-[min(.75rem,3.2vw)] font-semibold transition ${isActive ? 'text-accent' : 'text-muted'}` }}>
               {({ isActive: at }) => { const isActive = at || UNDER[pathname] === t.to; return (
                 <>
                   {isActive && <span aria-hidden className="absolute top-0 h-0.5 w-8 rounded-full bg-accent" />}

@@ -1,55 +1,104 @@
-import { useMemo, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useEffect, useMemo, useState } from 'react'
+import { Link, useNavigate, useNavigationType, useParams, useSearchParams } from 'react-router-dom'
 import Demo from '../components/Demo'
-import Icon from '../components/Icon'
-import { Badge, Card, LinkButton, Screen, inputCls } from '../components/ui'
-import { EXERCISES, EXERCISE_BY_ID, needsOf, type Exercise } from '../data/exercises'
-import { GEAR_NAME } from '../data/gear'
+import Thumb from '../components/Thumb'
+import { Badge, Button, Card, Chip, Screen, SectionTitle, inputCls } from '../components/ui'
+import { EXERCISES, EXERCISE_BY_ID, type Exercise } from '../data/exercises'
+import { partOf } from '../data/parts'
+import { KIT, SKILL, VISITOR, VISITOR_LOADOUT, browse, gearText, like, partsOf, readBrowse, skillOf, writeBrowse, type Browse, type Skill } from '../lib/browse'
+import type { Loadout } from '../lib/loading'
+import { MUSCLE_TABS, caution } from '../lib/picker'
+import type { GenProfile } from '../lib/program'
+import type { Equipment } from '../lib/types'
+import { isComplete, useStore } from '../store'
 
-const cap = (s: string) => s[0].toUpperCase() + s.slice(1)
-const gearText = (e: Exercise) => cap(needsOf(e).map((n) => (Array.isArray(n) ? n.map((g) => GEAR_NAME[g].toLowerCase()).join(' or ') : GEAR_NAME[n].toLowerCase())).join(', ') || 'nothing')
+const cap = (s: string) => s && s[0].toUpperCase() + s.slice(1)
+/** What this person can do. Without a plan yet, everything a gym has. */
+function useMe(): { p: GenProfile; loadout: Loadout; known: boolean } {
+  const { profile, units } = useStore()
+  return useMemo(() => {
+    if (!isComplete(profile)) return { p: VISITOR, loadout: VISITOR_LOADOUT, known: false }
+    const p = { sex: profile.sex, weightKg: profile.weightKg, level: profile.level, focus: profile.focus, equipment: profile.equipment ?? [], gear: profile.gear, injuries: profile.injuries ?? [], sessionMins: 45 }
+    return { p, loadout: { units, platesKg: profile.platesKg ?? [], dumbbellsKg: profile.dumbbellsKg ?? [], kettlebellsKg: profile.kettlebellsKg ?? [] }, known: true }
+  }, [profile, units])
+}
+
+function Row({ e, p, loadout, onOpen }: { e: Exercise; p: GenProfile; loadout: Loadout; onOpen?: () => void }) {
+  const warn = caution(e, p, loadout)
+  return (
+    <li>
+      <Link to={`/exercises/${e.id}`} onClick={onOpen} className="flex min-h-16 items-center gap-3 p-2 pr-3">
+        <Thumb ex={e} />
+        <span className="min-w-0 flex-1"><span className="block font-semibold">{e.name}</span><span className="block text-sm text-muted">{cap(partOf(e) ?? '')}{warn ? ` · ${warn}` : ''}</span></span>
+      </Link>
+    </li>
+  )
+}
+const LIST = 'divide-y divide-line rounded-2xl border border-line bg-surface'
 
 function One({ ex }: { ex: Exercise }) {
+  const nav = useNavigate(), { p, loadout } = useMe()
+  const others = useMemo(() => like(ex.id, p, loadout), [ex.id, p, loadout])
+  const back = () => (window.history.state?.idx > 0 ? nav(-1) : nav('/exercises', { replace: true }))
   return (
-    <Screen title={ex.name} action={<LinkButton to="/exercises" size="sm" icon="back">All</LinkButton>}>
+    <Screen title={ex.name} action={<Button size="sm" variant="secondary" icon="back" onClick={back}>Back</Button>}>
       <Card>
         <Demo ex={ex} />
         <dl className="mt-4 space-y-2 text-sm">
-          <div><dt className="font-semibold">Works most</dt><dd className="text-muted">{cap(ex.primary.join(', '))}</dd></div>
+          <div><dt className="font-semibold">Works most</dt><dd className="text-muted">{cap([...new Set([partOf(ex)!, ...ex.primary])].join(', '))}</dd></div>
           {ex.secondary.length > 0 && <div><dt className="font-semibold">Also helps</dt><dd className="text-muted">{cap(ex.secondary.join(', '))}</dd></div>}
           <div><dt className="font-semibold">You need</dt><dd className="text-muted">{gearText(ex)}</dd></div>
         </dl>
+        <p className="mt-3"><Badge>{SKILL[skillOf(ex)]}</Badge></p>
       </Card>
       <Card><h2 className="font-bold">How to do it</h2><ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-muted">{ex.steps.map((s) => <li key={s}>{s}</li>)}</ol></Card>
+      {others.length > 0 && <section><SectionTitle>More like this</SectionTitle><ul className={LIST}>{others.map((e) => <Row key={e.id} e={e} p={p} loadout={loadout} />)}</ul></section>}
     </Screen>
   )
 }
 
+/** Where they were in the list, so Back from an exercise returns to the same spot. */
+let place = 0
+
 /** Every exercise in the app, with its demo. */
 export default function Exercises() {
   const { id } = useParams()
-  const [q, setQ] = useState('')
-  const list = useMemo(() => {
-    const words = q.toLowerCase().split(/\s+/).filter(Boolean)
-    return EXERCISES.filter((e) => { const t = `${e.name} ${e.primary.join(' ')} ${e.secondary.join(' ')} ${gearText(e)}`.toLowerCase(); return words.every((w) => t.includes(w)) })
-  }, [q])
   const one = id ? EXERCISE_BY_ID[id] : undefined
-  if (one) return <One key={one.id} ex={one} />
+  return one ? <One key={one.id} ex={one} /> : <All />
+}
+function All() {
+  const [params, setParams] = useSearchParams(), how = useNavigationType()
+  const { p, loadout, known } = useMe()
+  const f = readBrowse(params)
+  const [q, setQ] = useState(f.q) // kept here too, so typing never waits for the address
+  const groups = useMemo(() => browse({ ...readBrowse(params), q }, p, loadout), [params, q, p, loadout])
+  const count = groups.reduce((n, g) => n + g.list.length, 0), parts = partsOf(f.muscle)
+  const filtered = !!(q.trim() || f.muscle || f.kit || f.skill || f.mine)
+  const put = (x: Partial<Browse>) => setParams(writeBrowse({ ...f, q, ...x }), { replace: true })
+  useEffect(() => {
+    const y = how === 'POP' ? place : 0
+    place = 0
+    if (!y) return
+    const t = requestAnimationFrame(() => window.scrollTo(0, y))
+    return () => cancelAnimationFrame(t)
+    // only when the page opens: filtering later is not going back
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   return (
-    <Screen title="Exercise library" subtitle="See how each one is done." action={<LinkButton to="/workout" size="sm" icon="back">Workout</LinkButton>}>
-      <input type="search" aria-label="Search exercises" placeholder="Search by name, muscle or equipment" className={inputCls} value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" />
-      <ul className="mt-3 divide-y divide-line rounded-2xl border border-line bg-surface">
-        {list.map((e) => (
-          <li key={e.id}>
-            <Link to={`/exercises/${e.id}`} className="flex min-h-16 items-center gap-3 p-2 pr-3">
-              {e.demo?.type === 'clip' ? <img src={e.demo.poster} alt="" loading="lazy" width={56} height={56} className="size-14 shrink-0 rounded-xl object-cover" /> : <span aria-hidden className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-surface2 text-muted"><Icon name="play" /></span>}
-              <span className="min-w-0 flex-1"><span className="block font-semibold">{e.name}</span><span className="block text-sm text-muted">{cap(e.primary.join(', '))}</span></span>
-              {e.demo?.type === 'clip' && <Badge>3D demo</Badge>}
-            </Link>
-          </li>
-        ))}
-      </ul>
-      {list.length === 0 && <p className="mt-3 text-muted">Nothing found. Try a muscle, such as chest.</p>}
+    <Screen title="Exercises" subtitle={`All ${EXERCISES.length}, with a demo and how to do each one`}>
+      <div data-help="library" className="space-y-3">
+        <input type="search" aria-label="Search exercises" placeholder="Search a name, muscle or equipment" className={inputCls} value={q} onChange={(e) => { setQ(e.target.value); put({ q: e.target.value }) }} autoComplete="off" />
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Muscle">{MUSCLE_TABS.map((m) => <Chip key={m.id} on={f.muscle === m.id} onClick={() => put({ muscle: f.muscle === m.id ? undefined : m.id, part: undefined })} className="px-3!">{m.label}</Chip>)}</div>
+        {parts.length > 0 && <div className="flex flex-wrap gap-1.5" role="group" aria-label="Part of the muscle">{parts.map((x) => <Chip key={x} on={f.part === x} onClick={() => put({ part: f.part === x ? undefined : x })} className="px-3!">{x === f.muscle ? `Whole ${x}` : cap(x)}</Chip>)}</div>}
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-2">
+          <select aria-label="Equipment" className={inputCls} value={f.kit ?? ''} onChange={(e) => put({ kit: (e.target.value || undefined) as Equipment | undefined })}><option value="">Any equipment</option>{KIT.map((k) => <option key={k.id} value={k.id}>{k.label}</option>)}</select>
+          <select aria-label="Level" className={inputCls} value={f.skill ?? ''} onChange={(e) => put({ skill: (e.target.value || undefined) as Skill | undefined })}><option value="">Any level</option>{(Object.keys(SKILL) as Skill[]).map((k) => <option key={k} value={k}>{SKILL[k]}</option>)}</select>
+        </div>
+        {known && <Chip on={!!f.mine} onClick={() => put({ mine: !f.mine })}>Only what I can do now</Chip>}
+        <div className="flex min-h-11 flex-wrap items-center justify-between gap-2"><p role="status" className="text-sm font-semibold">{count} {count === 1 ? 'exercise' : 'exercises'}</p>{filtered && <Button size="sm" variant="ghost" onClick={() => { setQ(''); setParams({}, { replace: true }) }}>Clear filters</Button>}</div>
+      </div>
+      {groups.map((g) => <section key={g.label ?? 'found'}>{g.label && <SectionTitle>{g.label}</SectionTitle>}<ul className={LIST} aria-label={g.label ?? 'Search results'}>{g.list.map((e) => <Row key={e.id} e={e} p={p} loadout={loadout} onOpen={() => { place = window.scrollY }} />)}</ul></section>)}
+      {count === 0 && <Card><p className="text-sm">Nothing fits all of that. Try one filter less, or a shorter word.</p></Card>}
     </Screen>
   )
 }

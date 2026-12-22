@@ -456,7 +456,7 @@ export default function Workout() {
       {stats && session && <FixWorkout session={session} units={units} loadable={loadableOf} onFix={fix} />}
 
       {session && !session.finishedAt && !session.crew && (
-        <Card><h2 className="mb-2 font-bold">Add an exercise</h2>
+        <Card><div className="mb-2 flex flex-wrap items-center justify-between gap-2"><h2 className="font-bold">Add an exercise</h2><LinkButton to="/exercises" size="sm" variant="ghost">Look one up</LinkButton></div>
           <ExerciseFinder gp={gp} loadout={loadout} used={session.exercises.map((e) => e.exId)} canRemove={false}
             onChoose={(id) => updateSession(skey, (x) => { const r = tickOn(x, layoutOf(x, lctx), toLog(planOne(id)), { rotate: false }); return { ...r.session, layout: r.layout } })} />
         </Card>
