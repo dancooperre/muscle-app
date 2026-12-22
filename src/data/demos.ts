@@ -75,6 +75,14 @@ export const CLIPS: Record<string, { file: string; angle: 'front' | 'side' }> = 
   'pec-deck': { file: 'pec-deck', angle: 'front' },
   'reverse-pec-deck': { file: 'reverse-pec-deck', angle: 'front' },
   'hack-squat': { file: 'hack-squat', angle: 'side' },
+  'incline-push-up': { file: 'incline-push-up', angle: 'side' },
+  'decline-push-up': { file: 'decline-push-up', angle: 'side' },
+  'inverted-row': { file: 'inverted-row', angle: 'side' },
+  'bench-dip': { file: 'bench-dip', angle: 'side' },
+  'russian-twist': { file: 'russian-twist', angle: 'front' },
+  'back-extension': { file: 'back-extension', angle: 'front' },
+  'glute-bridge': { file: 'glute-bridge', angle: 'front' },
+  'close-grip-push-up': { file: 'diamond-push-up', angle: 'side' },
 }
 
 /** Stopgap until there is a clip: exercise id to [YouTube video, channel]. Only videos that allow embedding. */
