@@ -1,14 +1,21 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import { isComplete, useStore } from '../store'
-import { Badge, Button, Card, Chip, LinkButton, ProgressBar, Screen, SectionTitle, Stat, Why } from '../components/ui'
+import { Badge, Button, Card, Chip, LinkButton, ProgressBar, Screen, Stat, Why } from '../components/ui'
+import DayTable from '../components/DayTable'
+import GymMode from '../components/GymMode'
+import { TimeBanner } from '../components/TimeBanner'
+import InstallCard from '../components/InstallCard'
+import { unlockAudio } from '../lib/audio'
+import { fitToMinutes, layoutOf, type Layout, type LayoutCtx } from '../lib/blocks'
+import { activeTimes } from '../lib/timeset'
 import Icon from '../components/Icon'
 import ExerciseCard from '../components/ExerciseCard'
 import RestTimer from '../components/RestTimer'
 import { movesForWeek, planWeek, weekKey, ymd } from '../lib/week'
-import { generateSession, warmupFor, isDeloadWeek, nextSwap, plan, programWeek, shrinkSets, type GenProfile } from '../lib/program'
-import { finishSession, isExerciseDone, logSet, rateExercise, restSeconds, sessionProgress, sessionStats, startSession, swapExercise, undoSet } from '../lib/session'
-import { loadableFor, noLoadLabel, type Loadout } from '../lib/loading'
+import { generateSession, isDeloadWeek, nextSwap, plan, programWeek, shrinkSets, type GenProfile } from '../lib/program'
+import { finishSession, isExerciseDone, isStarted, logSet, rateExercise, restSeconds, sessionProgress, sessionStats, startSession, swapExercise, undoSet, type SessionLog } from '../lib/session'
+import { loadableFor, type Loadout } from '../lib/loading'
 import type { Focus } from '../lib/plan'
 import { getExercise } from '../data/exercises'
 import { greet } from '../lib/name'
@@ -17,7 +24,7 @@ import { fmtWeight } from '../lib/units'
 
 export default function Workout() {
   const s = useStore()
-  const { profile, units, sessions, progress, swaps, moves, weeks, logs, putSession, updateSession, setProgress, setSwap, moveWorkout, undoMove, ensureStart } = s
+  const { profile, units, sessions, progress, swaps, moves, weeks, logs, putSession, updateSession, dropDraft, setProgress, setSwap, moveWorkout, undoMove, ensureStart, prefs, setPrefs, timeOverride } = s
   const today = useMemo(() => new Date(), [])
   const todayStr = ymd(today)
   const key = weekKey(today)
@@ -43,20 +50,29 @@ export default function Workout() {
   const upcoming = lifting.find((d) => d.date >= todayStr) ?? lifting[lifting.length - 1]
   const date = picked && lifting.some((d) => d.date === picked) ? picked : (lifting.find((d) => d.date === todayStr) ?? upcoming).date
   const day = lifting.find((d) => d.date === date)!
-  const session = sessions[date]
+  const stored = sessions[date]
+  const session = isStarted(stored) ? stored : undefined // a draft (edited, not started) is not a workout yet
+  const times = activeTimes(p, timeOverride, todayStr)
 
-  const gp: GenProfile = { sex: p.sex, weightKg: p.weightKg, level: p.level, focus: p.focus, equipment: p.equipment ?? [], injuries: p.injuries ?? [], sessionMins: p.sessionMins ?? 60, gentle: p.goal === 'cut' && isHeavyBeginner(p) && weekNo <= GENTLE_WEEKS }
+  const gp: GenProfile = { sex: p.sex, weightKg: p.weightKg, level: p.level, focus: p.focus, equipment: p.equipment ?? [], injuries: p.injuries ?? [], sessionMins: times.workout, gentle: p.goal === 'cut' && isHeavyBeginner(p) && weekNo <= GENTLE_WEEKS }
   const loadout: Loadout = { units, platesKg: p.platesKg ?? [], dumbbellsKg: p.dumbbellsKg ?? [], kettlebellsKg: p.kettlebellsKg ?? [] }
   const sameBefore = lifting.filter((d) => d.focus === day.focus && d.date < date).length
   const loadableOf = (id: string) => loadableFor(getExercise(id).equipment, loadout)
 
   const build = () => {
     const planned = generateSession(gp, { focus: day.focus as Focus, sessionIndex: sameBefore, deload, swaps, progress, loadout })
-    return day.shrunk ? shrinkSets(planned, 'shrunk') : day.light ? shrinkSets(planned, 'light') : planned
+    const shrunk = day.shrunk ? shrinkSets(planned, 'shrunk') : day.light ? shrinkSets(planned, 'light') : planned
+    return fitToMinutes(shrunk, times.workout)
   }
-  const preview = session ? [] : build()
-  const warmup = session ? [] : warmupFor(day.focus as Focus, gp)
-  const begin = () => putSession(startSession(date, day.focus, build(), deload, Date.now()))
+  // the day as a table: the saved draft if there is one, otherwise built fresh
+  const view: SessionLog = stored ?? { ...startSession(date, day.focus, build(), deload, Date.now()), started: false }
+  const lctx: LayoutCtx = { equipment: p.equipment ?? [], warmupMins: times.warmup, cooldownMins: times.cooldown }
+  const layout: Layout = layoutOf(view, lctx)
+  const preview = session ? [] : view.exercises
+  const begin = (gym: boolean) => { unlockAudio(); putSession({ ...view, layout, started: true, gymOn: gym, startedAt: Date.now() }) }
+  const editDay = (f: (x: SessionLog, l: Layout) => { session: SessionLog; layout: Layout }) => { const r = f(view, layout); putSession({ ...r.session, layout: r.layout }) }
+  const logNext = (i: number) => updateSession(date, (x) => { const e = x.exercises[i]; const pl = e.plan[Math.min(e.sets.length, e.plan.length - 1)]; return logSet(x, i, { reps: pl.reps, kg: pl.kg }, Date.now()) })
+  const showGym = !!session && !!session.gymOn
   const swap = (i: number) => {
     if (!session) return
     const cur = session.exercises[i]
@@ -79,12 +95,20 @@ export default function Workout() {
   return (
     <Screen title={`${day.focus} workout${day.light ? ' (light)' : ''}`} kicker={`${when} · ${greet(p.name)}`}
       subtitle={deload ? `Deload week ${weekNo}` : `Week ${weekNo}`}>
-      <RestTimer
-        endsAt={session?.restEndsAt}
+      {session && <RestTimer
+        endsAt={session.restEndsAt}
         total={restFor ? restSeconds(session!.exercises.filter((e) => e.sets.length).at(-1)?.exId ?? restFor) : 90}
         onSkip={() => updateSession(date, (x) => ({ ...x, restEndsAt: undefined }))}
         onAdd={() => updateSession(date, (x) => ({ ...x, restEndsAt: (x.restEndsAt ?? Date.now()) + 30000 }))}
-      />
+      />}
+      {showGym && session && (
+        <GymMode session={session} layout={layoutOf(session, lctx)} units={units} prefs={prefs} loadable={loadableOf} allSessions={sessions}
+          change={(f) => updateSession(date, f)}
+          onRate={(i, r) => { const e = session.exercises[i]; const { session: next, result } = rateExercise(session, i, r, { loadable: loadableOf(e.exId), level: p.level }); updateSession(date, () => next); if (!session.deload) setProgress(e.exId, result.target) }}
+          onSwap={swap}
+          onClose={() => updateSession(date, (x) => ({ ...x, gymOn: false }))}
+          onFinish={() => updateSession(date, (x) => finishSession(x, Date.now()))} />
+      )}
 
       {lifting.length > 1 && (
         <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" role="group" aria-label="Choose a workout day">
@@ -104,37 +128,22 @@ export default function Workout() {
         </Card>
       )}
 
+      <TimeBanner />
+      {!session && Object.keys(sessions).length === 0 && <InstallCard />}
+
       {!session && (
         <>
           <Card tone="hero">
             <div className="flex gap-3">
               <Stat label="Exercises" value={preview.length} />
-              <Stat label="Sets" value={preview.reduce((n, e) => n + e.sets.length, 0)} />
+              <Stat label="Sets" value={preview.reduce((n, e) => n + e.plan.length, 0)} />
             </div>
-            <Button size="lg" block className="mt-4" icon="bolt" onClick={begin}>Start workout</Button>
-            <Why>Built from your level ({p.level}), your equipment, your sore spots, and {p.sessionMins ?? 60} minutes. Rep ranges: 6-10 on big lifts, 8-12 on the rest.</Why>
+            <Button size="lg" block className="mt-4" icon="bolt" onClick={() => begin(true)}>Start gym mode</Button>
+            <Button variant="secondary" block className="mt-2" onClick={() => begin(false)}>Start in list view</Button>
+            {stored && <Button variant="ghost" block size="sm" className="mt-1" onClick={() => dropDraft(date)}>Reset my changes</Button>}
+            <Why>Built from your level ({p.level}), your equipment, your sore spots, and your times: {times.warmup} min warm-up, {times.workout} min workout, {times.cooldown} min cool-down. Smaller exercises drop first if time is short, and the big lifts stay. Rep ranges: 6-10 on big lifts, 8-12 on the rest.</Why>
           </Card>
-          {warmup.length > 0 && (
-            <Card tone="flat">
-              <p className="text-xs font-semibold uppercase tracking-widest text-muted">Warm up, 2 minutes</p>
-              <p className="mt-1 text-sm">{warmup.map((w) => `${w.name} × ${w.reps}`).join(' · ')}</p>
-              <Why>Easy bodyweight moves warm up the muscles you are about to train. Do them slowly, then start your first exercise.</Why>
-            </Card>
-          )}
-          <div>
-            <SectionTitle>What you will do</SectionTitle>
-            <Card className="divide-y divide-line py-1!">
-              {preview.map((e) => {
-                const ex = getExercise(e.exId)
-                return (
-                  <div key={e.exId} className="flex min-h-14 items-center justify-between gap-3 py-2">
-                    <div className="min-w-0"><p className="truncate font-semibold">{ex.name}</p><p className="truncate text-xs text-muted">{ex.primary.join(', ')}</p></div>
-                    <p className="shrink-0 text-right text-sm tabular-nums"><span className="font-semibold text-accent">{e.sets.length} × {e.sets[0].reps}</span><br /><span className="text-muted">{noLoadLabel(ex.equipment, e.sets[0].kg) ?? fmtWeight(e.sets[0].kg, units)}</span></p>
-                  </div>
-                )
-              })}
-            </Card>
-          </div>
+          <DayTable session={view} layout={layout} prefs={prefs} units={units} live={false} locked={false} onEdit={editDay} onPrefs={setPrefs} onLogNext={logNext} />
           {moveTargets.length > 0 && (
             <Card>
               <h3 className="font-bold">Move to another day</h3>
@@ -150,6 +159,10 @@ export default function Workout() {
             </Card>
           )}
         </>
+      )}
+
+      {session && !session.finishedAt && (
+        <Button size="lg" block icon="bolt" onClick={() => { unlockAudio(); updateSession(date, (x) => ({ ...x, gymOn: true })) }}>Open gym mode</Button>
       )}
 
       {session && prog && !stats && (

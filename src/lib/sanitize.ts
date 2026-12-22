@@ -32,10 +32,42 @@ export function sanitizeProfile(raw: unknown): Obj {
   set('meals', num(raw.meals, 1, 10))
   set('activeDays', num(raw.activeDays, 0, 7))
   set('activeMins', num(raw.activeMins, 0, 600))
+  set('warmupMins', num(raw.warmupMins, 0, 30))
+  set('workoutMins', num(raw.workoutMins, 10, 150))
+  set('cooldownMins', num(raw.cooldownMins, 0, 20))
   for (const k of ['name', 'activityOther', 'dislikes', 'phoneOther', 'calendarOther', 'remindOther']) if (k in raw && typeof raw[k] !== 'string') delete out[k]
-  for (const k of ['activeNow', 'dairyFree']) if (k in raw && typeof raw[k] !== 'boolean') delete out[k]
+  for (const k of ['activeNow', 'dairyFree', 'checkTimes']) if (k in raw && typeof raw[k] !== 'boolean') delete out[k]
   for (const k of ['equipment', 'injuries', 'activities', 'remindMethods']) set(k, strings(raw[k]))
   for (const k of ['platesKg', 'dumbbellsKg', 'kettlebellsKg', 'activeWhich']) set(k, numbers(raw[k]))
+  return out
+}
+
+const PARTS = ['warmup', 'workout', 'cooldown']
+const KINDS = ['straight', 'circuit', 'timed']
+const fin = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
+
+/** A saved workout layout is only kept when every block and item makes sense. Otherwise the default layout is rebuilt. */
+function goodLayout(l: unknown, nEx: number): boolean {
+  if (!isObj(l) || !Array.isArray(l.blocks)) return false
+  return l.blocks.every((b) => isObj(b) && typeof b.id === 'string' && PARTS.includes(b.part as string) && KINDS.includes(b.kind as string) && fin(b.restSec) && fin(b.moveSec) &&
+    (b.rounds === undefined || (fin(b.rounds) && b.rounds >= 1 && b.rounds <= 20)) &&
+    Array.isArray(b.items) && b.items.every((it) => isObj(it) && (
+      ((it.type === 'lift' || it.type === 'light') && Number.isInteger(it.ex) && (it.ex as number) >= 0 && (it.ex as number) < nEx) ||
+      (it.type === 'move' && typeof it.name === 'string' && typeof it.id === 'string' && fin(it.seconds) && it.seconds >= 0 && it.seconds <= 7200))))
+}
+
+function cleanSession(x: Obj): Obj {
+  const out: Obj = { ...x }
+  const n = Array.isArray(x.exercises) ? x.exercises.length : 0
+  if ('layout' in x && !goodLayout(x.layout, n)) delete out.layout
+  if ('steps' in x) out.steps = plain(x.steps, (v) => v === 'done' || v === 'skipped')
+  if ('later' in x) out.later = strings(x.later) ?? []
+  if ('hist' in x) out.hist = Array.isArray(x.hist) ? x.hist.filter((h) => isObj(h) && typeof h.id === 'string' && ['done', 'skipped', 'later'].includes(h.act as string)) : []
+  const c = x.clock
+  if ('clock' in x && !(isObj(c) && ['rest', 'move', 'work'].includes(c.kind as string) && fin(c.endsAt) && fin(c.total) && (c.pausedLeft === undefined || fin(c.pausedLeft)))) delete out.clock
+  for (const k of ['pausedAt', 'pausedMs', 'restEndsAt', 'finishedAt']) if (k in x && !fin(x[k])) delete out[k]
+  for (const k of ['started', 'gymOn']) if (k in x && typeof x[k] !== 'boolean') delete out[k]
+  if ('ratingSkipped' in x) out.ratingSkipped = Array.isArray(x.ratingSkipped) ? x.ratingSkipped.filter(fin) : []
   return out
 }
 
@@ -49,11 +81,21 @@ export function sanitizeState(raw: unknown): Obj {
   s.profile = sanitizeProfile(raw.profile)
   s.logs = Array.isArray(raw.logs) ? raw.logs.filter((l) => isObj(l) && ymd(l.date) && typeof l.id === 'string') : []
   s.weeks = plain(raw.weeks, (w) => isObj(w) && Array.isArray(w.sportsDays) && typeof w.kcalAdjust === 'number')
-  s.sessions = plain(raw.sessions, (x) => isObj(x) && ymd(x.date) && Array.isArray(x.exercises) && x.exercises.every((e) => isObj(e) && typeof e.exId === 'string' && Array.isArray(e.sets) && Array.isArray(e.plan)))
+  s.sessions = Object.fromEntries(Object.entries(plain(raw.sessions, (x) => isObj(x) && ymd(x.date) && Array.isArray(x.exercises) && x.exercises.every((e) => isObj(e) && typeof e.exId === 'string' && Array.isArray(e.sets) && Array.isArray(e.plan)))).map(([k, v]) => [k, cleanSession(v as Obj)]))
   s.progress = plain(raw.progress, isObj)
   s.swaps = plain(raw.swaps, (x) => typeof x === 'string')
   s.moves = plain(raw.moves, (x) => typeof x === 'string')
   s.connections = plain(raw.connections, isObj)
+  const o = raw.timeOverride
+  if ('timeOverride' in raw && !(isObj(o) && ymd(o.from) && ymd(o.until) && isObj(o.times) && fin(o.times.warmup) && fin(o.times.workout) && fin(o.times.cooldown))) delete s.timeOverride
+  const pr = raw.prefs
+  if ('prefs' in raw) {
+    if (!isObj(pr)) delete s.prefs
+    else {
+      const cols = strings(pr.cols)?.filter((c) => ['weight', 'rest', 'move', 'work', 'speed', 'tempo', 'effort', 'notes'].includes(c))
+      s.prefs = { voice: pr.voice !== false, beep: pr.beep !== false, startTime: typeof pr.startTime === 'string' && /^\d{1,2}:\d{2}$/.test(pr.startTime) ? pr.startTime : '18:00', cols: cols ?? ['weight', 'rest'] }
+    }
+  }
   if (s.programStart !== undefined && !ymd(s.programStart)) delete s.programStart
   if (s.units !== 'metric' && s.units !== 'imperial') delete s.units
   for (const k of ['done', 'unitsSet']) if (k in s && typeof s[k] !== 'boolean') delete s[k]

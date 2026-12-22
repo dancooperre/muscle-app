@@ -13,13 +13,15 @@ import { describe } from '../lib/answers'
 import type { Goal, Level } from '../lib/types'
 import { loadChoice, saveChoice, type ThemeChoice } from '../lib/theme'
 import ReminderSettings from '../components/ReminderSettings'
+import TimeSettings from '../components/TimeSettings'
+import DataCard from '../components/DataCard'
 
 const GOALS: Goal[] = ['hard', 'lean', 'cut']
 const LEVELS: Level[] = ['new', 'beginner', 'intermediate', 'advanced']
 
 export default function More() {
   const nav = useNavigate()
-  const { profile: p, units, unitsSet, setUnits, reset, connections, setAnswer } = useStore()
+  const { profile: p, units, unitsSet, setUnits, reset, connections, setAnswer, prefs, setPrefs } = useStore()
   const equipStep = steps.find((x) => x.id === 'equipment')!
   const [confirm, setConfirm] = useState(false)
   const [theme, setTheme] = useState<ThemeChoice>(loadChoice)
@@ -49,6 +51,27 @@ export default function More() {
         </div>
         <p className="mt-1 text-xs text-muted">Used for greetings and reminders. Stored only on this phone.</p>
       </Card>
+
+      <div>
+        <SectionTitle>Workout times</SectionTitle>
+        <TimeSettings />
+      </div>
+
+      <div>
+        <SectionTitle>Gym mode</SectionTitle>
+        <Card>
+          <label className="flex min-h-11 items-center justify-between gap-3 text-sm"><span>Voice says what is next</span>
+            <input type="checkbox" className="size-6 accent-[var(--color-accent)]" checked={prefs.voice} onChange={(e) => setPrefs({ voice: e.target.checked })} /></label>
+          <label className="flex min-h-11 items-center justify-between gap-3 text-sm"><span>Beeps for the last 3 seconds and the end</span>
+            <input type="checkbox" className="size-6 accent-[var(--color-accent)]" checked={prefs.beep} onChange={(e) => setPrefs({ beep: e.target.checked })} /></label>
+          <p className="mt-1 text-xs text-muted">Sounds play only while the app is open. We cannot promise alerts while your phone is locked.</p>
+        </Card>
+      </div>
+
+      <div>
+        <SectionTitle>Your data</SectionTitle>
+        <DataCard />
+      </div>
 
       <div>
         <SectionTitle>Training</SectionTitle>

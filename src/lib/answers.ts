@@ -6,7 +6,7 @@ import { fmtHeight, fmtWeight, showPlate, weightUnit } from './units'
 /** Which section of the quiz a question belongs to (shown as a label above it). */
 export const SECTION: Record<string, string> = {
   name: 'About you', units: 'About you', sex: 'About you', age: 'About you', height: 'About you', weight: 'About you',
-  goal: 'Training', level: 'Training', focus: 'Training', days: 'Training', mins: 'Training',
+  goal: 'Training', level: 'Training', focus: 'Training', days: 'Training', warmMins: 'Training', workMins: 'Training', coolMins: 'Training', checkTimes: 'Training',
   active: 'Your sport', activities: 'Your sport', activityOther: 'Your sport', activeDays: 'Your sport', activeWhich: 'Your sport', activeMins: 'Your sport', liftOnTop: 'Your sport',
   equipment: 'Equipment', plates: 'Equipment', dumbbells: 'Equipment', kettlebells: 'Equipment', injuries: 'Equipment',
   appetite: 'Food', meals: 'Food', budget: 'Food', diet: 'Food', dislikes: 'Food',

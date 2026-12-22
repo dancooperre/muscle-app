@@ -7,6 +7,8 @@ import type { SessionLog } from './lib/session'
 import type { Target as LiftTarget } from './lib/progress'
 import { migrateState } from './lib/migrate'
 import { sanitizeState } from './lib/sanitize'
+import type { TimeOverride } from './lib/timeset'
+import { DEFAULT_PREFS, type Prefs } from './lib/prefs'
 
 interface State {
   profile: Partial<Profile>
@@ -26,6 +28,11 @@ interface State {
   /** workouts moved to another day: from date -> to date */
   moves: Record<string, string>
   programStart?: string
+  /** a temporary change of warm-up, workout and cool-down times */
+  timeOverride?: TimeOverride
+  prefs: Prefs
+  setTimeOverride: (o: TimeOverride | undefined) => void
+  setPrefs: (p: Partial<Prefs>) => void
   setAnswer: <K extends keyof Profile>(k: K, v: Profile[K]) => void
   setStep: (n: number) => void
   finish: () => void
@@ -37,6 +44,8 @@ interface State {
   ensureStart: (key: string) => void
   putSession: (s: SessionLog) => void
   updateSession: (date: string, f: (s: SessionLog) => SessionLog) => void
+  /** throw away a draft (edited but not started) so the plan is rebuilt */
+  dropDraft: (date: string) => void
   setProgress: (exId: string, t: LiftTarget) => void
   setSwap: (from: string, to: string) => void
   moveWorkout: (from: string, to: string) => void
@@ -58,6 +67,8 @@ const initial = {
   swaps: {} as Record<string, string>,
   moves: {} as Record<string, string>,
   programStart: undefined as string | undefined,
+  timeOverride: undefined as TimeOverride | undefined,
+  prefs: DEFAULT_PREFS,
 }
 
 // zustand persist writes to localStorage synchronously on every state change.
@@ -67,6 +78,8 @@ export const useStore = create<State>()(
       ...initial,
       setAnswer: (k, v) => set((s) => ({ profile: { ...s.profile, [k]: v } })),
       setStep: (step) => set({ step }),
+      setTimeOverride: (timeOverride) => set({ timeOverride }),
+      setPrefs: (p) => set((s) => ({ prefs: { ...s.prefs, ...p } })),
       finish: () => set((s) => ({ done: true, step: 0, programStart: s.programStart ?? weekKey(new Date()) })),
       setUnits: (units) => set({ units, unitsSet: true }),
       setConnection: (t, r) =>
@@ -81,6 +94,7 @@ export const useStore = create<State>()(
       saveWeek: (key, w) => set((s) => ({ weeks: { ...s.weeks, [key]: w } })),
       ensureStart: (key) => set((s) => (s.programStart ? s : { programStart: key })),
       putSession: (sess) => set((s) => ({ sessions: { ...s.sessions, [sess.date]: sess } })),
+      dropDraft: (date) => set((s) => (s.sessions[date]?.started === false ? { sessions: Object.fromEntries(Object.entries(s.sessions).filter(([k]) => k !== date)) } : s)),
       updateSession: (date, f) => set((s) => (s.sessions[date] ? { sessions: { ...s.sessions, [date]: f(s.sessions[date]) } } : s)),
       setProgress: (exId, t) => set((s) => ({ progress: { ...s.progress, [exId]: t } })),
       setSwap: (from, to) => set((s) => ({ swaps: { ...s.swaps, [from]: to } })),
@@ -93,7 +107,7 @@ export const useStore = create<State>()(
     }),
     {
       name: 'muscle-app',
-      version: 6,
+      version: 7,
       // keeps every saved answer when the app is updated (see lib/migrate.ts)
       migrate: (old, version) => migrateState(old, version) as unknown as State,
       // damaged saved data must never crash the app: keep what is valid, drop the rest

@@ -1,4 +1,5 @@
 import { migrateRemindStyle } from './reminders'
+import { splitTotal } from './timeset'
 
 /** Upgrade saved data from older versions without losing any answers. */
 export function migrateState(old: unknown, version: number): Record<string, unknown> {
@@ -38,6 +39,16 @@ export function migrateState(old: unknown, version: number): Record<string, unkn
   if (version < 6) {
     // the quiz now has fewer, combined screens, so an unfinished quiz restarts at the first screen (answers are kept)
     if (!s.done) s.step = 0
+  }
+  if (version < 7) {
+    // session length becomes warm-up + workout + cool-down; the old total is split. Nothing else changes.
+    const prof = s.profile as Record<string, unknown> | undefined
+    if (prof && typeof prof.sessionMins === 'number' && prof.workoutMins === undefined) {
+      const t = splitTotal(prof.sessionMins)
+      prof.warmupMins = t.warmup
+      prof.workoutMins = t.workout
+      prof.cooldownMins = t.cooldown
+    }
   }
   return s
 }

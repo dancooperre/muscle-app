@@ -24,6 +24,12 @@ export interface Profile {
   focus: BodyFocus
   daysPerWeek: number
   sessionMins: number
+  /** minutes for warm-up, workout and cool-down (sessionMins is their total) */
+  warmupMins: number
+  workoutMins: number
+  cooldownMins: number
+  /** ask about these times every Sunday */
+  checkTimes: boolean
   activeNow: boolean
   activities: Activity[]
   activityOther: string

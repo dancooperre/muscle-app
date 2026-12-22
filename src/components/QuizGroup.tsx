@@ -13,7 +13,7 @@ type Val = string | number | boolean | string[] | undefined
 type Num = Extract<Step, { kind: 'number' }>
 
 /** Sensible starting picks so most people only change a few things. Shown selected, never hidden. */
-const DEFAULTS: Record<string, string> = { appetite: 'normal', meals: '3', budget: 'medium', diet: 'no', days: '3', mins: '60', remindCount: 'workouts' }
+const DEFAULTS: Record<string, string> = { appetite: 'normal', meals: '3', budget: 'medium', diet: 'no', days: '3', warmMins: '10', workMins: '45', coolMins: '5', checkTimes: 'no', remindCount: 'workouts' }
 
 const toStr = (s: Extract<Step, { kind: 'choice' }>, v: unknown): string | undefined =>
   v === undefined ? undefined : s.bool ? (v ? 'yes' : 'no') : String(v)
@@ -94,6 +94,11 @@ export default function QuizGroup({ screen, label, onDone }: { screen: QuizScree
       else if (m.kind === 'number') set(m.key, v)
       else if (m.kind === 'multi') set(m.key, v)
       else if (m.kind === 'text') set(m.key, m.key === 'name' ? cleanName(String(v)) : String(v).trim())
+    }
+    // the old "session length" is now the total of the three parts
+    if (members.some((m) => m.id === 'workMins')) {
+      const n = (id: string) => Number(vals[id] ?? 0)
+      set('sessionMins', n('warmMins') + n('workMins') + n('coolMins'))
     }
     onDone()
   }

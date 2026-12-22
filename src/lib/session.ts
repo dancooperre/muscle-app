@@ -2,6 +2,8 @@ import { getExercise } from '../data/exercises'
 import { nextTarget, type DoneSet, type NextResult, type Rating, type Target } from './progress'
 import type { PlannedExercise, PlannedSet } from './program'
 import type { Level } from './types'
+import type { Layout } from './blocks'
+import type { Clock } from './gym'
 
 export interface SetLog { reps: number; kg: number; at: number }
 export interface ExerciseLog {
@@ -28,7 +30,21 @@ export interface SessionLog {
   exercises: ExerciseLog[]
   /** when the rest timer ends (ms), kept so a reload does not lose it */
   restEndsAt?: number
+  /** false = a draft the person edited but has not started yet. Older saved sessions have no value and count as started. */
+  started?: boolean
+  /** warm-up, workout and cool-down blocks. Older sessions get the default layout. */
+  layout?: Layout
+  // ---- gym mode (all optional, so sessions saved before gym mode load unchanged)
+  gymOn?: boolean
+  steps?: Record<string, 'done' | 'skipped'>
+  later?: string[]
+  hist?: { id: string; act: 'done' | 'skipped' | 'later' }[]
+  clock?: Clock
+  pausedAt?: number
+  pausedMs?: number
+  ratingSkipped?: number[]
 }
+export const isStarted = (s: SessionLog | undefined): s is SessionLog => !!s && s.started !== false
 
 export const toLog = (p: PlannedExercise, swappedFrom?: string): ExerciseLog => ({
   exId: p.exId, range: p.range, target: p.target, plan: p.sets, first: p.first, sets: [], ...(swappedFrom ? { swappedFrom } : {}),
@@ -89,7 +105,7 @@ export function sessionStats(s: SessionLog, now = Date.now()): { sets: number; v
   return {
     sets: sets.length,
     volumeKg: Math.round(sets.reduce((n, x) => n + x.reps * x.kg, 0)),
-    minutes: Math.max(1, Math.round((end - s.startedAt) / 60000)),
+    minutes: Math.max(1, Math.round((end - s.startedAt - (s.pausedMs ?? 0) - (s.pausedAt && !s.finishedAt ? now - s.pausedAt : 0)) / 60000)),
     raised: s.exercises.filter((e) => e.next && e.plan[0] && e.next.kg > e.plan[0].kg).length,
   }
 }

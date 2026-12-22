@@ -5,7 +5,10 @@ import './index.css'
 import App from './App'
 import { applyTheme, loadChoice, watchSystem } from './lib/theme'
 
+import { registerSW } from './lib/pwa'
+
 applyTheme(loadChoice())
+registerSW()
 watchSystem()
 
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>)

@@ -14,6 +14,7 @@ import { Badge, Button, Card, LinkButton, Screen, SectionTitle, Segmented, Stat,
 import Icon from '../components/Icon'
 import ActivityLogCard from '../components/ActivityLogCard'
 import ReminderBanner from '../components/ReminderBanner'
+import { TimeBanner } from '../components/TimeBanner'
 
 const factorText = (d: number) => (d <= 3 ? '1.45' : d === 4 ? '1.55' : '1.65')
 const setsText = (d: DayPlan) => Object.entries(d.sets).map(([r, n]) => `${r} ${n} sets`).join(' · ')
@@ -63,7 +64,7 @@ export default function Plan() {
   const fit = fitNotes({ ...p, week: days })
   const todayPlan = which === 'this' ? days[weekdayIndex(today)] : undefined
   const isSunday = today.getDay() === 0
-  const needsCheckin = sports && !weeks[nextKey]?.acceptedAt
+  const needsCheckin = sports ? !weeks[nextKey]?.acceptedAt : !!p.checkTimes && isSunday
   const methods = p.remindMethods ?? []
   const wantsFile = methods.includes('calendar') || methods.includes('other')
   const weekLogIds = logsInWeek(logs, thisKey).map((l) => l.id)
@@ -86,14 +87,15 @@ export default function Plan() {
     <Screen title={greet(p.name)} kicker={dateLine} subtitle={`Week ${weekNo}${deload ? ' · deload' : ''} · ${split.name}`}
       action={<LinkButton to="/more" variant="secondary" size="sm" aria-label="Settings" icon="more">{''}</LinkButton>}>
       <ReminderBanner text={banner} />
+      <TimeBanner compact />
 
-      {sports && needsCheckin && (
+      {needsCheckin && (
         <Card tone={isSunday ? 'hero' : 'default'}>
           <div className="flex items-start gap-3">
             <Icon name="calendar" size={22} className="mt-0.5 text-accent" />
             <div className="flex-1">
               <h2 className="font-bold">{isSunday ? 'Sunday check-in' : 'Plan next week'}</h2>
-              <p className="mt-1 text-sm text-muted">Which days is your sport next week? We rebuild your workouts around them.</p>
+              <p className="mt-1 text-sm text-muted">{sports ? 'Which days is your sport next week? We rebuild your workouts around them.' : 'How much time do you have for workouts next week?'}</p>
               <LinkButton to="/checkin" variant={isSunday ? 'primary' : 'secondary'} size="sm" className="mt-3">Start the check-in</LinkButton>
             </div>
           </div>
