@@ -205,7 +205,7 @@ export default function GymMode({ session, layout, units, prefs, loadable, allSe
   return (
     <StepScreen
       key={stepKey(session, step)}
-      step={step} session={session} steps={steps} units={units} loadable={loadable} resting={resting} timedRunning={timedRunning}
+      step={step} session={session} steps={steps} layout={layout} units={units} loadable={loadable} resting={resting} timedRunning={timedRunning}
       secLeft={secLeft} clock={clock} paused={paused} nextUp={left.slice(1, 5)} shell={shell} change={change}
       onSwap={onSwap} swapOk={swapOk}
     />
@@ -223,8 +223,8 @@ function ClockStrip({ kind, sec, total, paused }: { kind: 'rest' | 'move' | 'wor
   )
 }
 
-function StepScreen({ step, session, steps, units, loadable, resting, timedRunning, secLeft, clock, paused, nextUp, shell, change, onSwap, swapOk }: {
-  step: Step; session: SessionLog; steps: Step[]; units: Units; loadable: (id: string) => number[]; resting: boolean; timedRunning: boolean
+function StepScreen({ step, session, steps, layout, units, loadable, resting, timedRunning, secLeft, clock, paused, nextUp, shell, change, onSwap, swapOk }: {
+  step: Step; session: SessionLog; steps: Step[]; layout: Layout; units: Units; loadable: (id: string) => number[]; resting: boolean; timedRunning: boolean
   secLeft: number; clock: SessionLog['clock']; paused: boolean; nextUp: Step[]
   shell: (body: React.ReactNode, footer?: React.ReactNode) => React.ReactNode
   change: (f: (s: SessionLog) => SessionLog) => void; onSwap: (i: number) => void; swapOk: (i: number) => boolean
@@ -235,6 +235,11 @@ function StepScreen({ step, session, steps, units, loadable, resting, timedRunni
   const list = ex ? loadable(ex.id) : []
   const noLoad = ex ? noLoadLabel(ex.equipment, plan?.kg ?? 0) : undefined
   const { kg: startKg, reps: startReps } = stepStart(session, step, list)
+  // the person's own note from their plan, and a weight left blank to be set now
+  const planItem = layout.blocks.find((b) => b.id === step.blockId)?.items[step.item]
+  const note = planItem && planItem.type !== 'light' ? planItem.extra?.note : undefined
+  const speed = planItem && planItem.type !== 'light' ? [planItem.extra?.speed, planItem.extra?.incline && `${planItem.extra.incline} incline`].filter(Boolean).join(', ') : ''
+  const ask = step.kind === 'set' && log?.ask && log.sets.length === 0 ? log.ask.reps : undefined
   const [kg, setKg] = useState(startKg)
   const [reps, setReps] = useState(startReps)
   const up = nextAbove(list, kg), down = nextBelow(list, kg)
@@ -298,6 +303,10 @@ function StepScreen({ step, session, steps, units, loadable, resting, timedRunni
           )}
         </div>
       )}
+
+      {ask !== undefined && <p role="note" className="rounded-2xl border border-accent/60 bg-accent/10 p-3 text-base font-semibold">Set your normal {ask}-rep weight now, then tap Done. Your plan left this one blank.</p>}
+      {speed && <p className="text-lg font-semibold">{speed}</p>}
+      {note && <p className="rounded-2xl bg-surface2 p-3 text-base"><span className="font-semibold">Your note: </span>{note}</p>}
 
       {step.cues.length > 0 && (
         <ul className="space-y-1 text-lg">

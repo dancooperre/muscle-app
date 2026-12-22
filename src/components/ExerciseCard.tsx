@@ -22,6 +22,8 @@ interface Props {
   /** The exercise to do next: shown open. Others are collapsed to one line. */
   active?: boolean
   index?: number
+  /** the person's own note from their plan. Stays on this phone. */
+  note?: string
 }
 
 const RATINGS: { v: Rating; label: string; hint: string }[] = [
@@ -69,7 +71,7 @@ function SetEntry({ startKg, startReps, loadable, units, onLog, locked, label }:
   )
 }
 
-export default function ExerciseCard({ log, units, level, loadable, platesKg, locked, onLog, onUndo, onRate, onSwap, active = false, index = 0 }: Props) {
+export default function ExerciseCard({ log, units, level, loadable, platesKg, locked, onLog, onUndo, onRate, onSwap, active = false, index = 0, note }: Props) {
   const [openState, setOpen] = useState<boolean | undefined>(undefined)
   const ex = getExercise(log.exId)
   const done = isExerciseDone(log)
@@ -97,7 +99,7 @@ export default function ExerciseCard({ log, units, level, loadable, platesKg, lo
       {open && <>
       <div className="mt-1 flex items-center justify-between gap-2">
         {log.swappedFrom ? <p className="text-xs text-muted">Swapped from {getExercise(log.swappedFrom).name}</p> : <span />}
-        {onSwap && cur === 0 && !locked && <Button variant="secondary" size="sm" icon="swap" onClick={onSwap} aria-label={`Swap ${ex.name} for another ${ex.primary[0]} exercise`}>Swap</Button>}
+        {onSwap && cur === 0 && !locked && <Button variant="secondary" size="sm" icon="swap" onClick={onSwap} aria-label={ex.primary[0] ? `Swap ${ex.name} for another ${ex.primary[0]} exercise` : `Swap ${ex.name} for your other option`}>Swap</Button>}
       </div>
 
       <p className="mt-2 font-semibold text-accent">
@@ -107,8 +109,12 @@ export default function ExerciseCard({ log, units, level, loadable, platesKg, lo
       </p>
       {advanced && <p className="text-sm text-muted">Heavy top set (leave 1 rep in reserve), then lighter back-off sets at {fmtWeight(log.plan[1]?.kg ?? first.kg, units)} (2 in reserve).</p>}
       {per && <p className="text-sm text-muted">Load: {fmtWeight(bar, units)} bar{per.length ? ` + each side ${per.map((p) => showPlate(p, units)).join(' + ')} ${unit}` : ''}.</p>}
+      {log.ask && log.sets.length === 0 && <p role="note" className="mt-2 rounded-2xl border border-accent/60 bg-accent/10 p-3 text-sm font-semibold">Your plan says to use your normal {log.ask.reps}-rep weight. We left it blank: set the weight you would normally lift for {log.ask.reps} reps, then log the set.</p>}
+      {note && <p className="mt-2 rounded-2xl bg-surface2 p-3 text-sm"><span className="font-semibold">Your note: </span>{note}</p>}
       <Why>
-        {log.first
+        {log.source === 'plan'
+          ? `This comes from your own plan: ${log.plan.length} sets of ${log.range[0] === log.range[1] ? log.range[0] : `${log.range[0]} to ${log.range[1]}`} reps, with the weight you wrote rounded to what you own. Once you rate it Easy, Ideal or Hard, the usual progression takes over: reps first, then weight.`
+          : log.first
           ? `First time with this exercise, so this is an estimate: about ${Math.round(ex.startPct * 100)}% of your body weight for your level, rounded to what you own. Change it if it is too heavy or light. Your ratings tune it from here.`
           : `Your target from last time: ${ex.big ? 'big lift' : 'accessory'}, reps first, then weight when every set hits ${log.range[1]} reps.`}
         {' '}Rep range {log.range[0]}-{log.range[1]}: {ex.big ? 'heavier big lifts' : 'lighter accessory work'}.

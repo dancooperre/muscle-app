@@ -15,6 +15,7 @@ const Plan = lazy(() => import('./pages/Plan'))
 const More = lazy(() => import('./pages/More'))
 const Checkin = lazy(() => import('./pages/Checkin'))
 const Workout = lazy(() => import('./pages/Workout'))
+const MyPlan = lazy(() => import('./pages/MyPlan'))
 const Answers = lazy(() => import('./pages/Answers'))
 
 function Shell() {
@@ -30,6 +31,7 @@ function Shell() {
         <Route path="/answers" element={<Answers />} />
         <Route path="/checkin" element={<Checkin />} />
         <Route path="/workout" element={<Workout />} />
+        <Route path="/mine" element={<MyPlan />} />
         <Route path="/eat" element={<Soon title="Eat" step={4} text="Shake builder, meal checklist and shopping list." />} />
         <Route path="/progress" element={<Soon title="Progress" step={5} text="Weight trend, personal records and weekly check." />} />
         <Route path="/more" element={<More />} />

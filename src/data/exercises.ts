@@ -28,6 +28,8 @@ export interface Exercise {
   startPct: number
   steps: string[]
   tips: string[]
+  /** the user's own exercise from an imported plan (not in the library) */
+  custom?: boolean
 }
 
 const LOWER: Pattern[] = ['squat', 'hinge', 'lunge', 'glute', 'legCurl', 'legExt', 'calf']
@@ -316,11 +318,130 @@ export const EXERCISES: Exercise[] = [
   x('kb-row', 'Kettlebell row', 'hPull', 'kettlebells', ['upper back', 'lats'], { simple: true, start: 0.2, sec: ['biceps'] },
     ['Put one hand on a bench or chair and hold the kettlebell in the other hand.', 'Pull it to your hip, keeping your back flat.', 'Lower until your arm is straight.'],
     ['Do not twist your body.', 'Do the same reps on each side.']),
+  // ---- added for imported plans (Step 2C) ----
+  x('machine-row', 'Machine row', 'hPull', 'machines', ['upper back', 'lats'], { simple: true, start: 0.5, sec: ['biceps', 'rear delts'] },
+    ['Adjust the seat so the handles are at chest height, chest against the pad.', 'Pull the handles back, squeezing your shoulder blades together.', 'Return slowly until your arms are straight.'],
+    ['Do not shrug your shoulders up.', 'Pause for a second when your elbows pass your ribs.']),
+  x('kb-around-the-world', 'Kettlebell around-the-world', 'core', 'kettlebells', ['core', 'shoulders'], { simple: true, start: 0.12 },
+    ['Stand tall holding the kettlebell at your belly.', 'Pass it around your waist from hand to hand, keeping your hips still.', 'Do half the reps one way, then the other way.'],
+    ['Squeeze your glutes so your back does not sway.', 'Start light: it is a control move, not a strength move.']),
+  x('kb-side-swing', 'Kettlebell side swing', 'hinge', 'kettlebells', ['glutes', 'hamstrings', 'core'], { avoid: ['lower back'], start: 0.2 },
+    ['Stand with the kettlebell on one side, hinge and hold it with the near hand.', 'Snap your hips forward so the bell swings out to the side to hip or chest height.', 'Let it swing back past your thigh and repeat, then switch sides.'],
+    ['The power comes from your hips, not your arm.', 'Keep your chest tall and your back flat.']),
+  x('kb-side-bend', 'Kettlebell side bend', 'core', 'kettlebells', ['core'], { simple: true, start: 0.15 },
+    ['Stand tall holding a kettlebell in one hand at your side.', 'Lean sideways toward the bell, keeping your hips square.', 'Come back up using your side muscles, then switch sides.'],
+    ['Move slowly, with no twisting.', 'Keep your other hand light on your hip.']),
+  x('kb-seated-pass', 'Seated kettlebell pass', 'core', 'kettlebells', ['core'], { simple: true, start: 0.12 },
+    ['Sit on the floor, knees bent, leaning back a little.', 'Pass the kettlebell from one hand to the other around your body.', 'Keep your chest lifted and switch directions halfway.'],
+    ['Do not round your back.', 'Keep your feet down if balance is hard.']),
+  x('kb-toss', 'Kettlebell toss', 'core', 'kettlebells', ['core', 'shoulders'], { simple: true, start: 0.08 },
+    ['Stand with space around you and hold a light kettlebell by the handle.', 'Toss it a short way up in front of you and catch it with both hands.', 'Absorb the catch by bending your knees a little.'],
+    ['Use a light bell and keep the toss low.', 'Clear the floor and your toes before you start.']),
+  x('incline-front-raise', 'Incline front raise', 'sideDelt', 'dumbbells', ['shoulders'], { start: 0.05, sec: ['chest'] },
+    ['Lie chest down or sit on a bench set to a steep incline, holding light dumbbells.', 'Raise both arms straight in front of you to about shoulder height.', 'Lower slowly.'],
+    ['Light weight, no swinging.', 'Keep your ribs down and neck relaxed.']),
+  x('one-arm-reverse-pushdown', 'One-arm reverse-grip pushdown', 'triceps', 'cables', ['triceps'], { simple: true, start: 0.1 },
+    ['Set a high pulley with a single handle and hold it palm up.', 'Keep your elbow at your side and push the handle down until your arm is straight.', 'Return slowly, then switch arms.'],
+    ['Do not let the elbow drift forward.', 'Use less weight than a normal pushdown.']),
+  x('single-arm-pushdown', 'Single-arm pushdown', 'triceps', 'cables', ['triceps'], { simple: true, start: 0.12 },
+    ['Set a high pulley with a single handle, elbow tucked at your side.', 'Push the handle down until your arm is straight.', 'Return slowly, then switch arms.'],
+    ['Keep your shoulder down and still.', 'Do the same reps on each arm.']),
+  x('weighted-plank', 'Weighted plank', 'core', 'bodyweight', ['core'], { start: 0 },
+    ['Get into a forearm plank with a straight line from head to heels.', 'Have a partner rest a plate on your upper back, or use a loaded backpack.', 'Hold, breathing steadily.'],
+    ['Stop the set if your hips sag.', 'Count each second as a rep.']),
+  x('neutral-grip-pulldown', 'Neutral-grip pulldown', 'vPull', 'machines', ['lats'], { simple: true, start: 0.45, sec: ['biceps', 'upper back'] },
+    ['Hold the close parallel handle with palms facing each other.', 'Pull the handle to your upper chest, elbows down and in.', 'Return slowly until your arms are straight.'],
+    ['Do not lean back far.', 'A friendly grip for sore shoulders and wrists.']),
+  x('reverse-cable-curl', 'Reverse cable curl', 'biceps', 'cables', ['forearms', 'biceps'], { simple: true, start: 0.12 },
+    ['Face a low pulley and hold a bar with your palms facing down.', 'Curl the bar up, keeping your wrists straight.', 'Lower slowly.'],
+    ['Elbows stay at your sides.', 'Go lighter than a normal curl.']),
+  x('reverse-cable-fly', 'Reverse cable fly', 'rearDelt', 'cables', ['rear delts'], { simple: true, start: 0.05, sec: ['upper back'] },
+    ['Set two high pulleys, cross the handles and hold the opposite ones.', 'Open your arms out to the sides, thumbs pointing back.', 'Return slowly with soft elbows.'],
+    ['Light weight, no shrugging.', 'Squeeze your shoulder blades gently at the end.']),
 ]
 
 export const EXERCISE_BY_ID: Record<string, Exercise> = Object.fromEntries(EXERCISES.map((e) => [e.id, e]))
+/** The user's own exercises from imported plans. Filled from the saved data when the app starts. */
+let custom: Record<string, Exercise> = {}
+export function registerCustomExercises(list: Record<string, Exercise>): void { custom = list }
+export const customExercises = () => custom
+/** A saved workout can mention an own exercise whose plan was removed later: still show it by name. */
+const stub = (id: string): Exercise => {
+  const words = id.slice(4).replace(/-/g, ' ').trim() || 'exercise'
+  return { id, name: words[0].toUpperCase() + words.slice(1), pattern: 'core', equipment: 'bodyweight', region: 'upper', primary: [], secondary: [], big: false, simple: true, avoid: [], startPct: 0, steps: [], tips: [], custom: true }
+}
 export const getExercise = (id: string): Exercise => {
-  const e = EXERCISE_BY_ID[id]
-  if (!e) throw new Error(`Unknown exercise ${id}`)
-  return e
+  const e = EXERCISE_BY_ID[id] ?? custom[id]
+  if (e) return e
+  if (typeof id === 'string' && id.startsWith('own:')) return stub(id)
+  throw new Error(`Unknown exercise ${id}`)
+}
+export const hasExercise = (id: string): boolean => !!(EXERCISE_BY_ID[id] ?? custom[id]) || (typeof id === 'string' && id.startsWith('own:'))
+
+/** Other names people use for an exercise. Matching tidies both sides first (db = dumbbell, kb = kettlebell). */
+export const NICKNAMES: Record<string, string[]> = {
+  'back-squat': ['squat', 'barbell squat', 'bb squat', 'back squat'],
+  'goblet-squat': ['db goblet squat', 'dumbbell goblet squat'],
+  'leg-press': ['machine leg press', 'sled leg press'],
+  deadlift: ['conventional deadlift', 'bb deadlift', 'dead lift'],
+  'romanian-deadlift': ['rdl', 'romanian dl', 'barbell rdl', 'stiff leg deadlift'],
+  'dumbbell-rdl': ['db rdl', 'dumbbell romanian deadlift'],
+  'hip-thrust': ['barbell hip thrust', 'glute bridge thrust'],
+  'walking-lunge': ['walking lunges', 'db walking lunge'],
+  'split-squat': ['db split squat', 'bulgarian split squat', 'rear foot elevated split squat'],
+  'seated-leg-curl': ['hamstring curl', 'seated hamstring curl'],
+  'lying-leg-curl': ['prone leg curl', 'lying hamstring curl'],
+  'standing-calf-raise': ['calf raise', 'standing calf raises'],
+  'bench-press': ['bb bench press', 'flat bench', 'barbell bench', 'flat bench press', 'bench'],
+  'db-bench-press': ['db bench', 'dumbbell bench', 'flat db press', 'dumbbell press'],
+  'machine-chest-press': ['chest press', 'chest press machine'],
+  'push-up': ['pushup', 'push ups', 'press up'],
+  dip: ['dips', 'chest dip', 'parallel bar dip', 'tricep dip'],
+  'incline-db-press': ['incline dumbbell press', 'incline db bench', 'incline dumbbell bench press'],
+  'incline-bench-press': ['incline barbell press', 'incline bench', 'incline bb press'],
+  'cable-fly': ['cable crossover', 'cable flye', 'cable flies'],
+  'db-fly': ['dumbbell fly', 'dumbbell flye', 'db flye', 'chest fly'],
+  'pec-deck': ['pec fly machine', 'machine fly', 'pec deck fly'],
+  'overhead-press': ['ohp', 'military press', 'barbell shoulder press', 'standing press', 'shoulder press barbell'],
+  'db-shoulder-press': ['dumbbell shoulder press', 'db ohp', 'seated db press', 'shoulder press'],
+  'lateral-raise': ['db lateral raise', 'side raise', 'side lateral raise', 'lat raise', 'dumbbell side raise'],
+  'rear-delt-fly': ['rear delt raise', 'reverse fly', 'db reverse fly', 'bent over rear delt fly', 'bent-over rear delt fly'],
+  'reverse-pec-deck': ['rear delt machine', 'reverse fly machine'],
+  'face-pull': ['face pulls', 'rope face pull'],
+  'db-shrug': ['dumbbell shrug', 'shrugs', 'db shrugs'],
+  'lat-pulldown': ['lat pull down', 'pulldown', 'wide grip pulldown', 'lat pulldowns', 'pull down'],
+  'pull-up': ['pullup', 'pull ups', 'pullups', 'overhand pull up'],
+  'chin-up': ['chinup', 'chin ups', 'chinups', 'underhand pull up'],
+  'barbell-row': ['bb row', 'bent over row', 'bent-over row', 'barbell bent over row', 'pendlay row'],
+  'db-row': ['one arm db row', 'one-arm dumbbell row', 'single arm db row', 'dumbbell row', 'single arm dumbbell row'],
+  'seated-cable-row': ['cable row', 'seated row', 'low row'],
+  'chest-supported-row': ['incline db row', 'seal row', 'chest supported db row'],
+  'inverted-row': ['bodyweight row', 'australian pull up', 'body row'],
+  'db-curl': ['dumbbell curl', 'bicep curl', 'biceps curl', 'db bicep curl', 'alternating curl'],
+  'barbell-curl': ['bb curl', 'ez bar curl', 'ez curl', 'straight bar curl'],
+  'hammer-curl': ['db hammer curl', 'dumbbell hammer curl', 'hammers'],
+  'cable-curl': ['cable bicep curl', 'cable biceps curl'],
+  'triceps-pushdown': ['tricep pushdown', 'rope pushdown', 'cable pushdown', 'triceps pressdown', 'pressdown', 'tricep rope pushdown'],
+  'overhead-triceps-extension': ['overhead tricep extension', 'french press', 'db overhead extension'],
+  'skull-crusher': ['skullcrusher', 'lying triceps extension', 'ez bar skull crusher', 'skull crushers'],
+  plank: ['front plank', 'forearm plank', 'planks'],
+  'cable-crunch': ['kneeling cable crunch', 'rope crunch'],
+  'hanging-leg-raise': ['hanging knee raise', 'leg raise', 'hanging leg raises'],
+  'kb-goblet-squat': ['kettlebell goblet squat'],
+  'kb-swing': ['kettlebell swing', 'russian swing', 'two hand swing', 'kb swings'],
+  'kb-press': ['kettlebell press', 'kettlebell shoulder press', 'kb overhead press'],
+  'kb-row': ['kettlebell row', 'one arm kb row'],
+  'machine-row': ['seated machine row', 'hammer strength row', 'machine seated row', 'plate loaded row'],
+  'kb-around-the-world': ['kb around the world', 'kettlebell around the world', 'kettlebell halo around the body', 'around the world'],
+  'kb-side-swing': ['kettlebell side swing', 'kb side swing', 'lateral kettlebell swing'],
+  'kb-side-bend': ['kettlebell side bend', 'kb side bend', 'kettlebell windmill side bend'],
+  'kb-seated-pass': ['seated kettlebell pass', 'kb seated pass', 'seated kb pass', 'seated kettlebell circle'],
+  'kb-toss': ['kettlebell toss', 'kb toss', 'kettlebell hand to hand toss'],
+  'incline-front-raise': ['incline db front raise', 'incline dumbbell front raise', 'incline bench front raise'],
+  'one-arm-reverse-pushdown': ['one arm reverse grip pushdown', 'one-arm reverse pushdown', 'single arm reverse grip pushdown', 'one arm reverse grip triceps pushdown'],
+  'single-arm-pushdown': ['single arm pushdown', 'one arm pushdown', 'one arm tricep pushdown', 'single arm tricep pushdown', 'one arm triceps pushdown'],
+  'weighted-plank': ['plate plank', 'loaded plank', 'weighted forearm plank'],
+  'neutral-grip-pulldown': ['neutral grip pulldown', 'close grip pulldown', 'parallel grip pulldown', 'neutral pulldown', 'v bar pulldown'],
+  'reverse-cable-curl': ['reverse grip cable curl', 'cable reverse curl', 'reverse curl cable'],
+  'reverse-cable-fly': ['reverse cable crossover', 'cable reverse fly', 'cable rear delt fly', 'reverse cable flye'],
 }

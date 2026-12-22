@@ -19,6 +19,12 @@ export interface ExerciseLog {
   next?: Target
   why?: string
   swappedFrom?: string
+  /** imported plan: weight left blank, asked at the first set ("normal 10-rep weight") */
+  ask?: { reps: number }
+  /** came from the person's own plan */
+  source?: 'plan'
+  /** imported plan ("A or B"): what Swap cycles through, besides the exercise itself */
+  alts?: string[]
 }
 /** One workout. Saved to the phone after every single set. */
 export interface SessionLog {
@@ -48,6 +54,7 @@ export const isStarted = (s: SessionLog | undefined): s is SessionLog => !!s && 
 
 export const toLog = (p: PlannedExercise, swappedFrom?: string): ExerciseLog => ({
   exId: p.exId, range: p.range, target: p.target, plan: p.sets, first: p.first, sets: [], ...(swappedFrom ? { swappedFrom } : {}),
+  ...(p.ask ? { ask: p.ask } : {}), ...(p.source ? { source: p.source } : {}), ...(p.alts?.length ? { alts: p.alts } : {}),
 })
 
 export function startSession(date: string, focus: string, planned: PlannedExercise[], deload: boolean, now: number): SessionLog {
@@ -91,7 +98,7 @@ export function rateExercise(s: SessionLog, i: number, rating: Rating, ctx: Rate
 export function swapExercise(s: SessionLog, i: number, planned: PlannedExercise): SessionLog {
   const ex = s.exercises[i]
   if (!ex || ex.sets.length > 0) return s
-  return setEx(s, i, (e) => toLog(planned, e.swappedFrom ?? e.exId))
+  return setEx(s, i, (e) => toLog({ ...planned, ...(e.alts ? { alts: e.alts } : {}) }, e.swappedFrom ?? e.exId))
 }
 
 export const finishSession = (s: SessionLog, now: number): SessionLog => ({ ...s, finishedAt: now, restEndsAt: undefined })

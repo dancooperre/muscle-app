@@ -78,17 +78,17 @@ export function fillTemplate(template: string, name: string | undefined, vars: R
 export const reminderText = (kind: ReminderKind, name: string | undefined, vars: Record<string, string | number> = {}) =>
   fillTemplate(TEMPLATES[kind], name, vars)
 
-export const workoutLabel = (d: Pick<PlanDay, 'focus'>) => (d.focus === 'Rest' ? 'a rest day' : `${d.focus} workout`)
+export const workoutLabel = (d: Pick<PlanDay, 'focus'> & { label?: string }) => (d.focus === 'Rest' ? 'a rest day' : d.label ? d.label : `${d.focus} workout`)
 
 /** A calendar file for the week's lifting days, with an alert on each. Built and personalised on the phone. */
-export function buildWeekIcs(days: { date: string; focus: PlanDay['focus'] }[], name: string | undefined, mins: number, count: RemindCount, hour = 18): string {
+export function buildWeekIcs(days: { date: string; focus: PlanDay['focus']; label?: string }[], name: string | undefined, mins: number, count: RemindCount, hour = 18): string {
   const events: CalEvent[] = days.filter((d) => d.focus !== 'Rest').map((d) => {
     const [y, m, dd] = d.date.split('-').map(Number)
     const start = new Date(y, m - 1, dd, hour, 0, 0)
     return {
       uid: `${d.date}-workout@muscle-app`,
-      title: `${d.focus} workout`,
-      description: reminderText('workout', name, { workout: `your ${d.focus} workout` }),
+      title: d.label ?? `${d.focus} workout`,
+      description: reminderText('workout', name, { workout: d.label ? `your ${d.label} workout` : `your ${d.focus} workout` }),
       start,
       end: new Date(start.getTime() + mins * 60000),
       alarmMinutes: count === 'morning' ? [0] : [30, 0],

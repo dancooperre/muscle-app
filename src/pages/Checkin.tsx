@@ -2,17 +2,18 @@ import { useMemo, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { isComplete, useStore } from '../store'
 import { Button, Card, Chip, LinkButton, Screen, Why } from '../components/ui'
-import { DAY_NAMES, busyDaysFrom, effectiveTrainingDays, hasSports } from '../lib/plan'
+import { DAY_NAMES, dayTitle, busyDaysFrom, effectiveTrainingDays, hasSports } from '../lib/plan'
 import { addDays, logsInWeek, planWeek, weekKey, weeklyKcalAdjust } from '../lib/week'
 import { calorieTarget, proteinTarget } from '../lib/nutrition'
 import { greet } from '../lib/name'
+import { customSchedule } from '../lib/plandraft'
 import { TimeBanner } from '../components/TimeBanner'
 import { defaultTimes, nextWeekOverride, splitTotal, totalOf } from '../lib/timeset'
 
 /** Sunday check-in: sports days for the coming week, then rebuild next week's workouts around them. */
 export default function Checkin() {
   const nav = useNavigate()
-  const { profile, logs, weeks, saveWeek, setTimeOverride } = useStore()
+  const { profile, logs, weeks, saveWeek, setTimeOverride, customPlan } = useStore()
   const [tsel, setTsel] = useState<number | 'usual'>('usual')
   const today = useMemo(() => new Date(), [])
   const thisKey = weekKey(today)
@@ -30,7 +31,7 @@ export default function Checkin() {
   const eff = effectiveTrainingDays(p)
   const kcal = calorieTarget({ sex: p.sex, kg: p.weightKg, cm: p.heightCm, age: p.age, days: eff, goal: p.goal })
   const protein = proteinTarget(p.weightKg, p.goal).grams
-  const preview = planWeek({ profile: p, key: nextKey, baseKcal: kcal, baseProtein: protein, sportsDays: picked, logs: [], kcalAdjust: adj.kcal })
+  const preview = planWeek({ profile: p, key: nextKey, baseKcal: kcal, baseProtein: protein, sportsDays: picked, logs: [], kcalAdjust: adj.kcal, customDays: customSchedule(customPlan) })
   const toggle = (d: number) => setPicked((l) => (l.includes(d) ? l.filter((x) => x !== d) : [...l, d].sort((a, b) => a - b)))
   const accept = () => {
     if (sports) saveWeek(nextKey, { sportsDays: picked, kcalAdjust: adj.kcal, acceptedAt: Date.now() })
@@ -78,7 +79,7 @@ export default function Checkin() {
             <li key={d.name} className="flex min-h-11 items-center justify-between">
               <span className="font-medium">{d.name}</span>
               <span className="text-right">
-                <span className={d.focus === 'Rest' ? 'text-muted' : 'font-semibold text-accent'}>{d.focus}{d.light ? ' (light)' : ''}</span>
+                <span className={d.focus === 'Rest' ? 'text-muted' : 'font-semibold text-accent'}>{dayTitle(d)}{d.light ? ' (light)' : ''}</span>
                 {d.busy && <span className="block text-xs text-muted">sports day</span>}
               </span>
             </li>

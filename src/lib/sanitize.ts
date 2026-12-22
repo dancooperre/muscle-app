@@ -2,6 +2,8 @@
  * Saved data can be damaged (an old version, a bad import, a browser glitch).
  * This keeps everything that is valid and drops only what would crash the app.
  */
+import { sanitizeCustomPlan } from './plandraft'
+import { hasExercise } from '../data/exercises'
 type Obj = Record<string, unknown>
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v)
 const num = (v: unknown, min: number, max: number): number | undefined => (typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max ? v : undefined)
@@ -96,6 +98,16 @@ export function sanitizeState(raw: unknown): Obj {
       s.prefs = { voice: pr.voice !== false, beep: pr.beep !== false, startTime: typeof pr.startTime === 'string' && /^\d{1,2}:\d{2}$/.test(pr.startTime) ? pr.startTime : '18:00', cols: cols ?? ['weight', 'rest'] }
     }
   }
+  // the person's own exercises, and the plan built from them
+  const own = plain(raw.ownExercises, (e) => isObj(e) && typeof e.id === 'string' && e.id.startsWith('own:') && typeof e.name === 'string')
+  s.ownExercises = Object.fromEntries(Object.entries(own).map(([k, e]) => {
+    const x = e as Obj
+    const eq = ['barbell', 'dumbbells', 'machines', 'cables', 'bands', 'kettlebells', 'pullup', 'bodyweight'].includes(x.equipment as string) ? x.equipment : 'bodyweight'
+    return [k, { id: k, name: String(x.name).slice(0, 60), pattern: 'core', equipment: eq, region: 'upper', primary: [], secondary: [], big: false, simple: true, avoid: [], startPct: 0, steps: [], tips: [], custom: true }]
+  }))
+  const cp = sanitizeCustomPlan(raw.customPlan, (id) => hasExercise(id))
+  if (cp) s.customPlan = cp
+  else delete s.customPlan
   if (s.programStart !== undefined && !ymd(s.programStart)) delete s.programStart
   if (s.units !== 'metric' && s.units !== 'imperial') delete s.units
   for (const k of ['done', 'unitsSet']) if (k in s && typeof s[k] !== 'boolean') delete s[k]

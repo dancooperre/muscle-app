@@ -17,7 +17,13 @@ export interface PlanDay {
   light?: boolean
   /** fat-loss goal: cardio planned on this rest day */
   cardio?: CardioKind
+  /** a plan the person built or imported: the day's own name, and which of their days it is */
+  label?: string
+  custom?: string
 }
+
+/** What to call a day: their own name for it, or the split's focus. */
+export const dayTitle = (d: { focus: string; label?: string }): string => d.label ?? d.focus
 export interface Split { name: string; focuses: Focus[]; why: string }
 
 /** Days a week overrides the level's usual split when they clash. */

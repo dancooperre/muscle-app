@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import { isComplete, useStore } from '../store'
+import { customDayFor, customSchedule, summary, type DDay } from '../lib/plandraft'
+import { dayTitle } from '../lib/plan'
 import { GENTLE_WEEKS, GOAL_LABEL, calorieTarget, deficitFor, isHeavyBeginner, maintenanceKcal, proteinTarget, surplusFor, weeklyGainRange, weeklyLossRange } from '../lib/nutrition'
 import { cardioSession } from '../lib/cardio'
 import { LEVEL_INFO, activityNames, effectiveTrainingDays, fitNotes, hasSports } from '../lib/plan'
@@ -17,6 +19,7 @@ import ReminderBanner from '../components/ReminderBanner'
 import { TimeBanner } from '../components/TimeBanner'
 
 const factorText = (d: number) => (d <= 3 ? '1.45' : d === 4 ? '1.55' : '1.65')
+const ownSummary = (d: DDay | undefined) => { if (!d) return 'Your own plan'; const s = summary(d); return `${s.exercises} ${s.exercises === 1 ? 'exercise' : 'exercises'}, ${s.sets} sets${s.timed ? `, ${s.timed} timed` : ''}` }
 const setsText = (d: DayPlan) => Object.entries(d.sets).map(([r, n]) => `${r} ${n} sets`).join(' · ')
 
 export default function Plan() {
@@ -26,6 +29,7 @@ export default function Plan() {
   const weeks = useStore((s) => s.weeks)
   const moves = useStore((s) => s.moves)
   const programStart = useStore((s) => s.programStart)
+  const customPlan = useStore((s) => s.customPlan)
   const ensureStart = useStore((s) => s.ensureStart)
   const [which, setWhich] = useState<'this' | 'next'>('this')
   const [sel, setSel] = useState<number | undefined>()
@@ -59,7 +63,7 @@ export default function Plan() {
   const adj = override ? override.kcalAdjust : lastWeek.kcal
   const weekNo = programWeek(programStart ?? thisKey, key)
   const deload = isDeloadWeek(weekNo)
-  const wk = planWeek({ profile: p, key, baseKcal: kcal, baseProtein: protein.grams, sportsDays: override?.sportsDays, logs, kcalAdjust: adj, deload, weekNo, moves: movesForWeek(moves, key) })
+  const wk = planWeek({ profile: p, key, baseKcal: kcal, baseProtein: protein.grams, sportsDays: override?.sportsDays, logs, kcalAdjust: adj, deload, weekNo, moves: movesForWeek(moves, key), customDays: customSchedule(customPlan) })
   const { split, days, notes } = wk
   const fit = fitNotes({ ...p, week: days })
   const todayPlan = which === 'this' ? days[weekdayIndex(today)] : undefined
@@ -113,8 +117,8 @@ export default function Plan() {
             </>
           ) : (
             <>
-              <h2 className="mt-1 text-2xl font-extrabold">{todayPlan.focus} workout{todayPlan.light ? ' (light)' : ''}</h2>
-              <p className="mt-1 flex flex-wrap gap-1.5 text-sm text-muted">{Object.entries(todayPlan.sets).map(([r, n]) => <Badge key={r} tone="accent">{r} · {n} sets</Badge>)}{deload && <Badge>deload</Badge>}{todayPlan.busy && <Badge>+ sport</Badge>}</p>
+              <h2 className="mt-1 text-2xl font-extrabold">{todayPlan.label ?? `${todayPlan.focus} workout`}{todayPlan.light ? ' (light)' : ''}</h2>
+              <p className="mt-1 flex flex-wrap gap-1.5 text-sm text-muted">{todayPlan.custom ? <Badge tone="accent">{ownSummary(customDayFor(customPlan, todayPlan.custom))}</Badge> : Object.entries(todayPlan.sets).map(([r, n]) => <Badge key={r} tone="accent">{r} · {n} sets</Badge>)}{deload && <Badge>deload</Badge>}{todayPlan.busy && <Badge>+ sport</Badge>}</p>
               {cut && todayPlan.steps && <p className="mt-2 text-sm text-muted">Step goal: <b className="text-text">{todayPlan.steps.toLocaleString()} steps</b></p>}
               <LinkButton to="/workout" variant="primary" size="lg" block icon="bolt" className="mt-4">Start workout</LinkButton>
             </>
@@ -178,7 +182,7 @@ export default function Plan() {
             const lift = d.focus !== 'Rest'
             return (
               <li key={d.name}>
-                <button onClick={() => setSel(i)} aria-pressed={on} aria-label={`${d.name}: ${d.focus === 'Rest' && d.cardio ? 'cardio' : d.focus}${d.busy ? ', sport' : ''}${isToday ? ', today' : ''}`}
+                <button onClick={() => setSel(i)} aria-pressed={on} aria-label={`${d.name}: ${d.focus === 'Rest' && d.cardio ? 'cardio' : dayTitle(d)}${d.busy ? ', sport' : ''}${isToday ? ', today' : ''}`}
                   className={cx('flex min-h-[4.25rem] w-full flex-col items-center justify-between rounded-2xl border py-2 text-xs transition',
                     on ? 'border-accent bg-accent/15' : 'border-line bg-surface2', isToday && !on && 'border-accent/50')}>
                   <span className={cx('font-semibold', isToday ? 'text-accent' : 'text-muted')}>{d.name.slice(0, 3)}</span>
@@ -192,9 +196,9 @@ export default function Plan() {
         </ol>
         {shown && (
           <div className="rise mt-3 rounded-2xl bg-surface2 p-3" aria-live="polite">
-            <p className="flex items-baseline justify-between"><span className="font-bold">{shown.name}</span><span className={cx('font-semibold', shown.focus === 'Rest' && !shown.cardio ? 'text-muted' : 'text-accent')}>{shown.focus === 'Rest' && shown.cardio ? 'Cardio' : shown.focus}{shown.light ? ' (light)' : ''}</span></p>
+            <p className="flex items-baseline justify-between"><span className="font-bold">{shown.name}</span><span className={cx('font-semibold', shown.focus === 'Rest' && !shown.cardio ? 'text-muted' : 'text-accent')}>{shown.focus === 'Rest' && shown.cardio ? 'Cardio' : dayTitle(shown)}{shown.light ? ' (light)' : ''}</span></p>
             <p className="mt-1 text-sm text-muted">
-              {shown.focus !== 'Rest' ? `${setsText(shown)}${shown.shrunk ? ' · shrunk' : ''}. ` : ''}
+              {shown.focus !== 'Rest' ? `${shown.custom ? ownSummary(customDayFor(customPlan, shown.custom)) : setsText(shown)}${shown.shrunk ? ' · shrunk' : ''}. ` : ''}
               {cardioOf(shown) ? `${cardioOf(shown)!.title}, ${cardioOf(shown)!.mins} min: ${cardioOf(shown)!.options.join(', ')}. ` : ''}
               {cut && shown.steps ? `${shown.steps.toLocaleString()} steps. ` : ''}
               {shown.busy ? `Plus your ${mine || 'activity'}. ` : ''}
@@ -218,6 +222,8 @@ export default function Plan() {
           </Button>
         )}
       </Card>
+
+      <LinkButton to="/mine" variant="secondary" block icon="edit">{customPlan ? 'Your own plan: edit or change' : 'Build my own plan or import one'}</LinkButton>
 
       {(notes.length > 0 || fit.length > 0) && (
         <Card>

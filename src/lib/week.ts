@@ -1,4 +1,5 @@
 import { busyDaysFrom, weeklySchedule, type PlanDay, type Split } from './plan'
+import type { CustomDay } from './plandraft'
 import { deloadSets } from './program'
 import { GENTLE_WEEKS, isHeavyBeginner, stepGoal } from './nutrition'
 import type { Activity, BodyFocus, Goal, Level, LiftOnTop } from './types'
@@ -75,6 +76,8 @@ export interface WeekInput {
   moves?: { from: number; to: number }[]
   /** program week number (1 = first week), used for the step goal and joint-friendly start */
   weekNo?: number
+  /** the person's own plan: which of their days fall on which weekday. Replaces the automatic schedule. */
+  customDays?: CustomDay[]
 }
 
 const hasLift = (d: DayPlan) => d.focus !== 'Rest'
@@ -94,6 +97,13 @@ export function planWeek(i: WeekInput): { split: Split; days: DayPlan[]; notes: 
     kcal: i.baseKcal + adj, protein: i.baseProtein,
     ...(cut ? { steps: stepGoal({ heavyBeginner: heavy, week: weekNo }) } : {}),
   }))
+  if (i.customDays?.length) {
+    for (const d of days) {
+      const c = i.customDays.find((x) => x.day === d.day)
+      if (c) Object.assign(d, { focus: 'Full body' as const, sets: { upper: 3, lower: 3 }, light: undefined, cardio: undefined, label: c.name, custom: c.id })
+      else Object.assign(d, { focus: 'Rest' as const, sets: {}, light: undefined, label: undefined, custom: undefined })
+    }
+  }
   const notes: string[] = []
   if (i.deload) {
     for (const d of days) d.sets = Object.fromEntries(Object.entries(d.sets).map(([r, n]) => [r, deloadSets(n as number)]))
@@ -102,8 +112,8 @@ export function planWeek(i: WeekInput): { split: Split; days: DayPlan[]; notes: 
   for (const m of i.moves ?? []) {
     const a = days[m.from], b = days[m.to]
     if (!a || !b || a.focus === 'Rest' || b.focus !== 'Rest') continue
-    Object.assign(b, { focus: a.focus, sets: a.sets, light: a.light, movedFrom: m.from, cardio: undefined })
-    Object.assign(a, { focus: 'Rest' as const, sets: {}, light: undefined, movedTo: m.to })
+    Object.assign(b, { focus: a.focus, sets: a.sets, light: a.light, label: a.label, custom: a.custom, movedFrom: m.from, cardio: undefined })
+    Object.assign(a, { focus: 'Rest' as const, sets: {}, light: undefined, label: undefined, custom: undefined, movedTo: m.to })
     notes.push(`You moved ${a.name}'s workout to ${b.name}.`)
   }
   if (adj) notes.push(`+${adj} kcal a day this week, from last week's activity logs.`)
@@ -129,8 +139,8 @@ export function planWeek(i: WeekInput): { split: Split; days: DayPlan[]; notes: 
 
     if (target >= 0) {
       const t = days[target]
-      Object.assign(t, { focus: day.focus, sets: day.sets, light: day.light, movedFrom: d, cardio: undefined })
-      Object.assign(day, { focus: 'Rest' as const, sets: {}, light: undefined, movedTo: target })
+      Object.assign(t, { focus: day.focus, sets: day.sets, light: day.light, label: day.label, custom: day.custom, movedFrom: d, cardio: undefined })
+      Object.assign(day, { focus: 'Rest' as const, sets: {}, light: undefined, label: undefined, custom: undefined, movedTo: target })
       notes.push(`You felt Spent on ${day.name}: moved that workout to ${t.name}, and ${extra}.`)
     } else {
       day.sets = Object.fromEntries(Object.entries(day.sets).map(([r, n]) => [r, Math.min(2, n as number)]))

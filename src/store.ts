@@ -9,6 +9,8 @@ import { migrateState } from './lib/migrate'
 import { sanitizeState } from './lib/sanitize'
 import type { TimeOverride } from './lib/timeset'
 import { DEFAULT_PREFS, type Prefs } from './lib/prefs'
+import { registerCustomExercises, type Exercise } from './data/exercises'
+import type { CustomPlan } from './lib/plandraft'
 
 interface State {
   profile: Partial<Profile>
@@ -31,6 +33,11 @@ interface State {
   /** a temporary change of warm-up, workout and cool-down times */
   timeOverride?: TimeOverride
   prefs: Prefs
+  /** a plan the person built or imported. Without it the app makes the plan. */
+  customPlan?: CustomPlan
+  /** the person's own exercises from imported plans. Kept even if the plan is removed, so old workouts still show. */
+  ownExercises: Record<string, Exercise>
+  setCustomPlan: (p: CustomPlan | undefined, own?: Exercise[]) => void
   setTimeOverride: (o: TimeOverride | undefined) => void
   setPrefs: (p: Partial<Prefs>) => void
   setAnswer: <K extends keyof Profile>(k: K, v: Profile[K]) => void
@@ -69,6 +76,8 @@ const initial = {
   programStart: undefined as string | undefined,
   timeOverride: undefined as TimeOverride | undefined,
   prefs: DEFAULT_PREFS,
+  customPlan: undefined as CustomPlan | undefined,
+  ownExercises: {} as Record<string, Exercise>,
 }
 
 // zustand persist writes to localStorage synchronously on every state change.
@@ -79,6 +88,7 @@ export const useStore = create<State>()(
       setAnswer: (k, v) => set((s) => ({ profile: { ...s.profile, [k]: v } })),
       setStep: (step) => set({ step }),
       setTimeOverride: (timeOverride) => set({ timeOverride }),
+      setCustomPlan: (customPlan, own = []) => set((s) => ({ customPlan, ownExercises: { ...s.ownExercises, ...Object.fromEntries(own.map((e) => [e.id, e])) } })),
       setPrefs: (p) => set((s) => ({ prefs: { ...s.prefs, ...p } })),
       finish: () => set((s) => ({ done: true, step: 0, programStart: s.programStart ?? weekKey(new Date()) })),
       setUnits: (units) => set({ units, unitsSet: true }),
@@ -115,6 +125,11 @@ export const useStore = create<State>()(
     },
   ),
 )
+
+// the person's own exercises must be known before anything draws a workout
+const sync = (s: Pick<State, 'ownExercises'>) => registerCustomExercises(s.ownExercises ?? {})
+sync(useStore.getState())
+useStore.subscribe(sync)
 
 export function isComplete(p: Partial<Profile>): p is Profile {
   return ['sex', 'age', 'heightCm', 'weightKg', 'goal', 'level', 'daysPerWeek'].every(

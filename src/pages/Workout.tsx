@@ -9,10 +9,12 @@ import InstallCard from '../components/InstallCard'
 import { unlockAudio } from '../lib/audio'
 import { fitToMinutes, layoutOf, tableMode, type Layout, type LayoutCtx } from '../lib/blocks'
 import { activeTimes } from '../lib/timeset'
+import { customDayFor, customSchedule, toSession } from '../lib/plandraft'
+import { dayTitle } from '../lib/plan'
 import Icon from '../components/Icon'
 import ExerciseCard from '../components/ExerciseCard'
 import RestTimer from '../components/RestTimer'
-import { movesForWeek, planWeek, weekKey, ymd } from '../lib/week'
+import { addDays, parseYmd, movesForWeek, planWeek, weekKey, ymd } from '../lib/week'
 import { canSwap, generateSession, isDeloadWeek, nextSwap, plan, programWeek, shrinkSets, type GenProfile } from '../lib/program'
 import { finishSession, isExerciseDone, isStarted, logSet, rateExercise, restSeconds, sessionProgress, sessionStats, startSession, swapExercise, undoSet, type SessionLog } from '../lib/session'
 import { loadableFor, type Loadout } from '../lib/loading'
@@ -24,7 +26,7 @@ import { fmtWeight } from '../lib/units'
 
 export default function Workout() {
   const s = useStore()
-  const { profile, units, sessions, progress, swaps, moves, weeks, logs, putSession, updateSession, dropDraft, setProgress, setSwap, moveWorkout, undoMove, ensureStart, prefs, setPrefs, timeOverride } = s
+  const { profile, units, sessions, progress, swaps, moves, weeks, logs, putSession, updateSession, dropDraft, setProgress, setSwap, moveWorkout, undoMove, ensureStart, prefs, setPrefs, timeOverride, customPlan } = s
   const today = useMemo(() => new Date(), [])
   const todayStr = ymd(today)
   const key = weekKey(today)
@@ -36,7 +38,7 @@ export default function Workout() {
   const start = s.programStart ?? key
   const weekNo = programWeek(start, key)
   const deload = isDeloadWeek(weekNo)
-  const wk = planWeek({ profile: p, key, baseKcal: 0, baseProtein: 0, sportsDays: weeks[key]?.sportsDays, logs, deload, moves: movesForWeek(moves, key) })
+  const wk = planWeek({ profile: p, key, baseKcal: 0, baseProtein: 0, sportsDays: weeks[key]?.sportsDays, logs, deload, moves: movesForWeek(moves, key), customDays: customSchedule(customPlan) })
   const lifting = wk.days.filter((d) => d.focus !== 'Rest')
 
   if (lifting.length === 0) {
@@ -59,13 +61,24 @@ export default function Workout() {
   const sameBefore = lifting.filter((d) => d.focus === day.focus && d.date < date).length
   const loadableOf = (id: string) => loadableFor(getExercise(id).equipment, loadout)
 
+  // a plan the person built or imported: their exercises, sets, weights and blocks, not a generated day
+  const cday = customDayFor(customPlan, day.custom)
+  const weekStartDate = parseYmd(key)
+  const refKg = (refDay: number, exId: string, name: string): number | undefined => {
+    const ref = sessions[ymd(addDays(weekStartDate, refDay))]
+    const e = ref?.exercises.find((x) => x.exId === exId || getExercise(x.exId).name === name)
+    return e?.sets.length ? Math.max(...e.sets.map((x) => x.kg)) : undefined
+  }
+  const startKg = (id: string) => plan(getExercise(id), gp, { focus: 'Full body', deload: false, progress: {}, loadout }).target.kg
+  const custom = cday ? toSession(cday, { loadout, progress, deload, startKg, refKg }, date) : undefined
+
   const build = () => {
     const planned = generateSession(gp, { focus: day.focus as Focus, sessionIndex: sameBefore, deload, swaps, progress, loadout })
     const shrunk = day.shrunk ? shrinkSets(planned, 'shrunk') : day.light ? shrinkSets(planned, 'light') : planned
     return fitToMinutes(shrunk, times.workout)
   }
   // the day as a table: the saved draft if there is one, otherwise built fresh
-  const view: SessionLog = stored ?? { ...startSession(date, day.focus, build(), deload, Date.now()), started: false }
+  const view: SessionLog = stored ?? (custom ? { ...custom.session, startedAt: Date.now() } : { ...startSession(date, day.focus, build(), deload, Date.now()), started: false })
   const lctx: LayoutCtx = { equipment: p.equipment ?? [], warmupMins: times.warmup, cooldownMins: times.cooldown }
   const layout: Layout = layoutOf(view, lctx)
   const preview = session ? [] : view.exercises
@@ -73,16 +86,17 @@ export default function Workout() {
   const editDay = (f: (x: SessionLog, l: Layout) => { session: SessionLog; layout: Layout }) => { const r = f(view, layout); putSession({ ...r.session, layout: r.layout }) }
   const logNext = (i: number) => updateSession(date, (x) => { const e = x.exercises[i]; const pl = e.plan[Math.min(e.sets.length, e.plan.length - 1)]; return logSet(x, i, { reps: pl.reps, kg: pl.kg }, Date.now()) })
   const showGym = !!session && !!session.gymOn
+  const noteOf = (i: number): string | undefined => { const it = layout.blocks.flatMap((b) => b.items).find((x) => x.type === 'lift' && x.ex === i); return it && it.type === 'lift' ? it.extra?.note : undefined }
   const swap = (i: number) => {
     if (!session) return
     const cur = session.exercises[i]
     const orig = cur.swappedFrom ?? cur.exId
-    const nextId = nextSwap(cur.exId, orig, session.exercises.map((e) => e.exId), gp)
+    const nextId = nextSwap(cur.exId, orig, session.exercises.map((e) => e.exId), gp, cur.alts)
     if (!nextId) return
     const planned = plan(getExercise(nextId), gp, { focus: day.focus as Focus, deload: session.deload, progress, loadout })
     const kept = day.shrunk ? shrinkSets([planned], 'shrunk')[0] : day.light ? shrinkSets([planned], 'light')[0] : planned
     updateSession(date, (x) => swapExercise(x, i, { ...kept, sets: kept.sets.slice(0, cur.plan.length) }))
-    if (nextId !== orig) setSwap(orig, nextId)
+    if (nextId !== orig && !cur.alts) setSwap(orig, nextId)
   }
   const moveTargets = wk.days.filter((d) => d.focus === 'Rest' && d.date >= todayStr)
   const movedHere = Object.entries(moves).find(([, to]) => to === date)
@@ -93,7 +107,7 @@ export default function Workout() {
   const restFor = session?.exercises.find((e) => e.sets.length > 0)?.exId
 
   return (
-    <Screen title={`${day.focus} workout${day.light ? ' (light)' : ''}`} kicker={`${when} · ${greet(p.name)}`}
+    <Screen title={`${day.label ?? `${day.focus} workout`}${day.light ? ' (light)' : ''}`} kicker={`${when} · ${greet(p.name)}`}
       subtitle={deload ? `Deload week ${weekNo}` : `Week ${weekNo}`}>
       {session && <RestTimer
         endsAt={session.restEndsAt}
@@ -114,7 +128,7 @@ export default function Workout() {
         <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" role="group" aria-label="Choose a workout day">
           {lifting.map((d) => (
             <Chip key={d.date} on={d.date === date} onClick={() => setPicked(d.date)} className="shrink-0 px-3! leading-tight">
-              {d.name}<span className="block text-xs font-normal opacity-70">{d.focus}{sessions[d.date]?.finishedAt ? ' ✓' : ''}</span>
+              {d.name}<span className="block text-xs font-normal opacity-70">{dayTitle(d)}{sessions[d.date]?.finishedAt ? ' ✓' : ''}</span>
             </Chip>
           ))}
         </div>
@@ -200,7 +214,8 @@ export default function Workout() {
             updateSession(date, () => next)
             if (!session.deload) setProgress(e.exId, result.target)
           }}
-          onSwap={session.finishedAt ? undefined : () => swap(i)}
+          onSwap={session.finishedAt ? undefined : canSwap(session.exercises, i, gp) ? () => swap(i) : undefined}
+          note={noteOf(i)}
         />
       ))}
 

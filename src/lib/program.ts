@@ -54,7 +54,15 @@ export interface GenProfile {
 }
 
 export interface PlannedSet { reps: number; kg: number; kind: 'work' | 'top' | 'back'; rir?: number }
-export interface PlannedExercise { exId: string; range: [number, number]; sets: PlannedSet[]; target: Target; first: boolean }
+export interface PlannedExercise {
+  exId: string; range: [number, number]; sets: PlannedSet[]; target: Target; first: boolean
+  /** from an imported plan: the weight was left blank and is asked at the first set */
+  ask?: { reps: number }
+  /** came from the person's own plan, so the weights are theirs rather than a guess */
+  source?: 'plan'
+  /** from an imported plan ("A or B"): the exercises one tap of Swap moves between */
+  alts?: string[]
+}
 
 const LEVEL_FACTOR: Record<Level, number> = { new: 0.8, beginner: 0.9, intermediate: 1.1, advanced: 1.3 }
 
@@ -182,6 +190,7 @@ export function plan(e: Exercise, p: GenProfile, o: Pick<SessionOptions, 'focus'
 /** Other exercises that work the same main muscle with equipment the user has. Best first. */
 export function alternatives(exId: string, p: GenProfile, exclude: string[] = []): Exercise[] {
   const cur = getExercise(exId)
+  if (cur.custom) return [] // a user's own exercise has no known muscles to match on
   return EXERCISES.filter((e) => e.id !== exId && !exclude.includes(e.id) && e.primary[0] === cur.primary[0] && usable(e, p))
     .map((e) => ({ e, s: (e.pattern === cur.pattern ? 4 : 0) + (e.big === cur.big ? 2 : 0) + (p.level === 'new' && e.simple ? 2 : 0) + (e.equipment === cur.equipment ? 1 : 0) }))
     .sort((a, b) => b.s - a.s)
@@ -189,10 +198,10 @@ export function alternatives(exId: string, p: GenProfile, exclude: string[] = []
 }
 
 /** Is there another exercise Swap can move to? Used to disable the button when there is none. */
-export function canSwap(exercises: { exId: string; swappedFrom?: string }[], i: number, p: GenProfile): boolean {
+export function canSwap(exercises: { exId: string; swappedFrom?: string; alts?: string[] }[], i: number, p: GenProfile): boolean {
   const cur = exercises[i]
   if (!cur) return false
-  return nextSwap(cur.exId, cur.swappedFrom ?? cur.exId, exercises.map((e) => e.exId), p) !== undefined
+  return nextSwap(cur.exId, cur.swappedFrom ?? cur.exId, exercises.map((e) => e.exId), p, cur.alts) !== undefined
 }
 
 /** A lighter or shrunk day: one set fewer (light) or 2 sets (shrunk), never below 2. */
@@ -204,8 +213,9 @@ export function shrinkSets(planned: PlannedExercise[], mode: 'light' | 'shrunk')
  * The exercise one Swap tap moves to: the original, then each alternative in turn, then back to the original.
  * `used` are the other exercises already in the session.
  */
-export function nextSwap(currentId: string, originalId: string, used: string[], p: GenProfile): string | undefined {
-  const cycle = [originalId, ...alternatives(originalId, p, used.filter((u) => u !== currentId && u !== originalId)).map((a) => a.id)]
+export function nextSwap(currentId: string, originalId: string, used: string[], p: GenProfile, alts?: string[]): string | undefined {
+  // an imported plan says "A or B": swap between exactly those
+  const cycle = alts?.length ? [originalId, ...alts] : [originalId, ...alternatives(originalId, p, used.filter((u) => u !== currentId && u !== originalId)).map((a) => a.id)]
   const i = cycle.indexOf(currentId)
   const next = cycle[(i + 1) % cycle.length]
   return next === currentId ? undefined : next

@@ -21,7 +21,7 @@ const LEVELS: Level[] = ['new', 'beginner', 'intermediate', 'advanced']
 
 export default function More() {
   const nav = useNavigate()
-  const { profile: p, units, unitsSet, setUnits, reset, connections, setAnswer, prefs, setPrefs } = useStore()
+  const { profile: p, units, unitsSet, setUnits, reset, connections, setAnswer, prefs, setPrefs, customPlan } = useStore()
   const equipStep = steps.find((x) => x.id === 'equipment')!
   const [confirm, setConfirm] = useState(false)
   const [theme, setTheme] = useState<ThemeChoice>(loadChoice)
@@ -51,6 +51,11 @@ export default function More() {
         </div>
         <p className="mt-1 text-xs text-muted">Used for greetings and reminders. Stored only on this phone.</p>
       </Card>
+
+      <div>
+        <SectionTitle>Your plan</SectionTitle>
+        <Card><Row title="Make me a plan, build my own, or import one" value={customPlan ? 'Using your own plan' : 'Using the plan we make'} onClick={() => nav('/mine')} /></Card>
+      </div>
 
       <div>
         <SectionTitle>Workout times</SectionTitle>
