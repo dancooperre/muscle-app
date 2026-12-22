@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react'
-import { EXERCISES, NICKNAMES, getExercise, needsOf, repUnit } from '../data/exercises'
+import { useState } from 'react'
+import { getExercise, repUnit } from '../data/exercises'
 import { Button, Card, Why, cx, inputCls } from './ui'
 import Icon from './Icon'
 import { fmtWeight, readWeight, showWeight, weightUnit } from '../lib/units'
@@ -9,11 +9,12 @@ import {
   type DBlock, type DDay, type DItem, type DLift,
 } from '../lib/plandraft'
 import { MAX_CIRCUIT } from '../lib/blocks'
-import { cardioGear, gearOf, hasGear, type GearProfile } from '../lib/equipment'
-import type { Units } from '../lib/types'
+import { cardioGear } from '../lib/equipment'
+import type { Profile, Units } from '../lib/types'
+import { useGp } from '../lib/useGp'
+import Places from './Places'
 
 const PART_LABEL = { warmup: 'Warm-up', workout: 'Workout', cooldown: 'Cool-down' } as const
-const EQ_LABEL: Record<string, string> = { barbell: 'Barbell', dumbbells: 'Dumbbells', machines: 'Machine', cables: 'Cable', bands: 'Bands', kettlebells: 'Kettlebell', pullup: 'Pull-up bar', bodyweight: 'Bodyweight' }
 
 /** Small number stepper with 44 px buttons. */
 function Stepper({ label, value, min, max, onChange, suffix = '' }: { label: string; value: number; min: number; max: number; onChange: (n: number) => void; suffix?: string }) {
@@ -44,14 +45,12 @@ function WeightField({ lift, units, onChange }: { lift: DLift; units: Units; onC
 interface Props {
   day: DDay
   units: Units
-  profile: GearProfile
+  profile: Profile
   onChange: (d: DDay) => void
 }
 
 /** Edit one day. Every drag has a button: move up, move down, add to circuit, take out of circuit. */
 export default function PlanBuilder({ day, units, profile, onChange }: Props) {
-  const owned = useMemo(() => new Set(gearOf(profile)), [profile])
-  const [q, setQ] = useState('')
   const [drag, setDrag] = useState<{ item: string; block: string } | undefined>()
   const [over, setOver] = useState<string | undefined>()
   const [timedName, setTimedName] = useState('')
@@ -59,11 +58,8 @@ export default function PlanBuilder({ day, units, profile, onChange }: Props) {
   const [announce, setAnnounce] = useState('')
   const say = (t: string) => setAnnounce(t)
 
-  const results = useMemo(() => {
-    const t = q.trim().toLowerCase()
-    if (!t) return []
-    return EXERCISES.filter((e) => !e.custom && (e.name.toLowerCase().includes(t) || e.primary.some((m) => m.toLowerCase().includes(t)) || (NICKNAMES[e.id] ?? []).some((n) => n.toLowerCase().includes(t)))).slice(0, 12)
-  }, [q])
+  const { gp, loadout } = useGp(profile)
+  const lifts = day.blocks.flatMap((b) => b.items).flatMap((i) => (i.type === 'lift' ? [i.exId] : []))
 
   const nameOf = (it: DItem) => (it.type === 'lift' ? getExercise(it.exId).name : it.name)
   const firstLift = day.blocks.filter((b) => b.part === 'workout').flatMap((b) => b.items).find((i) => i.type === 'lift')
@@ -75,7 +71,7 @@ export default function PlanBuilder({ day, units, profile, onChange }: Props) {
     <div className="space-y-3">
       <p className="sr-only" role="status" aria-live="polite">{announce}</p>
 
-      {day.blocks.length === 0 && <Card tone="flat"><p className="text-sm text-muted">Nothing here yet. Search the library below and tap Add.</p></Card>}
+      {day.blocks.length === 0 && <Card tone="flat"><p className="text-sm text-muted">Nothing here yet. Tap an empty place, search, and the exercise goes in.</p></Card>}
 
       <ol className="space-y-2">
         {day.blocks.map((b, bi) => {
@@ -130,23 +126,8 @@ export default function PlanBuilder({ day, units, profile, onChange }: Props) {
         })}
       </ol>
 
-      <Card>
-        <h3 className="font-bold">Add an exercise</h3>
-        <label className="mt-2 block">
-          <span className="sr-only">Search the exercise library</span>
-          <input className={inputCls} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search: bench, row, squat, chest…" enterKeyHint="search" />
-        </label>
-        {q.trim() && results.length === 0 && <p className="mt-2 text-sm text-muted">Nothing in the library matches. Add it as a timed move below, or import it with your plan.</p>}
-        <ul className="mt-2 divide-y divide-line">
-          {results.map((e) => (
-            <li key={e.id} className="flex min-h-14 items-center gap-3 py-2">
-              <span className="min-w-0 flex-1"><span className="block font-semibold">{e.name}</span><span className="block text-xs text-muted">{EQ_LABEL[e.equipment] ?? e.equipment} · {e.primary.join(', ')}{!hasGear(owned, needsOf(e)) ? ' · not in your equipment' : ''}</span></span>
-              <Button size="sm" icon="plus" onClick={() => { apply(addExercise(day, e.id), `${e.name} added`); setQ('') }} aria-label={`Add ${e.name}`}>Add</Button>
-            </li>
-          ))}
-        </ul>
-        <Why>These start at 3 sets and the usual rep range (big lifts 6 to 10, other lifts 8 to 12). Leave the weight empty and we suggest one from what you own. Rate each exercise after you do it and the app adds reps, then weight.</Why>
-      </Card>
+      <Places used={lifts} filled={lifts.length} gp={gp} loadout={loadout} onAdd={(id) => apply(addExercise(day, id), `${getExercise(id).name} added`)} />
+      <Why>New exercises start at 3 sets and the usual rep range (big lifts 6 to 10, other lifts 8 to 12). Leave the weight empty and we suggest one from what you own. Rate each exercise after you do it and the app adds reps, then weight.</Why>
 
       <Card>
         <h3 className="font-bold">Add a timed move</h3>

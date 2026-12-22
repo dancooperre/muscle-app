@@ -13,6 +13,7 @@ import { fmtWeight } from '../lib/units'
 import { Badge, Button, Card, Chip, Why, cx, inputCls } from './ui'
 import Icon from './Icon'
 import Thumb from './Thumb'
+import Places from './Places'
 
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1)
 const partText = (e: Exercise) => cap(partOf(e) ?? 'your own exercise')
@@ -41,7 +42,7 @@ export function WorkoutPicks({ list, pick, onPick, onUndo }: { list: Recommendat
         })}
         <button aria-pressed={pick === 'own'} onClick={() => pick !== 'own' && make()} className={box(pick === 'own')}>
           {circle(pick === 'own')}
-          <span className="min-w-0 flex-1"><span className="block text-sm text-muted">{PICK_LABEL.own}</span><span className="block font-bold">Create your own workout</span><span className="mt-0.5 block text-sm text-muted">Start with an empty list and add what you want.</span></span>
+          <span className="min-w-0 flex-1"><span className="block text-sm text-muted">{PICK_LABEL.own}</span><span className="block font-bold">Create your own workout</span><span className="mt-0.5 block text-sm text-muted">A list with empty places. Tap one, search, and fill it in.</span></span>
         </button>
       </div>
       {onUndo && <Button variant="ghost" size="sm" icon="undo" className="mt-1" onClick={onUndo}>Undo</Button>}
@@ -79,6 +80,7 @@ export function WorkoutChecklist({ session, layout, units, gp, loadout, own, onT
   const t = layoutTimes(layout, session)
   const blocks = layout.blocks.filter((b) => b.part === 'workout')
   const rotating = hasRotations(layout)
+  const mine = session.pick === 'own'
   const swapAt = replacing ? used.indexOf(replacing) : -1
   const say = (x: string) => setSaid(x)
 
@@ -114,7 +116,7 @@ export function WorkoutChecklist({ session, layout, units, gp, loadout, own, onT
             </ul>
             <div className="mt-1 flex flex-wrap gap-x-2">
               {needsGear(e.exId) && <Button size="sm" variant="secondary" onClick={() => onLack(i)}>I don't have it</Button>}
-              <Button size="sm" variant="ghost" onClick={() => { setReplacing(e.exId); box.current?.focus(); box.current?.scrollIntoView({ block: 'center' }) }}>Search for another</Button>
+              <Button size="sm" variant="ghost" onClick={() => { setReplacing(e.exId); setTimeout(() => { box.current?.focus(); box.current?.scrollIntoView({ block: 'center' }) }) }}>Search for another</Button>
               {!ex.custom && <Link to={`/exercises/${e.exId}`} className="inline-flex min-h-11 items-center px-4 text-sm font-semibold text-accent">How to do it</Link>}
             </div>
           </div>
@@ -138,9 +140,9 @@ export function WorkoutChecklist({ session, layout, units, gp, loadout, own, onT
       <p className="sr-only" role="status" aria-live="polite">{said}</p>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
         <h2 className="text-lg font-bold">Today's exercises</h2>
-        <p className="text-sm text-muted">{used.length ? `${used.length} ${used.length === 1 ? 'exercise' : 'exercises'} · about ${fmtMinutes(t.partSec.workout)}` : 'Nothing here yet. Tap an exercise to add it.'}</p>
+        <p className="text-sm text-muted">{used.length ? `${used.length} ${used.length === 1 ? 'exercise' : 'exercises'} · about ${fmtMinutes(t.partSec.workout)}` : 'Tap an empty place to add an exercise.'}</p>
       </div>
-      <div className="mt-3"><ExerciseFinder ref={box} gp={gp} loadout={loadout} used={used} open={session.pick === 'own'} first={used[0] ? tabOf(used[0]) : undefined} replacing={swapAt >= 0 ? getExercise(replacing!).name : undefined} onCancel={() => setReplacing(undefined)} onChoose={choose} canRemove={used.length > 1} /></div>
+      {(!mine || swapAt >= 0) && <div className="mt-3"><ExerciseFinder ref={box} gp={gp} loadout={loadout} used={used} first={used[0] ? tabOf(used[0]) : undefined} replacing={swapAt >= 0 ? getExercise(replacing!).name : undefined} onCancel={() => setReplacing(undefined)} onChoose={choose} canRemove={used.length > 1} /></div>}
 
       <div className="mt-3 space-y-3">
         {blocks.map((b) => {
@@ -150,6 +152,8 @@ export function WorkoutChecklist({ session, layout, units, gp, loadout, own, onT
             : <ul key={b.id} className="rounded-2xl border border-line px-3">{rows}</ul>
         })}
       </div>
+
+      {mine && <div className="mt-3"><Places used={used} gp={gp} loadout={loadout} onAdd={choose} /></div>}
 
       {!!session.off?.length && (
         <div className="mt-3">

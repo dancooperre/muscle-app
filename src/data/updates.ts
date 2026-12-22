@@ -4,6 +4,7 @@
  */
 export interface Update { n: number; name: string; /** YYYY-MM-DD */ date: string; lines: string[] }
 export const UPDATES: Update[] = [
+  { n: 26, name: 'Fill in the Blanks', date: '2026-12-22', lines: ['Your own workout now starts as a list with empty places.', 'Tap a place, search any exercise, and it goes right in.'] },
   { n: 25, name: 'Make It Yours', date: '2026-12-22', lines: ['Pick your color, your letters and how big everything is.', 'Move the parts of your Plan tab around, or hide what you do not use.', 'One tap brings the default back. Find it under More, Appearance.'] },
   { n: 24, name: 'Your Tracker', date: '2026-12-22', lines: ['Open the app and see your day, your week and your next badge right away.', 'Weigh in or add a new max any time, also for an earlier day.', 'Quick buttons for how-to videos and changing your plan.'] },
   { n: 23, name: 'Exactly How You Like It', date: '2026-12-22', lines: ['Shake builder: type exact amounts in cups, spoons, ounces or grams.', 'Every amount shows in all the usual measures, in recipes too.', '"I drank this" shows what it added to your day, and offers another one.'] },

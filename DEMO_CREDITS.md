@@ -40,7 +40,7 @@ Each one is an `.mp4`, a `.webm` and a `.webp` still, all recorded with `tools/d
 | cable-curl | Our own animation, player v21 | CC BY 4.0, credit above |
 | cable-fly | Our own animation, player v21 | CC BY 4.0, credit above |
 | cable-lateral-raise | Our own animation, player v21 | CC BY 4.0, credit above |
-| chest-dip | Our own animation, player v24 | CC BY 4.0, credit above |
+| chest-dip | Our own animation, player v34 | CC BY 4.0, credit above |
 | chin-up | Our own animation, player v21 | CC BY 4.0, credit above |
 | close-grip-pulldown | Our own animation, player v21 | CC BY 4.0, credit above |
 | concentration-curl | Our own animation, player v23 | CC BY 4.0, credit above |
@@ -55,7 +55,7 @@ Each one is an `.mp4`, a `.webm` and a `.webp` still, all recorded with `tools/d
 | dumbbell-romanian-deadlift | Our own animation, player v21 | CC BY 4.0, credit above |
 | dumbbell-shrug | Our own animation, player v22 | CC BY 4.0, credit above |
 | face-pull | Our own animation, player v21 | CC BY 4.0, credit above |
-| glute-bridge | Our own animation, player v29 | CC BY 4.0, credit above |
+| glute-bridge | Our own animation, player v34 | CC BY 4.0, credit above |
 | goblet-squat | Our own animation, player v21 | CC BY 4.0, credit above |
 | hack-squat | Our own animation, player v26 | CC BY 4.0, credit above |
 | hammer-curl | Our own animation, player v22 | CC BY 4.0, credit above |
@@ -84,7 +84,7 @@ Each one is an `.mp4`, a `.webm` and a `.webp` still, all recorded with `tools/d
 | overhead-dumbbell-triceps-extension | Our own animation, player v22 | CC BY 4.0, credit above |
 | overhead-press | Our own animation, player v21 | CC BY 4.0, credit above |
 | pec-deck | Our own animation, player v26 | CC BY 4.0, credit above |
-| plank | Our own animation, player v29 | CC BY 4.0, credit above |
+| plank | Our own animation, player v34 | CC BY 4.0, credit above |
 | pull-up | Our own animation, player v21 | CC BY 4.0, credit above |
 | push-up | Our own animation, player v21 | CC BY 4.0, credit above |
 | rear-delt-fly | Our own animation, player v22 | CC BY 4.0, credit above |
@@ -94,7 +94,7 @@ Each one is an `.mp4`, a `.webm` and a `.webp` still, all recorded with `tools/d
 | russian-twist | Our own animation, player v27 | CC BY 4.0, credit above |
 | seated-cable-row | Our own animation, player v21 | CC BY 4.0, credit above |
 | seated-calf-raise | Our own animation, player v25 | CC BY 4.0, credit above |
-| seated-dumbbell-shoulder-press | Our own animation, player v22 | CC BY 4.0, credit above |
+| seated-dumbbell-shoulder-press | Our own animation, player v34 | CC BY 4.0, credit above |
 | seated-leg-curl | Our own animation, player v25 | CC BY 4.0, credit above |
 | side-plank | Our own animation, player v29 | CC BY 4.0, credit above |
 | single-arm-pushdown | Our own animation, player v31 | CC BY 4.0, credit above |
