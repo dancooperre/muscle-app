@@ -1,13 +1,15 @@
 import type { QuizScreen, Step } from '../data/quiz'
 import type { Profile, Units } from './types'
 import { DAY_NAMES, ACTIVITY_LABEL } from './plan'
+import { GEAR_NAME } from '../data/gear'
+import { GEAR_LABEL, ownedGear } from './equipment'
 import { fmtHeight, fmtWeight, showPlate, weightUnit } from './units'
 
 /** Which section of the quiz a question belongs to (shown as a label above it). */
 export const SECTION: Record<string, string> = {
   name: 'About you', units: 'About you', sex: 'About you', age: 'About you', height: 'About you', weight: 'About you',
-  goal: 'Training', level: 'Training', focus: 'Training', days: 'Training', warmMins: 'Training', workMins: 'Training', coolMins: 'Training', checkTimes: 'Training',
-  active: 'Your sport', activities: 'Your sport', activityOther: 'Your sport', activeDays: 'Your sport', activeWhich: 'Your sport', activeMins: 'Your sport', liftOnTop: 'Your sport',
+  goal: 'Training', level: 'Training', focus: 'Training', days: 'Training', available: 'Training', warmMins: 'Training', workMins: 'Training', coolMins: 'Training', checkTimes: 'Training',
+  active: 'Your sport', activities: 'Your sport', activityOther: 'Your sport',
   equipment: 'Equipment', plates: 'Equipment', dumbbells: 'Equipment', kettlebells: 'Equipment', injuries: 'Equipment',
   appetite: 'Food', meals: 'Food', budget: 'Food', diet: 'Food', dislikes: 'Food',
   phone: 'Reminders', phoneOther: 'Reminders', calendar: 'Reminders', calendarOther: 'Reminders', remindMethods: 'Reminders', remindOther: 'Reminders', remindCount: 'Reminders',
@@ -20,8 +22,9 @@ const cap = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s)
 export function isAnswered(step: Step, p: Partial<Profile>, unitsSet: boolean): boolean {
   if (step.kind === 'units') return unitsSet
   if (step.kind === 'connect') return !!p[step.key]
+  if (step.kind === 'gear') return p.gear !== undefined || !!p.equipment?.length
   if (step.kind === 'text') return step.required ? !!p[step.key]?.toString().trim() : p[step.key] !== undefined
-  if (step.kind === 'weekdays') return p[step.key] !== undefined
+  if (step.kind === 'weekdays') return true // not answered means any day
   if (step.kind === 'multi' || step.kind === 'chips') return Array.isArray(p[step.key]) && (!('required' in step && step.required) || (p[step.key] as unknown[]).length > 0)
   return p[step.key] !== undefined
 }
@@ -29,6 +32,11 @@ export function isAnswered(step: Step, p: Partial<Profile>, unitsSet: boolean): 
 /** A short human readable answer for the review screen. */
 export function describe(step: Step, p: Partial<Profile>, units: Units, unitsSet = true): string {
   if (!isAnswered(step, p, unitsSet)) return 'Not answered'
+  if (step.kind === 'gear') {
+    const names = p.gear ? p.gear.map((g) => GEAR_NAME[g]) : ownedGear(p.equipment).map((g) => GEAR_LABEL[g])
+    if (!names.length) return GEAR_LABEL.bodyweight
+    return names.length > 6 ? `${names.slice(0, 5).join(', ')} and ${names.length - 5} more` : names.join(', ')
+  }
   if (step.kind === 'units') return units === 'imperial' ? 'US (lb, ft, in)' : 'Metric (kg, cm)'
   if (step.kind === 'number') {
     const v = p[step.key] as number
@@ -56,7 +64,7 @@ export function describe(step: Step, p: Partial<Profile>, units: Units, unitsSet
   }
   if (step.kind === 'weekdays') {
     const d = (p[step.key] as number[]) ?? []
-    return d.length ? d.map((i) => DAY_NAMES[i]).join(', ') : 'Not sure'
+    return d.length && d.length < 7 ? d.map((i) => DAY_NAMES[i]).join(', ') : 'Any day'
   }
   if (step.kind === 'connect') return String(p[step.key] || 'Not set')
   return String(p[step.key] || 'None') // text

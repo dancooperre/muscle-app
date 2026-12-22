@@ -7,9 +7,10 @@ import { cleanName } from '../lib/name'
 import { cmToFtIn, ftInToCm, heightUnit, readHeight, readWeight, showHeight, showWeight, weightUnit } from '../lib/units'
 import type { Profile, Units } from '../lib/types'
 import { BottomBar, Button, Chip, Segmented, cx, inputCls } from './ui'
+import DayChips, { ALL_DAYS } from './DayChips'
 import Icon from './Icon'
 
-type Val = string | number | boolean | string[] | undefined
+type Val = string | number | boolean | string[] | number[] | undefined
 type Num = Extract<Step, { kind: 'number' }>
 
 /** Sensible starting picks so most people only change a few things. Shown selected, never hidden. */
@@ -70,6 +71,7 @@ export default function QuizGroup({ screen, label, onDone }: { screen: QuizScree
       const saved = 'key' in m ? profile[m.key as keyof Profile] : undefined
       if (m.kind === 'choice') out[m.id] = toStr(m, saved) ?? (m.key === 'phone' ? detectPhone() : DEFAULTS[m.id])
       else if (m.kind === 'multi') out[m.id] = (saved as string[] | undefined) ?? []
+      else if (m.kind === 'weekdays') out[m.id] = (saved as number[] | undefined) ?? ALL_DAYS
       else if (m.kind === 'number') out[m.id] = saved as number | undefined
       else if (m.kind === 'text') out[m.id] = (saved as string | undefined) ?? ''
     }
@@ -81,6 +83,7 @@ export default function QuizGroup({ screen, label, onDone }: { screen: QuizScree
     const v = vals[m.id]
     if (m.kind === 'units') return unitsSet
     if (m.kind === 'choice') return v !== undefined
+    if (m.kind === 'weekdays') return (v as number[]).length > 0
     if (m.kind === 'number') return typeof v === 'number'
     if (m.kind === 'multi') return !m.required || (v as string[]).length > 0
     if (m.kind === 'text') return !m.required || String(v).trim() !== ''
@@ -92,7 +95,7 @@ export default function QuizGroup({ screen, label, onDone }: { screen: QuizScree
       const v = vals[m.id]
       if (m.kind === 'choice') set(m.key, fromStr(m, v as string))
       else if (m.kind === 'number') set(m.key, v)
-      else if (m.kind === 'multi') set(m.key, v)
+      else if (m.kind === 'multi' || m.kind === 'weekdays') set(m.key, v)
       else if (m.kind === 'text') set(m.key, m.key === 'name' ? cleanName(String(v)) : String(v).trim())
     }
     // the old "session length" is now the total of the three parts
@@ -121,6 +124,7 @@ export default function QuizGroup({ screen, label, onDone }: { screen: QuizScree
                 {m.hint && m.id !== 'name' && <Hint>{m.hint}</Hint>}
               </>
             )}
+            {m.kind === 'weekdays' && <DayChips label={m.title} value={vals[m.id] as number[]} onChange={(d) => put(m.id, d)} />}
             {m.kind === 'number' && (
               <NumberField s={m} units={units} initial={vals[m.id] as number | undefined} onChange={(n) => put(m.id, n)} />
             )}

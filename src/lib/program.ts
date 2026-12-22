@@ -1,7 +1,8 @@
-import { EXERCISES, getExercise, isHold, type Exercise, type Injury, type Pattern } from '../data/exercises'
+import { EXERCISES, getExercise, isHold, needsOf, type Exercise, type Injury, type Pattern } from '../data/exercises'
 import type { BodyFocus, Equipment, Level, Sex } from './types'
 import type { Focus } from './plan'
-import { ownedGear, isBodyweightOnly } from './equipment'
+import type { GearId } from '../data/gear'
+import { gearOf, hasGear, isBodyweightOnly } from './equipment'
 import { BASE_SETS, FOCUS_SETS } from './plan'
 import { loadableFor, nearest, nextBelow, type Loadout } from './loading'
 import type { Target } from './progress'
@@ -49,6 +50,8 @@ export interface GenProfile {
   level: Level
   focus?: BodyFocus
   equipment: Equipment[]
+  /** the detailed list, once the person has given it */
+  gear?: GearId[]
   injuries: string[]
   sessionMins: number
   /** joint-friendly choices first (heavier beginners, first weeks) */
@@ -79,10 +82,9 @@ export function startWeight(e: Exercise, p: Pick<GenProfile, 'sex' | 'weightKg' 
   return nearest(loadable, raw)
 }
 
-/** Bodyweight moves are always available, whatever else the user ticked. */
-export const availableEquipment = (p: Pick<GenProfile, 'equipment'>): Set<Equipment> => new Set<Equipment>([...ownedGear(p.equipment), 'bodyweight'])
 const sore = (e: Exercise, injuries: string[]) => e.avoid.some((a) => injuries.includes(a as Injury))
-export const usable = (e: Exercise, p: Pick<GenProfile, 'equipment' | 'injuries'>) => availableEquipment(p).has(e.equipment) && !sore(e, p.injuries)
+/** Nothing is planned unless the person has everything it needs. Moves that need nothing always work. */
+export const usable = (e: Exercise, p: Pick<GenProfile, 'equipment' | 'gear' | 'injuries'>) => hasGear(gearOf(p), needsOf(e)) && !sore(e, p.injuries)
 
 /** Joint-friendly moves: machines, supported or bodyweight-on-an-incline, light hinges. */
 export const GENTLE_IDS = new Set([
@@ -132,6 +134,13 @@ export function generateSession(p: GenProfile, o: SessionOptions): PlannedExerci
   return chosen.map((e) => plan(e, p, o))
 }
 
+/** Two or more workouts on one day: every big lift first, then smaller ones, which drop out when time runs short. */
+export function joinSessions(list: PlannedExercise[][]): PlannedExercise[] {
+  const seen = new Set<string>()
+  const all = list.flat().filter((p) => !seen.has(p.exId) && !!seen.add(p.exId))
+  return [...all.filter((p) => getExercise(p.exId).big), ...all.filter((p) => !getExercise(p.exId).big)]
+}
+
 /** A weighted exercise needs sizes the user owns (e.g. kettlebells), otherwise it is skipped. */
 const hasLoad = (e: Exercise, o: Pick<SessionOptions, 'loadout'>) => loadableFor(e.equipment, o.loadout).length > 0
 
@@ -162,7 +171,7 @@ export function mixBodyweight(chosen: Exercise[], want: number, p: GenProfile, o
 }
 
 /** A short bodyweight warm-up for the day (shown before the workout, not logged). */
-export function warmupFor(focus: Focus, p: Pick<GenProfile, 'equipment' | 'injuries'>): { id: string; name: string; reps: number }[] {
+export function warmupFor(focus: Focus, p: Pick<GenProfile, 'equipment' | 'gear' | 'injuries'>): { id: string; name: string; reps: number }[] {
   const ids = focus === 'Lower' || focus === 'Legs' ? ['bodyweight-squat', 'glute-bridge']
     : focus === 'Upper' || focus === 'Push' ? ['push-up', 'prone-y-raise']
     : focus === 'Pull' ? ['prone-y-raise', 'dead-bug']

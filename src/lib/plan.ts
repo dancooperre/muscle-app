@@ -1,5 +1,6 @@
 import { placeCardio, type CardioKind } from './cardio'
-import type { Activity, BodyFocus, Level, LiftOnTop } from './types'
+import type { Group } from './restdays'
+import type { Activity, BodyFocus, Level } from './types'
 
 export type Focus = 'Full body' | 'Upper' | 'Lower' | 'Push' | 'Pull' | 'Legs'
 export const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const
@@ -11,7 +12,7 @@ export interface PlanDay {
   focus: Focus | 'Rest'
   /** sets per exercise, by body region worked that day */
   sets: Partial<Record<Region, number>>
-  /** a day the user already does something else */
+  /** they logged a sport or other activity on this day. It never moves a workout by itself. */
   busy: boolean
   /** a lighter session (lifting on top of a sports day) */
   light?: boolean
@@ -20,7 +21,13 @@ export interface PlanDay {
   /** a plan the person built or imported: the day's own name, and which of their days it is */
   label?: string
   custom?: string
+  /** two or more workouts joined on one day, because the week had too few open days */
+  merged?: MergedPart[]
+  /** muscle groups of the person's own day (the split's days work theirs out from the focus) */
+  groups?: Group[]
 }
+/** One of the workouts inside a joined day. `index` counts earlier workouts of the same kind that week. */
+export interface MergedPart { focus: Focus; index: number; custom?: string }
 
 /** What to call a day: their own name for it, or the split's focus. */
 export const dayTitle = (d: { focus: string; label?: string }): string => d.label ?? d.focus
@@ -71,39 +78,8 @@ export function setsByRegion(f: Focus, body: BodyFocus = 'both'): Partial<Record
   return out
 }
 
-function combos(n: number, k: number, start = 0, cur: number[] = [], out: number[][] = []): number[][] {
-  if (cur.length === k) { out.push([...cur]); return out }
-  for (let i = start; i < n; i++) { cur.push(i); combos(n, k, i + 1, cur, out); cur.pop() }
-  return out
-}
-
-/**
- * Pick which weekdays to lift on. With no other activity this is the standard spread.
- * With other activity days, avoid them, then avoid back-to-back hard days, then keep Sunday free.
- */
-export function placeTrainingDays(days: number, busy: number[] = [], busyPenalty = 100): number[] {
-  const d = Math.min(6, Math.max(2, Math.round(days)))
-  const base = trainingDays(d)
-  if (busy.length === 0) return base
-  const busySet = new Set(busy)
-  let best = base
-  let bestScore = Infinity
-  for (const c of combos(7, d)) {
-    let score = 0
-    c.forEach((day, i) => {
-      if (busySet.has(day)) score += busyPenalty
-      if (i > 0 && c[i - 1] === day - 1) score += 10
-      if (busySet.has(day - 1) || busySet.has(day + 1)) score += 1
-      if (day === 6) score += 0.5
-      score += Math.abs(day - base[i]) * 0.01
-    })
-    if (score < bestScore) { bestScore = score; best = c }
-  }
-  return best
-}
-
 export interface ScheduleOptions {
-  focus?: BodyFocus; busyDays?: number[]; liftOnTop?: LiftOnTop
+  focus?: BodyFocus
   /** goal is build muscle and lose fat: 3 to 4 lifting days plus cardio on rest days */
   cut?: boolean
   /** joint-friendly start: no hard interval session */
@@ -114,50 +90,28 @@ export interface ScheduleOptions {
 export const cutLiftDays = (days: number) => Math.min(4, Math.max(3, Math.round(days)))
 
 export function weeklySchedule(level: Level, days: number, opts: ScheduleOptions = {}): { split: Split; week: PlanDay[] } {
-  const busy = opts.busyDays ?? []
-  if (opts.liftOnTop === 'no') {
-    return {
-      split: { name: 'Sports only', focuses: [], why: 'You chose not to add lifting on top of your sport, so your sport is the training. Eating and protein targets still apply.' },
-      week: DAY_NAMES.map((name, day) => ({ day, name, focus: 'Rest' as const, sets: {}, busy: busy.includes(day) })),
-    }
-  }
-  const lighter = opts.liftOnTop === 'lighter'
   if (opts.cut) days = cutLiftDays(days)
   const split = chooseSplit(level, days)
-  const slots = placeTrainingDays(days, busy, lighter ? 3 : 100)
+  const slots = trainingDays(days)
   const week: PlanDay[] = DAY_NAMES.map((name, day) => {
     const i = slots.indexOf(day)
     const focus: PlanDay['focus'] = i === -1 ? 'Rest' : split.focuses[i]
-    const isBusy = busy.includes(day)
-    let sets = focus === 'Rest' ? {} : setsByRegion(focus, opts.focus)
-    const light = lighter && isBusy && focus !== 'Rest'
-    if (light) sets = Object.fromEntries(Object.entries(sets).map(([r, n]) => [r, Math.max(2, (n as number) - 1)]))
-    return { day, name, focus, sets, busy: isBusy, ...(light ? { light } : {}) }
+    return { day, name, focus, sets: focus === 'Rest' ? {} : setsByRegion(focus, opts.focus), busy: false }
   })
   if (opts.cut) {
-    const free = week.filter((d) => d.focus === 'Rest' && !d.busy).map((d) => d.day)
+    const free = week.filter((d) => d.focus === 'Rest').map((d) => d.day)
     for (const c of placeCardio(free, { intervals: level !== 'new' && !opts.gentle })) week[c.day].cardio = c.kind
   }
   return { split, week }
 }
 
-/** Days per week used for the calorie activity factor: lifting plus any other regular activity. */
-export function effectiveTrainingDays(p: { daysPerWeek: number; goal?: string; liftOnTop?: LiftOnTop; activeNow?: boolean; activities?: Activity[]; activeDays?: number }): number {
-  const lift = p.liftOnTop === 'no' ? 0 : p.goal === 'cut' ? cutLiftDays(p.daysPerWeek) : p.daysPerWeek
-  const other = p.activeNow && (p.activities ?? []).some((a) => a !== 'lifting') ? p.activeDays ?? 0 : 0
-  return Math.min(6, Math.max(2, lift + other))
-}
+/** Days per week used for the calorie activity factor. Only the plan's own days count: sport adds food when they tap "I'm spent today". */
+export const effectiveTrainingDays = (p: { daysPerWeek: number; goal?: string }): number =>
+  Math.min(6, Math.max(2, p.goal === 'cut' ? cutLiftDays(p.daysPerWeek) : p.daysPerWeek))
 
 /** True when the user does sport or other exercise besides lifting. */
 export const hasSports = (p: { activeNow?: boolean; activities?: Activity[] }): boolean =>
   !!p.activeNow && (p.activities ?? []).some((a) => a !== 'lifting')
-
-/** Days we should treat as taken: only when the user does something other than just lifting. */
-export function busyDaysFrom(p: { activeNow?: boolean; activities?: Activity[]; activeWhich?: number[] }): number[] {
-  if (!p.activeNow) return []
-  const other = (p.activities ?? []).some((a) => a !== 'lifting')
-  return other ? [...(p.activeWhich ?? [])].sort((a, b) => a - b) : []
-}
 
 export const ACTIVITY_LABEL: Record<Activity, string> = {
   lifting: 'lifting', running: 'running', sports: 'sports', bodyweight: 'bodyweight training', classes: 'classes', other: 'other activity',
@@ -168,41 +122,11 @@ export function activityNames(activities: Activity[] = [], other = ''): string {
   return names.length <= 1 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
 }
 
-export interface FitInput {
-  activeNow?: boolean
-  activities?: Activity[]
-  activityOther?: string
-  activeDays?: number
-  activeWhich?: number[]
-  activeMins?: number
-  daysPerWeek: number
-  week: PlanDay[]
-}
-
-/** Plain-language notes on how the plan fits around what the user already does. */
-export function fitNotes(f: FitInput): string[] {
+/** Plain-language note on how the plan sits next to what they already do. */
+export function fitNotes(f: { activeNow?: boolean; activities?: Activity[]; activityOther?: string }): string[] {
   if (!f.activeNow || !f.activities?.length) return []
-  const notes: string[] = []
-  const names = activityNames(f.activities, f.activityOther)
-  const onlyLifting = f.activities.every((a) => a === 'lifting')
-  if (onlyLifting) {
-    notes.push('You already lift, so this plan replaces your current routine instead of adding to it.')
-    return notes
-  }
-  const busy = busyDaysFrom(f)
-  if (busy.length) {
-    const clash = f.week.filter((d) => d.busy && d.focus !== 'Rest')
-    const dayList = busy.map((d) => DAY_NAMES[d]).join(', ')
-    notes.push(clash.length === 0
-      ? `Your ${names} days (${dayList}) are kept free of lifting.`
-      : `Your ${names} days (${dayList}) are kept free where we can. ${clash.map((c) => c.name).join(', ')} ${clash.length === 1 ? 'has' : 'have'} both, so keep the ${names} easy on ${clash.length === 1 ? 'that day' : 'those days'}.`)
-  } else if (f.activeDays) {
-    notes.push(`We don't know which days you do ${names}. Add them in Settings, then Edit quiz answers, to get lifting days that avoid them.`)
-  }
-  const total = f.daysPerWeek + (f.activeDays ?? 0)
-  if (total > 6) notes.push(`That is ${total} active days a week. Keep at least one full rest day, and keep the extra ${names} light on lifting days.`)
-  if (f.activeDays && f.activeMins) notes.push(`About ${Math.round((f.activeDays * f.activeMins) / 6) / 10} hours a week of ${names} on top of lifting. Eating enough matters even more.`)
-  return notes
+  if (f.activities.every((a) => a === 'lifting')) return ['You also lift outside this app. When a lift counts as a planned workout, log it and we mark that workout done.']
+  return [`Your ${activityNames(f.activities, f.activityOther)} does not change your workout days. On a day you have nothing left, tap "I'm spent today" and we move the workout.`]
 }
 
 export const LEVEL_INFO: Record<Level, { label: string; note: string }> = {

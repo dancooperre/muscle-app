@@ -27,10 +27,7 @@ describe('equipment choice', () => {
   it('the quiz question has the new title, all gear and the exclusive option', () => {
     const s = steps.find((x) => x.id === 'equipment')!
     expect(s.title).toBe('What equipment do you have access to?')
-    expect(s.kind === 'multi' && s.exclusive).toBe('bodyweight')
-    const values = s.kind === 'multi' ? s.options.map((o) => o.value) : []
-    expect(values).toEqual(['barbell', 'dumbbells', 'machines', 'cables', 'bands', 'kettlebells', 'pullup', 'bodyweight'])
-    expect(s.kind === 'multi' && s.options.find((o) => o.value === 'bodyweight')?.label).toBe('None of these, bodyweight only')
+    expect(s.kind).toBe('gear')
   })
   it('asks for kettlebell sizes only when kettlebells are ticked', () => {
     const k = steps.find((x) => x.id === 'kettlebells')!

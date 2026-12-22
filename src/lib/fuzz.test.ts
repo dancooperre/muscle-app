@@ -36,9 +36,9 @@ describe('fuzz: every combination builds a sane session', () => {
 })
 
 describe('fuzz: weeks and nutrition', () => {
-  it('every goal, level, day count and sport pattern plans a valid week', () => {
+  it('every goal, level, day count and set of days off plans a valid week', () => {
     for (const goal of GOALS) for (const level of LEVELS) for (const daysPerWeek of [1, 2, 3, 4, 5, 6, 7, 0, NaN]) for (const busy of [[], [0], [0, 1, 2, 3, 4, 5, 6]]) {
-      const w = planWeek({ profile: { goal, level, daysPerWeek, weightKg: 100, heightCm: 170 }, key: '2026-01-05', baseKcal: 2000, baseProtein: 150, sportsDays: busy, logs: [], weekNo: 3 })
+      const w = planWeek({ profile: { goal, level, daysPerWeek, weightKg: 100, heightCm: 170 }, key: '2026-01-05', baseKcal: 2000, baseProtein: 150, rest: { blocked: busy }, logs: [], weekNo: 3 })
       expect(w.days).toHaveLength(7)
       for (const d of w.days) expect(Number.isFinite(d.kcal)).toBe(true)
     }

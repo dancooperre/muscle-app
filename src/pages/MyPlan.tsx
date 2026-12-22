@@ -5,6 +5,7 @@ import { Badge, Button, Card, Chip, LinkButton, Screen, Why, cx, inputCls } from
 import PlanBuilder from '../components/PlanBuilder'
 import PlanImport from '../components/PlanImport'
 import { DAY_NAMES } from '../lib/plan'
+import { cardioGear } from '../lib/equipment'
 import { addPart, assignWeekdays, emptyDay, hasPart, summary, type CustomPlan, type DDay } from '../lib/plandraft'
 import type { Exercise } from '../data/exercises'
 
@@ -47,8 +48,8 @@ export default function MyPlan() {
         const before = pairs.find((x) => x.b.id === d.id && together[x.a.id])
         const after = pairs.find((x) => x.a.id === d.id && together[x.a.id])
         let out = d
-        if (!before) out = addPart(out, 'warmup', equipment)
-        if (!after) out = addPart(out, 'cooldown', equipment)
+        if (!before) out = addPart(out, 'warmup', cardioGear(p))
+        if (!after) out = addPart(out, 'cooldown', cardioGear(p))
         return out
       })
       commit(next)
@@ -95,7 +96,7 @@ export default function MyPlan() {
             </select></label>
           <p className="mt-2 text-xs text-muted">{summary(current).exercises} exercises · {summary(current).sets} sets{summary(current).timed ? ` · ${summary(current).timed} timed` : ''}</p>
         </Card>
-        <PlanBuilder day={current} units={units} equipment={equipment} onChange={change} />
+        <PlanBuilder day={current} units={units} profile={p} onChange={change} />
         <div className="flex flex-wrap gap-2">
           <Button block onClick={() => nav('/plan')}>Done</Button>
           {confirmDay

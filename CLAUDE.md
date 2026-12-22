@@ -93,10 +93,10 @@ Build:
 - Setup questions at the end of the quiz (save the answers now; Step 7 uses them): which phone (iPhone, Android, other; pre-fill from the user agent); which calendar (Google, Apple, Outlook, none); how to remind (phone notifications, calendar alerts, in app, off); how many reminders (morning plan only, plan plus workouts, everything).
 - My plan page: weekly schedule, daily calories, daily protein, each with a "Why this?" note.
 - Settings: units, edit quiz answers, reset all data.
-- Quiz also asks: units (first), body focus (upper, lower, both: the focus area gets 4 sets per exercise instead of 3), and whether they already work out (what, days a week, which days, minutes). Lifting days are placed around those days.
+- Quiz also asks: units (first), body focus (upper, lower, both: the focus area gets 4 sets per exercise instead of 3), and "Do you play a sport or train outside this program?" with which one. It never asks which days, how many days or how long, and never asks whether to lift on top.
 - Reminder question is choose-all-that-apply (phone notifications, calendar alerts, in-app, other with a text box, and Off). Off is exclusive: picking Off clears the rest, picking anything else unchecks Off (toggleMethod in src/lib/reminders.ts). Settings uses the same rule, and the reminder setup uses every option chosen.
-- Sports: if the user already does sport or other exercise they are asked whether to lift on top (Yes, Yes on lighter days, No). Each Sunday check-in asks how many sports days they have next week and which days, then rebuilds next week's workouts around them. After a sports day they can log what they did and how hard it was (Fresh, Okay, Spent). Spent skips or shrinks that day's workout, moves it to a free day, and adds 200 kcal and 10 g protein that day. Two or more Spent days in a week add 150 kcal a day to the next week (src/lib/week.ts).
-- Equipment question: "What equipment do you have access to?" (barbell, dumbbells, machines, cables, bands, kettlebells, pull-up bar). "None of these, bodyweight only" is exclusive (toggleGear in src/lib/equipment.ts). Bodyweight exercises are always available: with equipment they are mixed in (push-ups, pull-ups, core, a short warm-up); bodyweight only builds the whole plan from bodyweight exercises.
+- Sports: sport never moves or changes the schedule. The plan and the Sunday check-in ignore it. Only when the person taps "I'm spent today" does the plan change: they say what they did and for how long, that day's workout moves to a free day (or shrinks to 2 sets if there is none), and +200 kcal and +10 g protein are added that day. Two or more tapped Spent days in a week add 150 kcal a day to the next week (src/lib/week.ts, changesPlan). "Log a workout or sport" is only a note: its Fresh, Okay or Spent never changes the plan. Older Spent logs saved before Step 2D still count.
+- Equipment question: "What equipment do you have access to?" (barbell, dumbbells, machines, cables, bands, kettlebells, pull-up bar). "None of these, bodyweight only" is exclusive (toggleGear in src/lib/equipment.ts). Bodyweight exercises are always available: with equipment they are mixed in (push-ups, pull-ups, core, a short warm-up); bodyweight only builds the whole plan from bodyweight exercises. (Step 2D replaces this question with the grouped equipment list, but older saved answers are kept.)
 - Choosing "Other" for phone, calendar or reminder app shows a text box and a Connect button (src/lib/connect.ts). Google Calendar really connects when VITE_GOOGLE_CLIENT_ID is set; Apple Calendar, Outlook Calendar and other calendars get a calendar file (.ics with alerts). Always show a clear Success or Failed message, Try again, and "Skip, use calendar file instead". Results are saved in the store and shown in Settings.
 
 Done when:
@@ -297,22 +297,23 @@ Needs Step 2C. Keep the manual "Done" mode, all saved data and the current quiz 
 - After the workout, the finish screen has "Change what I did" for sets, reps and weight. Finished workouts can be fixed later too. Any fix updates the next targets, records and suggestions, and never changes the original plan numbers.
 
 **Pick your rest days on Sunday** (src/pages/Checkin.tsx, src/lib/week.ts)
-- Show the Sunday check-in to everyone. Today people with no sport and no weekly time question never see it.
-- Ask: "Which days can't you train next week?" Show the seven days with this week's rest days already picked. Tap to change any of them. "Same as usual" is one tap.
+- Show the Sunday check-in to everyone, even with no sport and no weekly time question.
+- Ask: "What days are you available this week to work out?" Show the seven days, all available unless rest days were picked before. Tap a day to make it a rest day. "Same as usual" is one tap, and "Make these my usual days" saves the choice.
 - Move the workouts to the open days and show the new week before saving. Keep the same number of workouts if they fit. Avoid training the same muscles two days in a row, and say so when it can't be avoided.
 - If there are fewer open days than workouts, offer: "Fit your week into 2 workouts" (keep the big lifts from every workout, drop smaller exercises) or "Just do the first 2". Never count the dropped ones as missed.
 - Suggest at least 1 full rest day. If they pick none, say why rest helps, then let them choose.
-- Works the same for their own imported or built plan and for sports days. Cardio days move too.
+- Works the same for their own imported or built plan. Cardio days move too. Sport days are never used.
 - The change is for that week only, with "Make these my usual rest days". They can also change a rest day in the middle of the week from the Plan tab.
 
 **Already lifted today** (src/components/ActivityLogCard.tsx)
 - Bug to fix: the "Log your sport" card filters out lifting, and people who only lift never see the card. Rename it "Log a workout or sport", show it to everyone who works out, and always include Lifting.
-- Picking Lifting asks what they trained (Full body, Upper, Lower, Push, Pull, Legs, or pick muscles), minutes, and Fresh, Okay or Spent. Adding exercises, sets and weights is optional.
+- Picking Lifting asks what they trained (Full body, Upper, Lower, Push, Pull, Legs, or pick muscles), minutes, and Fresh, Okay or Spent (a note only: it never changes the plan). Adding exercises, sets and weights is optional.
 - If a workout is planned that day, ask: "Does this count as today's workout?" Yes marks it done, and it never shows as missed. No moves today's workout to the next free day, or keeps it if they want both.
 - Never plan the same muscles hard the next day after a logged lift. Show a "Why this?" note for any change.
 - Also show a small "I already lifted today" button on the Workout tab before starting. It opens the same card.
 - Logged lifting counts as a workout day, not a sports day, so it is not added to the activity level twice. Weights typed in update history and targets.
 - Leave older logs unchanged.
+- "I'm spent today" button (Plan and Workout tabs, for everyone): log what they did and for how long. It is the only thing that changes the plan for a hard day, and only when tapped. "Undo, I'm fine" removes it.
 
 Done when:
 - [ ] "Just the main workout" starts at the first big lift, updates the total time, and leaves the default times unchanged.

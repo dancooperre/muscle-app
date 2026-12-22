@@ -1,4 +1,5 @@
 import type { Equipment } from '../lib/types'
+import { EXERCISE_NEEDS, MACHINE_IDS, type Need } from './gear'
 
 export type Muscle =
   | 'chest' | 'lats' | 'upper back' | 'shoulders' | 'rear delts' | 'biceps' | 'triceps' | 'forearms'
@@ -358,6 +359,31 @@ export const EXERCISES: Exercise[] = [
   x('reverse-cable-fly', 'Reverse cable fly', 'rearDelt', 'cables', ['rear delts'], { simple: true, start: 0.05, sec: ['upper back'] },
     ['Set two high pulleys, cross the handles and hold the opposite ones.', 'Open your arms out to the sides, thumbs pointing back.', 'Return slowly with soft elbows.'],
     ['Light weight, no shrugging.', 'Squeeze your shoulder blades gently at the end.']),
+  // ---- added with the equipment questions ----
+  x('db-floor-press', 'Dumbbell floor press', 'hPush', 'dumbbells', ['chest', 'triceps'], { big: true, simple: true, start: 0.18, sec: ['shoulders'] },
+    ['Lie on the floor with your knees bent, a dumbbell in each hand.', 'Press both dumbbells up until your arms are straight.', 'Lower until your upper arms touch the floor, pause, then press again.'],
+    ['Elbows about 45 degrees from your sides.', 'The floor stops you going too deep, so it is easy on the shoulders.']),
+  x('bent-over-db-row', 'Bent-over dumbbell row', 'hPull', 'dumbbells', ['upper back', 'lats'], { big: true, avoid: ['lower back'], start: 0.2, sec: ['biceps', 'rear delts'] },
+    ['Hold a dumbbell in each hand and hinge forward with a flat back.', 'Pull both dumbbells to your hips.', 'Lower until your arms are straight.'],
+    ['Keep your back still and your knees soft.', 'Lead with your elbows.']),
+  x('db-chest-row', 'Chest-supported dumbbell row', 'hPull', 'dumbbells', ['upper back', 'lats'], { simple: true, start: 0.18, sec: ['biceps', 'rear delts'] },
+    ['Set a bench to a low incline and lie on it face down, a dumbbell in each hand.', 'Pull your elbows back past your ribs.', 'Lower until your arms are straight.'],
+    ['Keep your chest on the pad.', 'Squeeze your shoulder blades together at the top.']),
+  x('incline-db-curl', 'Incline dumbbell curl', 'biceps', 'dumbbells', ['biceps'], { avoid: ['shoulder'], start: 0.08, sec: ['forearms'] },
+    ['Sit back on an incline bench with your arms hanging straight down.', 'Curl both dumbbells up without moving your elbows forward.', 'Lower slowly until your arms are straight.'],
+    ['Go lighter than a standing curl.', 'Keep your shoulders back on the pad.']),
+  x('concentration-curl', 'Concentration curl', 'biceps', 'dumbbells', ['biceps'], { start: 0.09, sec: ['forearms'] },
+    ['Sit down and rest your elbow on the inside of your thigh.', 'Curl the dumbbell up to your shoulder.', 'Lower slowly, then switch arms after the set.'],
+    ['Your upper arm does not move.', 'Do the same reps on each side.']),
+  x('straight-arm-pulldown', 'Straight-arm cable pulldown', 'vPull', 'cables', ['lats'], { start: 0.2, sec: ['core'] },
+    ['Face a high pulley and hold the bar with almost straight arms.', 'Pull the bar down to your thighs in an arc.', 'Return slowly to shoulder height.'],
+    ['Keep the same small bend in your elbows.', 'Do not lean back.']),
+  x('russian-twist', 'Russian twist', 'core', 'bodyweight', ['core'], { avoid: ['lower back'], start: 0 },
+    ['Sit with your knees bent and lean back a little.', 'Turn your chest to one side, then the other.', 'Count one rep each time you reach both sides.'],
+    ['Turn from your ribs, not only your arms.', 'Keep your feet down to make it easier.']),
+  x('ab-wheel-rollout', 'Ab wheel rollout', 'core', 'bodyweight', ['core'], { avoid: ['lower back', 'shoulder'], start: 0, sec: ['lats', 'shoulders'] },
+    ['Kneel and hold the wheel under your shoulders.', 'Roll forward slowly as far as you can with a flat back.', 'Pull the wheel back to your knees.'],
+    ['Squeeze your glutes the whole time.', 'Stop before your lower back sags.']),
 ]
 
 export const EXERCISE_BY_ID: Record<string, Exercise> = Object.fromEntries(EXERCISES.map((e) => [e.id, e]))
@@ -381,6 +407,9 @@ export const getExercise = (id: string): Exercise => {
   if (typeof id === 'string' && id.startsWith('own:')) return stub(id)
   throw new Error(`Unknown exercise ${id}`)
 }
+/** The equipment an exercise needs. Someone's own exercise goes by the kind of equipment in its name. */
+export const needsOf = (e: Pick<Exercise, 'id' | 'equipment'>): Need[] =>
+  EXERCISE_NEEDS[e.id] ?? (e.equipment === 'bodyweight' ? [] : e.equipment === 'machines' ? [MACHINE_IDS] : [e.equipment])
 export const hasExercise = (id: string): boolean => !!(EXERCISE_BY_ID[id] ?? custom[id]) || (typeof id === 'string' && id.startsWith('own:'))
 
 /** Other names people use for an exercise. Matching tidies both sides first (db = dumbbell, kb = kettlebell). */
@@ -411,7 +440,7 @@ export const NICKNAMES: Record<string, string[]> = {
   'db-shoulder-press': ['dumbbell shoulder press', 'db ohp', 'seated db press', 'shoulder press', 'military press', 'overhead press'],
   'lateral-raise': ['db lateral raise', 'side raise', 'side lateral raise', 'lat raise', 'dumbbell side raise'],
   'rear-delt-fly': ['rear delt fly', 'rear delt raise', 'reverse fly', 'db reverse fly', 'bent over rear delt fly', 'bent-over rear delt fly'],
-  'reverse-pec-deck': ['rear delt machine', 'reverse fly machine'],
+  'reverse-pec-deck': ['rear delt pec deck', 'reverse pec deck fly', 'rear delt machine', 'reverse fly machine'],
   'face-pull': ['face pulls', 'rope face pull'],
   'db-shrug': ['dumbbell shrug', 'shrugs', 'db shrugs'],
   'lat-pulldown': ['lat pull down', 'pulldown', 'wide grip pulldown', 'lat pulldowns', 'pull down'],
@@ -420,10 +449,18 @@ export const NICKNAMES: Record<string, string[]> = {
   'barbell-row': ['bb row', 'bent over row', 'bent-over row', 'barbell bent over row', 'pendlay row'],
   'db-row': ['one arm db row', 'one-arm dumbbell row', 'single arm db row', 'dumbbell row', 'single arm dumbbell row'],
   'seated-cable-row': ['cable row', 'seated row', 'low row'],
-  'chest-supported-row': ['incline db row', 'seal row', 'chest supported db row'],
+  'chest-supported-row': ['chest supported row', 'machine chest supported row', 'seal row'],
+  'db-chest-row': ['chest supported db row', 'incline db row', 'incline bench db row'],
+  'bent-over-db-row': ['bent over db row', 'two arm db row'],
+  'db-floor-press': ['db floor press', 'floor press'],
+  'incline-db-curl': ['incline db curl', 'incline bench db curl', 'incline curl'],
+  'concentration-curl': ['db concentration curl', 'seated concentration curl'],
+  'straight-arm-pulldown': ['straight arm pulldown', 'straight arm lat pulldown', 'stiff arm pulldown', 'straight arm cable pushdown'],
+  'russian-twist': ['russian twists', 'seated twist'],
+  'ab-wheel-rollout': ['ab rollout', 'ab wheel', 'ab wheel rollouts'],
   'inverted-row': ['bodyweight row', 'australian pull up', 'body row'],
   'db-curl': ['dumbbell curl', 'bicep curl', 'biceps curl', 'db bicep curl', 'alternating curl'],
-  'barbell-curl': ['bb curl', 'ez bar curl', 'ez curl', 'straight bar curl'],
+  'barbell-curl': ['ez bar', 'bb curl', 'ez bar curl', 'ez curl', 'straight bar curl'],
   'hammer-curl': ['db hammer curl', 'dumbbell hammer curl', 'hammers'],
   'cable-curl': ['cable bicep curl', 'cable biceps curl'],
   'triceps-pushdown': ['tricep pushdown', 'rope pushdown', 'cable pushdown', 'triceps pressdown', 'pressdown', 'tricep rope pushdown'],
@@ -439,14 +476,14 @@ export const NICKNAMES: Record<string, string[]> = {
   'machine-row': ['seated machine row', 'hammer strength row', 'machine seated row', 'plate loaded row'],
   'kb-around-the-world': ['kb around the world', 'kettlebell around the world', 'kettlebell halo around the body', 'around the world'],
   'kb-side-swing': ['kettlebell side swing', 'kb side swing', 'lateral kettlebell swing'],
-  'kb-side-bend': ['kettlebell side bend', 'kb side bend', 'kettlebell windmill side bend'],
-  'kb-seated-pass': ['seated kettlebell pass', 'kb seated pass', 'seated kb pass', 'seated kettlebell circle'],
-  'kb-toss': ['kettlebell toss', 'kb toss', 'kettlebell hand to hand toss'],
+  'kb-side-bend': ['kb oblique side bend', 'kettlebell side bend', 'kb side bend', 'kettlebell windmill side bend'],
+  'kb-seated-pass': ['seated side to side kettlebell pass', 'seated kettlebell pass', 'kb seated pass', 'seated kb pass', 'seated kettlebell circle'],
+  'kb-toss': ['kettlebell toss variation', 'kettlebell toss', 'kb toss', 'kettlebell hand to hand toss'],
   'incline-front-raise': ['incline db front raise', 'incline dumbbell front raise', 'incline bench front raise'],
-  'one-arm-reverse-pushdown': ['one arm reverse grip pushdown', 'one-arm reverse pushdown', 'single arm reverse grip pushdown', 'one arm reverse grip triceps pushdown'],
+  'one-arm-reverse-pushdown': ['one arm rev grip pushdown', 'one arm reverse grip pushdown', 'one-arm reverse pushdown', 'single arm reverse grip pushdown', 'one arm reverse grip triceps pushdown'],
   'single-arm-pushdown': ['single arm pushdown', 'one arm pushdown', 'one arm tricep pushdown', 'single arm tricep pushdown', 'one arm triceps pushdown'],
   'weighted-plank': ['plate plank', 'loaded plank', 'weighted forearm plank'],
-  'neutral-grip-pulldown': ['neutral grip pulldown', 'close grip pulldown', 'parallel grip pulldown', 'neutral pulldown', 'v bar pulldown'],
+  'neutral-grip-pulldown': ['close grip v bar pulldown', 'close grip lat pulldown', 'neutral grip pulldown', 'close grip pulldown', 'parallel grip pulldown', 'neutral pulldown', 'v bar pulldown'],
   'reverse-cable-curl': ['reverse grip cable curl', 'cable reverse curl', 'reverse curl cable'],
   'reverse-cable-fly': ['reverse cable crossover', 'cable reverse fly', 'cable rear delt fly', 'reverse cable flye'],
 }

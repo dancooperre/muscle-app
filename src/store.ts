@@ -10,6 +10,7 @@ import { sanitizeState } from './lib/sanitize'
 import type { TimeOverride } from './lib/timeset'
 import { DEFAULT_PREFS, type Prefs } from './lib/prefs'
 import { registerCustomExercises, type Exercise } from './data/exercises'
+import { equipmentFrom } from './lib/equipment'
 import type { CustomPlan } from './lib/plandraft'
 
 interface State {
@@ -44,11 +45,14 @@ interface State {
   setTimeOverride: (o: TimeOverride | undefined) => void
   setPrefs: (p: Partial<Prefs>) => void
   setAnswer: <K extends keyof Profile>(k: K, v: Profile[K]) => void
+  /** save the detailed equipment list, and the short list the rest of the app reads */
+  setGear: (g: Partial<Pick<Profile, 'gear' | 'trainAt' | 'vestKg' | 'ankleKg'>>) => void
+  updateLog: (id: string, p: Partial<Omit<ActivityLog, 'id'>>) => void
   setStep: (n: number) => void
   finish: () => void
   setUnits: (u: Units) => void
   setConnection: (t: Target, r: ConnectionResult | undefined) => void
-  addLog: (l: Omit<ActivityLog, 'id'>) => void
+  addLog: (l: Omit<ActivityLog, 'id'>) => string
   removeLog: (id: string) => void
   saveWeek: (key: string, w: WeekOverride) => void
   ensureStart: (key: string) => void
@@ -90,6 +94,8 @@ export const useStore = create<State>()(
     (set) => ({
       ...initial,
       setAnswer: (k, v) => set((s) => ({ profile: { ...s.profile, [k]: v } })),
+      setGear: (g) => set((s) => { const gear = g.gear ?? []; return { profile: { ...s.profile, ...g, gear, equipment: equipmentFrom(gear) } } }),
+      updateLog: (id, p) => set((s) => ({ logs: s.logs.map((l) => (l.id === id ? { ...l, ...p } : l)) })),
       setStep: (step) => set({ step }),
       setTimeOverride: (timeOverride) => set({ timeOverride }),
       markGearAsked: (key) => set((s) => ({ gearAsked: { ...s.gearAsked, [key]: true } })),
@@ -104,7 +110,7 @@ export const useStore = create<State>()(
           else delete connections[t]
           return { connections }
         }),
-      addLog: (l) => set((s) => ({ logs: [...s.logs, { ...l, id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}` }] })),
+      addLog: (l) => { const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`; set((s) => ({ logs: [...s.logs, { ...l, id }] })); return id },
       removeLog: (id) => set((s) => ({ logs: s.logs.filter((x) => x.id !== id) })),
       saveWeek: (key, w) => set((s) => ({ weeks: { ...s.weeks, [key]: w } })),
       ensureStart: (key) => set((s) => (s.programStart ? s : { programStart: key })),

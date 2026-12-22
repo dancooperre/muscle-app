@@ -21,7 +21,7 @@ describe('sanitizeState', () => {
   it('drops garbage logs, weeks, sessions and a bad start date', () => {
     const s = sanitizeState({
       logs: [null, { date: 5 }, {}, { id: 'a', date: '2026-01-05', activity: 'run', feel: 'okay' }],
-      weeks: { '2026-01-05': { sportsDays: 'x' }, '2026-01-12': { sportsDays: [1], kcalAdjust: 0, acceptedAt: 1 } },
+      weeks: { '2026-01-05': { sportsDays: [], kcalAdjust: 'x' }, '2026-01-12': { sportsDays: [1], kcalAdjust: 0, acceptedAt: 1 } },
       sessions: { a: { exercises: 'no' }, b: { date: '2026-01-05', exercises: [null] }, c: { date: '2026-01-06', exercises: [{ exId: 'push-up', sets: [], plan: [] }] } },
       programStart: 'not-a-date', units: 'furlongs', step: -3,
     })

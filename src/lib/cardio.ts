@@ -1,3 +1,6 @@
+import type { GearId, Need } from '../data/gear'
+import { hasGear } from './equipment'
+
 /** Cardio for the fat-loss goal: easy zone 2 sessions, and one optional short interval session. */
 export type CardioKind = 'zone2' | 'intervals'
 
@@ -9,7 +12,30 @@ export interface CardioSession {
   how: string
 }
 
-export interface CardioOptions { gentle: boolean; week: number }
+export interface CardioOptions { gentle: boolean; week: number; /** what the person said they have. Nothing here means no equipment. */ gear?: readonly GearId[] }
+
+export interface CardioChoice { name: string; needs: Need[]; kinds: CardioKind[]; /** easy on the joints */ gentle: boolean }
+/** Every kind of cardio we can suggest, best first. The ones that need nothing always work. */
+export const CARDIO: CardioChoice[] = [
+  { name: 'Incline treadmill walk', needs: ['treadmill'], kinds: ['zone2', 'intervals'], gentle: false },
+  { name: 'Exercise bike', needs: ['bike'], kinds: ['zone2', 'intervals'], gentle: true },
+  { name: 'Rowing machine', needs: ['rower'], kinds: ['zone2', 'intervals'], gentle: false },
+  { name: 'Elliptical', needs: ['elliptical'], kinds: ['zone2', 'intervals'], gentle: true },
+  { name: 'Treadmill walk', needs: ['treadmill'], kinds: ['zone2'], gentle: true },
+  { name: 'Swimming', needs: ['pool'], kinds: ['zone2'], gentle: true },
+  { name: 'Bike ride outside', needs: ['outdoor-bike'], kinds: ['zone2'], gentle: true },
+  { name: 'Stair climber', needs: ['stairs'], kinds: ['zone2', 'intervals'], gentle: false },
+  { name: 'Jump rope', needs: ['rope'], kinds: ['intervals'], gentle: false },
+  { name: 'Brisk walk', needs: [], kinds: ['zone2'], gentle: true },
+  { name: 'Fast walk up a hill', needs: [], kinds: ['intervals'], gentle: true },
+  { name: 'Fast march on the spot', needs: [], kinds: ['intervals'], gentle: true },
+]
+/** Up to 3 choices the person can really do. Someone who starts gently always sees walking first. */
+export function cardioOptions(kind: CardioKind, o: Pick<CardioOptions, 'gentle' | 'gear'>): string[] {
+  const list = CARDIO.filter((c) => c.kinds.includes(kind) && (!o.gentle || c.gentle) && hasGear(o.gear ?? [], c.needs))
+  const free = list.filter((c) => !c.needs.length), geared = list.filter((c) => c.needs.length)
+  return (o.gentle ? [...free, ...geared] : geared.length ? [...geared.slice(0, 2), ...free] : free).slice(0, 3).map((c) => c.name)
+}
 
 /** 30 minutes at first, plus 5 minutes every 3 weeks, up to 45. */
 export function zone2Mins(week: number): number {
@@ -20,13 +46,13 @@ export function cardioSession(kind: CardioKind, o: CardioOptions): CardioSession
   if (kind === 'intervals') {
     return {
       kind, title: 'Short intervals', mins: 20,
-      options: ['Bike', 'Rowing machine', 'Incline walk'],
+      options: cardioOptions(kind, o),
       how: '5 minutes easy, then 6 rounds of 30 seconds hard and 90 seconds easy, then 5 minutes easy. Hard means breathing heavily, but not an all-out sprint.',
     }
   }
   return {
     kind, title: 'Zone 2 cardio', mins: zone2Mins(o.week),
-    options: o.gentle ? ['Brisk walk', 'Cycling', 'Swimming'] : ['Incline walk', 'Bike', 'Rowing machine'],
+    options: cardioOptions(kind, o),
     how: 'An easy pace where you can still talk in full sentences. If you can sing, go a little faster. If you cannot talk, slow down.',
   }
 }

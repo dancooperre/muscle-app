@@ -1,61 +1,72 @@
 import { useMemo, useState } from 'react'
-import { Navigate, useNavigate } from 'react-router-dom'
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { isComplete, useStore } from '../store'
 import { Button, Card, Chip, LinkButton, Screen, Why } from '../components/ui'
-import { DAY_NAMES, dayTitle, busyDaysFrom, effectiveTrainingDays, hasSports } from '../lib/plan'
-import { addDays, logsInWeek, planWeek, weekKey, weeklyKcalAdjust } from '../lib/week'
-import { calorieTarget, proteinTarget } from '../lib/nutrition'
+import RestDaysPicker, { restFrom, startPick } from '../components/RestDaysPicker'
+import { ALL_DAYS } from '../components/DayChips'
+import { addDays, logsInWeek, parseYmd, weekKey, weekdayIndex, weeklyKcalAdjust } from '../lib/week'
+import { weekArgs } from '../lib/weekargs'
+import { isDeloadWeek, programWeek } from '../lib/program'
 import { greet } from '../lib/name'
-import { customSchedule } from '../lib/plandraft'
 import { TimeBanner } from '../components/TimeBanner'
-import { defaultTimes, nextWeekOverride, splitTotal, totalOf } from '../lib/timeset'
+import { defaultTimes, nextWeekOverride, shortDate, splitTotal, totalOf } from '../lib/timeset'
+import { ymd } from '../lib/week'
 
-/** Sunday check-in: sports days for the coming week, then rebuild next week's workouts around them. */
+/** Sunday check-in for everyone: which days they can train, and how much time they have. `?week=this` changes the current week. */
 export default function Checkin() {
   const nav = useNavigate()
-  const { profile, logs, weeks, saveWeek, setTimeOverride, customPlan } = useStore()
-  const [tsel, setTsel] = useState<number | 'usual'>('usual')
+  const [params] = useSearchParams()
+  const store = useStore()
+  const { profile, logs, weeks, saveWeek, setTimeOverride, setAnswer, programStart } = store
   const today = useMemo(() => new Date(), [])
+  const thisWeek = params.get('week') === 'this'
   const thisKey = weekKey(today)
-  const nextKey = weekKey(addDays(today, 7))
-  const [picked, setPicked] = useState<number[]>(() => weeks[nextKey]?.sportsDays ?? weeks[thisKey]?.sportsDays ?? (isComplete(profile) ? busyDaysFrom(profile) : []))
-  const sports = isComplete(profile) && hasSports(profile)
-  const asksTime = !!profile.checkTimes
-  if (!isComplete(profile) || (!sports && !asksTime)) return <Navigate to="/plan" replace />
+  const key = thisWeek ? thisKey : weekKey(addDays(today, 7))
+  const usual = profile.availableDays?.length ? profile.availableDays : ALL_DAYS
+  const [pick, setPick] = useState(() => startPick(weeks[key]?.rest, profile.availableDays))
+  const [tsel, setTsel] = useState<number | 'usual'>('usual')
+  if (!isComplete(profile)) return <Navigate to="/plan" replace />
   const p = profile
-  const usual = defaultTimes(p)
-  const suggested = tsel === 'usual' ? usual : splitTotal(tsel)
+  const asksTime = !!p.checkTimes && !thisWeek
+  const times = defaultTimes(p)
+  const suggested = tsel === 'usual' ? times : splitTotal(tsel)
 
   const lastWeekLogs = logsInWeek(logs, thisKey)
   const adj = weeklyKcalAdjust(lastWeekLogs)
-  const eff = effectiveTrainingDays(p)
-  const kcal = calorieTarget({ sex: p.sex, kg: p.weightKg, cm: p.heightCm, age: p.age, days: eff, goal: p.goal })
-  const protein = proteinTarget(p.weightKg, p.goal).grams
-  const preview = planWeek({ profile: p, key: nextKey, baseKcal: kcal, baseProtein: protein, sportsDays: picked, logs: [], kcalAdjust: adj.kcal, customDays: customSchedule(customPlan) })
-  const toggle = (d: number) => setPicked((l) => (l.includes(d) ? l.filter((x) => x !== d) : [...l, d].sort((a, b) => a - b)))
+  const weekNo = programWeek(programStart ?? thisKey, key)
+  const args = weekArgs(store, key)
+  const input = { ...args, profile: p, baseKcal: 0, baseProtein: 0, deload: isDeloadWeek(weekNo), weekNo }
+  // a change in the middle of the week never touches the days before today, or a workout already started today
+  const from = thisWeek ? weekdayIndex(today) + (args.doneDates?.includes(ymd(today)) ? 1 : 0) : 0
+  const current = weeks[key]?.rest
+  const spent = lastWeekLogs.filter((l) => l.feel === 'spent').length
+
   const accept = () => {
-    if (sports) saveWeek(nextKey, { sportsDays: picked, kcalAdjust: adj.kcal, acceptedAt: Date.now() })
+    const rest = restFrom(input, pick, from, current)
+    const kcal = thisWeek ? weeks[key]?.kcalAdjust ?? weeklyKcalAdjust(logsInWeek(logs, weekKey(addDays(today, -7)))).kcal : adj.kcal
+    saveWeek(key, { kcalAdjust: kcal, acceptedAt: Date.now(), rest })
+    if (pick.usual) setAnswer('availableDays', pick.available)
     if (asksTime && tsel !== 'usual') setTimeOverride(nextWeekOverride(suggested, today))
     nav('/plan')
   }
-  const spent = lastWeekLogs.filter((l) => l.feel === 'spent').length
 
   return (
-    <Screen title={`${greet(p.name)}, let's plan next week`} kicker="Sunday check-in">
-      {sports && <Card>
+    <Screen title={thisWeek ? 'Change my days' : `${greet(p.name)}, let's plan next week`} kicker={thisWeek ? 'This week' : 'Sunday check-in'}>
+      {!thisWeek && lastWeekLogs.length > 0 && <Card>
         <h2 className="text-lg font-bold leading-snug">Last week</h2>
-        <p className="mt-1 text-sm text-muted">
-          {lastWeekLogs.length === 0 ? 'You did not log any sport.' : `You logged ${lastWeekLogs.length} ${lastWeekLogs.length === 1 ? 'session' : 'sessions'}, ${spent} felt Spent.`}
-        </p>
+        <p className="mt-1 text-sm text-muted">You logged {lastWeekLogs.length} {lastWeekLogs.length === 1 ? 'activity' : 'activities'}, {spent} felt Spent.</p>
         <Why>{adj.why}</Why>
       </Card>}
 
       <TimeBanner compact />
+      <RestDaysPicker input={input} pick={pick} onPick={setPick} usual={usual} from={from} current={current}
+        when={`${shortDate(key)} to ${shortDate(ymd(addDays(parseYmd(key), 6)))}`} />
+
       {asksTime && (
         <Card>
           <h2 className="text-lg font-bold leading-snug">How much time do you have for workouts next week?</h2>
           <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Time next week">
-            <Chip on={tsel === 'usual'} onClick={() => setTsel('usual')}>My usual ({totalOf(usual)} min)</Chip>
+            <Chip on={tsel === 'usual'} onClick={() => setTsel('usual')}>My usual ({totalOf(times)} min)</Chip>
             {[30, 45, 60, 75, 90, 120].map((n) => <Chip key={n} on={tsel === n} onClick={() => setTsel(n)}>{n} min</Chip>)}
           </div>
           <p className="mt-3 text-sm font-semibold" aria-live="polite">Warm-up {suggested.warmup} · workout {suggested.workout} · cool-down {suggested.cooldown} min</p>
@@ -63,35 +74,7 @@ export default function Checkin() {
         </Card>
       )}
 
-      {sports && <>
-      <Card>
-        <h2 className="text-lg font-bold leading-snug">How many sports days do you have this coming week, and which days?</h2>
-        <div className="mt-3 grid grid-cols-4 gap-2" role="group" aria-label="Sports days next week">
-          {DAY_NAMES.map((n, d) => <Chip key={n} on={picked.includes(d)} onClick={() => toggle(d)} className="min-h-12 px-0!">{n}</Chip>)}
-        </div>
-        <p className="mt-3 font-semibold" aria-live="polite">{picked.length === 0 ? 'No sports days' : `${picked.length} sports ${picked.length === 1 ? 'day' : 'days'}: ${picked.map((d) => DAY_NAMES[d]).join(', ')}`}</p>
-      </Card>
-
-      <Card>
-        <h2 className="text-lg font-bold leading-snug">Your workouts next week</h2>
-        <ul className="mt-2 divide-y divide-line">
-          {preview.days.map((d) => (
-            <li key={d.name} className="flex min-h-11 items-center justify-between">
-              <span className="font-medium">{d.name}</span>
-              <span className="text-right">
-                <span className={d.focus === 'Rest' ? 'text-muted' : 'font-semibold text-accent'}>{dayTitle(d)}{d.light ? ' (light)' : ''}</span>
-                {d.busy && <span className="block text-xs text-muted">sports day</span>}
-              </span>
-            </li>
-          ))}
-        </ul>
-        <p className="mt-2 text-sm text-muted">{preview.days[0].kcal.toLocaleString()} kcal and {protein} g protein a day.</p>
-        <Why>Lifting days avoid your sports days and back-to-back lifting where we can. {adj.why}</Why>
-      </Card>
-
-      </>}
-
-      <Button size="lg" block onClick={accept}>{sports ? 'Use this plan for next week' : 'Save for next week'}</Button>
+      <Button size="lg" block disabled={pick.available.length === 0} onClick={accept}>{thisWeek ? 'Use this week' : 'Use this plan for next week'}</Button>
       <LinkButton to="/plan" variant="ghost" block>Not now</LinkButton>
     </Screen>
   )
