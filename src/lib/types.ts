@@ -1,3 +1,4 @@
+import type { AllergenId } from './allergens'
 import type { GearId } from '../data/gear'
 export type Sex = 'male' | 'female'
 /** hard = gain weight, lean = build muscle and stay lean, cut = build muscle and lose fat, same = gain muscle at the same weight */
@@ -57,6 +58,10 @@ export interface Profile {
   teenPowder: boolean
   dairyFree: boolean
   dislikes: string
+  /** food allergies they ticked. Not there yet means we never asked, and [] means none. */
+  allergies?: AllergenId[]
+  /** other allergies, in their own words */
+  allergyOther?: string
   phone: Phone
   phoneOther: string
   calendar: CalendarKind

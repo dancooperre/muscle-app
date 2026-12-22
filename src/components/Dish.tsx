@@ -6,6 +6,7 @@ import { EFFORT, containsText, effortOf, goalTip, itemText, stepText, swapText, 
 import type { Profile } from '../lib/types'
 import { useStore } from '../store'
 import { Sheet } from './food'
+import { AllergyNote } from './Allergy'
 import Icon from './Icon'
 import { Badge, Button, Card, IconButton, cx } from './ui'
 
@@ -73,7 +74,8 @@ export function DishSheet({ d, p, date, hide, onClose }: { d: AnyDish; p: Profil
           {!d.items && meal && <span className="text-sm font-semibold">{serves} {serves === 1 ? 'serving' : 'servings'}</span>}
         </div>
         <ul className="mt-2 space-y-1.5 text-sm">{(d.items ? d.items.map((i) => ({ t: itemText(i, units, times), more: recipeMeasures(i[0], i[1] * times, i[2], i[3] * times) })) : (d.lines ?? []).map((t) => ({ t, more: [] as string[] }))).map(({ t, more }) => <li key={t} className="flex gap-2"><span aria-hidden className="text-accent">•</span><span className="min-w-0 break-words">{t}{more.length > 0 && <span className="block text-xs text-muted">{more.join(' · ')}</span>}</span></li>)}</ul>
-        <p className="mt-3 text-sm text-muted">{containsText(d.contains)} Check your labels if you have an allergy.</p>
+        <p className="mt-3 text-sm text-muted">{containsText(d.contains)} Always read the label if you have an allergy.</p>
+        <AllergyNote text={[d.name, ...(d.items?.map((i) => i[0]) ?? []), ...(d.lines ?? [])].join(' ; ')} tags={d.contains} />
       </Card>
       <Card><h2 className="font-bold">Steps</h2><ol className="mt-2 list-decimal space-y-2 pl-5">{d.steps.map((s) => <li key={s}>{stepText(s, units)}</li>)}</ol>{shake?.note && <p className="mt-3 text-sm text-muted">{shake.note}</p>}</Card>
       {(shown.length > 0 || tip) && <Card><h2 className="font-bold">Change it</h2>

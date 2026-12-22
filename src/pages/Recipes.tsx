@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 import qrcode from 'qrcode-generator'
+import { FoodAllergy } from '../components/Allergy'
 import FoodSheet from '../components/FoodSheet'
 import { amountOf, kcalLine, ScoreBadge, scoreWhy, Sheet } from '../components/food'
 import Icon from '../components/Icon'
@@ -59,7 +60,7 @@ function Mine({ p }: { p: Profile }) {
         return (
           <Card key={r.id}>
             <div className="flex items-start justify-between gap-2"><h2 className="min-w-0 break-words font-bold">{r.name}</h2>{!minor && <ScoreBadge food={f} goal={p.goal} hide={hide} />}</div>
-            <p className="mt-1 text-sm text-muted">Serves {r.serves}{!hide && `. One serving: ${kcalLine(f, f.grams)}`}</p>
+            <p className="mt-1 text-sm text-muted">Serves {r.serves}{!hide && `. One serving: ${kcalLine(f, f.grams)}`}</p><FoodAllergy food={f} />
             <div className="mt-3 grid grid-cols-2 gap-2">
               {!minor && <Button size="sm" onClick={() => { setFood((x) => addEntry(x, date, entryFor(f))); setMsg(`${r.name} added to today.`) }}>Add to today</Button>}
               {!minor && <Button size="sm" variant="secondary" onClick={() => setOpen(f)}>Details</Button>}

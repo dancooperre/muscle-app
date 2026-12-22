@@ -1,4 +1,5 @@
 import { modeOf, type Item, type LibShake, type Meal } from '../data/library'
+import { hasAllergy, namedIn, safeFor } from './allergens'
 import { matchFood } from './recipe'
 import { stemWord, words } from './foods'
 import { dislikesAny, isMinor } from './shakes'
@@ -17,7 +18,7 @@ export const LARGE_FROM = 600
 export const sizeOf = (m: Pick<Meal, 'snack' | 'kcal'>): Size => (m.snack ? 'snack' : m.kcal >= LARGE_FROM ? 'large' : 'regular')
 
 // ---- who can have what ---------------------------------------------------------------------------------------
-type Eater = Partial<Pick<Profile, 'age' | 'dairyFree' | 'dislikes' | 'goal' | 'budget'>>
+type Eater = Partial<Pick<Profile, 'age' | 'dairyFree' | 'dislikes' | 'goal' | 'budget' | 'allergies' | 'allergyOther'>>
 const textOf = (d: Pick<Meal, 'name' | 'items' | 'lines'>): string => [d.name, ...(d.items?.map((i) => i[0]) ?? []), ...(d.lines ?? [])].join(' ')
 const WORDS = new WeakMap<object, string[]>()
 const wordsOf = (d: Pick<Meal, 'name' | 'items' | 'lines'>): string[] => { let w = WORDS.get(d); if (!w) WORDS.set(d, (w = [...new Set(words(textOf(d)))])); return w }
@@ -28,12 +29,14 @@ function disliked(d: Pick<Meal, 'name' | 'items' | 'lines' | 'contains'>, p: Eat
   const w = words(textOf(d)), pairs = w.slice(1).map((x, i) => `${w[i]} ${x}`)
   return dislikesAny(p.dislikes, [...w, ...pairs, ...d.contains.flatMap((c) => ALSO_CALLED[c] ?? [c])])
 }
+/** An allergy leaves out the whole recipe, also when one ingredient could be swapped: that is the safe choice. */
+export const allergySafe = (d: Pick<Meal, 'name' | 'items' | 'lines' | 'contains' | 'steps'>, p: Eater): boolean => !hasAllergy(p) || safeFor([d.name, ...(d.items?.map((i) => i[0]) ?? []), ...(d.lines ?? [])].join(' ; '), p, [...d.contains, ...namedIn(d.steps.join(' '))])
 const POWDER = /protein powder|creatine/i
-/** Swaps to show this person. Under 18 never one with protein powder. */
-export const swapsFor = (list: string[], p: Eater): string[] => (isMinor(p) ? list.filter((s) => !POWDER.test(s)) : list)
+/** Swaps to show this person. Under 18 never one with protein powder, and never one they are allergic to. */
+export const swapsFor = (list: string[], p: Eater): string[] => list.filter((s) => !(isMinor(p) && POWDER.test(s)) && safeFor(s.split(' → ')[1] ?? '', p))
 /** Dairy-free people only see what is dairy-free, or what has a swap for every bit of dairy. */
 export function mealFits(m: Meal, p: Eater): boolean {
-  if (disliked(m, p)) return false
+  if (disliked(m, p) || !allergySafe(m, p)) return false
   if (!p.dairyFree || !m.contains.includes('dairy')) return true
   return !!m.diet && m.diet.dairy.swaps.length > 0 && swapsFor(m.diet.dairy.swaps, p).length === m.diet.dairy.swaps.length
 }
@@ -43,7 +46,7 @@ export function shakeFits(s: LibShake, p: Eater): boolean {
   const age = p.age ?? 0
   if (age < 18 && (s.creatine || s.powder || s.caffeine)) return false
   if (!s.ages.some((b) => { const x = BANDS.find((y) => y[0] === b); return !!x && age >= (x[0] === '19-50' ? 18 : x[1]) && age <= x[2] })) return false
-  if (disliked(s, p)) return false
+  if (disliked(s, p) || !allergySafe(s, p)) return false
   return !p.dairyFree || !s.contains.includes('dairy') || (s.dairyFree.length > 0 && swapsFor(s.dairyFree, p).length === s.dairyFree.length)
 }
 

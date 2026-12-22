@@ -27,6 +27,8 @@ export interface Food {
   off?: boolean
   /** when it was looked up */
   at?: number
+  /** allergens the label names, as Open Food Facts writes them. An empty list means the label was not entered. */
+  has?: string[]
   /** grams in the whole package */
   pack?: number
   /** the user corrected the numbers, so a new lookup never replaces them */

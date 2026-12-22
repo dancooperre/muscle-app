@@ -1,3 +1,4 @@
+import { ALLERGENS } from '../lib/allergens'
 import { goalsFor } from '../lib/goals'
 import type { Goal, Profile } from '../lib/types'
 
@@ -17,7 +18,7 @@ export type Step = Base & (
   | { kind: 'chips'; key: 'platesKg' | 'dumbbellsKg' | 'kettlebellsKg'; kg: number[]; lb: number[]; fallbackKg: number[]; fallbackLb: number[] }
   | { kind: 'gear'; key: 'gear' }
   | { kind: 'weekdays'; key: 'availableDays' }
-  | { kind: 'text'; key: 'dislikes' | 'activityOther' | 'name'; placeholder: string; required?: boolean }
+  | { kind: 'text'; key: 'dislikes' | 'allergyOther' | 'activityOther' | 'name'; placeholder: string; required?: boolean }
   | { kind: 'connect'; key: 'calendarOther' | 'phoneOther' | 'remindOther'; target: 'calendar' | 'phone' | 'reminder'; label: string; placeholder: string }
 )
 
@@ -75,6 +76,8 @@ export const steps: Step[] = [
   { id: 'injuries', kind: 'multi', key: 'injuries', title: 'Any injuries or sore spots?', hint: 'We skip moves that hit them.', none: 'None', options: [
     { value: 'shoulder', label: 'Shoulder' }, { value: 'lower back', label: 'Lower back' }, { value: 'knee', label: 'Knee' },
     { value: 'wrist', label: 'Wrist' }, { value: 'elbow', label: 'Elbow' }] },
+  { id: 'allergies', kind: 'multi', key: 'allergies', none: 'None', title: 'Are you allergic to any of these?', hint: 'Tick all that apply, or keep None.', options: Object.entries(ALLERGENS).map(([value, a]) => ({ value, label: a.label, hint: a.hint })) },
+  { id: 'allergyOther', kind: 'text', key: 'allergyOther', title: 'Allergic to anything else?', hint: 'Optional. Separate with commas. If a food has ever made you very sick, always read the label and follow your doctor.', placeholder: 'For example kiwi, corn, latex' },
   { id: 'appetite', kind: 'choice', key: 'appetite', title: 'How is your appetite?', options: [
     { value: 'small', label: 'Small', hint: 'I feel full fast' }, { value: 'normal', label: 'Normal' }, { value: 'big', label: 'Big', hint: 'I can eat a lot' }] },
   { id: 'meals', kind: 'choice', key: 'meals', num: true, title: 'How many meals a day do you eat?', options: [2, 3, 4, 5, 6].map((n) => ({ value: String(n), label: `${n} meals` })) },
@@ -110,6 +113,7 @@ const LAYOUT: Entry[] = [
   { id: 'week', title: 'Your training week', ids: ['days', 'available', 'warmMins', 'workMins', 'coolMins', 'checkTimes', 'active'] },
   'activities', 'activityOther',
   'equipment', 'plates', 'dumbbells', 'kettlebells', 'injuries',
+  { id: 'allergy', title: 'Food allergies', hint: 'We leave these out of every shake, meal and tip.', ids: ['allergies', 'allergyOther'] },
   { id: 'food', title: 'Food and appetite', hint: 'Pick what is closest. You can change it later.', ids: ['appetite', 'meals', 'budget', 'diet', 'dislikes'] },
   { id: 'phoneCal', title: 'Your phone and calendar', hint: 'So reminders work the right way.', ids: ['phone', 'calendar'] },
   'phoneOther', 'calendarOther',

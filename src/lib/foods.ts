@@ -1,10 +1,11 @@
 import { ALSO, FOODS, type Food, type FoodCat, type Nutri } from '../data/foods'
+import { safeFor } from './allergens'
 import type { FoodEntry } from './food'
 import { foodScore } from './foodScore'
 import { dislikesAny, isMinor } from './shakes'
 import type { Goal, Profile } from './types'
 
-type Eater = Partial<Pick<Profile, 'age' | 'dairyFree' | 'dislikes'>>
+type Eater = Partial<Pick<Profile, 'age' | 'dairyFree' | 'dislikes' | 'allergies' | 'allergyOther'>>
 export const byId = new Map(FOODS.map((f) => [f.id, f]))
 const lower = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 export const words = (s: string): string[] => lower(s).split(/[^a-z0-9%]+/).filter(Boolean)
@@ -16,7 +17,7 @@ const PLANT = /soy milk|almond milk|almond butter|peanut butter|coconut|cream of
 const DAIRY = /cheese|milk|yogurt|butter\b|cream|whey|kefir|ricotta|feta|mozzarella|parmesan|pizza|lasagna|quesadilla|half and half|pudding|chocolate cake|ranch|caesar|croissant/i
 export const hasDairy = (f: Pick<Food, 'name' | 'cat'>): boolean => !PLANT.test(f.name) && (f.cat === 'dairy' || DAIRY.test(f.name))
 /** Fine to suggest to this person. Search still finds everything except alcohol under 21. */
-export const suits = (f: Food, p: Eater): boolean => !(p.dairyFree && hasDairy(f)) && !dislikesAny(p.dislikes, words(f.name)) && (f.cat !== 'alcohol' || canDrink(p))
+export const suits = (f: Food, p: Eater): boolean => !(p.dairyFree && hasDairy(f)) && !dislikesAny(p.dislikes, words(f.name)) && (f.cat !== 'alcohol' || canDrink(p)) && safeFor(f.name, p, f.has)
 
 /** What people mean by one plain word. */
 const USUAL: Record<string, string> = { milk: 'Whole milk', bread: 'Whole-wheat bread', cheese: 'Cheddar cheese', rice: 'White rice', chicken: 'Chicken breast', turkey: 'Turkey breast', beef: 'Ground beef, 90% lean', steak: 'Steak, sirloin', yogurt: 'Yogurt, plain', pasta: 'Pasta', tuna: 'Tuna, canned in water', berries: 'Frozen strawberries' }
@@ -64,8 +65,9 @@ const DRINK_NAMES = ['Water', 'Whole milk', 'Black coffee', 'Cola', 'Orange juic
 const drink = (n: string) => FOODS.find((f) => f.name === n)!
 export function drinksFor(p: Eater): Food[] {
   const list = DRINK_NAMES.map(drink).filter((f) => suits(f, p))
-  if (p.dairyFree) list.splice(1, 0, ...list.splice(list.findIndex((f) => f.name.startsWith('Soy')), 1))
-  return canDrink(p) ? [...list, ...FOODS.filter((f) => f.cat === 'alcohol')] : list
+  const soy = list.findIndex((f) => f.name.startsWith('Soy'))
+  if ((p.dairyFree || p.allergies?.includes('milk')) && soy > 0) list.splice(1, 0, ...list.splice(soy, 1))
+  return canDrink(p) ? [...list, ...FOODS.filter((f) => f.cat === 'alcohol' && suits(f, p))] : list
 }
 
 // ---- the same kind of food ----------------------------------------------------------------------
@@ -123,5 +125,6 @@ export function cleanUserFood(v: unknown): Food | undefined {
     id: v.id.slice(0, 60), name: v.name.slice(0, 80), cat: CATS.includes(v.cat as FoodCat) ? (v.cat as FoodCat) : 'meal', portion: typeof v.portion === 'string' && v.portion ? v.portion.slice(0, 40) : '1 portion', grams, per,
     ...(v.whole === true ? { whole: true } : {}), ...(v.goodFat === true ? { goodFat: true } : {}), ...(v.milky === true ? { milky: true } : {}), ...(typeof v.kind === 'string' ? { kind: v.kind.slice(0, 20) } : {}),
     ...(typeof v.code === 'string' && /^\d{8,14}$/.test(v.code) ? { code: v.code } : {}), ...(v.off === true ? { off: true } : {}), ...(num(v.at, 1e14) !== undefined ? { at: v.at as number } : {}), ...(num(v.pack, 1e5) !== undefined ? { pack: v.pack as number } : {}), ...(v.fixed === true ? { fixed: true } : {}),
+    ...(Array.isArray(v.has) ? { has: v.has.filter((x): x is string => typeof x === 'string').slice(0, 40).map((x) => x.slice(0, 40)) } : {}),
   }
 }

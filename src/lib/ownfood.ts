@@ -1,6 +1,7 @@
 import type { Food } from '../data/foods'
 import { INGREDIENTS, INGREDIENT_LIST, OWN, type Amounts, type Ingredient } from '../data/shakes'
 import { hasDairy, isLiquid, produceIn, searchFoods, stemWord, words } from './foods'
+import { blockedBy, listed, safeFor } from './allergens'
 import { readNumber } from './measure'
 import { canHave, isMinor, setAmount, teenPowderOn } from './shakes'
 import type { Profile } from './types'
@@ -41,15 +42,17 @@ function ours(name: string): Ingredient | undefined {
 
 /** What to do with something they typed. */
 export function judge(text: string, p: Partial<Profile>, products: Food[] = []): Verdict | undefined {
-  const name = tidy(text), young = isMinor(p)
+  const name = tidy(text), young = isMinor(p), same = safeFor('Milk, yogurt and peanut butter', p) ? 'Milk, yogurt and peanut butter do the same job.' : 'Normal food does the same job.'
   if (name.length < 2) return undefined
   if (DANGER.test(name)) return { kind: 'no', why: 'We can not add this. It can seriously harm your health, and it is not food.' }
   if (ALCOHOL.test(name) && !(p.age !== undefined && p.age >= 21)) return { kind: 'no', why: 'We leave alcohol out. It also slows muscle building after training.' }
   if (RAW_EGG.test(name) && !/pasteuri[sz]ed|carton|powder/i.test(name)) return { kind: 'no', why: 'Raw egg in a shake can make you sick. Eat your eggs cooked, or type "pasteurized egg whites" from a carton.' }
-  if (young && POWDER.test(name) && !teenPowderOn(p)) return { kind: 'no', why: (p.age ?? 0) >= 14 ? 'Protein powder is off at your age unless you turn it on, on the Eat tab, with a parent. Milk, yogurt and peanut butter do the same job.' : 'Protein powder is not for your age. Milk, yogurt and peanut butter do the same job.' }
+  if (young && POWDER.test(name) && !teenPowderOn(p)) return { kind: 'no', why: (p.age ?? 0) >= 14 ? 'Protein powder is off at your age unless you turn it on, on the Eat tab, with a parent. ' + same : 'Protein powder is not for your age. ' + same }
   if (young && POWDER.test(name)) { const x = ours(name) ?? INGREDIENTS.whey; if (canHave(x, p)) return { kind: 'have', ing: x }; return { kind: 'no', why: 'Use the protein powder in our list, one scoop a day.' } }
   if (young && (SUPPLEMENT.test(name) || CAFFEINE.test(name))) return { kind: 'no', why: 'This one is for 18 and older, so we did not add it. You grow and build muscle well on food, training and sleep.' }
   const own = ours(name)
+  const bad = own ? blockedBy(own.name, p, own.has) : []
+  if (own && bad.length) return { kind: 'no', why: `${own.name} may have ${listed(bad)}, so we left it out.` }
   if (own) return canHave(own, p) ? { kind: 'have', ing: own } : { kind: 'no', why: `${own.name} does not fit your answers about food. You can change those in Settings.` }
   const foods = searchFoods(name, p, products, 5).filter((f) => f.per.kcal !== undefined)
   if (foods.length) return { kind: 'found', foods }
@@ -68,6 +71,7 @@ export function fromFood(f: Food): Ingredient {
     id: idFor(name), name: name.slice(0, 40), unit: isLiquid(f) ? 'ml' : 'g', kcal: r(f.per.kcal / 100), protein: r(f.per.protein / 100), carbs: r(f.per.carbs / 100), fat: r(f.per.fat / 100),
     ...(f.per.fiber ? { fiber: r(f.per.fiber / 100) } : {}), step, max: Math.max(step * 4, Math.ceil((f.grams * 4) / step) * step), start: Math.max(step, Math.round(Math.min(f.grams, 200) / step) * step),
     ...(isLiquid(f) ? { dens: 1 } : vol ? { dens: r(f.grams / vol) } : {}), ...(one ? { each: f.grams } : {}),
+    ...(f.has?.length ? { has: f.has } : {}),
     group: 'energy', words: [name.toLowerCase(), ...words(name).filter((w) => w.length > 2)], ...(hasDairy(f) ? { dairy: true } : {}), ...(produceIn(f, 100) ? { fruit: r(produceIn(f, 100) / 100) } : {}),
   }
 }
@@ -118,6 +122,6 @@ export function cleanIngredient(x: Record<string, unknown>): Ingredient | undefi
     id: id.slice(0, 60), name: name.slice(0, 40), unit: unit as Ingredient['unit'], kcal, protein, carbs, fat, step, max, start: start || step, group: x.group === 'flavour' ? 'flavour' : 'energy',
     words: Array.isArray(x.words) ? x.words.filter((w): w is string => typeof w === 'string').slice(0, 10).map((w) => w.slice(0, 40)) : [name.toLowerCase()],
     ...(num(x.dens, 5) ? { dens: x.dens as number } : {}), ...(num(x.each, 3000) ? { each: x.each as number } : {}),
-    ...(num(x.fiber, 100) ? { fiber: x.fiber as number } : {}), ...(num(x.fruit, 10) ? { fruit: x.fruit as number } : {}), ...(x.dairy === true ? { dairy: true } : {}), ...(x.uncounted === true ? { uncounted: true } : {}), ...(x.usual === true ? { usual: true } : {}),
+    ...(num(x.fiber, 100) ? { fiber: x.fiber as number } : {}), ...(num(x.fruit, 10) ? { fruit: x.fruit as number } : {}), ...(x.dairy === true ? { dairy: true } : {}), ...(x.uncounted === true ? { uncounted: true } : {}), ...(x.usual === true ? { usual: true } : {}), ...(Array.isArray(x.has) ? { has: x.has.filter((w): w is string => typeof w === 'string').slice(0, 40).map((w) => w.slice(0, 40)) } : {}),
   }
 }

@@ -24,6 +24,8 @@ export interface Ingredient {
   /** words people type when they dislike it */
   words: string[]
   group: 'base' | 'protein' | 'energy' | 'flavour'
+  /** allergens the label names, on scanned things */
+  has?: string[]
   // only on ingredients people typed in themselves
   /** how much to start with */
   start?: number
@@ -37,17 +39,19 @@ const i = (id: string, name: string, unit: AmountUnit, n: [kcal: number, protein
 const same = (...ids: string[]) => ids.map((id) => ({ id, per: 1 }))
 
 const LIST: Ingredient[] = [
-  i('whole-milk', 'Whole milk', 'ml', [0.63, 0.033, 0.049, 0.033], 25, 750, 'base', ['milk', 'dairy'], { dairy: true, swaps: same('soy-milk', 'oat-milk', 'semi-milk') }),
-  i('semi-milk', 'Semi-skimmed milk (2%)', 'ml', [0.51, 0.034, 0.049, 0.02], 25, 750, 'base', ['milk', 'dairy'], { dairy: true, swaps: same('soy-milk', 'oat-milk', 'whole-milk') }),
-  i('soy-milk', 'Soy milk', 'ml', [0.43, 0.035, 0.022, 0.018, 0.006], 25, 750, 'base', ['soy', 'soya'], { swaps: same('oat-milk') }),
-  i('oat-milk', 'Oat milk', 'ml', [0.5, 0.012, 0.067, 0.021, 0.008], 25, 750, 'base', ['oat milk'], { swaps: same('soy-milk') }),
+  i('whole-milk', 'Whole milk', 'ml', [0.63, 0.033, 0.049, 0.033], 25, 750, 'base', ['milk', 'dairy'], { dairy: true, swaps: same('soy-milk', 'oat-milk', 'rice-milk', 'semi-milk') }),
+  i('semi-milk', 'Semi-skimmed milk (2%)', 'ml', [0.51, 0.034, 0.049, 0.02], 25, 750, 'base', ['milk', 'dairy'], { dairy: true, swaps: same('soy-milk', 'oat-milk', 'rice-milk', 'whole-milk') }),
+  i('soy-milk', 'Soy milk', 'ml', [0.43, 0.035, 0.022, 0.018, 0.006], 25, 750, 'base', ['soy', 'soya'], { swaps: same('oat-milk', 'rice-milk') }),
+  i('oat-milk', 'Oat milk', 'ml', [0.5, 0.012, 0.067, 0.021, 0.008], 25, 750, 'base', ['oat milk'], { swaps: same('soy-milk', 'rice-milk') }),
+  i('rice-milk', 'Rice drink', 'ml', [0.47, 0.003, 0.092, 0.01, 0.003], 25, 750, 'base', ['rice milk', 'rice drink']),
   i('whey', 'Whey protein', 'scoop', [120, 24, 3, 1.5], 0.5, 4, 'protein', ['whey', 'protein powder'], { dairy: true, adult: true, teenMax: 1, swaps: same('pea-protein', 'casein') }),
   i('casein', 'Casein protein', 'scoop', [120, 24, 4, 1], 0.5, 4, 'protein', ['casein', 'protein powder'], { dairy: true, adult: true, teenMax: 1, swaps: same('pea-protein', 'whey') }),
   i('pea-protein', 'Pea protein', 'scoop', [120, 22, 2, 2.5, 1], 0.5, 4, 'protein', ['pea', 'protein powder'], { adult: true, teenMax: 1, swaps: [{ id: 'silken-tofu', per: 150 }] }),
   i('milk-powder', 'Dry milk powder', 'g', [3.6, 0.36, 0.52, 0.008], 5, 120, 'protein', ['milk powder', 'milk', 'dairy'], { dairy: true, swaps: [{ id: 'silken-tofu', per: 3 }] }),
-  i('silken-tofu', 'Silken tofu', 'g', [0.55, 0.05, 0.025, 0.027, 0.002], 25, 450, 'protein', ['tofu', 'soy']),
+  i('silken-tofu', 'Silken tofu', 'g', [0.55, 0.05, 0.025, 0.027, 0.002], 25, 450, 'protein', ['tofu', 'soy'], { swaps: [{ id: 'hemp-hearts', per: 0.2 }] }),
+  i('hemp-hearts', 'Hemp hearts', 'g', [5.53, 0.316, 0.087, 0.488, 0.04], 5, 60, 'protein', ['hemp', 'hemp seeds', 'seeds']),
   i('greek-yogurt', 'Greek yogurt', 'g', [0.97, 0.09, 0.04, 0.05], 25, 400, 'protein', ['yogurt', 'yoghurt', 'dairy'], { dairy: true, swaps: same('soy-yogurt') }),
-  i('soy-yogurt', 'Soy yogurt', 'g', [0.66, 0.04, 0.04, 0.026, 0.008], 25, 400, 'protein', ['soy yogurt', 'soy']),
+  i('soy-yogurt', 'Soy yogurt', 'g', [0.66, 0.04, 0.04, 0.026, 0.008], 25, 400, 'protein', ['soy yogurt', 'soy'], { swaps: [{ id: 'hemp-hearts', per: 0.2 }] }),
   i('oats', 'Ground oats', 'g', [3.79, 0.132, 0.677, 0.065, 0.101], 5, 150, 'energy', ['oat', 'oats', 'oatmeal', 'porridge'], { swaps: [{ id: 'rice-cereal', per: 1 }] }),
   i('rice-cereal', 'Cream of rice', 'g', [3.7, 0.063, 0.826, 0.005, 0.007], 5, 150, 'energy', ['rice']),
   i('peanut-butter', 'Peanut butter', 'tbsp', [95, 3.6, 3.5, 8.2, 0.8], 0.5, 6, 'energy', ['peanut', 'peanuts', 'peanut butter', 'nuts'], { swaps: same('almond-butter', 'sunflower-butter') }),
@@ -57,7 +61,7 @@ const LIST: Ingredient[] = [
   i('avocado-oil', 'Avocado oil', 'tbsp', [124, 0, 0, 14], 0.5, 4, 'energy', ['avocado oil']),
   i('honey', 'Honey', 'tbsp', [64, 0.1, 17.3, 0], 0.5, 6, 'energy', ['honey'], { swaps: same('maple-syrup') }),
   i('maple-syrup', 'Maple syrup', 'tbsp', [52, 0, 13.4, 0], 0.5, 6, 'energy', ['maple', 'syrup']),
-  i('banana', 'Banana', 'piece', [105, 1.3, 27, 0.4, 3.1], 0.5, 3, 'energy', ['banana', 'bananas'], { fruit: 1, swaps: [{ id: 'mango', per: 150 }] }),
+  i('banana', 'Banana', 'piece', [105, 1.3, 27, 0.4, 3.1], 0.5, 3, 'energy', ['banana', 'bananas'], { fruit: 1, swaps: [{ id: 'mango', per: 150 }, { id: 'berries', per: 150 }] }),
   i('mango', 'Mango, frozen', 'g', [0.6, 0.008, 0.15, 0.004, 0.016], 25, 300, 'energy', ['mango'], { fruit: 0.007 }),
   i('berries', 'Berries, frozen', 'g', [0.48, 0.007, 0.116, 0.004, 0.036], 25, 300, 'flavour', ['berry', 'berries', 'strawberry', 'strawberries', 'blueberries'], { fruit: 0.0125 }),
   i('spinach', 'Spinach', 'g', [0.23, 0.029, 0.036, 0.004, 0.022], 15, 180, 'flavour', ['spinach', 'greens', 'leafy greens', 'baby spinach'], { fruit: 0.0125 }),
@@ -68,7 +72,7 @@ const LIST: Ingredient[] = [
 /** Grams in one US cup (tablespoon for the butters, oils and syrups), from USDA FoodData Central, and in one piece or a usual scoop. */
 const CUP = 236.588, TBSP = 14.7868
 const WEIGHT: Record<string, { dens?: number; each?: number }> = {
-  'whole-milk': { dens: 244 / CUP }, 'semi-milk': { dens: 244 / CUP }, 'soy-milk': { dens: 243 / CUP }, 'oat-milk': { dens: 240 / CUP },
+  'whole-milk': { dens: 244 / CUP }, 'semi-milk': { dens: 244 / CUP }, 'soy-milk': { dens: 243 / CUP }, 'oat-milk': { dens: 240 / CUP }, 'rice-milk': { dens: 244 / CUP }, 'hemp-hearts': { dens: 160 / CUP },
   whey: { each: 30 }, casein: { each: 33 }, 'pea-protein': { each: 33 }, 'milk-powder': { dens: 120 / CUP }, 'silken-tofu': { dens: 248 / CUP },
   'greek-yogurt': { dens: 245 / CUP }, 'soy-yogurt': { dens: 245 / CUP }, oats: { dens: 104 / CUP }, 'rice-cereal': { dens: 173 / CUP },
   'peanut-butter': { dens: 16 / TBSP }, 'almond-butter': { dens: 16 / TBSP }, 'sunflower-butter': { dens: 16 / TBSP }, 'olive-oil': { dens: 13.5 / TBSP }, 'avocado-oil': { dens: 14 / TBSP },

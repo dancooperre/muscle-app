@@ -27,7 +27,7 @@ export const sameCode = (a: string, b: string): boolean => a.replace(/^0+/, '') 
 
 export const KEEP_MS = 90 * 864e5
 export const PER_MINUTE = 15
-const FIELDS = 'product_name,product_name_en,brands,categories_tags,nutriments,serving_size,serving_quantity,product_quantity'
+const FIELDS = 'product_name,product_name_en,brands,categories_tags,nutriments,serving_size,serving_quantity,product_quantity,allergens_tags,traces_tags'
 /** The whole request. The barcode number is the only thing in it that depends on the user. */
 export const lookupUrl = (code: string): string => `https://world.openfoodfacts.org/api/v2/product/${code}?fields=${FIELDS}`
 export const LOOKUP_INIT: RequestInit = { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store' }
@@ -82,6 +82,7 @@ export function fromOff(code: string, body: unknown, now = Date.now()): Food | u
   return {
     id: `b${code}`, code, off: true, at: now, name: full.slice(0, 80), cat, kind: kindOf(name, tags.replace(/en:/g, '').replace(/-/g, ' ')), portion: serving ? '1 serving' : cat === 'drink' ? '1 glass' : '100 g', grams: serving && serving <= 2000 ? serving : cat === 'drink' ? 250 : 100, per,
     whole: ['fruit', 'veg', 'beans', 'nuts'].includes(cat) || /whole-?grain|wholemeal|whole-wheat|oat-flakes|rolled-oats/.test(tags), goodFat: cat === 'fish' || (cat === 'nuts' && !/salted/.test(tags)) || /olive-oils|vegetable-oils/.test(tags),
+    has: [p.allergens_tags, p.traces_tags].flatMap((x) => (Array.isArray(x) ? x.filter((y): y is string => typeof y === 'string') : [])).slice(0, 40),
     milky: /milks\b/.test(tags), ...(pack && pack <= 1e5 ? { pack } : {}),
   }
 }

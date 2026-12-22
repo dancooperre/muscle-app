@@ -4,6 +4,7 @@ import { foodScore, noScoreWhy, type Label } from '../lib/foodScore'
 import { isLiquid, portionText } from '../lib/foods'
 import type { Goal, Units } from '../lib/types'
 import { fmtAmount } from '../lib/units'
+import { FoodAllergy } from './Allergy'
 import Icon from './Icon'
 import { IconButton, cx } from './ui'
 
@@ -23,7 +24,7 @@ export function FoodRow({ food, grams, units, goal, hide, onOpen, onAdd, added }
     <li className="flex items-center gap-2 py-1.5">
       <button onClick={onOpen} className="min-h-14 min-w-0 flex-1 break-words text-left">
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1"><span className="min-w-0 break-words font-semibold">{food.name}</span><ScoreBadge food={food} goal={goal} hide={hide} /></span>
-        <span className="block text-sm text-muted">{amountOf(food, grams, units)}{!hide && `, ${kcalLine(food, grams)}`}</span>
+        <span className="block text-sm text-muted">{amountOf(food, grams, units)}{!hide && `, ${kcalLine(food, grams)}`}</span><FoodAllergy food={food} />
       </button>
       <button onClick={onAdd} aria-label={`Add ${food.name}`} className={cx('flex size-11 shrink-0 items-center justify-center rounded-full border transition active:scale-95', added ? 'border-accent bg-accent text-accent-ink' : 'border-line bg-surface2')}>{added ? <span className="flex items-center text-sm font-bold"><Icon name="check" size={16} />{added > 1 && added}</span> : <Icon name="plus" size={20} />}</button>
     </li>

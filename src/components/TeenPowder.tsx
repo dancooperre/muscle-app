@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useStore } from '../store'
 import { teenPowderOn } from '../lib/shakes'
+import { safeFor, safeLines } from '../lib/allergens'
 import type { Profile } from '../lib/types'
 import { Button, Card, Why } from './ui'
 
@@ -20,7 +21,7 @@ export default function TeenPowder({ p }: { p: Profile }) {
   const [well, setWell] = useState(false)
   const [parent, setParent] = useState(false)
   const on = teenPowderOn(p)
-  const list = <ul className="mt-1 space-y-1 text-sm">{CHOOSE.map((t) => <li key={t} className="flex gap-2"><span aria-hidden className="text-accent">•</span>{t}</li>)}</ul>
+  const list = <ul className="mt-1 space-y-1 text-sm">{[...safeLines(CHOOSE, p).length < CHOOSE.length ? ['A plain powder without the foods you are allergic to. Read the whole label.'] : [], ...safeLines(CHOOSE, p)].map((t) => <li key={t} className="flex gap-2"><span aria-hidden className="text-accent">•</span>{t}</li>)}</ul>
   if (on) return (
     <Card>
       <h2 className="font-bold">Protein powder: one scoop a day</h2>
@@ -34,7 +35,7 @@ export default function TeenPowder({ p }: { p: Profile }) {
   return (
     <Card>
       <h2 className="font-bold">Food comes first</h2>
-      <p className="mt-1 text-sm">Milk, Greek yogurt, eggs and chicken do the same job, and you do not need a powder to build muscle. If you already use one, one scoop a day is the most.</p>
+      <p className="mt-1 text-sm">{safeFor('Milk, Greek yogurt, eggs', p) ? 'Milk, Greek yogurt, eggs and chicken do' : 'Normal food does'} the same job, and you do not need a powder to build muscle. If you already use one, one scoop a day is the most.</p>
       <p className="mt-3 text-sm font-semibold">See a doctor first if you have</p>
       <p className="mt-1 text-sm">kidney disease, a milk allergy, or an eating disorder, now or in the past.</p>
       <div className="mt-2 divide-y divide-line">

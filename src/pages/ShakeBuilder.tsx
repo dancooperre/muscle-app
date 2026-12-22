@@ -1,6 +1,7 @@
 import Tip from '../components/Tip'
 import { useState } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
+import { AllergyNote } from '../components/Allergy'
 import Icon from '../components/Icon'
 import { Badge, Button, Card, Chip, LinkButton, Screen, SectionTitle, Why, inputCls } from '../components/ui'
 import { INGREDIENTS, INGREDIENT_LIST, type Amounts, type Ingredient } from '../data/shakes'
@@ -76,7 +77,7 @@ function Builder({ p }: { p: Profile }) {
             return (
               <li key={id}>
                 <div className="flex items-center gap-1">
-                  <p className="min-w-0 flex-1 font-semibold">{x.name}{x.uncounted && !hide ? <span className="block text-xs font-normal text-muted">not counted</span> : null}</p>
+                  <p className="min-w-0 flex-1 font-semibold">{x.name}{x.uncounted && !hide ? <span className="block text-xs font-normal text-muted">not counted</span> : null}<AllergyNote text={x.name} tags={x.has} /></p>
                   {swaps.length > 0 && <button aria-label={`Swap ${x.name}`} aria-expanded={swapping === id} className="flex size-11 items-center justify-center text-accent" onClick={() => setSwapping(swapping === id ? undefined : id)}><Icon name="swap" size={18} /></button>}
                   <button aria-label={`Remove ${x.name}`} className="flex size-11 items-center justify-center text-muted" onClick={() => { const next = { ...a }; delete next[id]; save(next) }}><Icon name="x" size={18} /></button>
                 </div>
@@ -100,7 +101,7 @@ function Builder({ p }: { p: Profile }) {
       {!atTop && msg && <p role="status" className="rounded-2xl border border-accent/60 bg-accent/10 p-3 text-sm font-semibold">{msg}</p>}
       <div className="grid gap-2">
         {!hide && (gap >= 100 ? <Button variant="secondary" block onClick={fill}>Fill my gap: {gap.toLocaleString()} kcal left today</Button> : <p className="text-sm text-muted">You have reached your calories for today. No gap to fill.</p>)}
-        <Button block icon="check" disabled={t.kcal <= 0} onClick={() => { setFood((f) => addEntry(f, eat.date, shakeEntry(name, second ? withoutPowder(a, p) : a))); setAtTop(false); setMsg(undefined); setDrank(second ? 'Logged without the powder. One scoop a day is the most at your age, so use milk or yogurt in this one.' : servings > 1 ? 'Logged one. Tap again for the next one.' : '') }}>I drank this{shakes.length ? ` (${shakes.length} today)` : ''}</Button>
+        <Button block icon="check" disabled={t.kcal <= 0} onClick={() => { setFood((f) => addEntry(f, eat.date, shakeEntry(name, second ? withoutPowder(a, p) : a))); setAtTop(false); setMsg(undefined); setDrank(second ? 'Logged without the powder. One scoop a day is the most at your age, so use real food in this one.' : servings > 1 ? 'Logged one. Tap again for the next one.' : '') }}>I drank this{shakes.length ? ` (${shakes.length} today)` : ''}</Button>
         {drank !== undefined && <DrankCard shakes={shakes} had={eat.had} target={eat.target} hide={hide} note={drank || undefined} onUndo={() => { setFood((f) => removeEntry(f, eat.date, shakes[shakes.length - 1].id)); if (shakes.length < 2) setDrank(undefined) }} onAnother={() => { setDrank(undefined); document.getElementById('all-shakes')?.scrollIntoView({ behavior: 'smooth' }) }} />}
         <div className="grid grid-cols-2 gap-2">
           <Button variant="secondary" onClick={() => { setFood((f) => addShopping(f, shakeShopping(inOrder(a), 7))); setAtTop(false); setMsg('Added a week of this shake to your shopping list.') }}>Shop for 7 days</Button>

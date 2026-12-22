@@ -1,5 +1,6 @@
 import { FOODS, type Food } from '../data/foods'
 import { dayOf, eaten, fiberTarget, PRODUCE_TARGET, type Eaten, type FoodState } from './food'
+import { safeLines, type Allergic } from './allergens'
 import { entryFor, STAPLES, suits } from './foods'
 import type { Profile } from './types'
 import { addDays, parseYmd, ymd } from './week'
@@ -20,6 +21,7 @@ export const isEasy = (f: FoodState, date: string): boolean => !!f.easyUntil && 
 
 // ---- what to eat next --------------------------------------------------------------------------------
 const list = (xs: string[]) => (xs.length < 2 ? (xs[0] ?? '') : `${xs.slice(0, -1).join(', ')} or ${xs[xs.length - 1]}`)
+const tryIt = (xs: string[]) => (xs.length ? ` Try ${list(xs)}.` : '')
 const said = (f: Food) => f.name.replace(/,.*$/, '').toLowerCase()
 /** The one thing that fills the ring most. `day` rotates the ideas so it is not always the same food. */
 export function nextBite(had: Required<Eaten>, goal: DayGoal, p: Partial<Profile>, o: { easy?: boolean; shake?: boolean; day?: number } = {}): { text: string; foods: Food[] } | undefined {
@@ -32,15 +34,15 @@ export function nextBite(had: Required<Eaten>, goal: DayGoal, p: Partial<Profile
   const lost = { p: o.easy ? 100 - x.protein : 50 - x.protein, k: o.easy ? 0 : 30 - x.kcal, v: o.easy ? 0 : 20 - x.plants }
   if (needP >= 5 && lost.p >= Math.max(lost.k, lost.v)) {
     const foods = uniq(turn(pool.filter((f) => (f.per.protein * f.grams) / 100 >= 12)))
-    return { text: `You need ${needP} g more protein. Try ${list([...foods.map(said), ...(o.shake ? ['your shake'] : [])])}.`, foods }
+    return { text: `You need ${needP} g more protein.${tryIt([...foods.map(said), ...(o.shake ? ['your shake'] : [])])}`, foods }
   }
   if (lost.v >= lost.k) {
     const foods = uniq(turn(pool.filter((f) => ['fruit', 'veg', 'beans'].includes(f.cat) && (f.per.fiber ?? 0) >= 2)))
-    return { text: `Fruit, vegetables and fiber are next. Try ${list(foods.map(said))}.`, foods }
+    return { text: `Fruit, vegetables and fiber are next.${tryIt(foods.map(said))}`, foods }
   }
   const lean = p.goal === 'cut' || p.goal === 'same'
   const foods = uniq(turn(pool.filter((f) => (lean ? ['fruit', 'beans', 'protein'].includes(f.cat) : ['nuts', 'grain'].includes(f.cat)) && (lean || (f.per.kcal * f.grams) / 100 >= 100))))
-  return { text: `You have ${(Math.round(needK / 10) * 10).toLocaleString()} kcal left today. Try ${list(foods.map(said))}.`, foods }
+  return { text: `You have ${(Math.round(needK / 10) * 10).toLocaleString()} kcal left today.${tryIt(foods.map(said))}`, foods }
 }
 
 // ---- the week, not one day ---------------------------------------------------------------------------
@@ -80,13 +82,13 @@ export function careNote(f: FoodState, today: string, days: WeekDay[]): boolean 
 // ---- one tip a day --------------------------------------------------------------------------------------
 export interface Tip { title: string; lines: string[] }
 /** Tied to what they did. Nothing useful to say means no tip. */
-export function dailyTip(f: FoodState, today: string, days: WeekDay[], p: Pick<Profile, 'goal' | 'appetite' | 'dairyFree'>): Tip | undefined {
+export function dailyTip(f: FoodState, today: string, days: WeekDay[], p: Pick<Profile, 'goal' | 'appetite' | 'dairyFree'> & Allergic): Tip | undefined {
   if (f.tipsOff || f.seen.tip === today) return undefined
   const past = days.filter((d) => d.date < today && d.logged), last3 = past.slice(-3)
   const run = (g: (d: WeekDay) => boolean) => last3.length === 3 && last3.every(g)
-  if (run((d) => d.had.protein < d.goal.protein * 0.8)) return { title: 'Protein was low 3 days in a row. Here are 3 quick fixes.', lines: [p.dairyFree ? 'Add a pea protein or soy milk shake.' : 'Add a tub of Greek yogurt.', 'Start with the protein on your plate.', 'Keep canned tuna, eggs or beans at home.'] }
-  if (p.goal !== 'cut' && run((d) => d.had.kcal < d.goal.kcal * 0.85)) return { title: 'You have been a bit under your calories.', lines: ['Drink some of them: a shake takes less room than a meal.', 'Add a spoon of olive oil or peanut butter to food you already eat.', p.appetite === 'small' ? 'Try five small meals instead of three big ones.' : 'Add one snack at the same time every day.'] }
-  if (run((d) => d.had.produce < 3)) return { title: 'Fruit and vegetables were low 3 days in a row.', lines: ['Put a banana or berries in your shake.', 'Frozen vegetables count, and take 3 minutes.', 'Beans count too, and bring protein.'] }
+  if (run((d) => d.had.protein < d.goal.protein * 0.8)) return { title: 'Protein was low 3 days in a row. Here are 3 quick fixes.', lines: safeLines([p.dairyFree || p.allergies?.includes('milk') ? 'Add a pea protein or soy milk shake.' : 'Add a tub of Greek yogurt.', 'Start with the protein on your plate.', 'Keep canned tuna, eggs or beans at home.', 'Cook extra chicken or lentils, so there is some for tomorrow.', 'Have your shake every day this week.'], p).slice(0, 3) }
+  if (p.goal !== 'cut' && run((d) => d.had.kcal < d.goal.kcal * 0.85)) return { title: 'You have been a bit under your calories.', lines: safeLines(['Drink some of them: a shake takes less room than a meal.', 'Add a spoon of olive oil or peanut butter to food you already eat.', 'Add a spoon of olive oil to food you already eat.', p.appetite === 'small' ? 'Try five small meals instead of three big ones.' : 'Add one snack at the same time every day.'], p).filter((x, i, a) => !(x.startsWith('Add a spoon') && a[i - 1]?.startsWith('Add a spoon'))) }
+  if (run((d) => d.had.produce < 3)) return { title: 'Fruit and vegetables were low 3 days in a row.', lines: safeLines(['Put a banana or berries in your shake.', 'Frozen vegetables count, and take 3 minutes.', 'Beans count too, and bring protein.', 'Add one more vegetable to dinner.'], p).slice(0, 3) }
   const y = days.find((d) => d.date === ymd(addDays(parseYmd(today), -1)))
   if (y?.on) return { title: 'Yesterday was on target. What made it work?', lines: ['Do the same breakfast again today.', 'Tap + and then "Yesterday again" to log it in one go.'] }
   return undefined

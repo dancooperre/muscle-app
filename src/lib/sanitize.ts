@@ -10,6 +10,7 @@ import { isGearId } from './equipment'
 import { cleanChecks, cleanMeasures } from './daycheck'
 import { cleanFood } from './food'
 import { cleanDaily, cleanTuning } from './tuning'
+import { cleanAllergies } from './allergens'
 import { cleanLook } from './look'
 import { cleanTyped } from './typedmax'
 import { cleanHelp } from '../data/help'
@@ -29,6 +30,7 @@ export function sanitizeProfile(raw: unknown): Obj {
   if (!isObj(raw)) return {}
   const out: Obj = { ...raw }
   const set = (k: string, v: unknown) => { if (v === undefined) delete out[k]; else out[k] = v }
+  set('allergies', cleanAllergies(raw.allergies))
   set('sex', oneOf(raw.sex, ['male', 'female'] as const))
   set('goal', oneOf(raw.goal, GOALS))
   set('level', oneOf(raw.level, ['new', 'beginner', 'intermediate', 'advanced'] as const))
@@ -48,7 +50,7 @@ export function sanitizeProfile(raw: unknown): Obj {
   set('warmupMins', num(raw.warmupMins, 0, 30))
   set('workoutMins', num(raw.workoutMins, 10, 150))
   set('cooldownMins', num(raw.cooldownMins, 0, 20))
-  for (const k of ['name', 'activityOther', 'dislikes', 'phoneOther', 'calendarOther', 'remindOther']) if (k in raw && typeof raw[k] !== 'string') delete out[k]
+  for (const k of ['name', 'activityOther', 'dislikes', 'allergyOther', 'phoneOther', 'calendarOther', 'remindOther']) if (k in raw && typeof raw[k] !== 'string') delete out[k]
   for (const k of ['activeNow', 'dairyFree', 'checkTimes', 'teenPowder']) if (k in raw && typeof raw[k] !== 'boolean') delete out[k]
   for (const k of ['equipment', 'injuries', 'activities', 'remindMethods']) set(k, strings(raw[k]))
   for (const k of ['platesKg', 'dumbbellsKg', 'kettlebellsKg', 'availableDays']) set(k, numbers(raw[k]))

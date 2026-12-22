@@ -1,3 +1,4 @@
+import { safeLines } from './allergens'
 import { CUT_STEP_KCAL, GOAL_LABEL } from './nutrition'
 import type { ShakeStage } from './shakes'
 import type { LiftTrend } from './records'
@@ -134,7 +135,7 @@ function findOffer(i: CheckInput, trend: WeekTrend): Offer | undefined {
   if (rate < 0.25) {
     const second = !!again('slow'), why = `Your weight ${rate < -0.1 ? 'went down' : rate < 0.1 ? 'stayed flat' : 'went up only a little'} for 2 weeks, so you need more food to grow.`
     if (t.kcal + CUT_STEP_KCAL > 600) return undefined
-    const more: Choice = { ...eat(CUT_STEP_KCAL), note: second ? 'And a second shake a day.' : 'And a bigger shake, with more oats and peanut butter.' }
+    const more: Choice = { ...eat(CUT_STEP_KCAL), note: second ? 'And a second shake a day.' : 'And a bigger shake.' }
     return { kind: 'slow', again: second, stage: 'stalled', title: second ? 'Add a second shake' : 'Eat a little more', why, choices: second && p.goal === 'lean' ? [more, { id: 'hard', label: `Switch to "${GOAL_LABEL.hard}"`, change: switchTo(i, 'hard', 1) }] : [more] }
   }
   return reWeigh(i, trend)
@@ -166,7 +167,12 @@ export const HARD: { id: Hard; label: string }[] = [
 export interface Fix { id: Hard; title: string; tips: string[]; choices: Choice[] }
 /** One thing at a time: the answer that explains the most comes first. */
 const ORDER: Hard[] = ['unsure', 'missed', 'hungry', 'out', 'busy', 'sleep', 'nothing']
+/** Never a tip with a food they are allergic to. */
 export function stallFix(i: CheckInput, picked: Hard[]): Fix | undefined {
+  const f = fixFor(i, picked)
+  return f && { ...f, tips: safeLines(f.tips, i.p) }
+}
+function fixFor(i: CheckInput, picked: Hard[]): Fix | undefined {
   const { p, tuning: t, date } = i
   const id = ORDER.find((x) => picked.includes(x))
   if (!id) return undefined
@@ -177,7 +183,7 @@ export function stallFix(i: CheckInput, picked: Hard[]): Fix | undefined {
       ...((p.workoutMins ?? 45) >= 35 ? [{ id: 'shorter', label: '15 minutes shorter', change: { workoutMins: (p.workoutMins ?? 45) - 15 } }] : []),
       ...(p.daysPerWeek > 2 ? [{ id: 'fewer', label: 'One workout less a week', change: { daysPerWeek: p.daysPerWeek - 1 } }] : []),
       ...((p.workoutMins ?? 45) < 35 && p.daysPerWeek <= 2 ? [same('Keep it, I will try again')] : [])] }
-    case 'hungry': return { id, title: 'More filling food, same calories', tips: ['Start each meal with vegetables or soup.', 'Have protein at every meal: eggs, chicken, fish, beans or yogurt.', 'Swap juice and soda for water or fruit.'], choices: [same('I will try this')] }
+    case 'hungry': return { id, title: 'More filling food, same calories', tips: ['Start each meal with vegetables or soup.', 'Have protein at every meal: eggs, chicken, fish, beans or yogurt.', 'Have protein on every plate, before the rice or potatoes.', 'Swap juice and soda for water or fruit.'], choices: [same('I will try this')] }
     case 'out': return { id, title: 'Simple swaps when you eat out', tips: ['Pick grilled over fried.', 'Get the sauce on the side.', 'Drink water or a diet drink.'], choices: [same('I will try this')] }
     case 'busy': return { id, title: 'Quick meals for busy days', tips: ['Rotisserie chicken with a bag of salad and microwave rice.', 'Greek yogurt with fruit and oats.', 'Canned tuna and beans in a wrap.'], choices: [same('I will try this')] }
     case 'sleep': return { id, title: 'Make sleep the goal this week', tips: ['Same bedtime every night, 7 to 9 hours.', 'No caffeine after lunch.', 'Your calories stay the same.'], choices: [same('Sleep is my goal this week')] }

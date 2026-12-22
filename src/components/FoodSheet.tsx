@@ -7,6 +7,7 @@ import { betterPicks, entryFor, isLiquid } from '../lib/foods'
 import type { Profile } from '../lib/types'
 import { addDays, parseYmd, ymd } from '../lib/week'
 import { useStore } from '../store'
+import { FoodAllergy } from './Allergy'
 import { amountOf, ScoreBadge, scoreWhy, Sheet } from './food'
 import { Button, Card, Chip, Field, IconButton, inputCls } from './ui'
 
@@ -38,6 +39,7 @@ export default function FoodSheet({ food: first, p, date, planDay, hide, onClose
   if (fixing) return <NumbersForm title="Fix the numbers" start={f} onClose={() => setFixing(false)} onSave={(x) => { setFood((y) => saveProduct(y, x)); setOther(undefined); setId(x.id); setFixing(false); say('Saved. Your numbers are used from now on.') }} />
   return (
     <Sheet title={f.name} onClose={onClose}>
+      <FoodAllergy food={f} scanned />
       <Card tone="hero">
         <div className="flex items-start gap-3"><div className="min-w-0 flex-1"><h2 className="text-xs font-semibold uppercase tracking-widest text-muted">Food score</h2><p className="mt-1 text-sm">{scoreWhy(f, p.goal)}</p></div>{s && <ScoreBadge food={f} goal={p.goal} hide={hide} />}</div>
       </Card>

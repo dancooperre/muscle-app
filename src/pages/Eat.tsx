@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { Navigate } from 'react-router-dom'
+import { AllergyAsk, AllergyInfo } from '../components/Allergy'
+import { safeLines } from '../lib/allergens'
 import Icon from '../components/Icon'
 import FoodSheet from '../components/FoodSheet'
 import TeenPowder from '../components/TeenPowder'
@@ -57,6 +59,7 @@ function EatToday({ p }: { p: Profile }) {
           {!hide && <Why>Protein fills up to 50, calories up to 30, and fruit, vegetables and fiber up to 20. Ticking a meal adds its share, so you never have to log food. Eating more than your target never takes any away. {extra > 0 ? `Today includes ${extra} extra kcal to make up for a low day.` : 'A day counts as on target from 80.'}</Why>}
         </Card>
       )}
+      <AllergyAsk p={p} />
       {!minor && <LinkButton to="/log" variant="primary" size="lg" block icon="plus">Add food or a drink</LinkButton>}
 
       {care && (
@@ -107,6 +110,7 @@ function EatToday({ p }: { p: Profile }) {
         <Why>{pick.why}</Why>
       </Card>
 
+      <AllergyInfo p={p} />
       {canAskPowder(p) && <TeenPowder p={p} />}
 
       <div className="grid grid-cols-2 gap-2">
@@ -119,7 +123,7 @@ function EatToday({ p }: { p: Profile }) {
       {teen && ([['Good for energy', teen.energy], ['Good for protein', teen.protein]] as const).map(([t, l]) => <Card key={t}><h2 className="font-bold">{t}</h2><p className="mt-1 text-sm">{l.map((f) => f.name.replace(/,.*$/, '')).filter((n, i, a) => a.indexOf(n) === i).join(', ')}.</p></Card>)}
 
       {p.appetite === 'small' && !cut && (
-        <Card><h2 className="font-bold">When you get full fast</h2><ul className="mt-2 space-y-2 text-sm">{SMALL_APPETITE_TIPS.map((t) => <li key={t} className="flex gap-2"><span aria-hidden className="text-accent">•</span>{t}</li>)}</ul></Card>
+        <Card><h2 className="font-bold">When you get full fast</h2><ul className="mt-2 space-y-2 text-sm">{safeLines(SMALL_APPETITE_TIPS, p).map((t) => <li key={t} className="flex gap-2"><span aria-hidden className="text-accent">•</span>{t}</li>)}</ul></Card>
       )}
 
       <MealIdeas p={p} hide={hide} />

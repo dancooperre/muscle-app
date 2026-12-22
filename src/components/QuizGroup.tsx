@@ -161,6 +161,7 @@ export default function QuizGroup({ screen, label, onDone }: { screen: QuizScree
                     </button>
                   )
                 })}
+                {m.none && <button aria-pressed={!(vals[m.id] as string[]).length} onClick={() => put(m.id, [])} className={cx('min-h-12 w-full rounded-2xl border px-4 py-3 text-left font-semibold', (vals[m.id] as string[]).length ? 'border-line bg-surface' : 'border-accent bg-accent/15 text-accent')}>{m.none}</button>}
               </div>
             )}
           </div>

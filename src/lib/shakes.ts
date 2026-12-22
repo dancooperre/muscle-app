@@ -1,4 +1,5 @@
 import { INGREDIENTS, SHAKES, type Amounts, type Ingredient } from '../data/shakes'
+import { allergensIn, avoids, avoidText, hasAllergy, safeFor } from './allergens'
 import type { Profile } from './types'
 
 export interface Macros { kcal: number; protein: number; carbs: number; fat: number; fiber: number; fruit: number }
@@ -11,7 +12,7 @@ export function totals(a: Amounts): Macros {
 }
 
 // ---- who can have what -----------------------------------------------------------------------
-type Eater = Partial<Pick<Profile, 'dairyFree' | 'dislikes' | 'age' | 'appetite' | 'budget' | 'goal' | 'level' | 'teenPowder'>>
+type Eater = Partial<Pick<Profile, 'dairyFree' | 'dislikes' | 'age' | 'appetite' | 'budget' | 'goal' | 'level' | 'teenPowder' | 'allergies' | 'allergyOther'>>
 export const isMinor = (p: Eater): boolean => p.age !== undefined && p.age < 18
 /** Plain protein powder is off under 18. From 14 a teen can switch it on: one scoop a day, inside the protein goal. */
 export const TEEN_POWDER_AGE = 14
@@ -28,8 +29,8 @@ export const maxFor = (x: Ingredient, p: Eater): number => (isMinor(p) && isPowd
 const wordsOf = (dislikes = ''): string[] => dislikes.toLowerCase().split(/[,;\n]|\band\b/).map((x) => x.trim()).filter((x) => x.length > 2)
 const stem = (w: string) => w.replace(/(ies)$/, 'y').replace(/(es|s)$/, '')
 export const dislikesAny = (dislikes: string | undefined, words: string[]): boolean => wordsOf(dislikes).some((d) => words.some((w) => stem(w) === stem(d)))
-/** False when they cannot have it (dairy, powders under 18) or said they dislike it. */
-export const canHave = (x: Ingredient, p: Eater): boolean => !(p.dairyFree && x.dairy) && !(x.adult && isMinor(p) && !(isPowder(x) && teenPowderOn(p))) && !dislikesAny(p.dislikes, x.words)
+/** False when they cannot have it (an allergy, dairy, powders under 18) or said they dislike it. */
+export const canHave = (x: Ingredient, p: Eater): boolean => !(p.dairyFree && x.dairy) && !(x.adult && isMinor(p) && !(isPowder(x) && teenPowderOn(p))) && !dislikesAny(p.dislikes, x.words) && safeFor(x.name, p, x.has)
 
 const snap = (x: Ingredient, n: number) => Math.min(x.max, Math.max(0, Math.round(n / x.step) * x.step))
 export const setAmount = (a: Amounts, id: string, n: number): Amounts => { const x = INGREDIENTS[id]; return x && Number.isFinite(n) ? { ...a, [id]: snap(x, n) } : a }
@@ -37,6 +38,8 @@ export const setAmount = (a: Amounts, id: string, n: number): Amounts => { const
 export const typedMax = (x: Ingredient, p: Eater): number => (x.adult ? maxFor(x, p) : x.max * 4)
 /** Exactly what they typed, not the nearest slider step. */
 export const setExact = (a: Amounts, id: string, n: number, p: Eater): Amounts => { const x = INGREDIENTS[id]; return x && Number.isFinite(n) ? { ...a, [id]: Math.min(typedMax(x, p), Math.max(0, Math.round(n * 1000) / 1000)) } : a }
+/** A peanut allergy often comes with one to tree nuts, so nuts are the last thing we offer instead. */
+const risky = (x: Ingredient, p: Eater): boolean => avoids(p).includes('peanut') && allergensIn(x.name).includes('treenut')
 export function swapOptions(id: string, p: Eater): Ingredient[] {
   // a swap may need its own swap: whey to pea protein to tofu
   const out: Ingredient[] = [], seen = new Set([id]), queue = [...(INGREDIENTS[id]?.swaps ?? [])]
@@ -48,7 +51,7 @@ export function swapOptions(id: string, p: Eater): Ingredient[] {
     if (canHave(x, p)) out.push(x)
     queue.push(...(x.swaps ?? []))
   }
-  return out
+  return out.sort((x, y) => Number(risky(x, p)) - Number(risky(y, p)))
 }
 /** How much of `to` replaces one unit of `from`, following the swaps between them. */
 function ratio(from: string, to: string, seen: string[] = []): number | undefined {
@@ -70,8 +73,8 @@ export function swapIngredient(a: Amounts, from: string, to: string): Amounts {
   }
   return { ...out, [to]: Math.min(x.max, out[to]) }
 }
-/** Powder for someone under 18 becomes dry milk powder, or tofu without dairy. */
-const youngSwap = (p: Eater) => (canHave(INGREDIENTS['milk-powder'], p) ? { id: 'milk-powder', per: 35 } : { id: 'silken-tofu', per: 150 })
+/** Powder for someone under 18 becomes dry milk powder, tofu without dairy, or hemp hearts without either. */
+const youngSwap = (p: Eater) => { const all = [{ id: 'milk-powder', per: 35 }, { id: 'silken-tofu', per: 150 }, { id: 'hemp-hearts', per: 30 }]; return all.find((y) => canHave(INGREDIENTS[y.id], p)) ?? all[1] }
 /** Under 18: never more than one scoop of powder in all. The first powder keeps it. */
 export function capPowder(a: Amounts, p: Eater): Amounts {
   if (!isMinor(p) || powderIn(a) <= 0) return a
@@ -107,14 +110,19 @@ export function personalise(a: Amounts, p: Eater): { amounts: Amounts; changed: 
 
 // ---- which one first ---------------------------------------------------------------------------
 export function recommend(p: Eater, week = 1, stage?: ShakeStage): { id: string; why: string } {
+  const r = suggest(p, week, stage)
+  return hasAllergy(p) && !safeFor(r.why, p) ? { ...r, why: `This one fits your goal, and we made it without ${avoidText(p)}.` } : r
+}
+const noMilk = (p: Eater) => !!p.dairyFree || !!p.allergies?.includes('milk')
+function suggest(p: Eater, week: number, stage?: ShakeStage): { id: string; why: string } {
   const plain = pick(p, week)
-  if (p.goal === 'cut' || p.goal === 'same' || p.dairyFree || isMinor(p)) return plain
+  if (p.goal === 'cut' || p.goal === 'same' || noMilk(p) || isMinor(p)) return plain
   if (stage === 'fast') return { id: 'lean', why: 'You gained faster than planned, so this one has plenty of protein and fewer calories.' }
   if (stage === 'heavier') return { ...plain, why: `${plain.why} You are heavier now, so it has extra protein. The Before bed shake is a good second one.` }
   return plain
 }
 function pick(p: Eater, week: number): { id: string; why: string } {
-  if (p.dairyFree) return { id: 'dairy-free', why: 'You asked for dairy-free food, so this one has soy milk and no dairy.' }
+  if (noMilk(p)) return { id: 'dairy-free', why: 'You asked for dairy-free food, so this one has soy milk and no dairy.' }
   if (teenPowderOn(p)) return { id: 'starter', why: 'Protein powder and milk first, then a banana and peanut butter. One scoop a day is the most at your age.' }
   if (isMinor(p)) return { id: 'budget', why: 'Real food builds muscle, so your shake starts with milk, oats and peanut butter. No powder needed.' }
   if (p.goal === 'same') return { id: 'lean', why: 'High in protein for its calories, which is what builds muscle while your weight stays the same.' }
@@ -130,7 +138,7 @@ function pick(p: Eater, week: number): { id: string; why: string } {
 export type ShakeStage = 'start' | 'building' | 'stalled' | 'fast' | 'heavier'
 export const STAGE_LABEL: Record<ShakeStage, string> = { start: 'Starting out', building: 'Building', stalled: 'Stalled', fast: 'Too fast', heavier: 'Heavier' }
 /** About 250 kcal, from cheap things that blend in. The first ones they can have. */
-const BOOST: [string, number][] = [['peanut-butter', 1], ['oats', 25], ['olive-oil', 0.5], ['almond-butter', 1], ['banana', 0.5]]
+const BOOST: [string, number][] = [['peanut-butter', 1], ['oats', 25], ['olive-oil', 0.5], ['almond-butter', 1], ['sunflower-butter', 1], ['rice-cereal', 25], ['banana', 0.5]]
 /** Change the recipe for the stage. Returns what changed in plain words. */
 export function stageRecipe(a: Amounts, stage: ShakeStage | undefined, p: Eater): { amounts: Amounts; note?: string } {
   let out = { ...a }
@@ -138,7 +146,7 @@ export function stageRecipe(a: Amounts, stage: ShakeStage | undefined, p: Eater)
     const start = totals(a).kcal, added: string[] = []
     for (const [id, n] of BOOST) {
       const x = INGREDIENTS[id]
-      if (totals(out).kcal - start >= 215 || !canHave(x, p) || (out[id] ?? 0) + n > x.max) continue
+      if (totals(out).kcal - start >= 215 || !canHave(x, p) || risky(x, p) || (out[id] ?? 0) + n > x.max) continue
       out[id] = (out[id] ?? 0) + n
       added.push(x.name.toLowerCase())
     }
