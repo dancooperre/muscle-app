@@ -6,6 +6,7 @@ import { fmtMinutes, layoutTimes, type Block, type Layout } from '../lib/blocks'
 import { noLoadLabel, type Loadout } from '../lib/loading'
 import { MUSCLE_TABS, PICK_LABEL, caution, findExercises, insteadOf, rankLabel, ranked, tabOf, type Recommendation } from '../lib/picker'
 import type { GenProfile } from '../lib/program'
+import { needsGear } from '../lib/missing'
 import { canRotate, hasRotations, isRotation } from '../lib/rotation'
 import type { ExerciseLog, PickId, SessionLog } from '../lib/session'
 import { fmtWeight } from '../lib/units'
@@ -62,13 +63,14 @@ interface ListProps {
   onUntick: (i: number) => void
   onTrade: (i: number, exId: string) => void
   onRotate: (on: boolean) => void
+  onLack: (i: number) => void
 }
 const tick = (on: boolean) => (
   <span aria-hidden className={cx('flex size-7 shrink-0 items-center justify-center rounded-lg border-2', on ? 'border-accent bg-accent text-accent-ink' : 'border-muted')}>{on && <Icon name="check" size={18} strokeWidth={3} />}</span>
 )
 
 /** Today's exercises to tick, grouped by rotation, with the search bar on top. */
-export function WorkoutChecklist({ session, layout, units, gp, loadout, own, onTick, onUntick, onTrade, onRotate }: ListProps) {
+export function WorkoutChecklist({ session, layout, units, gp, loadout, own, onTick, onUntick, onTrade, onRotate, onLack }: ListProps) {
   const [open, setOpen] = useState<string | undefined>()
   const [replacing, setReplacing] = useState<string | undefined>()
   const [said, setSaid] = useState('')
@@ -111,6 +113,7 @@ export function WorkoutChecklist({ session, layout, units, gp, loadout, own, onT
               </button></li>)}
             </ul>
             <div className="mt-1 flex flex-wrap gap-x-2">
+              {needsGear(e.exId) && <Button size="sm" variant="secondary" onClick={() => onLack(i)}>I don't have it</Button>}
               <Button size="sm" variant="ghost" onClick={() => { setReplacing(e.exId); box.current?.focus(); box.current?.scrollIntoView({ block: 'center' }) }}>Search for another</Button>
               {!ex.custom && <Link to={`/exercises/${e.exId}`} className="inline-flex min-h-11 items-center px-4 text-sm font-semibold text-accent">How to do it</Link>}
             </div>

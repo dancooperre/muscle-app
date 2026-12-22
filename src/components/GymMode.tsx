@@ -1,3 +1,4 @@
+import { needsGear } from '../lib/missing'
 import Tip from './Tip'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -47,6 +48,8 @@ interface Props {
   change: (f: (s: SessionLog) => SessionLog) => void
   onRate: (i: number, r: Rating) => void
   onSwap: (i: number) => void
+  /** "I don't have it" */
+  onLack: (i: number) => void
   /** false when there is no other exercise to swap to */
   canSwap: (i: number) => boolean
   onClose: () => void
@@ -63,7 +66,7 @@ interface Props {
   me: string
 }
 
-export default function GymMode({ session, layout, units, prefs, loadable, allSessions, change, onRate, onSwap, canSwap: swapOk, onClose, onFinish, onFix, onFelt, onLeft, level, onPrefs, partnerKgFor, onLeave, me }: Props) {
+export default function GymMode({ session, layout, units, prefs, loadable, allSessions, change, onRate, onSwap, onLack, canSwap: swapOk, onClose, onFinish, onFix, onFelt, onLeft, level, onPrefs, partnerKgFor, onLeave, me }: Props) {
   const steps = useMemo(() => buildSteps(layout, session), [layout, session])
   const left = useMemo(() => pending(session, steps), [session, steps])
   const cur = left[0]
@@ -300,7 +303,7 @@ export default function GymMode({ session, layout, units, prefs, loadable, allSe
       key={stepKey(session, step)}
       step={step} session={session} steps={steps} layout={layout} units={units} loadable={loadable} resting={resting} timedRunning={timedRunning}
       secLeft={secLeft} clock={clock} paused={paused} nextUp={left.slice(1, 5)} shell={shell} change={change}
-      onSwap={onSwap} swapOk={swapOk} onFinish={onFinish}
+      onSwap={onSwap} onLack={onLack} swapOk={swapOk} onFinish={onFinish}
       running={running} startBtn={startBtn} logged={logged} hands={<HandsFree on={hands} onChange={switchHands} />} partners={partners} onDraft={onDraft}
     />
   )
@@ -359,10 +362,10 @@ function TeamStep({ session, turn, units, loadable, clock, secLeft, paused, runn
   )
 }
 
-function StepScreen({ step, session, steps, layout, units, loadable, resting, timedRunning, secLeft, clock, paused, nextUp, shell, change, onSwap, swapOk, onFinish, running, startBtn, logged, hands, partners, onDraft }: LoopBits & {
+function StepScreen({ step, session, steps, layout, units, loadable, resting, timedRunning, secLeft, clock, paused, nextUp, shell, change, onSwap, onLack, swapOk, onFinish, running, startBtn, logged, hands, partners, onDraft }: LoopBits & {
   step: Step; session: SessionLog; steps: Step[]; layout: Layout; units: Units; loadable: (id: string) => number[]; resting: boolean; timedRunning: boolean
   secLeft: number; clock: SessionLog['clock']; paused: boolean; nextUp: Step[]
-  shell: Shell; change: Change; onSwap: (i: number) => void; swapOk: (i: number) => boolean; onFinish: () => void
+  shell: Shell; change: Change; onSwap: (i: number) => void; onLack: (i: number) => void; swapOk: (i: number) => boolean; onFinish: () => void
 }) {
   const log = step.ex !== undefined ? session.exercises[step.ex] : undefined
   const ex = log ? getExercise(log.exId) : undefined
@@ -474,9 +477,14 @@ function StepScreen({ step, session, steps, layout, units, loadable, resting, ti
 
   const canSwap = step.kind === 'set' && step.ex !== undefined && (log?.sets.length ?? 0) === 0 && swapOk(step.ex)
 
+  const lackAt = step.kind === 'set' && step.ex !== undefined && (log?.sets.length ?? 0) === 0 && needsGear(session.exercises[step.ex].exId) ? step.ex : undefined
+  // the clock waits while they look for something else
+  const lack = (i: number) => { if (clock && !paused) change((s) => pauseSession(s, Date.now())); onLack(i) }
+
   const footer = (
     <div className="space-y-2">
       {startBtn ?? primary}
+      {lackAt !== undefined && <Button variant="secondary" size="sm" block onClick={() => lack(lackAt)}>I don't have it</Button>}
       {step.part === 'warmup' && <Button variant="secondary" block onClick={() => change((s) => skipWarmup(s, steps))}>Skip to main workout</Button>}
       {mainDone(session, steps) && <Button variant="secondary" block onClick={onFinish}>Finish now</Button>}
       <div className="grid grid-cols-5 gap-1.5 text-[min(.75rem,4vw)]">

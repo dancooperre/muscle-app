@@ -28,6 +28,10 @@ import { dayTitle } from '../lib/plan'
 import { cardioSession } from '../lib/cardio'
 import AnotherWorkout from '../components/AnotherWorkout'
 import { ORDINAL, another, dayCap, extrasOn, sessionKey } from '../lib/another'
+import MissingSheet from '../components/MissingSheet'
+import { alsoMissing, needsGear, replaceInPlan, type Change } from '../lib/missing'
+import { gearOf } from '../lib/equipment'
+import type { GearId } from '../data/gear'
 import WeekStrip from '../components/WeekStrip'
 import Icon from '../components/Icon'
 import ExerciseCard from '../components/ExerciseCard'
@@ -56,6 +60,7 @@ export default function Workout() {
   const key = weekKey(today)
   useEffect(() => { ensureStart(key) }, [ensureStart, key])
   const [picked, setPicked] = useState<string | undefined>()
+  const [lacking, setLacking] = useState<{ log: ExerciseLog; i: number; used: string[] }>() // "I don't have it"
   const [pickedNo, setNo] = useState<number>() // which workout of the day: 2 is the first extra one
   const [starting, setStarting] = useState<'gym' | 'list' | undefined>()
   const [liftOpen, setLiftOpen] = useState(false)
@@ -109,8 +114,10 @@ export default function Workout() {
   const upcoming = lifting.find((d) => d.date >= todayStr) ?? lifting[lifting.length - 1]
   const date = extra ? picked ?? todayStr : picked && lifting.some((d) => d.date === picked) ? picked : (lifting.find((d) => d.date === todayStr) ?? upcoming).date
   const dayPlan = wk.days.find((d) => d.date === date)!
+  // on a rest day the first one is simply an extra workout
+  const nameNo = (n: number) => (dayPlan.focus !== 'Rest' ? `${ORDINAL[n]} workout` : n === 2 ? 'Extra workout' : `${ORDINAL[n - 1]} workout`)
   // an extra workout has the day to itself: nothing of the day's own plan counts for it
-  const day: typeof dayPlan = extra ? { ...dayPlan, focus: 'Full body', label: `${ORDINAL[no]} workout`, custom: undefined, merged: undefined, light: undefined, shrunk: false, doneBy: undefined } : dayPlan
+  const day: typeof dayPlan = extra ? { ...dayPlan, focus: 'Full body', label: nameNo(no), custom: undefined, merged: undefined, light: undefined, shrunk: false, doneBy: undefined } : dayPlan
   const skey = sessionKey(date, no), stored = sessions[skey]
   const session = isStarted(stored) ? stored : undefined // a draft (edited, not started) is not a workout yet
   const normal = activeTimes(p, timeOverride, todayStr), short = s.planner.slots[date]?.mins
@@ -293,6 +300,18 @@ export default function Workout() {
     updateSession(skey, (x) => trade(x, layoutOf(x, lctx), i, kept).session)
     if (nextId !== orig && !cur.alts) setSwap(orig, nextId)
   }
+  const lack = (i: number) => setLacking({ log: view.exercises[i], i, used: view.exercises.map((e) => e.exId) })
+  /** Take what is missing off their equipment, and replace everything today that needed it. Started exercises stay. */
+  const replaceMissing = (i: number, id: string, missing: GearId[]): Change[] => {
+    const also = alsoMissing(view.exercises, i, id, gp, missing, loadout)
+    const all: Change[] = [{ i, from: view.exercises[i].exId, to: id }, ...also]
+    const swapAll = (x: SessionLog, l: Layout) => all.reduce((r, c) => (c.to ? trade(r.session, r.layout, c.i, planOne(c.to)) : r), { session: x, layout: l })
+    if (missing.length) setGear({ gear: gearOf(p).filter((g) => !missing.includes(g)) }) // this also drops prepared workouts that used it
+    if (customPlan && cday && missing.length) s.setCustomPlan(replaceInPlan(customPlan, all))
+    if (session) updateSession(skey, (x) => swapAll(x, layoutOf(x, lctx)).session)
+    else { const r = swapAll(view, layout); putSession({ ...r.session, layout: r.layout }) }
+    return also
+  }
   const moveTargets = wk.days.filter((d) => d.focus === 'Rest' && !d.off && d.date >= todayStr)
   const movedHere = Object.entries(moves).find(([, to]) => to === date)
   const prog = session ? sessionProgress(session) : undefined
@@ -311,11 +330,12 @@ export default function Workout() {
         onSkip={() => updateSession(skey, (x) => ({ ...x, restEndsAt: undefined }))}
         onAdd={() => updateSession(skey, (x) => ({ ...x, restEndsAt: (x.restEndsAt ?? Date.now()) + 30000 }))}
       />}
+      {lacking && <MissingSheet log={lacking.log} used={lacking.used} gp={gp} loadout={loadout} onUse={(id, missing) => replaceMissing(lacking.i, id, missing)} onClose={() => setLacking(undefined)} />}
       {showGym && session && (
         <GymMode session={session} layout={layoutOf(session, lctx)} units={units} prefs={prefs} loadable={loadableOf} allSessions={history}
           change={(f) => updateSession(skey, f)}
           onRate={rate}
-          onSwap={swap} canSwap={(i) => canSwap(session.exercises, i, gp)}
+          onSwap={swap} canSwap={(i) => canSwap(session.exercises, i, gp)} onLack={lack}
           onClose={() => updateSession(skey, (x) => ({ ...x, gymOn: false }))}
           onFinish={finish} onFix={fix} onFelt={felt} onLeft={left} level={p.level} onPrefs={setPrefs} me={p.name ?? ''} partnerKgFor={(n) => savedKg(partners, n)}
           onLeave={(id) => { savePartners(partnerWeights(session)); updateSession(skey, (x) => leaveCrew(x, id)) }} />
@@ -323,7 +343,7 @@ export default function Workout() {
 
       {strip(date)}
       {(extra || extras.length > 0) && <Segmented label="Workout of the day" value={String(no)} onChange={(v) => setNo(Number(v))} options={[
-        ...(dayPlan.focus !== 'Rest' ? [{ v: '1', label: dayTitle(dayPlan) }] : []), ...[...new Set([...extras.map((x) => x.no), ...(extra ? [no] : [])])].sort().map((n) => ({ v: String(n), label: `${ORDINAL[n]} workout` }))]} />}
+        ...(dayPlan.focus !== 'Rest' ? [{ v: '1', label: dayTitle(dayPlan) }] : []), ...[...new Set([...extras.map((x) => x.no), ...(extra ? [no] : [])])].sort().map((n) => ({ v: String(n), label: nameNo(n) }))]} />}
       {more && more.planned.length > 0 && <Card><h2 className="font-bold">{more.muscles.join(', ')}</h2><p className="mt-1 text-sm text-muted">{more.why} Change anything you like below.</p></Card>}
 
       {deload && (
@@ -381,7 +401,7 @@ export default function Workout() {
           </Card>
           {!extra && date === todayStr && <DayCheckCard workout />}
           <div id="checklist" className="scroll-mt-4"><WorkoutChecklist key={`${date}-${stored?.pick ?? 'first'}`} session={view} layout={layout} units={units} gp={gp} loadout={loadout} own={!!cday}
-            onTick={tickExercise} onUntick={(i) => editDay((x, l) => tickOff(x, l, i))} onTrade={tradeExercise} onRotate={setRotate} /></div>
+            onTick={tickExercise} onUntick={(i) => editDay((x, l) => tickOff(x, l, i))} onTrade={tradeExercise} onRotate={setRotate} onLack={lack} /></div>
           {preview.length > 0 && <div data-help="table">
             <Button variant="secondary" block aria-expanded={details} icon={details ? 'up' : 'down'} onClick={() => setDetails(!details)}>Sets, rest and times</Button>
             {details && <div className="mt-3"><DayTable session={view} layout={layout} prefs={prefs} units={units} live={false} locked={false} onEdit={editDay} onPrefs={setPrefs} onLogNext={logNext} /></div>}
@@ -450,6 +470,7 @@ export default function Workout() {
           onUndo={() => updateSession(skey, (x) => undoSet(x, i))}
           onRate={(r) => rate(i, r)} onFelt={(r) => felt(i, r)} onLeft={(n) => left(i, n)} spot={session.start?.spot} max={maxes[e.exId]}
           onSwap={session.finishedAt ? undefined : canSwap(session.exercises, i, gp) ? () => swap(i) : undefined}
+          onLack={session.finishedAt || !needsGear(e.exId) ? undefined : () => lack(i)}
           note={noteOf(i)}
           onGear={e.need ? (yes) => answerGear(i, yes) : undefined}
         />

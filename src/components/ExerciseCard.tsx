@@ -28,6 +28,8 @@ interface Props {
   spot?: SpotAnswer
   max?: MaxEst
   onSwap?: () => void
+  /** "I don't have it": the equipment turned out to be missing */
+  onLack?: () => void
   /** The exercise to do next: shown open. Others are collapsed to one line. */
   active?: boolean
   index?: number
@@ -84,7 +86,7 @@ function SetEntry({ startKg, startReps, loadable, units, onLog, locked, label, u
   )
 }
 
-export default function ExerciseCard({ log, units, level, loadable, platesKg, locked, onLog, onUndo, onRate, onSwap, active = false, index = 0, note, onGear, onFelt, onLeft, spot, max }: Props) {
+export default function ExerciseCard({ log, units, level, loadable, platesKg, locked, onLog, onUndo, onRate, onSwap, onLack, active = false, index = 0, note, onGear, onFelt, onLeft, spot, max }: Props) {
   const [openState, setOpen] = useState<boolean | undefined>(undefined)
   const ex = getExercise(log.exId)
   const done = isExerciseDone(log)
@@ -113,8 +115,9 @@ export default function ExerciseCard({ log, units, level, loadable, platesKg, lo
       </button>
       {!open && done && !log.rating && <p className="mt-2"><Badge tone="accent">Rate it</Badge></p>}
       {open && <>
-      <div className="mt-1 flex items-center justify-between gap-2">
-        {log.swappedFrom ? <p className="text-xs text-muted">Swapped from {getExercise(log.swappedFrom).name}</p> : <span />}
+      <div className="mt-1 flex flex-wrap items-center justify-end gap-2">
+        {log.swappedFrom ? <p className="mr-auto text-xs text-muted">Swapped from {getExercise(log.swappedFrom).name}</p> : null}
+        {onLack && cur === 0 && !locked && <Button variant="secondary" size="sm" onClick={onLack} aria-label={`I don't have what ${ex.name} needs`}>I don't have it</Button>}
         {onSwap && cur === 0 && !locked && <Button variant="secondary" size="sm" icon="swap" onClick={onSwap} aria-label={ex.primary[0] ? `Swap ${ex.name} for another ${ex.primary[0]} exercise` : `Swap ${ex.name} for your other option`}>Swap</Button>}
       </div>
 
