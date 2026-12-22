@@ -1,0 +1,87 @@
+import type { Food, FoodCat, Nutri } from '../data/foods'
+import { cleanNutri, kindOf } from './foods'
+
+/** The number under the bars, checked with its last digit, so a misread is caught before it is looked up. */
+export function readCode(text: string): string | undefined {
+  const d = text.replace(/[\s-]/g, '')
+  if (!/^\d+$/.test(d)) return undefined
+  if (d.length === 8 && checkDigit(d)) return d
+  if (d.length === 8 && /^[01]/.test(d)) { const a = expandE(d); return checkDigit(a) ? a : undefined }
+  return [12, 13, 14].includes(d.length) && checkDigit(d) ? d : undefined
+}
+/** The short UPC-E code on small packs, written out as the full UPC-A number it stands for. */
+export function expandE(e: string): string {
+  const [n, a, b, c, d, f, x, k] = e
+  if (/[012]/.test(x)) return n + a + b + x + '0000' + c + d + f + k
+  if (x === '3') return n + a + b + c + '00000' + d + f + k
+  if (x === '4') return n + a + b + c + d + '00000' + f + k
+  return n + a + b + c + d + f + '0000' + x + k
+}
+export function checkDigit(d: string): boolean {
+  let s = 0
+  for (let i = d.length - 2, w = 3; i >= 0; i--, w = 4 - w) s += Number(d[i]) * w
+  return (10 - (s % 10)) % 10 === Number(d[d.length - 1])
+}
+/** 012345678905 and 0012345678905 are the same product. */
+export const sameCode = (a: string, b: string): boolean => a.replace(/^0+/, '') === b.replace(/^0+/, '')
+
+export const KEEP_MS = 90 * 864e5
+export const PER_MINUTE = 15
+const FIELDS = 'product_name,product_name_en,brands,categories_tags,nutriments,serving_size,serving_quantity,product_quantity'
+/** The whole request. The barcode number is the only thing in it that depends on the user. */
+export const lookupUrl = (code: string): string => `https://world.openfoodfacts.org/api/v2/product/${code}?fields=${FIELDS}`
+export const LOOKUP_INIT: RequestInit = { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store' }
+
+export type Lookup = { ok: 'found'; food: Food } | { ok: 'unknown' | 'offline' | 'busy' }
+const times: number[] = []
+/** One lookup for each scan, and never more than their limit of 15 a minute. */
+export async function lookup(code: string, saved: Food[], get: typeof fetch = fetch, now = Date.now()): Promise<Lookup> {
+  const old = saved.find((f) => f.code && sameCode(f.code, code))
+  if (old && (!old.off || old.fixed || now - (old.at ?? 0) < KEEP_MS)) return { ok: 'found', food: old }
+  while (times.length && now - times[0] >= 60000) times.shift()
+  if (times.length >= PER_MINUTE) return old ? { ok: 'found', food: old } : { ok: 'busy' }
+  times.push(now)
+  try {
+    const r = await get(lookupUrl(code), { ...LOOKUP_INIT, signal: AbortSignal.timeout(12000) })
+    if (r.status === 429) return old ? { ok: 'found', food: old } : { ok: 'busy' }
+    if (r.status === 404) return { ok: 'unknown' }
+    if (!r.ok) return old ? { ok: 'found', food: old } : { ok: 'offline' }
+    const food = fromOff(code, await r.json(), now)
+    return food ? { ok: 'found', food } : { ok: 'unknown' }
+  } catch { return old ? { ok: 'found', food: old } : { ok: 'offline' } }
+}
+export const forgetLookups = () => { times.length = 0 }
+
+const n = (v: unknown): number | undefined => { const x = typeof v === 'string' && v.trim() ? Number(v) : v; return typeof x === 'number' && Number.isFinite(x) && x >= 0 ? x : undefined }
+const CAT_OF: [RegExp, FoodCat][] = [
+  [/alcoholic|beers|wines|spirits/, 'alcohol'], [/plant-based-milk|milks\b|yogurts|yoghurts|cheeses|dairies/, 'dairy'], [/beverages|sodas|juices|waters|teas\b|coffees/, 'drink'], [/nut-butters|nuts|seeds/, 'nuts'], [/legumes|beans|lentils|chickpeas/, 'beans'],
+  [/crisps|chips|salty-snacks/, 'snack'], [/candies|chocolates|biscuits|cakes|confectioneries|desserts|sweet-snacks|ice-creams|sweet-spreads|cookies/, 'sweet'], [/seafood|fishes|tunas|salmons/, 'fish'], [/oils|fats\b|butters|dressings|mayonnaise/, 'fat'], [/sauces|condiments/, 'sauce'],
+  [/meals|pizzas|soups|sandwiches/, 'meal'], [/fruits\b/, 'fruit'], [/vegetables\b/, 'veg'], [/meats|poultr|eggs|hams|sausages/, 'protein'], [/cereals|breads|pastas|rices|oats/, 'grain'],
+]
+const PLAIN = /plain|natural|unsweetened|fresh|frozen-fruits|frozen-vegetables|whole-milks|semi-skimmed-milks|skimmed-milks/
+/** Turn their answer into a food. Missing numbers stay missing. */
+export function fromOff(code: string, body: unknown, now = Date.now()): Food | undefined {
+  const p = (body as { product?: Record<string, unknown> } | null)?.product
+  if (!p || typeof p !== 'object') return undefined
+  const nu = (p.nutriments ?? {}) as Record<string, unknown>
+  const g = (k: string) => n(nu[`${k}_100g`])
+  const kj = g('energy-kj') ?? g('energy')
+  const kcal = g('energy-kcal') ?? (kj === undefined ? undefined : Math.round(kj / 4.184))
+  const tags = Array.isArray(p.categories_tags) ? p.categories_tags.filter((x) => typeof x === 'string').join(' ') : ''
+  const name = [p.product_name_en, p.product_name].find((x) => typeof x === 'string' && x.trim()) as string | undefined
+  const cat = CAT_OF.find(([r]) => r.test(tags))?.[1] ?? 'meal'
+  const total = g('sugars'), added = g('added-sugars')
+  const plainMilk = cat === 'dairy' && !!total && total <= 5.5 && !/flavou?red|chocolate|sweetened-(?!un)/.test(tags.replace(/unsweetened/g, ''))
+  const plainProduce = (cat === 'fruit' || cat === 'veg') && PLAIN.test(tags)
+  const sodium = g('sodium') ?? (g('salt') === undefined ? undefined : g('salt')! / 2.5)
+  const per = cleanNutri({ kcal, protein: g('proteins'), carbs: g('carbohydrates'), fat: g('fat'), fiber: g('fiber'), sugar: added ?? (plainMilk || plainProduce ? 0 : total), sat: g('saturated-fat'), sodium: sodium === undefined ? undefined : Math.round(sodium * 1000) } satisfies Record<keyof Nutri, unknown>)
+  if (!name || !per) return undefined
+  const brand = typeof p.brands === 'string' ? p.brands.split(',')[0].trim() : ''
+  const serving = n(p.serving_quantity), pack = n(p.product_quantity)
+  const full = brand && !name.toLowerCase().includes(brand.toLowerCase()) ? `${name.trim()}, ${brand}` : name.trim()
+  return {
+    id: `b${code}`, code, off: true, at: now, name: full.slice(0, 80), cat, kind: kindOf(name, tags.replace(/en:/g, '').replace(/-/g, ' ')), portion: serving ? '1 serving' : cat === 'drink' ? '1 glass' : '100 g', grams: serving && serving <= 2000 ? serving : cat === 'drink' ? 250 : 100, per,
+    whole: ['fruit', 'veg', 'beans', 'nuts'].includes(cat) || /whole-?grain|wholemeal|whole-wheat|oat-flakes|rolled-oats/.test(tags), goodFat: cat === 'fish' || (cat === 'nuts' && !/salted/.test(tags)) || /olive-oils|vegetable-oils/.test(tags),
+    milky: /milks\b/.test(tags), ...(pack && pack <= 1e5 ? { pack } : {}),
+  }
+}

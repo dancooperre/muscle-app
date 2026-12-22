@@ -20,6 +20,12 @@ const MyPlan = lazy(() => import('./pages/MyPlan'))
 const Eat = lazy(() => import('./pages/Eat'))
 const ShakeBuilder = lazy(() => import('./pages/ShakeBuilder'))
 const Shopping = lazy(() => import('./pages/Shopping'))
+const Log = lazy(() => import('./pages/Log'))
+const Scan = lazy(() => import('./pages/Scan'))
+const Compare = lazy(() => import('./pages/Compare'))
+const Recipes = lazy(() => import('./pages/Recipes'))
+const Ahead = lazy(() => import('./pages/Ahead'))
+const Credits = lazy(() => import('./pages/Credits'))
 const Answers = lazy(() => import('./pages/Answers'))
 
 function Shell() {
@@ -41,6 +47,12 @@ function Shell() {
         <Route path="/eat" element={<Eat />} />
         <Route path="/shake" element={<ShakeBuilder />} />
         <Route path="/shopping" element={<Shopping />} />
+        <Route path="/log" element={<Log />} />
+        <Route path="/scan" element={<Scan />} />
+        <Route path="/compare" element={<Compare />} />
+        <Route path="/recipes" element={<Recipes />} />
+        <Route path="/ahead" element={<Ahead />} />
+        <Route path="/credits" element={<Credits />} />
         <Route path="/progress" element={<Soon title="Progress" step={5} text="Weight trend, personal records and weekly check." />} />
         <Route path="/more" element={<More />} />
         <Route path="*" element={<Navigate to="/" replace />} />

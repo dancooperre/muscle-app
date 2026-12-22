@@ -156,6 +156,8 @@ export default function More() {
         <ReminderSettings />
       </div>
 
+      <LinkButton to="/credits" block>Sources and credits</LinkButton>
+
       <div>
         <SectionTitle>Danger zone</SectionTitle>
         <Card>

@@ -10,7 +10,7 @@ const tabs: { to: string; label: string; icon: IconName }[] = [
 ]
 
 /** Pages that belong to a tab without being its first page. */
-const UNDER: Record<string, string> = { '/shake': '/eat', '/shopping': '/eat' }
+const UNDER: Record<string, string> = { '/shake': '/eat', '/shopping': '/eat', '/log': '/eat', '/scan': '/eat', '/compare': '/eat', '/recipes': '/eat', '/ahead': '/eat', '/credits': '/more' }
 
 export default function TabBar() {
   const { pathname } = useLocation()

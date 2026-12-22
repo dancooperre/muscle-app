@@ -47,6 +47,8 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,jpg,woff2,woff}'],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
+        // the barcode reader is big, so it is only kept once someone has scanned
+        runtimeCaching: [{ urlPattern: /\.wasm$/, handler: 'CacheFirst', options: { cacheName: 'barcode-reader', expiration: { maxEntries: 2 } } }],
       },
     }),
   ],

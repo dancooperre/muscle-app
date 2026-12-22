@@ -478,6 +478,8 @@ Build:
 - Ingredient swaps (dairy-free options), add-ons (creatine 5 g, cocoa, berries), save favourites, shopping list.
 - Eat page: daily targets, a quick meal checklist (tick off meals, no food-by-food logging), cheap high-calorie meal ideas and tips for small appetites.
 
+As built: under 18 the Eat tab shows no numbers and no powders. The Starter recipe adds up to about 510 kcal and 39 g protein from its ingredients (the table above says 600 and 40), and the calculated number is shown.
+
 Done when:
 - [ ] Dan's shake shows about 1,180 kcal and 82 g protein.
 - [ ] A dairy-free user is never offered a dairy shake first.
@@ -545,6 +547,8 @@ Start at 40, then per 100 kcal:
 **Safety**
 - Under 18: no food scores, no calorie logging, no alcohol and no fat-loss messages. Show only "good for energy" and "good for protein" ideas.
 - A setting hides all numbers. No streak loss, red warnings or shame. If someone logs very low calories for several days, suggest eating more and talking to a doctor or dietitian.
+
+As built: src/data/foods.ts (USDA SR28, generated once and checked by hand), src/lib/foodScore.ts, fuel.ts (ring, week, spread, tips), foods.ts (search, portions, better picks), barcode.ts (lookup, 15 a minute, 90 days), scanner.ts and zxing.ts (camera), recipe.ts. A day is on target from 80. SR28 lists total sugar only, so total sugar is used except for plain fruit, vegetables and milk. Scanned and typed foods are saved in store.food.products, never in our own list. Credits are on /credits (More, Sources and credits). Still to check before launch: Open Food Facts terms, a real lookup, and scanning on a real iPhone and Android.
 
 Done when:
 - [ ] Tests lock the scores: chicken breast, plain Greek yogurt and oats are Great. Banana, whole milk, olive oil and peanut butter are at least Good. Chips are Now and then. Soda is a Treat.

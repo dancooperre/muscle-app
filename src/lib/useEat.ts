@@ -5,13 +5,15 @@ import { dayTarget } from './daytarget'
 import { dayOf, eaten, mealsFor } from './food'
 import { isMinor, personalise, recommend, totals } from './shakes'
 import type { Profile } from './types'
-import { ymd } from './week'
+import { weekdayIndex, ymd } from './week'
+import { careNote, dailyTip, extraFor, fuel, isEasy, nextBite, spreadOffer, weekOf } from './fuel'
 
 /** Everything the Eat screens need about today, worked out in one place. */
 export function useEat(p: Profile, date = ymd(new Date())) {
   const s = useStore()
   return useMemo(() => {
-    const target = dayTarget(s, p, date)
+    const plan = dayTarget(s, p, date), extra = isMinor(p) ? 0 : extraFor(s.food, date)
+    const target = { ...plan, kcal: plan.kcal + extra }
     const pick = recommend(p, target.week)
     const recipe = personalise(shakeById(pick.id)!.amounts, p)
     const from = s.food.shake?.from ?? pick.id
@@ -24,6 +26,15 @@ export function useEat(p: Profile, date = ymd(new Date())) {
     // the day's plan always counts one normal shake, so changing the shake does not move the meals around
     const meals = mealsFor(target, totals(recipe.amounts), p.meals)
     const gap = Math.round(target.kcal - had.kcal)
-    return { date, target, pick, shake, day, had, meals, gap, minor: isMinor(p), hide: isMinor(p) || !!s.food.hideNumbers }
+    const now = new Date(), easy = isEasy(s.food, date)
+    const days = weekOf(s.food, date, (d) => { const g = dayTarget(s, p, d); return { kcal: g.kcal + extraFor(s.food, d), protein: g.protein } })
+    const minor = isMinor(p)
+    const fueled = {
+      extra, easy, fuel: fuel(had, target, easy), days, week: days.slice(-1 - weekdayIndex(now)),
+      bite: nextBite(had, target, p, { easy, shake: !day.log.some((x) => x.kind === 'shake'), day: now.getDate() }),
+      spread: minor ? undefined : spreadOffer(s.food, date, days[days.length - 2], p), care: !minor && careNote(s.food, date, days), tip: minor ? undefined : dailyTip(s.food, date, days, p),
+      trained: !!s.sessions[date]?.finishedAt || s.logs.some((l) => l.date === date && l.activity === 'lifting'),
+    }
+    return { ...fueled, date, target, pick, shake, day, had, meals, gap, minor, hide: minor || !!s.food.hideNumbers }
   }, [s, p, date])
 }

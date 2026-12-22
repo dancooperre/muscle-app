@@ -1,12 +1,18 @@
 import { useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import Icon from '../components/Icon'
-import { Badge, Button, Card, LinkButton, ProgressBar, Screen, SectionTitle, Why, cx } from '../components/ui'
+import FoodSheet from '../components/FoodSheet'
+import { FuelRing } from '../components/food'
+import { Badge, Button, Card, LinkButton, ProgressBar, Screen, SectionTitle, Why, cx, inputCls } from '../components/ui'
+import type { Food } from '../data/foods'
 import { GAIN_MEALS, LEAN_MEALS, SMALL_APPETITE_TIPS } from '../data/meals'
-import { addEntry, removeEntry, shakeEntry, toggleMeal } from '../lib/food'
+import { addEntry, eatPlanned, removeEntry, shakeEntry, toggleMeal } from '../lib/food'
+import { teenIdeas } from '../lib/foods'
+import { onTarget } from '../lib/fuel'
 import { greet } from '../lib/name'
 import { dislikesAny } from '../lib/shakes'
 import type { Profile } from '../lib/types'
+import { addDays, parseYmd, ymd } from '../lib/week'
 import { useEat } from '../lib/useEat'
 import { isComplete, useStore } from '../store'
 
@@ -17,7 +23,11 @@ export default function Eat() {
 
 function EatToday({ p }: { p: Profile }) {
   const { food, setFood } = useStore()
-  const { date, target, pick, shake, day, had, meals, gap, minor, hide } = useEat(p)
+  const { date, target, pick, shake, day, had, meals, gap, minor, hide, fuel, easy, week, bite, spread, care, tip, extra } = useEat(p)
+  const [open, setOpen] = useState<Food>()
+  const seen = (k: string) => setFood((f) => ({ ...f, seen: { ...f.seen, [k]: date } }))
+  const planned = food.planned[date] ?? []
+  const teen = minor ? teenIdeas(p) : undefined
   const [allIdeas, setAllIdeas] = useState(false)
   const cut = p.goal === 'cut' && !minor
   const ideas = (cut ? LEAN_MEALS : GAIN_MEALS).filter((m) => !(p.dairyFree && m.dairy) && !dislikesAny(p.dislikes, m.words)).sort((a, b) => (p.budget === 'low' ? Number(a.cost !== 'low') - Number(b.cost !== 'low') : 0))
@@ -27,16 +37,44 @@ function EatToday({ p }: { p: Profile }) {
   const left = food.shopping.filter((x) => !x.done).length
   return (
     <Screen title="Eat" kicker={greet(p.name)}>
-      <Card tone="hero">
-        <h2 className="font-bold">Today</h2>
-        {hide ? <p className="mt-1 text-sm text-muted">Eat {meals.length} good meals{cut ? '' : ' and your shake'}. Tick them off as you go.</p> : (
-          <div className="mt-3 space-y-3">
-            <Bar label="Calories" value={had.kcal} max={target.kcal} unit="kcal" />
-            <Bar label="Protein" value={had.protein} max={target.protein} unit="g" />
+      {minor ? (
+        <Card tone="hero"><h2 className="font-bold">Today</h2><p className="mt-1 text-sm text-muted">Eat {meals.length} good meals{cut ? '' : ' and your shake'}. Tick them off as you go.</p></Card>
+      ) : (
+        <Card tone="hero">
+          <div className="flex items-center gap-4">
+            <FuelRing total={fuel.total} hide={hide} easy={easy} />
+            <div className="min-w-0 flex-1"><h2 className="text-lg font-extrabold">Daily Fuel</h2><p className="mt-1 text-sm text-muted">{bite?.text && !hide ? bite.text : fuel.total >= 99 ? 'All filled up. Nice work.' : bite ? `Next: ${bite.foods.map((f) => f.name.replace(/,.*$/, '').toLowerCase()).join(' or ')}.` : ''}</p></div>
           </div>
-        )}
-        {!hide && <Why>The same targets as on your Plan tab. Ticking a meal adds its share of the day, so you never have to weigh or log food. Going a little over is fine.</Why>}
-      </Card>
+          {bite && bite.foods.length > 0 && <div className="mt-3 flex flex-wrap gap-2">{bite.foods.map((f) => <Button key={f.id} size="sm" variant="secondary" onClick={() => setOpen(f)}>{f.name.replace(/,.*$/, '')}</Button>)}</div>}
+          {!hide && (
+            <div className="mt-4 space-y-3">
+              <Bar label="Protein" value={had.protein} max={target.protein} unit="g" />
+              {!easy && <Bar label="Calories" value={had.kcal} max={target.kcal} unit="kcal" />}
+              {!easy && <Bar label="Fruit, vegetables and fiber" value={Math.round(fuel.plants)} max={20} unit="fuel" />}
+            </div>
+          )}
+          <p className="mt-3 text-sm font-semibold">{easy ? `Easy week until ${SHORT.format(parseYmd(food.easyUntil!))}. Only protein counts.` : hide ? '' : onTarget(week)}</p>
+          {!hide && <Why>Protein fills up to 50, calories up to 30, and fruit, vegetables and fiber up to 20. Ticking a meal adds its share, so you never have to log food. Eating more than your target never takes any away. {extra > 0 ? `Today includes ${extra} extra kcal to make up for a low day.` : 'A day counts as on target from 80.'}</Why>}
+        </Card>
+      )}
+      {!minor && <LinkButton to="/log" variant="primary" size="lg" block icon="plus">Add food or a drink</LinkButton>}
+
+      {care && (
+        <Card><h2 className="font-bold">You may not be eating enough</h2><p className="mt-1 text-sm">The last 3 days look very low. If you ate more than you ticked off, that is fine. If food has been hard lately, small meals and shakes can help, and a doctor or dietitian is a good person to talk to.</p><Button size="sm" variant="secondary" className="mt-3" onClick={() => seen('care')}>Okay</Button></Card>
+      )}
+      {!care && spread && (
+        <Card><h2 className="font-bold">Yesterday was a bit low</h2><p className="mt-1 text-sm">{hide ? 'Want to eat a little more over the next days?' : `Want to add ${spread.kcal} kcal a day for ${spread.days === 1 ? '1 day' : `${spread.days} days`} to catch up?`}</p><div className="mt-3 grid grid-cols-2 gap-2"><Button size="sm" onClick={() => setFood((f) => ({ ...f, extra: { from: date, ...spread } }))}>Yes, spread it</Button><Button size="sm" variant="secondary" onClick={() => seen('spread')}>No thanks</Button></div></Card>
+      )}
+      {!care && !spread && tip && (
+        <Card><p className="text-xs font-semibold uppercase tracking-widest text-muted">Tip of the day</p><h2 className="mt-1 font-bold">{tip.title}</h2><ul className="mt-2 space-y-1.5 text-sm">{tip.lines.map((t) => <li key={t} className="flex gap-2"><span aria-hidden className="text-accent">•</span>{t}</li>)}</ul><div className="mt-3 grid grid-cols-2 gap-2"><Button size="sm" variant="secondary" onClick={() => seen('tip')}>Got it</Button><Button size="sm" variant="ghost" onClick={() => setFood((f) => ({ ...f, tipsOff: true }))}>Turn tips off</Button></div></Card>
+      )}
+
+      {planned.length > 0 && (
+        <div>
+          <SectionTitle>Planned for today</SectionTitle>
+          <Card className="py-2!"><ul className="divide-y divide-line">{planned.map((x) => <li key={x.id}><Tick on={false} title={x.name} note={hide ? undefined : `${x.kcal.toLocaleString()} kcal, ${x.protein} g protein`} onClick={() => setFood((f) => eatPlanned(f, date, x.id))} /></li>)}</ul></Card>
+        </div>
+      )}
 
       <div>
         <SectionTitle>Meals</SectionTitle>
@@ -65,10 +103,18 @@ function EatToday({ p }: { p: Profile }) {
         <div className="mt-3 grid gap-2">
           <LinkButton to="/shake" variant="primary" block>Open the shake builder</LinkButton>
           {!hide && gap >= 100 && <LinkButton to="/shake?fill=1" block>Fill my gap: {gap.toLocaleString()} kcal left</LinkButton>}
-          <LinkButton to="/shopping" block icon="list">Shopping list{left ? ` (${left})` : ''}</LinkButton>
         </div>
         <Why>{pick.why}</Why>
       </Card>
+
+      <div className="grid grid-cols-2 gap-2">
+        <LinkButton to="/recipes" size="sm">My recipes</LinkButton>
+        <LinkButton to="/shopping" size="sm">Shopping list{left ? ` (${left})` : ''}</LinkButton>
+        {!minor && <LinkButton to="/ahead" size="sm">Plan ahead</LinkButton>}
+        {!minor && <LinkButton to="/scan" size="sm">Scan a food</LinkButton>}
+      </div>
+
+      {teen && ([['Good for energy', teen.energy], ['Good for protein', teen.protein]] as const).map(([t, l]) => <Card key={t}><h2 className="font-bold">{t}</h2><p className="mt-1 text-sm">{l.map((f) => f.name.replace(/,.*$/, '')).filter((n, i, a) => a.indexOf(n) === i).join(', ')}.</p></Card>)}
 
       {p.appetite === 'small' && !cut && (
         <Card><h2 className="font-bold">When you get full fast</h2><ul className="mt-2 space-y-2 text-sm">{SMALL_APPETITE_TIPS.map((t) => <li key={t} className="flex gap-2"><span aria-hidden className="text-accent">•</span>{t}</li>)}</ul></Card>
@@ -85,10 +131,31 @@ function EatToday({ p }: { p: Profile }) {
           </Card>
         </div>
       )}
+      {!minor && (
+        <Card>
+          <h2 className="font-bold">Eating settings</h2>
+          <div className="mt-1 divide-y divide-line">
+            <Switch label="Hide all numbers" note="Only words and ticks, no calories or scores." on={!!food.hideNumbers} onClick={() => setFood((f) => ({ ...f, hideNumbers: !f.hideNumbers }))} />
+            <Switch label="One tip a day" on={!food.tipsOff} onClick={() => setFood((f) => ({ ...f, tipsOff: !f.tipsOff }))} />
+            <Switch label="Easy week" note={easy ? 'Only protein counts until the date below.' : 'For travel, holidays or a busy stretch. Only protein counts.'} on={easy} onClick={() => setFood((f) => ({ ...f, easyUntil: easy ? undefined : ymd(addDays(parseYmd(date), 6)) }))} />
+          </div>
+          {easy && <label className="mt-1 block text-sm text-muted">Until<input type="date" className={`${inputCls} mt-1`} min={date} value={food.easyUntil} onChange={(e) => { const v = e.target.value; if (v >= date) setFood((f) => ({ ...f, easyUntil: v })) }} /></label>}
+        </Card>
+      )}
+      {open && <FoodSheet food={open} p={p} date={date} hide={hide} onClose={() => setOpen(undefined)} />}
     </Screen>
   )
 }
 
+const SHORT = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' })
+function Switch({ label, note, on, onClick }: { label: string; note?: string; on: boolean; onClick: () => void }) {
+  return (
+    <button role="switch" aria-checked={on} onClick={onClick} className="flex min-h-14 w-full items-center gap-3 py-2 text-left">
+      <span className="min-w-0 flex-1"><span className="block font-semibold">{label}</span>{note && <span className="block text-sm text-muted">{note}</span>}</span>
+      <span aria-hidden className={cx('flex h-7 w-12 shrink-0 items-center rounded-full border p-0.5 transition', on ? 'justify-end border-accent bg-accent' : 'border-line bg-surface2')}><span className={cx('size-5 rounded-full', on ? 'bg-accent-ink' : 'bg-muted')} /></span>
+    </button>
+  )
+}
 function Bar({ label, value, max, unit }: { label: string; value: number; max: number; unit: string }) {
   return <div><p className="mb-1 flex justify-between text-sm"><span className="font-semibold">{label}</span><span className="tabular-nums text-muted">{Math.round(value).toLocaleString()} of {max.toLocaleString()} {unit}</span></p><ProgressBar value={Math.min(max, Math.round(value))} max={max} label={label} /></div>
 }
