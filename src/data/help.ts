@@ -107,7 +107,7 @@ export const TOPICS: Topic[] = [
   set('gym', 'Voice and beeps', 'The voice says what is next, and beeps end your rest. Both work only while the app is open.', 'sound music mute'),
   set('checks', 'Check-in and streaks', 'Switch the daily sleep question and your weeks in a row on or off.'),
   set('data', 'Export and Import', 'Export saves everything in one file. Import puts it back, for example on a new phone.', 'backup transfer restore save'),
-  set('updates', 'Update app', 'Loads the newest version. It never touches what you saved.', 'version new features'),
+  set('updates', 'Update app', 'Loads the newest version and lists what changed in each update. It never touches what you saved.', 'version new features whats new changes history'),
   set('training', 'Goal, level and equipment', 'Change any of these and your plan follows right away.', 'bulk lean gym home'),
   set('training', 'Edit all my answers', 'Every quiz answer in one list. Tap one to change it.', 'quiz sore injury'),
   set('look', 'Light and dark', 'Auto follows your phone.', 'theme color'),
@@ -135,13 +135,14 @@ export function searchHelp(text: string, adult: boolean): Topic[] {
 }
 
 /** What someone has seen, saved on the phone and in the backup. */
-export interface HelpState { /** their answer to "Would you like a quick walkthrough?" */ asked?: 'yes' | 'no'; /** the stop they are at. Missing = not running. */ at?: number; tips: string[] }
+export interface HelpState { /** their answer to "Would you like a quick walkthrough?" */ asked?: 'yes' | 'no'; /** the stop they are at. Missing = not running. */ at?: number; tips: string[]; /** the number of the newest update they were told about */ seen?: number }
 export const NO_HELP: HelpState = { tips: [] }
 export function cleanHelp(raw: unknown): HelpState {
   const r = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>
   return {
     ...(r.asked === 'yes' || r.asked === 'no' ? { asked: r.asked } : {}),
     ...(Number.isInteger(r.at) && (r.at as number) >= 0 && (r.at as number) < TOUR.length ? { at: r.at as number } : {}),
+    ...(Number.isInteger(r.seen) && (r.seen as number) >= 0 ? { seen: r.seen as number } : {}),
     tips: Array.isArray(r.tips) ? Object.keys(TIPS).filter((t) => (r.tips as unknown[]).includes(t)) : [],
   }
 }

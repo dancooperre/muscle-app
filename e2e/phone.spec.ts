@@ -16,7 +16,7 @@ async function open(page: Page, path: string, state?: object) {
   await page.clock.install({ time: NOW })
   if (state) {
     await page.addInitScript((s) => { if (!localStorage.getItem('muscle-app')) localStorage.setItem('muscle-app', s) },
-      JSON.stringify({ state: { done: true, units: 'imperial', unitsSet: true, step: 0, programStart: '2026-12-07', strength: {}, profile: person, help: { asked: 'no', tips: TIPS }, ...state }, version: 7 }))
+      JSON.stringify({ state: { done: true, units: 'imperial', unitsSet: true, step: 0, programStart: '2026-12-07', strength: {}, profile: person, help: { asked: 'no', tips: TIPS, seen: 999 }, ...state }, version: 7 }))
   }
   await page.goto(`/#${path}`)
 }
@@ -145,4 +145,15 @@ test('opens with no internet after the first visit', async ({ page, context, bro
   await context.setOffline(true)
   await page.reload()
   await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
+})
+
+test("what's new is shown once after an update", async ({ page }) => {
+  await open(page, '/plan', { help: { asked: 'no', tips: TIPS } })
+  const card = page.getByRole('region', { name: "What's new" })
+  await expect(card.getByRole('heading', { name: /^Update \d+: / })).toBeVisible()
+  await fits(page)
+  await card.getByRole('button', { name: 'Got it' }).click()
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Hey Sam' })).toBeVisible()
+  await expect(card).toHaveCount(0)
 })

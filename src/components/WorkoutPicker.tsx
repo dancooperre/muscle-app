@@ -29,7 +29,7 @@ export function WorkoutPicks({ list, pick, onPick, onUndo }: { list: Recommendat
             <button key={r.id} aria-pressed={on} onClick={() => !on && onPick(r.id)} className={cx('flex min-h-14 w-full items-center gap-3 rounded-2xl border p-3 text-left transition active:scale-[.99]', on ? 'border-accent bg-accent/15' : 'border-line bg-surface2')}>
               <span aria-hidden className={cx('flex size-6 shrink-0 items-center justify-center rounded-full border-2', on ? 'border-accent bg-accent text-accent-ink' : 'border-muted')}>{on && <Icon name="check" size={14} strokeWidth={3} />}</span>
               <span className="min-w-0 flex-1">
-                <span className="flex flex-wrap items-center gap-x-2 gap-y-1"><span className="min-w-0 break-words font-bold">{r.title}</span><Badge tone={r.id === 'first' ? 'accent' : 'neutral'}>{PICK_LABEL[r.id]}</Badge></span>
+                <span className="flex flex-wrap items-center gap-x-2 gap-y-1"><span className="min-w-0 break-words font-bold">{r.title}</span><span className={cx('rounded-full px-2 py-0.5 text-xs font-semibold', r.id === 'first' ? 'bg-accent text-accent-ink' : 'bg-surface text-muted')}>{PICK_LABEL[r.id]}</span></span>
                 <span className="mt-0.5 block text-sm text-muted">{r.planned.length} exercises: {r.planned.slice(0, 3).map((x) => getExercise(x.exId).name).join(', ')}{r.planned.length > 3 ? ' and more' : ''}</span>
               </span>
             </button>

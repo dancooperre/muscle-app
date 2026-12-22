@@ -19,6 +19,7 @@ Full approved overview: https://claude.ai/artifact/7jGz7BwcpYPxbt8KNTUwnW
 - Dark theme: near-black background, one bright accent colour.
 - Save to localStorage after every change. Never lose user data.
 - "Update app" (Settings, and the "New version available" banner; src/lib/update.ts) swaps the app's files for the newest ones and never touches saved data. "Erase all my data" is separate and asks twice. A phone with no data can import a backup from the Home page.
+- Named updates: every update people will notice gets a number and a short name, such as "Update 8: Bigger Bulk". Add it at the top of src/data/updates.ts with 2 or 3 plain lines. The newest one shows once as a "What's new" card, and Settings, App updates keeps the full list.
 - Put all fitness maths in src/lib/ as plain functions with Vitest tests.
 - Put all shakes and exercises in src/data/ as typed data files.
 - Units: the first quiz question picks US (lb, feet and inches) or metric (kg, cm); Settings can switch later. Show every weight, height, food amount and shake amount through the helpers in src/lib/units.ts (fmtWeight, fmtHeight, fmtAmount), never hard-coded kg, cm, ml or g. Store metric internally.

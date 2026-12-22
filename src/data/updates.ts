@@ -1,0 +1,24 @@
+/**
+ * What is new, in plain words. For each update people will notice, add one entry at the TOP with the next number:
+ * a name of 2 to 4 words and 2 or 3 short lines. The newest one is shown once after updating, and Settings keeps the list.
+ */
+export interface Update { n: number; name: string; /** YYYY-MM-DD */ date: string; lines: string[] }
+export const UPDATES: Update[] = [
+  { n: 12, name: 'In Rotation', date: '2026-12-22', lines: ['Every workout day now gives you three workouts to pick from.', 'Search any exercise, and tick or swap what you want to do.', 'Exercises for different muscles take turns, so you wait less between sets.'] },
+  { n: 11, name: 'Right on Time', date: '2026-12-22', lines: ["Today's list, reminders and calendar alerts.", 'Missed a workout? The app offers a new day for it.', 'A walkthrough and a Help page explain everything.'] },
+  { n: 10, name: 'Watch It Grow', date: '2026-12-22', lines: ['Weigh in and see your trend, records and strength charts.', 'Every Sunday the app checks your pace and offers changes.', 'Log body measurements, and tell us how you slept.'] },
+  { n: 9, name: 'See the Move', date: '2026-12-22', lines: ['Short looping clips show good form.', 'The exercise library has how-to steps and tips for every move.'] },
+  { n: 8, name: 'Bigger Bulk', date: '2026-12-22', lines: ['Max bulk is our biggest eating plan, with lots of carbs and protein.', 'There is a gentler version for ages 14 to 17.'] },
+  { n: 7, name: 'Fuel Up', date: '2026-12-22', lines: ['Tick off meals and fill your daily target.', 'Build a shake that fits what you still need today.', 'The shopping list writes itself.'] },
+  { n: 6, name: 'Hands Free', date: '2026-12-22', lines: ['Tap Start once and the timer runs your workout.', 'Train with up to three partners on one phone.'] },
+  { n: 5, name: 'Smart Weights', date: '2026-12-22', lines: ['Find your strength in week 1, so every weight fits you.', 'The app offers more weight when you have earned it. You decide.', 'We only plan with equipment you have.'] },
+  { n: 4, name: 'Bring Your Plan', date: '2026-12-22', lines: ['Build your own plan, or paste one you already have.', 'Spreadsheets work too, and they never leave your phone.'] },
+  { n: 3, name: 'Gym Mode', date: '2026-12-22', lines: ['One exercise at a time, with a rest clock and a voice.', 'Put the app on your home screen and use it with no internet.'] },
+  { n: 2, name: 'Pick Up the Weights', date: '2026-12-21', lines: ['Your workouts, with weights you can really load.', 'Swap an exercise or move a workout in one tap.'] },
+  { n: 1, name: 'First Rep', date: '2026-12-20', lines: ['Answer a few questions and get your plan.', 'Everything stays on your phone.'] },
+]
+export const LATEST = UPDATES[0].n
+/** "Update 12: In Rotation" */
+export const updateTitle = (u: Pick<Update, 'n' | 'name'>): string => `Update ${u.n}: ${u.name}`
+/** The updates to show once. Someone whose phone never saved a number only gets the newest one. */
+export const unseen = (seen?: number): Update[] => (seen === undefined ? UPDATES.slice(0, 1) : UPDATES.filter((u) => u.n > seen))

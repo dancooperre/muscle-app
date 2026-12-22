@@ -20,6 +20,7 @@ import { NO_TUNING, resetForGoal, type Tuning } from './lib/tuning'
 import type { DayCheck, Measures, PartId } from './lib/daycheck'
 import type { Daily } from './lib/trend'
 import type { CustomPlan } from './lib/plandraft'
+import { LATEST } from './data/updates'
 import { NO_HELP, type HelpState } from './data/help'
 import { EMPTY_PLANNER, moveSlots, withMoves, type Move, type PlannerState } from './lib/planner'
 
@@ -196,7 +197,7 @@ export const useStore = create<State>()(
       setSetsPref: (exId, n) => set((s) => { const setsPref = { ...s.setsPref }; if (n) setsPref[exId] = n; else delete setsPref[exId]; return { setsPref } }),
       setStrength: (strength) => set({ strength }),
       // someone new starts with a week of finding out what they can lift
-      finish: () => set((s) => ({ done: true, step: 0, ...(!s.done && s.profile.weightKg && !Object.keys(s.weights).length ? { weights: { [ymd(new Date())]: s.profile.weightKg } } : {}), ...(!s.done && !s.strength && Object.keys(s.sessions).length === 0 ? { strength: { since: ymd(new Date()) } } : {}), programStart: s.programStart ?? weekKey(new Date()), ...(!s.done && !s.planner.since ? { planner: { ...s.planner, since: ymd(new Date()) } } : {}) })),
+      finish: () => set((s) => ({ done: true, step: 0, ...(!s.done && s.profile.weightKg && !Object.keys(s.weights).length ? { weights: { [ymd(new Date())]: s.profile.weightKg } } : {}), ...(!s.done && !s.strength && Object.keys(s.sessions).length === 0 ? { strength: { since: ymd(new Date()) } } : {}), programStart: s.programStart ?? weekKey(new Date()), ...(!s.done ? { help: { ...s.help, seen: LATEST } } : {}), ...(!s.done && !s.planner.since ? { planner: { ...s.planner, since: ymd(new Date()) } } : {}) })),
       setUnits: (units) => set({ units, unitsSet: true }),
       setConnection: (t, r) =>
         set((s) => {
