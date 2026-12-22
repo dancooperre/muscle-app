@@ -23,6 +23,7 @@ Each one is an `.mp4`, a `.webm` and a `.webp` still, all recorded with `tools/d
 | barbell-curl | Our own animation, player v21 | CC BY 4.0, credit above |
 | barbell-row | Our own animation, player v21 | CC BY 4.0, credit above |
 | bench-dip | Our own animation, player v29 | CC BY 4.0, credit above |
+| bent-over-db-row | Our own animation, player v30 | CC BY 4.0, credit above |
 | bodyweight-reverse-lunge | Our own animation, player v24 | CC BY 4.0, credit above |
 | bodyweight-split-squat | Our own animation, player v24 | CC BY 4.0, credit above |
 | bodyweight-squat | Our own animation, player v24 | CC BY 4.0, credit above |
@@ -35,6 +36,7 @@ Each one is an `.mp4`, a `.webm` and a `.webp` still, all recorded with `tools/d
 | close-grip-pulldown | Our own animation, player v21 | CC BY 4.0, credit above |
 | concentration-curl | Our own animation, player v23 | CC BY 4.0, credit above |
 | conventional-deadlift | Our own animation, player v21 | CC BY 4.0, credit above |
+| db-floor-press | Our own animation, player v30 | CC BY 4.0, credit above |
 | dead-bug | Our own animation, player v29 | CC BY 4.0, credit above |
 | decline-push-up | Our own animation, player v27 | CC BY 4.0, credit above |
 | diamond-push-up | Our own animation, player v27 | CC BY 4.0, credit above |
@@ -56,6 +58,9 @@ Each one is an `.mp4`, a `.webm` and a `.webp` still, all recorded with `tools/d
 | incline-push-up | Our own animation, player v27 | CC BY 4.0, credit above |
 | incline-treadmill-walk | Our own animation, player v21 | CC BY 4.0, credit above |
 | inverted-row | Our own animation, player v27 | CC BY 4.0, credit above |
+| kb-deadlift | Our own animation, player v30 | CC BY 4.0, credit above |
+| kb-press | Our own animation, player v30 | CC BY 4.0, credit above |
+| kb-row | Our own animation, player v30 | CC BY 4.0, credit above |
 | kettlebell-goblet-squat | Our own animation, player v28 | CC BY 4.0, credit above |
 | kettlebell-swing | Our own animation, player v28 | CC BY 4.0, credit above |
 | lat-pulldown | Our own animation, player v21 | CC BY 4.0, credit above |
@@ -83,6 +88,7 @@ Each one is an `.mp4`, a `.webm` and a `.webp` still, all recorded with `tools/d
 | seated-leg-curl | Our own animation, player v25 | CC BY 4.0, credit above |
 | side-plank | Our own animation, player v29 | CC BY 4.0, credit above |
 | skull-crusher | Our own animation, player v21 | CC BY 4.0, credit above |
+| split-squat | Our own animation, player v30 | CC BY 4.0, credit above |
 | standing-calf-raise | Our own animation, player v25 | CC BY 4.0, credit above |
 | stationary-cycling | Our own animation, player v21 | CC BY 4.0, credit above |
 | step-up | Our own animation, player v23 | CC BY 4.0, credit above |
