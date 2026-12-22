@@ -69,6 +69,7 @@ Each one is an `.mp4`, a `.webm` and a `.webp` still, all recorded with `tools/d
 | leg-press | Our own animation, player v25 | CC BY 4.0, credit above |
 | lying-leg-curl | Our own animation, player v25 | CC BY 4.0, credit above |
 | machine-chest-press | Our own animation, player v25 | CC BY 4.0, credit above |
+| machine-row | Our own animation, player v31 | CC BY 4.0, credit above |
 | machine-shoulder-press | Our own animation, player v26 | CC BY 4.0, credit above |
 | one-arm-dumbbell-row | Our own animation, player v21 | CC BY 4.0, credit above |
 | overhead-dumbbell-triceps-extension | Our own animation, player v22 | CC BY 4.0, credit above |
@@ -87,6 +88,7 @@ Each one is an `.mp4`, a `.webm` and a `.webp` still, all recorded with `tools/d
 | seated-dumbbell-shoulder-press | Our own animation, player v22 | CC BY 4.0, credit above |
 | seated-leg-curl | Our own animation, player v25 | CC BY 4.0, credit above |
 | side-plank | Our own animation, player v29 | CC BY 4.0, credit above |
+| single-arm-pushdown | Our own animation, player v31 | CC BY 4.0, credit above |
 | skull-crusher | Our own animation, player v21 | CC BY 4.0, credit above |
 | split-squat | Our own animation, player v30 | CC BY 4.0, credit above |
 | standing-calf-raise | Our own animation, player v25 | CC BY 4.0, credit above |
