@@ -53,6 +53,8 @@ export default defineConfig({
         // the barcode reader is big, so it is only kept once someone has scanned
         runtimeCaching: [
           { urlPattern: /\.wasm$/, handler: 'CacheFirst', options: { cacheName: 'barcode-reader', expiration: { maxEntries: 2 } } },
+          // meal pictures are kept once they have been seen
+          { urlPattern: /\/meals\/.+\.webp/, handler: 'CacheFirst', options: { cacheName: 'meal-pictures', expiration: { maxEntries: 260 }, cacheableResponse: { statuses: [200] } } },
           // exercise clips are kept once they have been seen, so they also play at a gym with no signal
           { urlPattern: /\/demos\/.+\.(mp4|webm|webp)/, handler: 'CacheFirst', options: { cacheName: 'exercise-clips', expiration: { maxEntries: 300 }, cacheableResponse: { statuses: [200] } } },
         ],

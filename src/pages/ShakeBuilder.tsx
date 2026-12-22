@@ -1,9 +1,11 @@
 import Tip from '../components/Tip'
 import { useState } from 'react'
-import { Navigate, useSearchParams } from 'react-router-dom'
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import Icon from '../components/Icon'
 import { Badge, Button, Card, Chip, LinkButton, Screen, SectionTitle, Why, inputCls } from '../components/ui'
 import { INGREDIENTS, INGREDIENT_LIST, type Amounts, type Ingredient } from '../data/shakes'
+import { DishCard, DishGrid, DishSheet, useLibrary } from '../components/Dish'
+import { shakeFits } from '../lib/library'
 import OwnIngredient from '../components/OwnIngredient'
 import { withUsual } from '../lib/ownfood'
 import { addEntry, addShopping, hadPowder, newId, shakeEntry, shakeShopping } from '../lib/food'
@@ -47,6 +49,9 @@ function Builder({ p }: { p: Profile }) {
   const rows = Object.entries(inOrder(a)).filter(([id]) => INGREDIENTS[id] && !ADDONS.includes(id))
   const put = (x: Ingredient) => { save(setAmount(a, x.id, x.start ?? (x.unit === 'ml' ? 200 : x.unit === 'g' ? 40 : 1))); setAdding(false) }
   const more = [...food.mine, ...INGREDIENT_LIST].filter((x) => !ADDONS.includes(x.id) && !(a[x.id] !== undefined) && canHave(x, p) && !(minor && isPowder(x) && powderIn(a) > 0)).sort(byNeed)
+  const lib = useLibrary(), nav = useNavigate()
+  const extra = (lib?.shakes ?? []).filter((x) => shakeFits(x, p) && !food.hidden.includes(x.id)).sort((x, y) => Number(food.likes.includes(y.id)) - Number(food.likes.includes(x.id)) || Number(!!y.pic) - Number(!!x.pic))
+  const recipe = lib?.shakes.find((x) => x.id === params.get('r') && shakeFits(x, p))
   const second = minor && powderIn(a) > 0 && hadPowder(food, eat.date)
   return (
     <Screen title="Shake builder" subtitle={name} action={<LinkButton to="/eat" size="sm" icon="back">Eat</LinkButton>}>
@@ -129,6 +134,11 @@ function Builder({ p }: { p: Profile }) {
           <Why>{pick.why} Calories are worked out from the ingredients, so they change when you change the amounts.</Why>
         </Card>
       </div>
+      {extra.length > 0 && <div>
+        <SectionTitle>More shakes to try</SectionTitle>
+        <DishGrid label="More shakes">{extra.map((x) => <DishCard key={x.id} d={x} hide={hide} onOpen={() => nav(`/shake?r=${x.id}`)} onHide={() => {}} />)}</DishGrid>
+      </div>}
+      {recipe && <DishSheet key={recipe.id} d={recipe} p={p} date={eat.date} hide={hide} onClose={() => (window.history.state?.idx > 0 ? nav(-1) : nav('/shake', { replace: true }))} />}
     </Screen>
   )
 }

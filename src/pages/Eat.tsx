@@ -6,12 +6,13 @@ import TeenPowder from '../components/TeenPowder'
 import { FuelRing } from '../components/food'
 import { Badge, Button, Card, LinkButton, ProgressBar, Screen, SectionTitle, Why, cx, inputCls } from '../components/ui'
 import type { Food } from '../data/foods'
-import { GAIN_MEALS, LEAN_MEALS, SMALL_APPETITE_TIPS } from '../data/meals'
+import MealIdeas from '../components/MealIdeas'
+import { SMALL_APPETITE_TIPS } from '../data/meals'
 import { addEntry, eatPlanned, hadPowder, removeEntry, shakeEntry, toggleMeal } from '../lib/food'
 import { teenIdeas } from '../lib/foods'
 import { onTarget } from '../lib/fuel'
 import { greet } from '../lib/name'
-import { canAskPowder, dislikesAny, withoutPowder } from '../lib/shakes'
+import { canAskPowder, withoutPowder } from '../lib/shakes'
 import type { Profile } from '../lib/types'
 import { addDays, parseYmd, ymd } from '../lib/week'
 import { useEat } from '../lib/useEat'
@@ -29,9 +30,7 @@ function EatToday({ p }: { p: Profile }) {
   const seen = (k: string) => setFood((f) => ({ ...f, seen: { ...f.seen, [k]: date } }))
   const planned = food.planned[date] ?? []
   const teen = minor ? teenIdeas(p) : undefined
-  const [allIdeas, setAllIdeas] = useState(false)
   const cut = (p.goal === 'cut' || p.goal === 'same') && !minor
-  const ideas = (cut ? LEAN_MEALS : GAIN_MEALS).filter((m) => !(p.dairyFree && m.dairy) && !dislikesAny(p.dislikes, m.words)).sort((a, b) => (p.budget === 'low' ? Number(a.cost !== 'low') - Number(b.cost !== 'low') : 0))
   const shakes = day.log.filter((x) => x.kind === 'shake')
   const others = day.log.filter((x) => x.kind !== 'shake')
   const drink = () => setFood((f) => addEntry(f, date, shakeEntry(shake.name, minor && hadPowder(f, date) ? withoutPowder(shake.amounts, p) : shake.amounts)))
@@ -123,17 +122,7 @@ function EatToday({ p }: { p: Profile }) {
         <Card><h2 className="font-bold">When you get full fast</h2><ul className="mt-2 space-y-2 text-sm">{SMALL_APPETITE_TIPS.map((t) => <li key={t} className="flex gap-2"><span aria-hidden className="text-accent">•</span>{t}</li>)}</ul></Card>
       )}
 
-      {ideas.length > 0 && (
-        <div>
-          <SectionTitle>{cut ? 'Filling, high-protein meals' : 'Cheap meals with lots of energy'}</SectionTitle>
-          <Card className="py-2!">
-            <ul className="divide-y divide-line">
-              {ideas.slice(0, allIdeas ? 20 : 3).map((m) => <li key={m.id} className="py-3"><p className="font-semibold">{m.name}</p><p className="mt-0.5 text-sm text-muted">{m.how}</p>{!hide && <p className="mt-1 text-sm">About {m.kcal} kcal, {m.protein} g protein</p>}</li>)}
-            </ul>
-            {ideas.length > 3 && <Button variant="ghost" block size="sm" aria-expanded={allIdeas} onClick={() => setAllIdeas(!allIdeas)}>{allIdeas ? 'Show fewer' : `Show all ${ideas.length}`}</Button>}
-          </Card>
-        </div>
-      )}
+      <MealIdeas p={p} hide={hide} />
       {!minor && (
         <Card>
           <h2 className="font-bold">Eating settings</h2>

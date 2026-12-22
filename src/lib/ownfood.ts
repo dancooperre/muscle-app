@@ -24,6 +24,13 @@ export type Verdict =
   | { kind: 'found'; foods: Food[] }
   | { kind: 'new'; name: string; note?: string }
 
+/** Supplements, caffeine and dangerous things in a sentence they typed. Undefined when it is fine for their age. */
+export function warnAbout(text: string, p: Partial<Profile>): string | undefined {
+  if (DANGER.test(text)) return 'Please do not use this. It can seriously harm your health.'
+  if (isMinor(p) && (SUPPLEMENT.test(text) || CAFFEINE.test(text))) return 'Leave out supplements and caffeine until you are 18. Food, training and sleep do the job.'
+  return undefined
+}
+
 const tidy = (t: string) => t.replace(/\s+/g, ' ').trim().slice(0, 40)
 /** Is this one of our own ingredients under another name? Every word has to fit, so "peanut" is not peanut butter. */
 function ours(name: string): Ingredient | undefined {
