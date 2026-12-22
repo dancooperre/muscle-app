@@ -175,7 +175,7 @@ function StepBody({ s, next, last, editing }: { s: Step; next: () => void; last:
         ? toggleExclusive(l as string[], v, s.exclusive)
         : l.includes(v) ? l.filter((x) => x !== v) : [...l, v])
     return (
-      <div className="space-y-3">
+      <div className="space-y-3" role="group" aria-label={s.title}>
         {s.options.map((o) => (
           <Option key={o.value} multi on={list.includes(o.value)} onClick={() => toggle(o.value)} title={o.label} hint={o.hint} />
         ))}

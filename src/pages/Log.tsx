@@ -65,7 +65,7 @@ function Quick({ p }: { p: Profile }) {
         <>
           <div>
             <SectionTitle>Drink</SectionTitle>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-2">
               {drinks.slice(0, all ? 40 : 6).map((f) => <button key={f.id} onClick={() => put(f)} className="flex min-h-14 items-center gap-2 rounded-2xl border border-line bg-surface px-3 py-2 text-left active:scale-[.98]"><span className="min-w-0 flex-1"><span className="block break-words text-sm font-semibold leading-tight">{f.name}</span><span className="block text-xs text-muted">{f.portion}{!hide && `, ${Math.round((f.per.kcal * grams(f)) / 100)} kcal`}</span></span>{added[f.id] ? <Icon name="check" size={18} className="text-accent" /> : <Icon name="plus" size={18} className="text-muted" />}</button>)}
             </div>
             <Button variant="ghost" block size="sm" aria-expanded={all} onClick={() => setAll(!all)}>{all ? 'Fewer drinks' : 'More drinks'}</Button>

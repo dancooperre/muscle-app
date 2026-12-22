@@ -8,11 +8,11 @@ import { fmtWeight, showWeight, weightUnit } from '../lib/units'
 import { Button } from './ui'
 import Icon from './Icon'
 
-const small = 'flex size-11 shrink-0 items-center justify-center rounded-xl border border-line bg-surface2 active:scale-95 disabled:opacity-30'
+const small = 'flex size-[min(2.75rem,60px)] shrink-0 items-center justify-center rounded-xl border border-line bg-surface2 active:scale-95 disabled:opacity-30'
 /** A number with a minus on the left and a plus on the right. */
 export function Stepper({ label, name, text, onDown, onUp }: { label: string; name: string; text: string; onDown?: () => void; onUp?: () => void }) {
   return (
-    <div className="flex items-center gap-2" role="group" aria-label={`${name} ${label}`}>
+    <div className="flex flex-wrap items-center justify-end gap-2" role="group" aria-label={`${name} ${label}`}>
       <span className="flex-1 text-sm text-muted">{label}</span>
       <button className={small} aria-label={`${name}: less ${label}`} disabled={!onDown} onClick={onDown}><Icon name="minus" size={18} /></button>
       <span className="min-w-16 text-center text-xl font-extrabold tabular-nums" aria-live="polite">{text}</span>

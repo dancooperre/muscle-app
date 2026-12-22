@@ -6,10 +6,24 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Muscle App</title>
     <link rel="apple-touch-icon" href="apple-touch-icon-v2.png" />
+    <meta name="description" content="Plan workouts and eating to gain muscle. Free, and all your data stays on your phone." />
+    <!-- the picture an installed iPhone app shows while it opens, one per screen size -->
+    <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash/750x1334.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash/828x1792.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1125x2436.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1242x2688.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1170x2532.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1179x2556.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1206x2622.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 420px) and (device-height: 912px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1260x2736.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1284x2778.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1290x2796.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1320x2868.png" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Muscle" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="text-scale" content="scale" />
     <meta name="color-scheme" content="dark light" />
     <meta name="theme-color" content="#08080a" />
     <script>
@@ -23,6 +37,20 @@
           var m = document.querySelector('meta[name="theme-color"]');
           if (m) m.setAttribute('content', t === 'light' ? '#f6f6f3' : '#08080a');
         } catch (e) {}
+      })();
+      // Follow the iPhone text size setting. Android does it through the text-scale tag above.
+      (function () {
+        if (!window.CSS || !CSS.supports('-webkit-touch-callout', 'none')) return;
+        function fit() {
+          var p = document.createElement('span');
+          p.style.cssText = 'font:-apple-system-body;position:absolute;visibility:hidden';
+          document.documentElement.appendChild(p);
+          var k = parseFloat(getComputedStyle(p).fontSize) / 17; // 17px is the normal setting
+          p.remove();
+          document.documentElement.style.fontSize = k > 0 ? Math.min(2, Math.max(1, k)) * 100 + '%' : '';
+        }
+        fit();
+        document.addEventListener('visibilitychange', function () { if (!document.hidden) fit(); });
       })();
     </script>
   </head>

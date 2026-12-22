@@ -85,14 +85,14 @@ export default function ActivityLogCard({ days, lifting, onSaved }: { days: DayP
           {what === 'muscles' && <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Muscles">{MUSCLES.map((m) => <Chip key={m} on={muscles.includes(m)} onClick={() => setMuscles(muscles.includes(m) ? muscles.filter((x) => x !== m) : [...muscles, m])}>{cap(m)}</Chip>)}</div>}
         </div>
       )}
-      <div className="mt-4 flex items-center gap-3">
-        <div className="flex gap-2" role="group" aria-label="Day">
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Day">
           <Chip on={when === 0} onClick={() => setWhen(0)}>Today</Chip>
           <Chip on={when === 1} onClick={() => setWhen(1)}>Yesterday</Chip>
         </div>
         <input inputMode="numeric" value={mins} onChange={(e) => setMins(e.target.value.replace(/\D/g, '').slice(0, 3))} placeholder="min" aria-label="Minutes" className={`${inputCls} min-h-11! w-20! px-3!`} />
       </div>
-      <div className="mt-3 grid grid-cols-3 gap-2" role="group" aria-label="How hard was it">
+      <div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(4.9rem,1fr))] gap-2" role="group" aria-label="How hard was it">
         {FEELS.map((f) => (
           <Chip key={f.v} on={feel === f.v} onClick={() => setFeel(f.v)} className="flex flex-col items-center px-1! py-2">
             {f.label}<span className="text-center text-xs font-normal text-muted">{f.hint}</span>

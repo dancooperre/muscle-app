@@ -8,9 +8,9 @@ export default function Tip({ ids }: { ids: TipId[] }) {
   const id = ids.find((t) => !help.tips.includes(t))
   if (!id) return null
   return (
-    <div role="note" className="flex items-center gap-2 rounded-2xl border border-accent/40 bg-accent/10 py-2 pl-3 pr-2 text-left text-sm">
+    <div role="note" className="flex flex-wrap items-center justify-end gap-2 rounded-2xl border border-accent/40 bg-accent/10 py-2 pl-3 pr-2 text-left text-sm">
       <Icon name="info" size={18} className="shrink-0 text-accent" />
-      <p className="flex-1">{TIPS[id]}</p>
+      <p className="min-w-[min(100%,9rem)] flex-1">{TIPS[id]}</p>
       <button className="min-h-11 shrink-0 rounded-xl px-3 font-semibold text-accent" onClick={() => setHelp({ tips: [...help.tips, id] })}>Got it</button>
     </div>
   )

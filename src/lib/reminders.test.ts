@@ -43,6 +43,20 @@ describe('reminder setup uses every chosen option', () => {
     expect(effectiveMethods(['push', 'inapp'], { ...caps, push: false })).toEqual(['inapp', 'calendar'])
     expect(effectiveMethods(['push', 'calendar'], { ...caps, push: false })).toEqual(['calendar'])
   })
+  it('every choice on every phone ends in reminders that work there, or says why not', () => {
+    const all = ['push', 'calendar', 'inapp', 'other'] as const
+    for (const phone of ['iphone', 'android', 'other'] as const) for (const push of [true, false]) for (const standalone of [true, false]) for (const server of [true, false]) {
+      const c = { push, standalone, phone, server }
+      for (let bits = 1; bits < 16; bits++) {
+        const picked = all.filter((_, i) => bits & (1 << i))
+        const used = effectiveMethods([...picked], c)
+        expect(used.length).toBeGreaterThan(0)
+        expect(used.includes('push')).toBe(picked.includes('push') && push && server)
+        for (const ch of reminderChannels([...picked], c, false)) if (ch.status !== 'ready') expect(ch.note.length).toBeGreaterThan(10)
+      }
+      expect(effectiveMethods(['off'], c).filter((m) => m !== 'off')).toEqual([])
+    }
+  })
   it('iPhone not installed must add to Home Screen first', () => {
     const c = reminderChannels(['push'], { push: true, standalone: false, phone: 'iphone' }, false)[0]
     expect(c.note).toMatch(/Home Screen/)

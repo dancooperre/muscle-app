@@ -34,7 +34,6 @@ export default defineConfig({
         start_url: './',
         scope: './',
         display: 'standalone',
-        orientation: 'portrait',
         background_color: '#08080a',
         theme_color: '#08080a',
         icons: [
@@ -47,6 +46,7 @@ export default defineConfig({
         // reminders while the app is closed
         importScripts: ['push-sw.js'],
         globPatterns: ['**/*.{js,css,html,svg,png,jpg,woff2,woff}', 'demos/*.webp'],
+        globIgnores: ['splash/**'], // iPhones fetch the one they need when the app is installed
         ignoreURLParametersMatching: [/^utm_/, /^v$/],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,

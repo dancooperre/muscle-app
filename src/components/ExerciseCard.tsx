@@ -43,7 +43,7 @@ const RATINGS: { v: Rating; label: string; hint: string }[] = [
   { v: 'hard', label: 'Hard', hint: 'Near my limit' },
 ]
 const round = (n: number) => Math.round(n * 100) / 100
-const step = 'flex size-14 shrink-0 items-center justify-center rounded-2xl border border-line bg-surface2 text-2xl font-bold transition active:scale-95 disabled:opacity-30'
+const step = 'flex size-[min(3.5rem,72px)] shrink-0 items-center justify-center rounded-2xl border border-line bg-surface2 text-2xl font-bold transition active:scale-95 disabled:opacity-30'
 
 function SetEntry({ startKg, startReps, loadable, units, onLog, locked, label, unit = 'reps' }: { startKg: number; startReps: number; loadable: number[]; units: Units; onLog: (r: number, k: number) => void; locked: boolean; label: string; unit?: 'reps' | 'sec' }) {
   const hold = unit === 'sec'
@@ -61,9 +61,9 @@ function SetEntry({ startKg, startReps, loadable, units, onLog, locked, label, u
   return (
     <div className="rounded-3xl border border-accent/60 bg-accent/5 p-3">
       <p className="text-sm font-semibold text-accent">{label}</p>
-      <div className="mt-3 grid grid-cols-[4.5rem_1fr] items-center gap-y-3">
-        <span className="text-sm text-muted">Weight</span>
-        <div className="flex items-center justify-between gap-2">
+      <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-3">
+        <span className="w-16 text-sm text-muted">Weight</span>
+        <div className="flex min-w-0 flex-[1_1_11rem] items-center justify-between gap-2">
           <button aria-label="Lighter" className={step} disabled={down === undefined || locked} onClick={() => down !== undefined && setW(down)}><Icon name="minus" size={22} /></button>
           <label className="flex min-w-0 flex-1 items-baseline justify-center gap-1">
             <input inputMode="decimal" aria-label={`Weight in ${weightUnit(units)}`} value={text} disabled={locked} onChange={(e) => setText(e.target.value)} onBlur={commit}
@@ -72,8 +72,8 @@ function SetEntry({ startKg, startReps, loadable, units, onLog, locked, label, u
           </label>
           <button aria-label="Heavier" className={step} disabled={up === undefined || locked} onClick={() => up !== undefined && setW(up)}><Icon name="plus" size={22} /></button>
         </div>
-        <span className="text-sm text-muted">{hold ? 'Seconds' : 'Reps'}</span>
-        <div className="flex items-center justify-between gap-2">
+        <span className="w-16 text-sm text-muted">{hold ? 'Seconds' : 'Reps'}</span>
+        <div className="flex min-w-0 flex-[1_1_11rem] items-center justify-between gap-2">
           <button aria-label={hold ? 'Fewer seconds' : 'Fewer reps'} className={step} disabled={reps <= 1 || locked} onClick={() => setReps(Math.max(1, reps - bump))}><Icon name="minus" size={22} /></button>
           <span className="flex-1 text-center text-3xl font-extrabold tabular-nums">{reps}</span>
           <button aria-label={hold ? 'More seconds' : 'More reps'} className={step} disabled={reps >= (hold ? 600 : 50) || locked} onClick={() => setReps(Math.min(hold ? 600 : 50, reps + bump))}><Icon name="plus" size={22} /></button>
@@ -103,7 +103,7 @@ export default function ExerciseCard({ log, units, level, loadable, platesKg, lo
 
   return (
     <Card className={cx(active && 'border-accent/50')}>
-      <button onClick={() => setOpen(!open)} aria-expanded={open} aria-label={`${ex.name}, ${open ? 'collapse' : 'expand'}`} className="-m-1 flex w-[calc(100%+0.5rem)] items-center gap-3 p-1 text-left">
+      <button onClick={() => setOpen(!open)} aria-expanded={open} className="-m-1 flex w-[calc(100%+0.5rem)] items-center gap-3 p-1 text-left">
         <span className={cx('flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-bold', done ? 'bg-accent text-accent-ink' : 'bg-surface2 text-muted')}>{done ? <Icon name="check" size={18} strokeWidth={3} /> : index + 1}</span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-lg font-bold leading-tight">{ex.name}</span>
@@ -176,7 +176,7 @@ export default function ExerciseCard({ log, units, level, loadable, platesKg, lo
       {done && !log.test && (
         <div className="mt-3">
           <p className="text-sm font-semibold">How did that feel?</p>
-          <div className="mt-2 grid grid-cols-3 gap-2" role="group" aria-label={`Rate ${ex.name}`}>
+          <div className="mt-2 grid grid-cols-[repeat(auto-fit,minmax(4.9rem,1fr))] gap-2" role="group" aria-label={`Rate ${ex.name}`}>
             {RATINGS.map((r) => (
               <button key={r.v} aria-pressed={log.rating === r.v} onClick={() => onRate(r.v)}
                 className={`flex min-h-16 flex-col items-center justify-center rounded-2xl border px-1 font-semibold transition active:scale-[.97] ${log.rating === r.v ? 'border-accent bg-accent/15 text-accent' : 'border-line bg-surface2'}`}>

@@ -44,7 +44,7 @@ export default function DataCard({ importOnly }: { importOnly?: boolean }) {
           <p className="text-sm text-muted">{installed ? "Everything stays on this phone. Export a backup now and then, so you don't lose it if you change phones or clear your data." : 'Everything stays on this phone. Export a backup now and then, and before you install the app on your home screen.'}</p>
           <p className="mt-2 text-sm text-muted">Moving to a new phone? Export here, then import the file on the new phone.</p>
         </>}
-      <div className={importOnly ? 'mt-3' : 'mt-3 grid grid-cols-2 gap-2'}>
+      <div className={importOnly ? 'mt-3' : 'mt-3 grid grid-cols-[repeat(auto-fit,minmax(min(100%,7.5rem),1fr))] gap-2'}>
         {!importOnly && <Button variant="secondary" icon="download" onClick={exportAll}>Export</Button>}
         <Button variant="secondary" block={importOnly} onClick={() => file.current?.click()}>{importOnly ? 'Choose backup file' : 'Import'}</Button>
       </div>

@@ -736,6 +736,8 @@ Done when:
 - [ ] TESTING.md exists and Dan has ticked it on his own phones.
 - [ ] All tests and the build pass.
 
+As built: phone tests are in e2e/phone.spec.ts (`npm run build`, then `npm run e2e`; iPhones need WebKit, or set NO_WEBKIT=1 to use the iPhone sizes in Chromium). GitHub runs them with WebKit after every push to main (.github/workflows/phone-tests.yml); they do not hold up the deploy. Text follows the phone's text size setting: the `text-scale` tag on Android, a small script in index.html on iPhones, up to 200%. So size text in rem, let rows wrap, and use `repeat(auto-fit, minmax(...))` for button grids. Splash pictures are in public/splash. Still to do with Dan: tick TESTING.md on real phones, and pick the app's name.
+
 ## Later (not now)
 A public recipe feed where users share recipes (needs a server, reporting, and Dan or a moderator approving each recipe before others see it).
 

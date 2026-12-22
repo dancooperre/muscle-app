@@ -62,7 +62,7 @@ export default function DayTable({ session, layout, prefs, units, live, locked, 
           <div key={b.id}>
             {showPart && (
               <div className="mb-1.5 mt-3 flex items-center justify-between">
-                <h3 className="text-sm font-bold uppercase tracking-widest text-accent">{PART_LABEL[b.part]} · {fmtMinutes(t.partSec[b.part])}</h3>
+                <h2 className="text-sm font-bold uppercase tracking-widest text-accent">{PART_LABEL[b.part]} · {fmtMinutes(t.partSec[b.part])}</h2>
                 {!live && !locked && b.part !== 'workout' && (
                   <button className="min-h-11 px-2 text-xs font-semibold text-muted underline" onClick={() => edit((s, l) => ({ session: s, layout: dropPart(l, b.part as 'warmup' | 'cooldown') }))}>Skip {PART_LABEL[b.part].toLowerCase()}</button>
                 )}
@@ -139,7 +139,7 @@ function Row({ b, it, k, session, layout, prefs, units, live, locked, open, togg
     const logged = log.sets[i]
     return (
       <span key={i} className={cx('flex min-h-9 min-w-[3.75rem] flex-col items-center justify-center whitespace-nowrap rounded-lg border px-1.5 text-xs tabular-nums', logged ? 'border-accent bg-accent/15 font-bold text-accent' : 'border-line bg-surface2 text-muted')}>
-        <span className="text-[10px] opacity-70">{b.kind === 'circuit' ? 'R' : 'S'}{i + 1}</span>
+        <span className="text-[0.625rem]">{b.kind === 'circuit' ? 'R' : 'S'}{i + 1}</span>
         {logged ? boxText(logged.reps, logged.kg, units) : log.plan[i].reps}
       </span>
     )
@@ -150,7 +150,7 @@ function Row({ b, it, k, session, layout, prefs, units, live, locked, open, togg
   return (
     <div>
       <div className="flex items-center gap-2 px-3 py-2">
-        <button onClick={toggle} aria-expanded={open} aria-label={`${ex.name}, ${open ? 'close' : 'open'} details`} className="flex min-h-12 min-w-0 flex-1 items-center gap-2 text-left">
+        <button onClick={toggle} aria-expanded={open} className="flex min-h-12 min-w-0 flex-1 items-center gap-2 text-left">
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm font-semibold">{ex.name}</span>
             <span className="block truncate text-xs text-muted">{n} {b.kind === 'circuit' ? 'rounds' : 'sets'} · {noLoad ?? fmtWeight(log.plan[0].kg, units)}</span>

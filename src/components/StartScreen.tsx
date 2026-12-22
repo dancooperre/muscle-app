@@ -155,7 +155,7 @@ export default function StartScreen({ session, layout, prefs, units, coach, me, 
   const sets = (i: number, d: 1 | -1) => { const r = editSets(s, l, i, d); setS(() => r.session); setL(r.layout) }
 
   return createPortal(
-    <div className="fixed inset-0 z-[90] flex flex-col bg-bg text-text" role="dialog" aria-modal="true" aria-label="Before you start">
+    <div className="fixed inset-0 z-[90] safe-x flex flex-col bg-bg text-text" role="dialog" aria-modal="true" aria-label="Before you start">
       <div className="flex items-center gap-2 border-b border-line bg-surface px-4 pb-2 pt-[max(0.75rem,env(safe-area-inset-top))]">
         <button onClick={onCancel} aria-label="Back" className="flex min-h-11 items-center gap-1 rounded-xl px-2 text-sm font-semibold text-muted"><Icon name="back" size={18} />Back</button>
         <p className="flex-1 text-right text-sm font-semibold tabular-nums" aria-live="polite">About {fmtMinutes(total)}</p>
@@ -164,7 +164,7 @@ export default function StartScreen({ session, layout, prefs, units, coach, me, 
         {choices.length > 1 && (
           <section>
             <h1 ref={top} tabIndex={-1} className="text-2xl font-extrabold outline-none">What are you doing today?</h1>
-            <div className="mt-3 grid grid-cols-2 gap-2" role="group" aria-label="What are you doing today?">
+            <div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(min(100%,7.5rem),1fr))] gap-2" role="group" aria-label="What are you doing today?">
               {choices.map((c) => (
                 <Chip key={c} on={choice === c} onClick={() => setChoice(c)} className="px-3! py-2 text-left">{START_LABEL[c]}<span className="block text-xs font-normal text-muted">{fmtMinutes(totalSeconds(l, ready, opts(c)))}</span></Chip>
               ))}
@@ -217,7 +217,7 @@ export default function StartScreen({ session, layout, prefs, units, coach, me, 
               <div className="mt-3 grid grid-cols-2 gap-2" role="group" aria-label="Will someone spot you on the big presses?">
                 <Chip on={spot === 'spotter'} onClick={() => pickSpot('spotter')}>Yes</Chip><Chip on={spot === 'neither'} onClick={() => pickSpot('neither')}>No</Chip>
               </div>
-            ) : <div className="mt-3 grid grid-cols-3 gap-2" role="group" aria-label="Do you have a spotter or safety bars?">
+            ) : <div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(4.9rem,1fr))] gap-2" role="group" aria-label="Do you have a spotter or safety bars?">
               {(Object.keys(SPOT_LABEL) as SpotAnswer[]).map((a) => <Chip key={a} on={spot === a} onClick={() => pickSpot(a)} className="px-1!">{SPOT_LABEL[a]}</Chip>)}
             </div>}
             {needAnswer && <p role="alert" className="mt-2 text-sm font-semibold text-danger">Tap one first, so your weights are safe today.</p>}

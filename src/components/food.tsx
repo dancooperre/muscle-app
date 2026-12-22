@@ -21,8 +21,8 @@ export const kcalLine = (f: Food, grams: number): string => `${Math.round((f.per
 export function FoodRow({ food, grams, units, goal, hide, onOpen, onAdd, added }: { food: Food; grams: number; units: Units; goal: Goal; hide?: boolean; onOpen: () => void; onAdd: () => void; added?: number }) {
   return (
     <li className="flex items-center gap-2 py-1.5">
-      <button onClick={onOpen} className="min-h-14 min-w-0 flex-1 text-left">
-        <span className="flex flex-wrap items-center gap-x-2 gap-y-1"><span className="break-words font-semibold">{food.name}</span><ScoreBadge food={food} goal={goal} hide={hide} /></span>
+      <button onClick={onOpen} className="min-h-14 min-w-0 flex-1 break-words text-left">
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1"><span className="min-w-0 break-words font-semibold">{food.name}</span><ScoreBadge food={food} goal={goal} hide={hide} /></span>
         <span className="block text-sm text-muted">{amountOf(food, grams, units)}{!hide && `, ${kcalLine(food, grams)}`}</span>
       </button>
       <button onClick={onAdd} aria-label={`Add ${food.name}`} className={cx('flex size-11 shrink-0 items-center justify-center rounded-full border transition active:scale-95', added ? 'border-accent bg-accent text-accent-ink' : 'border-line bg-surface2')}>{added ? <span className="flex items-center text-sm font-bold"><Icon name="check" size={16} />{added > 1 && added}</span> : <Icon name="plus" size={20} />}</button>
@@ -43,7 +43,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
     return () => { window.removeEventListener('keydown', key); document.body.style.overflow = old; before?.focus?.() }
   }, [])
   return (
-    <div role="dialog" aria-modal="true" aria-label={title} className="fixed inset-0 z-[80] overflow-y-auto overscroll-contain bg-bg text-text">
+    <div role="dialog" aria-modal="true" aria-label={title} className="fixed inset-0 z-[80] safe-x overflow-y-auto overscroll-contain bg-bg text-text">
       <div className="mx-auto w-full max-w-md px-4 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))]">
         <header className="mb-4 flex items-center gap-3"><IconButton icon="back" label="Close" onClick={onClose} /><h1 ref={ref} tabIndex={-1} className="min-w-0 flex-1 break-words text-xl font-extrabold leading-tight outline-none">{title}</h1></header>
         <div className="space-y-4">{children}</div>

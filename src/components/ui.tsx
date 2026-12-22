@@ -34,8 +34,8 @@ export function IconButton({ icon, label, className, ...rest }: ButtonHTMLAttrib
 export function Screen({ kicker, title, subtitle, action, children }: { kicker?: string; title: string; subtitle?: string; action?: ReactNode; children: ReactNode }) {
   return (
     <main className="rise mx-auto w-full max-w-md px-4 pb-[calc(var(--tab-h)+2.5rem+env(safe-area-inset-bottom))] pt-[max(1.25rem,env(safe-area-inset-top))] md:max-w-3xl md:px-6">
-      <header className="mb-5 flex items-start justify-between gap-3">
-        <div className="min-w-0">
+      <header className="mb-5 flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-[min(100%,9rem)] flex-1">
           <div className="mb-1 flex items-center gap-2">
             <img src={logoMark} alt="" width={28} height={28} className="size-7 rounded-lg" />
             {kicker && <p className="text-xs font-semibold uppercase tracking-widest text-accent">{kicker}</p>}
@@ -72,7 +72,7 @@ export function Stat({ label, value, unit, caption, badge, onInfo, infoOpen }: {
     <div className="min-w-0 flex-1 rounded-3xl border border-line bg-surface p-4">
       <div className="flex items-center justify-between">
         <p className="min-w-0 text-xs font-semibold uppercase tracking-widest text-muted">{label}</p>
-        {onInfo && <button onClick={onInfo} aria-expanded={infoOpen} aria-label={`Why this? ${label}`} className="-m-3 flex size-11 items-center justify-center text-accent"><Icon name="info" size={18} /></button>}
+        {onInfo && <button onClick={onInfo} aria-expanded={infoOpen} aria-label={`Why this? ${label}`} className="-m-3 flex size-11 shrink-0 items-center justify-center text-accent"><Icon name="info" size={18} /></button>}
       </div>
       <p className="mt-1 flex flex-wrap items-baseline gap-x-1 text-4xl font-extrabold leading-none tracking-tight tabular-nums"><span>{value}</span><span className="text-base font-semibold text-muted">{unit}</span></p>
       {(caption || badge) && (

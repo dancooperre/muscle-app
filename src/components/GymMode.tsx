@@ -35,7 +35,7 @@ import Icon from './Icon'
 
 const PART_LABEL: Record<Part, string> = { warmup: 'Warm-up', workout: 'Workout', cooldown: 'Cool-down' }
 const roundKg = (n: number) => Math.round(n * 100) / 100
-const stepBtn = 'flex size-14 shrink-0 items-center justify-center rounded-2xl border border-line bg-surface2 text-2xl font-bold transition active:scale-95 disabled:opacity-30'
+const stepBtn = 'flex size-[min(3.5rem,72px)] shrink-0 items-center justify-center rounded-2xl border border-line bg-surface2 text-2xl font-bold transition active:scale-95 disabled:opacity-30'
 
 interface Props {
   session: SessionLog
@@ -152,7 +152,7 @@ export default function GymMode({ session, layout, units, prefs, loadable, allSe
   const header = (
     <div className="border-b border-line bg-surface px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
       <div className="flex items-center justify-between gap-2">
-        <button onClick={onClose} aria-label="Leave gym mode" className="flex min-h-11 items-center gap-1 rounded-xl px-2 text-sm font-semibold text-muted"><Icon name="back" size={18} />Exit</button>
+        <button onClick={onClose} aria-label="Exit gym mode" className="flex min-h-11 items-center gap-1 rounded-xl px-2 text-sm font-semibold text-muted"><Icon name="back" size={18} />Exit</button>
         <p className="text-sm tabular-nums text-muted">{doneCount} of {total} steps</p>
       </div>
       <ol className="mt-1 grid grid-cols-3 gap-1.5" aria-label="Workout parts">
@@ -162,7 +162,7 @@ export default function GymMode({ session, layout, units, prefs, loadable, allSe
           const had = remaining > 0
           return (
             <li key={p} aria-current={here ? 'step' : undefined}
-              className={cx('rounded-xl px-2 py-1.5 text-center text-xs font-bold', here ? 'bg-accent text-accent-ink' : had ? 'bg-surface2 text-muted' : 'bg-surface2 text-muted opacity-40 line-through')}>
+              className={cx('rounded-xl px-2 py-1.5 text-center text-[min(.75rem,3.8vw)] font-bold', here ? 'bg-accent text-accent-ink' : had ? 'bg-surface2 text-muted' : 'bg-surface2 text-muted opacity-40 line-through')}>
               {PART_LABEL[p]}
             </li>
           )
@@ -174,14 +174,15 @@ export default function GymMode({ session, layout, units, prefs, loadable, allSe
 
   // drawn on <body>, so no page animation or tab bar can sit over it or shift it
   const shell = (body: React.ReactNode, footer?: React.ReactNode) => createPortal(
-    <div className="fixed inset-0 z-[100] flex flex-col bg-bg text-text" role="dialog" aria-modal="true" aria-label="Gym mode">
+    <div className="fixed inset-0 z-[100] safe-x flex flex-col overflow-y-auto bg-bg text-text" role="dialog" aria-modal="true" aria-label="Gym mode">
       {header}
       {!wake.held && !session.finishedAt && (
         <p className="bg-surface2 px-4 py-2 text-xs text-muted">
           {wake.supported ? 'Keeping your screen on is not allowed right now.' : 'Your phone cannot keep the screen on from here. Set Auto-Lock to a longer time in your phone settings.'}
         </p>
       )}
-      <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4">{body}</div>
+      {/* sideways or with very large text the bars take most of the height, so then the whole screen scrolls */}
+      <div className="min-h-56 flex-1 space-y-4 overflow-y-auto px-4 py-4">{body}</div>
       {footer && <div className="border-t border-line bg-surface px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">{footer}</div>}
     </div>,
     document.body,
@@ -348,7 +349,7 @@ function TeamStep({ session, turn, units, loadable, clock, secLeft, paused, runn
       {startBtn ?? (waiting
         ? <Button size="lg" block className="min-h-16 text-xl" onClick={() => change((s) => (running ? endClock(s, Date.now()) : { ...s, clock: undefined }))}>{clock?.kind === 'ready' ? 'Go now' : 'Skip rest'}</Button>
         : <Button size="lg" block className="min-h-16 text-xl" icon="check" onClick={() => end(false)}>Done, change roles</Button>)}
-      <div className="grid grid-cols-4 gap-1.5 text-xs">
+      <div className="grid grid-cols-4 gap-1.5 text-[min(.75rem,4vw)]">
         <button className={footBtn} onClick={back}>Back</button>
         <button className={footBtn} onClick={() => end(true)}>Skip</button>
         <button className={footBtn} onClick={() => change((s) => turnLater(s, layout, steps, turn.blockId))}>Do later</button>
@@ -419,20 +420,24 @@ function StepScreen({ step, session, steps, layout, units, loadable, resting, ti
 
       {step.kind !== 'timed' && (
         <div className="space-y-3 rounded-3xl border border-line bg-surface p-4">
-          <div className="flex items-center justify-between gap-2">
-            <span className="w-16 text-sm text-muted">{hold ? 'Seconds' : 'Reps'}</span>
-            <button aria-label={hold ? 'Fewer seconds' : 'Fewer reps'} className={stepBtn} onClick={() => setReps((r) => Math.max(1, r - bump))}><Icon name="minus" size={22} /></button>
-            <span className="min-w-12 text-center text-4xl font-extrabold tabular-nums" aria-live="polite">{reps}</span>
-            <button aria-label={hold ? 'More seconds' : 'More reps'} className={stepBtn} onClick={() => setReps((r) => Math.min(hold ? 600 : 100, r + bump))}><Icon name="plus" size={22} /></button>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="min-w-16 text-sm text-muted">{hold ? 'Seconds' : 'Reps'}</span>
+            <div className="flex min-w-0 flex-[1_1_11rem] items-center justify-between gap-2">
+              <button aria-label={hold ? 'Fewer seconds' : 'Fewer reps'} className={stepBtn} onClick={() => setReps((r) => Math.max(1, r - bump))}><Icon name="minus" size={22} /></button>
+              <span className="min-w-12 text-center text-4xl font-extrabold tabular-nums" aria-live="polite">{reps}</span>
+              <button aria-label={hold ? 'More seconds' : 'More reps'} className={stepBtn} onClick={() => setReps((r) => Math.min(hold ? 600 : 100, r + bump))}><Icon name="plus" size={22} /></button>
+            </div>
           </div>
           {noLoad ? (
             <p className="text-center text-lg font-semibold text-muted">{noLoad}</p>
           ) : (
-            <div className="flex items-center justify-between gap-2">
-              <span className="w-16 text-sm text-muted">Weight</span>
-              <button aria-label="Lighter" className={stepBtn} disabled={down === undefined} onClick={() => down !== undefined && setKg(roundKg(down))}><Icon name="minus" size={22} /></button>
-              <span className="min-w-12 text-center text-3xl font-extrabold tabular-nums" aria-live="polite">{showWeight(kg, units)}<span className="ml-1 text-base font-semibold text-muted">{weightUnit(units)}</span></span>
-              <button aria-label="Heavier" className={stepBtn} disabled={up === undefined} onClick={() => up !== undefined && setKg(roundKg(up))}><Icon name="plus" size={22} /></button>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="min-w-16 text-sm text-muted">Weight</span>
+              <div className="flex min-w-0 flex-[1_1_11rem] items-center justify-between gap-2">
+                <button aria-label="Lighter" className={stepBtn} disabled={down === undefined} onClick={() => down !== undefined && setKg(roundKg(down))}><Icon name="minus" size={22} /></button>
+                <span className="min-w-12 text-center text-3xl font-extrabold tabular-nums" aria-live="polite">{showWeight(kg, units)}<span className="ml-1 text-base font-semibold text-muted">{weightUnit(units)}</span></span>
+                <button aria-label="Heavier" className={stepBtn} disabled={up === undefined} onClick={() => up !== undefined && setKg(roundKg(up))}><Icon name="plus" size={22} /></button>
+              </div>
             </div>
           )}
           {ex?.equipment === 'barbell' && !noLoad && <PlateLine kg={kg} units={units} />}
@@ -474,7 +479,7 @@ function StepScreen({ step, session, steps, layout, units, loadable, resting, ti
       {startBtn ?? primary}
       {step.part === 'warmup' && <Button variant="secondary" block onClick={() => change((s) => skipWarmup(s, steps))}>Skip to main workout</Button>}
       {mainDone(session, steps) && <Button variant="secondary" block onClick={onFinish}>Finish now</Button>}
-      <div className="grid grid-cols-5 gap-1.5 text-xs">
+      <div className="grid grid-cols-5 gap-1.5 text-[min(.75rem,4vw)]">
         <button className={footBtn} onClick={() => change((s) => gymBack(s, steps))}>Back</button>
         <button className={footBtn} onClick={() => change((s) => gymSkip(s, step))}>Skip</button>
         <button className={footBtn} onClick={() => change((s) => gymLater(s, steps, step))}>Do later</button>

@@ -41,9 +41,9 @@ function EatToday({ p }: { p: Profile }) {
         <Card tone="hero" help="eat"><h2 className="font-bold">Today</h2><p className="mt-1 text-sm text-muted">Eat {meals.length} good meals{cut ? '' : ' and your shake'}. Tick them off as you go.</p></Card>
       ) : (
         <Card tone="hero" help="eat">
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-4">
             <FuelRing total={fuel.total} hide={hide} easy={easy} />
-            <div className="min-w-0 flex-1"><h2 className="text-lg font-extrabold">Daily Fuel</h2><p className="mt-1 text-sm text-muted">{bite?.text && !hide ? bite.text : fuel.total >= 99 ? 'All filled up. Nice work.' : bite ? `Next: ${bite.foods.map((f) => f.name.replace(/,.*$/, '').toLowerCase()).join(' or ')}.` : ''}</p></div>
+            <div className="min-w-[min(100%,6.5rem)] flex-1"><h2 className="text-lg font-extrabold">Daily Fuel</h2><p className="mt-1 text-sm text-muted">{bite?.text && !hide ? bite.text : fuel.total >= 99 ? 'All filled up. Nice work.' : bite ? `Next: ${bite.foods.map((f) => f.name.replace(/,.*$/, '').toLowerCase()).join(' or ')}.` : ''}</p></div>
           </div>
           {bite && bite.foods.length > 0 && <div className="mt-3 flex flex-wrap gap-2">{bite.foods.map((f) => <Button key={f.id} size="sm" variant="secondary" onClick={() => setOpen(f)}>{f.name.replace(/,.*$/, '')}</Button>)}</div>}
           {!hide && (

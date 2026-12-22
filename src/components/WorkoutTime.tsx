@@ -19,8 +19,8 @@ export default function WorkoutTime({ p, date }: { p: Profile; date: string }) {
   const add = (x: DaySlot) => cal.add([{ date, ...x, event: workoutEvents({ ...input, days: input.days.filter((d) => d.date === date), slots: { [date]: x }, full, alarms: [times.lead, 0] })[0] }])
   return (
     <Card help="time">
-      <div className="flex items-end justify-between gap-3">
-        <label className="flex-1 text-sm text-muted">Today's workout starts at
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <label className="min-w-0 flex-[1_1_9rem] text-sm text-muted">Today's workout starts at
           <input type="time" className={`${inputCls} mt-1 text-text`} value={slot.start} onChange={(e) => { if (isTime(e.target.value)) save({ ...slot, start: e.target.value }) }} /></label>
         <p className="pb-3 font-semibold">{mins} min</p>
       </div>

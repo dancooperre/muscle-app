@@ -1,0 +1,66 @@
+# Test the app on your own phones
+
+About 20 minutes a phone. Do it once on an iPhone and once on an Android phone. Tick a box when it works. If something is wrong, write down what you tapped and take a screenshot.
+
+App: https://dancooperre.github.io/muscle-app/
+
+## 1. Install
+
+| Check | iPhone | Android |
+| --- | --- | --- |
+| Open the link in Safari (iPhone) or Chrome (Android). The page loads and nothing is cut off at the sides. | [ ] | [ ] |
+| Add it to the home screen. iPhone: Share, then Add to Home Screen. Android: tap Install in the app. | [ ] | [ ] |
+| Open it from the home screen. It fills the whole screen, with no browser bar. | [ ] | [ ] |
+| Finish the quiz. It takes under 2 minutes. | [ ] | [ ] |
+
+If you already used the app in Safari, first tap More, Your data, Export there. Then import that file in the installed app.
+
+## 2. Workout
+
+| Check | iPhone | Android |
+| --- | --- | --- |
+| Start gym mode with Hands-free on. One tap on Start runs work and rest by itself. | [ ] | [ ] |
+| The screen stays on for a whole 3 minute rest. | [ ] | [ ] |
+| Play music first. The beeps and the voice do not stop your music. | [ ] | [ ] |
+| The voice says what is next. | [ ] | [ ] |
+| The exercise clip plays by itself, without going full screen. | [ ] | [ ] |
+| Close the app during a rest and open it again. The same exercise and the right time are there. | [ ] | [ ] |
+| Leave the app for 10 minutes with the timer running. It asks "Still going?" and logged nothing extra. | [ ] | [ ] |
+| Pick 2 people. Both roles show, and the voice says who does what. | [ ] | [ ] |
+
+## 3. Food
+
+| Check | iPhone | Android |
+| --- | --- | --- |
+| Eat, Add food, Scan. The camera opens after you allow it. | [ ] | [ ] |
+| Scan a real package. The product shows up, or you can type the numbers in. | [ ] | [ ] |
+| Move a slider in the shake builder. The calories change. | [ ] | [ ] |
+
+## 4. No internet
+
+| Check | iPhone | Android |
+| --- | --- | --- |
+| Turn on airplane mode, close the app and open it again. It opens, and you can log a set. | [ ] | [ ] |
+| Restart the phone. Your answers and workouts are still there. | [ ] | [ ] |
+
+## 5. Reminders and calendar
+
+| Check | iPhone | Android |
+| --- | --- | --- |
+| More, Reminders, Calendar alerts. Add the file to your calendar. The workouts show up at the right times with an alert. | [ ] | [ ] |
+| "Test reminder" shows a reminder. | [ ] | [ ] |
+| Later, once the reminder service is running: the morning notification arrives with the app closed. | [ ] | [ ] |
+| Later, once Google Calendar is set up: connect it and add today's workout. | [ ] | [ ] |
+
+## 6. Easy to read
+
+| Check | iPhone | Android |
+| --- | --- | --- |
+| Make the text larger in your phone's settings, then open the app. The text grows and nothing is cut off. (On Android this needs a new Chrome.) | [ ] | [ ] |
+| Switch between Light and Dark in More, Appearance. | [ ] | [ ] |
+| Hold the phone sideways. You can still reach every button. | [ ] | [ ] |
+
+## 7. Other browsers (Android)
+
+- [ ] It opens and works in Samsung Internet.
+- [ ] It opens and works in Firefox.
