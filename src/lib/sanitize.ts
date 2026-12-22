@@ -105,6 +105,7 @@ export function sanitizeState(raw: unknown): Obj {
     const eq = ['barbell', 'dumbbells', 'machines', 'cables', 'bands', 'kettlebells', 'pullup', 'bodyweight'].includes(x.equipment as string) ? x.equipment : 'bodyweight'
     return [k, { id: k, name: String(x.name).slice(0, 60), pattern: 'core', equipment: eq, region: 'upper', primary: [], secondary: [], big: false, simple: true, avoid: [], startPct: 0, steps: [], tips: [], custom: true }]
   }))
+  s.gearAsked = Object.fromEntries(Object.entries(isObj(raw.gearAsked) ? raw.gearAsked : {}).filter(([k, v]) => v === true && /^(kettlebells|dumbbells):\d{1,4}(\.\d+)?$/.test(k)).slice(0, 100))
   const cp = sanitizeCustomPlan(raw.customPlan, (id) => hasExercise(id))
   if (cp) s.customPlan = cp
   else delete s.customPlan

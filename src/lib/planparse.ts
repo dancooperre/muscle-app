@@ -1,5 +1,5 @@
 import type { Units } from './types'
-import { lbToKg } from './units'
+import { kgToLb, lbToKg } from './units'
 
 /**
  * Reading a plan someone already has (pasted text, .csv, or the sheets of an .xlsx).
@@ -38,6 +38,10 @@ export interface ParsedItem {
   /** "Rd 1" to "Rd 4" columns: number of rounds, and what each round says (reps) */
   rounds?: number
   roundReps?: (number | undefined)[]
+  /** "3 x AMRAP", "3 sets to failure": as many clean reps as they can */
+  amrap?: boolean
+  /** "Up to 85 lbs": a limit, not a starting weight (kg) */
+  maxKg?: number
 }
 
 export interface ParsedDay {
@@ -46,6 +50,10 @@ export interface ParsedDay {
   weekday?: number
   items: ParsedItem[]
   warnings: string[]
+  /** the tab or section had a header row with an exercise column */
+  hasTable?: boolean
+  /** a tab with no exercise table (overview, rules): left out unless the person includes it */
+  skipped?: boolean
 }
 export interface ParsedPlan { days: ParsedDay[]; warnings: string[] }
 
@@ -67,10 +75,20 @@ export const weekdayFromText = (t: string): number | undefined => {
 const D = '(?:-|–|—|to)'
 const RX_ASK = /normal\s*(\d{1,2})[\s-]*rep\s*(?:wt|weight|max|load)?\.?/i
 const RX_REL = new RegExp(`(\\d{1,3}(?:\\.\\d+)?)(?:\\s*${D}\\s*(\\d{1,3}(?:\\.\\d+)?))?\\s*%\\s*(lighter|less|heavier|more)\\s*than\\s*([a-z]+)`, 'i')
-const RX_SETSREPS = new RegExp(`(\\d{1,2})\\s*(?:x|×|\\*|sets?\\s*(?:of|x|×)?)\\s*(\\d{1,3})(?:\\s*${D}\\s*(\\d{1,3}))?(?:\\s*(sec(?:ond)?s?|secs?|min(?:ute)?s?|mins?)\\b)?`, 'i')
-const RX_WT = /(\d{1,4}(?:[.,]\d+)?)\s*(lbs?|pounds?|kgs?|kilograms?|kilos?)\b(?:\s*(?:\/|per|each|a|an)\s*(hand|side|arm|leg|dumbbell|db|bell|kb))?(\s*each)?/i
+const RX_ASK2 = /\b(?:normal|moderate|usual)\s+(?:(?:db|kb|bb|dumbbell|kettlebell|barbell)s?(?:\s+(?:wt|weight|load))?|(?:wt|weight|load))\b/i
+// "3 x 8", "3–4 × 15–20", "3 sets of 10", "3 rounds of 10". Sets given as a range use the lower number.
+const RX_SETSREPS = new RegExp(`(\\d{1,2})(?:\\s*${D}\\s*(\\d{1,2}))?\\s*(?:x|×|\\*|(?:sets?|rounds?)\\s*(?:of|x|×)?)\\s*(\\d{1,3})(?:\\s*${D}\\s*(\\d{1,3}))?(?:\\s*(sec(?:ond)?s?|secs?|min(?:ute)?s?|mins?)\\b)?`, 'i')
+const RX_AMRAP_SETS = new RegExp(`(\\d{1,2})(?:\\s*${D}\\s*(\\d{1,2}))?\\s*(?:x|×|\\*)\\s*(?:amrap|max(?:imum)?(?:\\s*reps?)?|to\\s+failure|failure)\\b`, 'i')
+const RX_FAIL_SETS = new RegExp(`(\\d{1,2})(?:\\s*${D}\\s*(\\d{1,2}))?\\s*(?:sets?|rounds?)\\s*(?:of\\s*)?(?:to\\s+failure|amrap|max)\\b`, 'i')
+const RX_AMRAP = /\b(?:amrap|to\s+failure)\b/i
+const RX_LIGHT = new RegExp(`(\\d{1,2})\\s*(?:light|warm-?up)\\s*(?:sets?\\s*)?(?:x|×|\\*|of)\\s*(\\d{1,3})(?:\\s*${D}\\s*(\\d{1,3}))?`, 'i')
+const RX_ROUNDS = new RegExp(`(\\d{1,2})(?:\\s*${D}\\s*(\\d{1,2}))?\\s*(?:rounds?|sets?)\\b`, 'i')
+const RX_PER = /(?:\/|\bper\b|\beach\b)\s*(arm|side|leg|dir|direction|hand|way)\b/i
+const RX_UPTO = /\b(?:up\s*to|max(?:imum)?|no\s+more\s+than)\s*(\d{1,4}(?:[.,]\d+)?)\s*(lbs?|pounds?|kgs?|kilograms?|kilos?)\b/i
+const RX_PCT = new RegExp(`(\\d{1,2}(?:\\.\\d+)?)(?:\\s*${D}\\s*(\\d{1,2}(?:\\.\\d+)?))?\\s*%`)
+const RX_WT = new RegExp(`(\\d{1,4}(?:[.,]\\d+)?)(?:\\s*${D}\\s*(\\d{1,4}(?:[.,]\\d+)?))?\\s*(lbs?|pounds?|kgs?|kilograms?|kilos?)\\b(?:\\s*(?:\\/|per|each|a|an)\\s*(hand|side|arm|leg|dumbbell|db|bell|kb))?(\\s*each)?`, 'i')
 const RX_WT_HASH = /(\d{1,4}(?:\.\d+)?)\s*#(?:\s*\/\s*(hand|side|arm|leg))?/
-const RX_SPEED = /(\d{1,2}(?:\.\d+)?)\s*(mph|km\/h|kph|kmh)/i
+const RX_SPEED = new RegExp(`(\\d{1,2}(?:\\.\\d+)?)(?:\\s*${D}\\s*(\\d{1,2}(?:\\.\\d+)?))?\\s*(mph|km\\/h|kph|kmh)`, 'i')
 const RX_INCLINE = /(\d{1,2}(?:\.\d+)?)\s*%?\s*incline|incline\s*(?:of|at|:)?\s*(\d{1,2}(?:\.\d+)?)\s*%?/i
 const RX_TIME = new RegExp(`(\\d{1,3}(?:\\.\\d+)?)(?:\\s*${D}\\s*(\\d{1,3}(?:\\.\\d+)?))?\\s*(min(?:ute)?s?|mins?|sec(?:ond)?s?|secs?)\\b`, 'i')
 
@@ -87,6 +105,7 @@ interface Fragments {
   sets?: number; repsMin?: number; repsMax?: number; setSeconds?: number
   seconds?: number; speed?: string; incline?: string
   weight?: WeightSpec
+  amrap?: boolean; light?: boolean; per?: string; maxKg?: number
   rest: string
 }
 
@@ -98,23 +117,36 @@ export function extract(text: string, units: Units = 'imperial'): Fragments {
   let m: RegExpExecArray | null
 
   if ((m = RX_ASK.exec(t))) { f.weight = { kind: 'ask', reps: Math.min(30, Math.max(1, Number(m[1]))) }; cut(m) }
+  else if ((m = RX_ASK2.exec(t))) { f.weight = { kind: 'ask', reps: 10 }; cut(m) }
   else if ((m = RX_REL.exec(t))) {
     const a = num(m[1]), b = m[2] ? num(m[2]) : a
     f.weight = { kind: 'relative', refDay: weekdayFromText(m[4]) ?? -1, lo: Math.min(a, b), hi: Math.max(a, b), dir: /light|less/i.test(m[3]) ? 'lighter' : 'heavier' }
     cut(m)
     if ((f.weight as { refDay: number }).refDay < 0) f.weight = { kind: 'ask', reps: 10 }
   }
-  if ((m = RX_SETSREPS.exec(t))) {
-    const sets = Number(m[1]), a = Number(m[2]), b = m[3] ? Number(m[3]) : undefined
-    f.sets = sets
+  const lo2 = (a: string, b?: string) => Math.min(Number(a), b ? Number(b) : Number(a))
+  if ((m = RX_AMRAP_SETS.exec(t)) || (m = RX_FAIL_SETS.exec(t))) { f.sets = lo2(m[1], m[2]); f.amrap = true; cut(m) }
+  else if ((m = RX_LIGHT.exec(t))) {
+    f.sets = Number(m[1]); f.light = true
+    const a = Number(m[2]), b = m[3] ? Number(m[3]) : a
+    f.repsMin = Math.min(a, b); f.repsMax = Math.max(a, b)
+    cut(m)
+  } else if ((m = RX_SETSREPS.exec(t))) {
+    const a = Number(m[3]), b = m[4] ? Number(m[4]) : undefined
+    f.sets = lo2(m[1], m[2])
     f.repsMin = Math.min(a, b ?? a)
     f.repsMax = Math.max(a, b ?? a)
-    if (m[4]) { f.setSeconds = /^min/i.test(m[4]) ? a * 60 : a; f.repsMin = f.repsMax = a }
+    if (m[5]) { f.setSeconds = /^min/i.test(m[5]) ? a * 60 : a; f.repsMin = f.repsMax = a }
     cut(m)
-  }
+  } else if ((m = RX_ROUNDS.exec(t))) { f.sets = lo2(m[1], m[2]); cut(m) }
+  if (RX_AMRAP.test(t)) { f.amrap = true; t = t.replace(RX_AMRAP, ' ') }
   if (!f.weight) {
-    if ((m = RX_WT.exec(t))) {
-      f.weight = { kind: 'fixed', kg: round1(toKg(num(m[1]), m[2])), ...(m[3] || m[4] ? { perHand: true } : {}) }
+    if ((m = RX_UPTO.exec(t))) {
+      f.maxKg = round1(toKg(num(m[1]), m[2])); f.weight = { kind: 'none' }
+      cut(m)
+    } else if ((m = RX_WT.exec(t))) {
+      // "80–85 lbs": start at the lower number
+      f.weight = { kind: 'fixed', kg: round1(toKg(num(m[1]), m[3])), ...(m[4] || m[5] ? { perHand: true } : {}) }
       cut(m)
     } else if ((m = RX_WT_HASH.exec(t))) {
       f.weight = { kind: 'fixed', kg: round1(lbToKg(num(m[1]))), ...(m[2] ? { perHand: true } : {}) }
@@ -124,10 +156,16 @@ export function extract(text: string, units: Units = 'imperial'): Fragments {
       t = t.replace(/\b(bodyweight|body weight|bw)\b/i, ' ')
     }
   }
-  if ((m = RX_SPEED.exec(t))) { f.speed = `${m[1]} ${m[2].toLowerCase()}`; cut(m) }
+  if ((m = RX_PER.exec(t))) { f.per = /^dir/i.test(m[1]) ? 'direction' : m[1].toLowerCase(); cut(m) }
+  if ((m = RX_SPEED.exec(t))) { f.speed = `${m[1]}${m[2] ? `–${m[2]}` : ''} ${m[3].toLowerCase()}`; cut(m) }
   if ((m = RX_INCLINE.exec(t))) { f.incline = `${m[1] ?? m[2]}%`; cut(m) }
+  else if (f.speed && (m = RX_PCT.exec(t))) { f.incline = `${m[1]}${m[2] ? `–${m[2]}` : ''}%`; cut(m) }
   if ((m = RX_TIME.exec(t))) { f.seconds = midSec(num(m[1]), m[2] ? num(m[2]) : undefined, m[3]); cut(m) }
-  void units
+  // "Bent over rows 4x8 135": a bare number at the end of a line with sets is the weight
+  if (!f.weight && f.sets !== undefined && (m = /\s(\d{2,4}(?:[.,]\d+)?)\s*$/.exec(t))) {
+    const w = bareWeight(m[1], units)
+    if (w) { f.weight = w; t = t.slice(0, m.index) + ' ' }
+  }
   f.rest = t.replace(/\s+/g, ' ').replace(/^[\s\-–—:,;|•*·/.]+|[\s\-–—:,;|•*·/]+$/g, '').trim()
   return f
 }
@@ -141,25 +179,30 @@ export function bareWeight(text: string, units: Units): WeightSpec | undefined {
 }
 
 // ---- headers and rows ------------------------------------------------------------------------
-type Role = 'name' | 'setsreps' | 'sets' | 'reps' | 'weight' | 'rest' | 'notes' | 'time' | 'speed' | 'incline' | 'tempo' | { rd: number } | 'ignore'
+type Role = 'name' | 'day' | 'setsreps' | 'sets' | 'reps' | 'weight' | 'rest' | 'notes' | 'time' | 'speed' | 'incline' | 'tempo' | { rd: number } | 'ignore'
 
+/** Match a header by the words in it: "Target Sets × Reps", "Planned Reps" and "Form Notes" all count. */
 export function headerRole(cell: string): Role | undefined {
-  const t = cell.toLowerCase().replace(/[.:]/g, '').replace(/\s+/g, ' ').trim()
-  if (!t) return undefined
-  if (/^(exercise|exercises|movement|lift|name|move)$/.test(t)) return 'name'
-  if (/^(sets?\s*(x|×|\/|and|&)\s*reps?|reps?\s*(x|×|\/)\s*sets?|sets? ?reps?)$/.test(t)) return 'setsreps'
-  if (/^sets?$/.test(t)) return 'sets'
-  if (/^(reps?|rep range|reps? range)$/.test(t)) return 'reps'
-  if (/^(weight|load|wt|lbs?|kg|weight \(.*\)|working weight)$/.test(t)) return 'weight'
-  if (/^rest/.test(t)) return 'rest'
-  if (/^(notes?|comments?|cues?|tips?)$/.test(t)) return 'notes'
-  if (/^(time|duration|mins?|minutes)$/.test(t)) return 'time'
-  if (/^speed/.test(t)) return 'speed'
-  if (/^incline/.test(t)) return 'incline'
-  if (/^tempo$/.test(t)) return 'tempo'
-  if (/^(rir|rpe|done|check|✓)$/.test(t)) return 'ignore'
+  const t = cell.toLowerCase().replace(/[.:()]/g, ' ').replace(/\s+/g, ' ').trim()
+  if (!t || !/[a-z0-9]/.test(t)) return undefined
+  // logging columns the person fills in as they train: never the plan
+  if (/\b(my|actual|logged|achieved|completed|performed)\b/.test(t)) return 'ignore'
+  if (/^set\s*\d{1,2}$/.test(t) || /^(done|check|checked|complete|tick|ok|rir|rpe|rating|e ?\/ ?i ?\/ ?h)$/.test(t)) return 'ignore'
   const rd = /^(?:rd|round|r)\s*(\d{1,2})$/.exec(t)
   if (rd) return { rd: Number(rd[1]) }
+  if (/^(day|weekday|workout day|day name)$/.test(t)) return 'day'
+  const sets = /\bsets?\b/.test(t), reps = /\breps?\b|\brep range\b/.test(t)
+  if (/\b(notes?|cues?|comments?|tips?|instructions?)\b/.test(t)) return 'notes'
+  if (/\b(exercise|exercises|movement|lift|name|move)\b/.test(t) && !sets && !reps) return 'name'
+  if (sets && reps) return 'setsreps'
+  if (sets) return 'sets'
+  if (reps) return 'reps'
+  if (/\b(weight|load|wt|lbs?|kg|resistance)\b/.test(t)) return 'weight'
+  if (/\brest\b/.test(t)) return 'rest'
+  if (/\btempo\b/.test(t)) return 'tempo'
+  if (/\bspeed\b/.test(t)) return 'speed'
+  if (/\bincline\b/.test(t)) return 'incline'
+  if (/\b(time|duration|minutes|mins?)\b/.test(t)) return 'time'
   return undefined
 }
 
@@ -170,6 +213,7 @@ function asHeader(cells: string[]): HeaderMap | undefined {
   if (known.length < 2) return undefined
   const has = known.some((r) => r === 'name' || r === 'setsreps' || r === 'sets' || r === 'reps' || (typeof r === 'object'))
   if (!has) return undefined
+  if (known.some((r) => r === 'ignore') && known.filter((r) => r !== 'ignore').length < 2) return undefined
   // a real exercise row also contains digits next to words like "3 x 8": headers do not
   if (cells.some((c) => RX_SETSREPS.test(c))) return undefined
   return roles.map((r) => r ?? 'ignore')
@@ -197,7 +241,7 @@ export function dayHeading(t: string): { name: string; weekday?: number } | unde
 
 const cellText = (v: unknown): string => {
   if (v === null || v === undefined) return ''
-  if (typeof v === 'string') return v.replace(/\s+/g, ' ').trim()
+  if (typeof v === 'string') return v.replace(/[☐☑☒✓✔✗✘□■▢▣◻◼]/g, ' ').replace(/\s+/g, ' ').trim()
   if (typeof v === 'number') return Number.isFinite(v) ? String(Math.round(v * 1000) / 1000) : ''
   if (typeof v === 'boolean') return ''
   return ''
@@ -241,20 +285,30 @@ function rowToItem(cells: string[], ctx: RowCtx): ParsedItem | undefined {
     if (f.speed) item.speed = f.speed
     if (f.incline) item.incline = f.incline
     if (f.weight) item.weight = f.weight
+    if (f.amrap) item.amrap = true
+    if (f.maxKg) { item.maxKg = f.maxKg; item.notes.push(`Up to ${Math.round(kgToLb(f.maxKg) * 10) / 10} lb`) }
+    if (f.per) item.notes.push(`Each ${f.per}`)
+    if (f.light) item.notes.push('Light sets: warm-up weight')
   }
   cells.forEach((cell, i) => {
     if (!cell) return
     const role = ctx.header?.[i]
-    if (role === 'ignore') return
+    if (role === 'ignore' || role === 'day') return
     if (role === 'notes') { item.notes.push(cell); return }
     if (role === 'tempo') { item.notes.push(`Tempo ${cell}`); return }
     if (typeof role === 'object') { rd.push({ n: role.rd, text: cell }); return }
     if (role === 'rest') { const r = restSeconds(cell); if (r !== undefined) item.restSec = r; else item.notes.push(cell); return }
-    if (role === 'sets') { const n = Number(cell.replace(/\D/g, '')); if (Number.isFinite(n) && n > 0 && n <= 20) item.sets = n; else item.notes.push(cell); return }
+    if (role === 'sets') {
+      const sm = new RegExp(`^\\D*(\\d{1,2})(?:\\s*${D}\\s*(\\d{1,2}))?`).exec(cell)
+      const n = sm ? Math.min(Number(sm[1]), sm[2] ? Number(sm[2]) : Number(sm[1])) : NaN
+      if (Number.isFinite(n) && n > 0 && n <= 20) item.sets = n; else if (/amrap|failure/i.test(cell)) item.amrap = true; else item.notes.push(cell)
+      return
+    }
     if (role === 'reps') {
-      const m = new RegExp(`^\\s*(\\d{1,3})(?:\\s*${D}\\s*(\\d{1,3}))?\\s*(?:reps?)?\\s*$`, 'i').exec(cell)
-      if (m) { const a = Number(m[1]), b = m[2] ? Number(m[2]) : a; item.repsMin = Math.min(a, b); item.repsMax = Math.max(a, b); return }
+      const m = new RegExp(`^\\s*(\\d{1,3})(?:\\s*${D}\\s*(\\d{1,3}))?\\s*(?:reps?)?\\s*(?:(?:\\/|per|each)\\s*(arm|side|leg|dir|direction|hand|way))?\\s*$`, 'i').exec(cell)
+      if (m) { const a = Number(m[1]), b = m[2] ? Number(m[2]) : a; item.repsMin = Math.min(a, b); item.repsMax = Math.max(a, b); if (m[3]) item.notes.push(`Each ${/^dir/i.test(m[3]) ? 'direction' : m[3].toLowerCase()}`); return }
       const f = extract(cell, ctx.units)
+      if (f.amrap) { item.amrap = true; return }
       if (f.seconds !== undefined) { item.setSeconds = f.seconds; item.repsMin = item.repsMax = f.seconds; return }
       item.notes.push(cell)
       return
@@ -262,7 +316,11 @@ function rowToItem(cells: string[], ctx: RowCtx): ParsedItem | undefined {
     if (role === 'weight') {
       const bare = bareWeight(cell, ctx.units)
       if (bare) { item.weight = bare; return }
+      if (/^(moderate|normal|usual|medium)$/i.test(cell)) { item.weight = { kind: 'ask', reps: 10 }; return }
       const f = extract(cell, ctx.units)
+      // "3.0–3.5 mph, 10–11%" in a weight column belongs to the cardio block
+      if (f.speed || f.incline) { if (f.speed) item.speed = f.speed; if (f.incline) item.incline = f.incline; if (f.rest) item.notes.push(f.rest); return }
+      if (f.maxKg) { take(f); return }
       if (f.weight) { item.weight = f.weight; if (f.rest) item.notes.push(f.rest); return }
       if (/^(bw|body ?weight)$/i.test(cell)) return
       item.notes.push(cell)
@@ -292,6 +350,8 @@ function rowToItem(cells: string[], ctx: RowCtx): ParsedItem | undefined {
   }
   if (!nameText) return undefined
   nameText = stripNumbering(nameText)
+  // totals, counters and repeated headers are not exercises
+  if (!/[a-z]{2}/i.test(nameText) || /^(totals?|subtotals?|items?|sets completed|progress|volume|tempo|week\s*\d+|notes?)\s*:?(\s|$)/i.test(nameText)) return undefined
   // bracketed notes are set aside; the name is what is left
   const brackets: string[] = []
   const clean = nameText.replace(/[(\[{]([^)\]}]*)[)\]}]/g, (_m, n: string) => { if (n.trim()) brackets.push(n.trim()); return ' ' }).replace(/\s+/g, ' ').trim()
@@ -318,13 +378,20 @@ export function parseRows(rows: unknown[][], sheetName: string | undefined, opts
   let header: HeaderMap | undefined
   let part: Part = 'workout'
   const heading = sheetName ? dayHeading(sheetName) ?? { name: sheetName.trim(), weekday: weekdayFromText(sheetName) } : undefined
-  const start = (name: string, weekday?: number) => { day = newDay(name, weekday); days.push(day); part = 'workout'; header = undefined; rdCount = 0 }
+  const start = (name: string, weekday?: number, keepHeader = false) => {
+    day = newDay(name, weekday); days.push(day); part = 'workout'; rdCount = keepHeader ? rdCount : 0
+    if (keepHeader) day.hasTable = true; else header = undefined
+  }
   if (heading && heading.name) start(heading.name, heading.weekday)
 
-  for (const row of rows.slice(0, MAX_ROWS)) {
-    const cells = row.map(cellText)
+  const list = rows.slice(0, MAX_ROWS).map((r) => r.map(cellText))
+  // Only rows under the exercise header are exercises. Titles, subtitles, tempo lines and counters above it are skipped.
+  const firstHeader = list.findIndex((cells) => { const f = cells.filter(Boolean); if (f.length < 2) return false; const h = asHeader(cells); return !!h && h.includes('name') })
+
+  list.forEach((cells, ri) => {
     const filled = cells.filter(Boolean)
-    if (!filled.length) continue
+    if (!filled.length) return
+    const above = firstHeader >= 0 && ri < firstHeader
     if (filled.length === 1) {
       const t = filled[0]
       const h = dayHeading(t)
@@ -332,20 +399,33 @@ export function parseRows(rows: unknown[][], sheetName: string | undefined, opts
         // a sheet named like the first heading is not a second day
         if (day && !day.items.length && days.length === 1 && heading && heading.name !== t) { day.name = h.name; day.weekday = h.weekday ?? day.weekday }
         else start(h.name, h.weekday)
-        continue
+        return
       }
+      if (above) return
       const sec = sectionOf(t)
-      if (sec) { part = sec; continue }
+      if (sec) { part = sec; return }
+      // under a table header, a lone line with no numbers is a title, not an exercise
+      if (header && !extract(t, units).sets && extract(t, units).seconds === undefined) return
     }
+    if (above) return
     const hd = filled.length >= 2 ? asHeader(cells) : undefined
-    if (hd) { header = hd; rdCount = hd.filter((r) => typeof r === 'object').length; continue }
+    if (hd) { header = hd; rdCount = hd.filter((r) => typeof r === 'object').length; if (!day) start(`Day ${days.length + 1}`, undefined, true); if (hd.includes('name') && day) day.hasTable = true; return }
+    // a Day column splits the rows into days
+    const dayAt = header ? header.indexOf('day') : -1
+    if (dayAt >= 0 && cells[dayAt]) {
+      const dn = cells[dayAt]
+      if (!day || day.name !== dn) {
+        if (day && !day.items.length && !day.warnings.length && days.length === 1 && heading) { day.name = dn; day.weekday = weekdayFromText(dn) ?? day.weekday }
+        else { const h = header; start(dn, weekdayFromText(dn), true); header = h }
+      }
+    }
     if (!day) start(`Day ${days.length + 1}`)
     const item = rowToItem(cells, { units, header, part })
-    if (!item) { if (filled.length === 1 && filled[0].length > 2) day!.warnings.push(`Skipped a line that is not an exercise: "${filled[0].slice(0, 60)}"`); continue }
+    if (!item) { if (filled.length === 1 && filled[0].length > 2) day!.warnings.push(`Skipped a line that is not an exercise: "${filled[0].slice(0, 60)}"`); return }
     if (item.roundReps && rdCount) item.rounds = rdCount
-    if (day!.items.length >= MAX_ITEMS_PER_DAY) { if (!day!.warnings.some((w) => /too many/i.test(w))) day!.warnings.push(`Too many rows on ${day!.name}: only the first ${MAX_ITEMS_PER_DAY} are used.`); continue }
+    if (day!.items.length >= MAX_ITEMS_PER_DAY) { if (!day!.warnings.some((w) => /too many/i.test(w))) day!.warnings.push(`Too many rows on ${day!.name}: only the first ${MAX_ITEMS_PER_DAY} are used.`); return }
     day!.items.push(item)
-  }
+  })
   return days.filter((d) => d.items.length || d.warnings.length)
 }
 
@@ -393,6 +473,11 @@ export function parsePlanCsv(text: string, opts: ParseOptions = {}): ParsedPlan 
 /** One day per sheet (tab). */
 export function parsePlanSheets(sheets: Sheet[], opts: ParseOptions = {}): ParsedPlan {
   const days: ParsedDay[] = []
-  for (const s of sheets.slice(0, MAX_DAYS)) days.push(...parseRows(s.rows, s.name, opts))
+  for (const s of sheets.slice(0, MAX_DAYS)) {
+    const found = parseRows(s.rows, s.name, opts)
+    // a tab with no exercise table and nothing that reads like sets or reps (overview, rules, how-to) is left out by default
+    for (const d of found) d.skipped = !d.hasTable && !d.items.some((i) => i.sets !== undefined || i.repsMin !== undefined || !!i.rounds)
+    days.push(...found)
+  }
   return finish(days, [])
 }

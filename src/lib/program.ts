@@ -1,4 +1,4 @@
-import { EXERCISES, getExercise, type Exercise, type Injury, type Pattern } from '../data/exercises'
+import { EXERCISES, getExercise, isHold, type Exercise, type Injury, type Pattern } from '../data/exercises'
 import type { BodyFocus, Equipment, Level, Sex } from './types'
 import type { Focus } from './plan'
 import { ownedGear, isBodyweightOnly } from './equipment'
@@ -8,7 +8,9 @@ import type { Target } from './progress'
 
 export const BIG_RANGE: [number, number] = [6, 10]
 export const OTHER_RANGE: [number, number] = [8, 12]
-export const rangeFor = (e: Exercise): [number, number] => (e.big ? BIG_RANGE : OTHER_RANGE)
+/** Holds (planks) are timed: a new one starts at 20 to 30 seconds, not 8 to 12 reps. */
+export const HOLD_RANGE: [number, number] = [20, 30]
+export const rangeFor = (e: Exercise): [number, number] => (isHold(e) ? HOLD_RANGE : e.big ? BIG_RANGE : OTHER_RANGE)
 
 // ---- deload ------------------------------------------------------------------------
 /** Week 1 is the week the program started. */
@@ -62,6 +64,10 @@ export interface PlannedExercise {
   source?: 'plan'
   /** from an imported plan ("A or B"): the exercises one tap of Swap moves between */
   alts?: string[]
+  /** a lighter day ("15–20% lighter than Mon"): never changes the saved target for the heavy day */
+  lighter?: boolean
+  /** the plan's weight is for equipment the person has not ticked: ask once if they have it */
+  need?: { kg: number; eq: 'kettlebells' | 'dumbbells' }
 }
 
 const LEVEL_FACTOR: Record<Level, number> = { new: 0.8, beginner: 0.9, intermediate: 1.1, advanced: 1.3 }

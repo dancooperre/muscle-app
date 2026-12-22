@@ -4,7 +4,7 @@ import { Badge, Button, Card, Chip, Why, cx, inputCls } from './ui'
 import { fmtWeight } from '../lib/units'
 import { DAY_NAMES } from '../lib/plan'
 import { parsePlanCsv, parsePlanSheets, parsePlanText, type ParsedItem, type ParsedPlan, type WeightSpec } from '../lib/planparse'
-import { finalizePlan, matchPlan, questions, unanswered, type Answers, type CustomPlan, type MDay, type Picks } from '../lib/plandraft'
+import { defaultLeft, finalizePlan, matchPlan, questions, unanswered, type Answers, type CustomPlan, type Left, type MDay, type Picks } from '../lib/plandraft'
 import type { Exercise } from '../data/exercises'
 import type { Equipment, Units } from '../lib/types'
 
@@ -20,7 +20,8 @@ const repsText = (it: ParsedItem) => (it.repsMin === undefined ? '' : it.repsMin
 const mins = (s: number) => (s >= 90 ? `${Math.round(s / 60)} min` : `${Math.round(s)} sec`)
 function describeItem(it: ParsedItem, units: Units): string {
   const bits: string[] = []
-  if (it.rounds) bits.push(`${it.rounds} rounds${it.roundReps?.some((r) => r) ? `: ${it.roundReps.map((r) => r ?? '–').join(', ')} reps` : ''}`)
+  if (it.amrap) bits.push(`${it.sets ? `${it.sets} sets × ` : ''}as many clean reps as you can`)
+  else if (it.rounds) bits.push(`${it.rounds} rounds${it.roundReps?.some((r) => r) ? `: ${it.roundReps.map((r) => r ?? '–').join(', ')} reps` : ''}`)
   else if (it.sets) bits.push(`${it.sets} sets${it.setSeconds ? ` × ${mins(it.setSeconds)}` : repsText(it) ? ` × ${repsText(it)} reps` : ''}`)
   else if (it.seconds) bits.push(mins(it.seconds))
   if (it.speed) bits.push(`speed ${it.speed}`)
@@ -40,10 +41,12 @@ export default function PlanImport({ units, equipment, daysPerWeek, onSave, onCa
   const [days, setDays] = useState<MDay[]>([])
   const [answers, setAnswers] = useState<Answers>({})
   const [picks, setPicks] = useState<Picks>({})
+  const [left, setLeft] = useState<Left>({})
+  const toggle = (k: string) => setLeft((l) => ({ ...l, [k]: !l[k] }))
 
   const review = (p: ParsedPlan) => {
     if (!p.days.length) { setErr('We could not find any exercises. Check that each day has a heading (or its own tab) and one exercise per row.'); return }
-    setErr(''); setParsed(p); setDays(matchPlan(p, equipment)); setAnswers({}); setPicks({})
+    setErr(''); setParsed(p); const md = matchPlan(p, equipment); setDays(md); setLeft(defaultLeft(md)); setAnswers({}); setPicks({})
   }
   const readText = () => { try { review(parsePlanText(text, { units })) } catch { setErr('That text could not be read. Try pasting it again.') } }
   const readFile = async (f: File | undefined) => {
@@ -65,8 +68,9 @@ export default function PlanImport({ units, equipment, daysPerWeek, onSave, onCa
     finally { setBusy(false) }
   }
 
-  const qs = useMemo(() => questions(days), [days])
-  const open = unanswered(days, answers)
+  const qs = useMemo(() => questions(days, left), [days, left])
+  const open = unanswered(days, answers, left)
+  const included = days.filter((_, di) => !left[`d${di}`]).length
 
   if (!parsed) {
     return (
@@ -101,13 +105,24 @@ export default function PlanImport({ units, equipment, daysPerWeek, onSave, onCa
       {[...parsed.warnings, ...days.flatMap((d) => d.warnings)].length > 0 && (
         <Card tone="flat"><p className="font-semibold">Notes</p><ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-muted">{[...parsed.warnings, ...days.flatMap((d) => d.warnings)].map((w, i) => <li key={i}>{w}</li>)}</ul></Card>
       )}
-      {days.map((d, di) => (
+      {days.map((d, di) => left[`d${di}`] ? (
+        <Card key={di} tone="flat">
+          <div className="flex items-center justify-between gap-3">
+            <p className="min-w-0 text-sm"><span className="font-semibold">{d.skipped ? 'Skipped' : 'Left out'}: {d.name}.</span> <span className="text-muted">{d.skipped ? 'It has no exercise table.' : ''}</span></p>
+            <Button size="sm" variant="secondary" onClick={() => toggle(`d${di}`)} aria-label={`Include ${d.name}`}>{d.skipped ? 'Tap to include' : 'Include'}</Button>
+          </div>
+        </Card>
+      ) : (
         <Card key={di}>
-          <h3 className="text-lg font-bold">{d.name}</h3>
-          <p className="text-xs text-muted">{d.weekday !== undefined ? DAY_NAMES[d.weekday] : 'Day set from your training days'}</p>
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0"><h3 className="text-lg font-bold">{d.name}</h3>
+              <p className="text-xs text-muted">{d.weekday !== undefined ? DAY_NAMES[d.weekday] : 'Day set from your training days'}</p></div>
+            <Button size="sm" variant="ghost" onClick={() => toggle(`d${di}`)} aria-label={`Leave out ${d.name}`}>Leave this out</Button>
+          </div>
           <ul className="mt-2 divide-y divide-line">
             {d.items.map((m, ri) => {
               const it = m.item
+              if (left[`${di}.${ri}`]) return <li key={ri} className="flex items-center justify-between gap-2 py-2 text-sm text-muted"><span className="min-w-0 truncate">Left out: {it.names[0]}</span><Button size="sm" variant="ghost" onClick={() => toggle(`${di}.${ri}`)} aria-label={`Put back ${it.names[0]}`}>Put back</Button></li>
               const lead = Math.min(picks[`${di}.${ri}`] ?? 0, it.names.length - 1)
               return (
                 <li key={ri} className="py-2">
@@ -117,6 +132,7 @@ export default function PlanImport({ units, equipment, daysPerWeek, onSave, onCa
                       <p className="text-sm text-muted">{describeItem(it, units)}</p>
                       {it.notes.length > 0 && <p className="text-xs text-muted">Note: {it.notes.join(' · ')}</p>}
                     </div>
+                    <Button size="sm" variant="ghost" onClick={() => toggle(`${di}.${ri}`)} aria-label={`Leave out ${it.names[lead]}`}>Leave this out</Button>
                   </div>
                   {m.matches.map((mt, ni) => {
                     if (ni !== lead) return null
@@ -150,7 +166,7 @@ export default function PlanImport({ units, equipment, daysPerWeek, onSave, onCa
         </Card>
       ))}
       <div className="sticky bottom-[calc(var(--tab-h)+env(safe-area-inset-bottom))] z-20 -mx-4 space-y-2 border-t border-line bg-bg px-4 py-3">
-        <Button block disabled={open.length > 0} onClick={() => { const f = finalizePlan(days, answers, picks, daysPerWeek); onSave(f.plan, f.own) }}>Save this plan</Button>
+        <Button block disabled={open.length > 0 || included === 0} onClick={() => { const f = finalizePlan(days, answers, picks, daysPerWeek, left); if (f.plan.days.length) onSave(f.plan, f.own) }}>Save this plan</Button>
         {open.length > 0 && <p className="text-center text-xs text-muted">Answer the {open.length} {open.length === 1 ? 'question' : 'questions'} above first.</p>}
         <Button variant="ghost" block onClick={() => { setParsed(undefined); setDays([]) }}>Start over</Button>
       </div>

@@ -37,6 +37,9 @@ interface State {
   customPlan?: CustomPlan
   /** the person's own exercises from imported plans. Kept even if the plan is removed, so old workouts still show. */
   ownExercises: Record<string, Exercise>
+  /** equipment questions already answered ("kettlebells:15.9"), so each is asked once */
+  gearAsked: Record<string, boolean>
+  markGearAsked: (key: string) => void
   setCustomPlan: (p: CustomPlan | undefined, own?: Exercise[]) => void
   setTimeOverride: (o: TimeOverride | undefined) => void
   setPrefs: (p: Partial<Prefs>) => void
@@ -78,6 +81,7 @@ const initial = {
   prefs: DEFAULT_PREFS,
   customPlan: undefined as CustomPlan | undefined,
   ownExercises: {} as Record<string, Exercise>,
+  gearAsked: {} as Record<string, boolean>,
 }
 
 // zustand persist writes to localStorage synchronously on every state change.
@@ -88,6 +92,7 @@ export const useStore = create<State>()(
       setAnswer: (k, v) => set((s) => ({ profile: { ...s.profile, [k]: v } })),
       setStep: (step) => set({ step }),
       setTimeOverride: (timeOverride) => set({ timeOverride }),
+      markGearAsked: (key) => set((s) => ({ gearAsked: { ...s.gearAsked, [key]: true } })),
       setCustomPlan: (customPlan, own = []) => set((s) => ({ customPlan, ownExercises: { ...s.ownExercises, ...Object.fromEntries(own.map((e) => [e.id, e])) } })),
       setPrefs: (p) => set((s) => ({ prefs: { ...s.prefs, ...p } })),
       finish: () => set((s) => ({ done: true, step: 0, programStart: s.programStart ?? weekKey(new Date()) })),

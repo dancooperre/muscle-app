@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { getExercise } from '../data/exercises'
+import { getExercise, repUnit } from '../data/exercises'
 import type { Layout, Part } from '../lib/blocks'
 import {
   adjustClock, buildSteps, clearFinishedClock, clockLeftSec, finishTimedIfDone, gymBack, gymDone, gymLater, gymSkip,
@@ -167,7 +167,7 @@ export default function GymMode({ session, layout, units, prefs, loadable, allSe
               return (
                 <li key={e.exId} className="flex items-center justify-between gap-3 px-3 py-2.5 text-sm">
                   <span className="min-w-0 truncate font-semibold">{ex.name}</span>
-                  <span className="shrink-0 tabular-nums text-muted">{t.reps} × {noLoadLabel(ex.equipment, t.kg) ?? fmtWeight(t.kg, units)}</span>
+                  <span className="shrink-0 tabular-nums text-muted">{t.reps}{repUnit(ex.id) === 'sec' ? ' sec' : ''} × {noLoadLabel(ex.equipment, t.kg) ?? fmtWeight(t.kg, units)}</span>
                 </li>
               )
             })}
@@ -239,6 +239,8 @@ function StepScreen({ step, session, steps, layout, units, loadable, resting, ti
   const planItem = layout.blocks.find((b) => b.id === step.blockId)?.items[step.item]
   const note = planItem && planItem.type !== 'light' ? planItem.extra?.note : undefined
   const speed = planItem && planItem.type !== 'light' ? [planItem.extra?.speed, planItem.extra?.incline && `${planItem.extra.incline} incline`].filter(Boolean).join(', ') : ''
+  const hold = !!log && repUnit(log.exId) === 'sec'
+  const bump = hold ? 5 : 1
   const ask = step.kind === 'set' && log?.ask && log.sets.length === 0 ? log.ask.reps : undefined
   const [kg, setKg] = useState(startKg)
   const [reps, setReps] = useState(startReps)
@@ -286,10 +288,10 @@ function StepScreen({ step, session, steps, layout, units, loadable, resting, ti
       {step.kind !== 'timed' && (
         <div className="space-y-3 rounded-3xl border border-line bg-surface p-4">
           <div className="flex items-center justify-between gap-2">
-            <span className="w-16 text-sm text-muted">Reps</span>
-            <button aria-label="Fewer reps" className={stepBtn} onClick={() => setReps((r) => Math.max(1, r - 1))}><Icon name="minus" size={22} /></button>
+            <span className="w-16 text-sm text-muted">{hold ? 'Seconds' : 'Reps'}</span>
+            <button aria-label={hold ? 'Fewer seconds' : 'Fewer reps'} className={stepBtn} onClick={() => setReps((r) => Math.max(1, r - bump))}><Icon name="minus" size={22} /></button>
             <span className="min-w-12 text-center text-4xl font-extrabold tabular-nums" aria-live="polite">{reps}</span>
-            <button aria-label="More reps" className={stepBtn} onClick={() => setReps((r) => Math.min(100, r + 1))}><Icon name="plus" size={22} /></button>
+            <button aria-label={hold ? 'More seconds' : 'More reps'} className={stepBtn} onClick={() => setReps((r) => Math.min(hold ? 600 : 100, r + bump))}><Icon name="plus" size={22} /></button>
           </div>
           {noLoad ? (
             <p className="text-center text-lg font-semibold text-muted">{noLoad}</p>

@@ -370,6 +370,11 @@ const stub = (id: string): Exercise => {
   const words = id.slice(4).replace(/-/g, ' ').trim() || 'exercise'
   return { id, name: words[0].toUpperCase() + words.slice(1), pattern: 'core', equipment: 'bodyweight', region: 'upper', primary: [], secondary: [], big: false, simple: true, avoid: [], startPct: 0, steps: [], tips: [], custom: true }
 }
+/** Moves that are held for time. Their "reps" are seconds. */
+const HOLD_IDS = new Set(['plank', 'side-plank', 'weighted-plank'])
+export const isHold = (e: { id: string; name: string }): boolean => HOLD_IDS.has(e.id) || /\b(plank|wall sit|dead hang|hollow hold|l-sit)\b/i.test(e.name)
+export const repUnit = (id: string): 'sec' | 'reps' => { try { return isHold(getExercise(id)) ? 'sec' : 'reps' } catch { return 'reps' } }
+
 export const getExercise = (id: string): Exercise => {
   const e = EXERCISE_BY_ID[id] ?? custom[id]
   if (e) return e
@@ -403,9 +408,9 @@ export const NICKNAMES: Record<string, string[]> = {
   'db-fly': ['dumbbell fly', 'dumbbell flye', 'db flye', 'chest fly'],
   'pec-deck': ['pec fly machine', 'machine fly', 'pec deck fly'],
   'overhead-press': ['ohp', 'military press', 'barbell shoulder press', 'standing press', 'shoulder press barbell'],
-  'db-shoulder-press': ['dumbbell shoulder press', 'db ohp', 'seated db press', 'shoulder press'],
+  'db-shoulder-press': ['dumbbell shoulder press', 'db ohp', 'seated db press', 'shoulder press', 'military press', 'overhead press'],
   'lateral-raise': ['db lateral raise', 'side raise', 'side lateral raise', 'lat raise', 'dumbbell side raise'],
-  'rear-delt-fly': ['rear delt raise', 'reverse fly', 'db reverse fly', 'bent over rear delt fly', 'bent-over rear delt fly'],
+  'rear-delt-fly': ['rear delt fly', 'rear delt raise', 'reverse fly', 'db reverse fly', 'bent over rear delt fly', 'bent-over rear delt fly'],
   'reverse-pec-deck': ['rear delt machine', 'reverse fly machine'],
   'face-pull': ['face pulls', 'rope face pull'],
   'db-shrug': ['dumbbell shrug', 'shrugs', 'db shrugs'],

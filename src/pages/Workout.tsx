@@ -9,6 +9,7 @@ import InstallCard from '../components/InstallCard'
 import { unlockAudio } from '../lib/audio'
 import { fitToMinutes, layoutOf, tableMode, type Layout, type LayoutCtx } from '../lib/blocks'
 import { activeTimes } from '../lib/timeset'
+import { gearKey } from '../lib/plandraft'
 import { customDayFor, customSchedule, toSession } from '../lib/plandraft'
 import { dayTitle } from '../lib/plan'
 import Icon from '../components/Icon'
@@ -26,7 +27,7 @@ import { fmtWeight } from '../lib/units'
 
 export default function Workout() {
   const s = useStore()
-  const { profile, units, sessions, progress, swaps, moves, weeks, logs, putSession, updateSession, dropDraft, setProgress, setSwap, moveWorkout, undoMove, ensureStart, prefs, setPrefs, timeOverride, customPlan } = s
+  const { profile, units, sessions, progress, swaps, moves, weeks, logs, putSession, updateSession, dropDraft, setProgress, setSwap, moveWorkout, undoMove, ensureStart, prefs, setPrefs, timeOverride, customPlan, gearAsked, markGearAsked, setAnswer } = s
   const today = useMemo(() => new Date(), [])
   const todayStr = ymd(today)
   const key = weekKey(today)
@@ -70,7 +71,7 @@ export default function Workout() {
     return e?.sets.length ? Math.max(...e.sets.map((x) => x.kg)) : undefined
   }
   const startKg = (id: string) => plan(getExercise(id), gp, { focus: 'Full body', deload: false, progress: {}, loadout }).target.kg
-  const custom = cday ? toSession(cday, { loadout, progress, deload, startKg, refKg }, date) : undefined
+  const custom = cday ? toSession(cday, { loadout, progress, deload, startKg, refKg, asked: (eq, kg) => !!gearAsked[gearKey(eq, kg)] }, date) : undefined
 
   const build = () => {
     const planned = generateSession(gp, { focus: day.focus as Focus, sessionIndex: sameBefore, deload, swaps, progress, loadout })
@@ -85,6 +86,18 @@ export default function Workout() {
   const begin = (gym: boolean) => { unlockAudio(); putSession({ ...view, layout, started: true, gymOn: gym, startedAt: Date.now() }) }
   const editDay = (f: (x: SessionLog, l: Layout) => { session: SessionLog; layout: Layout }) => { const r = f(view, layout); putSession({ ...r.session, layout: r.layout }) }
   const logNext = (i: number) => updateSession(date, (x) => { const e = x.exercises[i]; const pl = e.plan[Math.min(e.sets.length, e.plan.length - 1)]; return logSet(x, i, { reps: pl.reps, kg: pl.kg }, Date.now()) })
+  /** "Do you have a 35 lb kettlebell?" Yes adds it to their equipment. Either answer is remembered. */
+  const answerGear = (i: number, yes: boolean) => {
+    const need = session?.exercises[i]?.need
+    if (!need) return
+    markGearAsked(gearKey(need.eq, need.kg))
+    if (yes) {
+      const key = need.eq === 'kettlebells' ? 'kettlebellsKg' : 'dumbbellsKg'
+      setAnswer(key, [...new Set([...(p[key] ?? []), need.kg])].sort((a, b) => a - b))
+      if (!(p.equipment ?? []).includes(need.eq)) setAnswer('equipment', [...(p.equipment ?? []), need.eq])
+    }
+    updateSession(date, (x) => ({ ...x, exercises: x.exercises.map((e, k) => (k === i ? { ...e, need: undefined } : e)) }))
+  }
   const showGym = !!session && !!session.gymOn
   const noteOf = (i: number): string | undefined => { const it = layout.blocks.flatMap((b) => b.items).find((x) => x.type === 'lift' && x.ex === i); return it && it.type === 'lift' ? it.extra?.note : undefined }
   const swap = (i: number) => {
@@ -118,7 +131,7 @@ export default function Workout() {
       {showGym && session && (
         <GymMode session={session} layout={layoutOf(session, lctx)} units={units} prefs={prefs} loadable={loadableOf} allSessions={sessions}
           change={(f) => updateSession(date, f)}
-          onRate={(i, r) => { const e = session.exercises[i]; const { session: next, result } = rateExercise(session, i, r, { loadable: loadableOf(e.exId), level: p.level }); updateSession(date, () => next); if (!session.deload) setProgress(e.exId, result.target) }}
+          onRate={(i, r) => { const e = session.exercises[i]; const { session: next, result } = rateExercise(session, i, r, { loadable: loadableOf(e.exId), level: p.level }); updateSession(date, () => next); if (!session.deload && !e.lighter) setProgress(e.exId, result.target) }}
           onSwap={swap} canSwap={(i) => canSwap(session.exercises, i, gp)}
           onClose={() => updateSession(date, (x) => ({ ...x, gymOn: false }))}
           onFinish={() => updateSession(date, (x) => finishSession(x, Date.now()))} />
@@ -212,10 +225,11 @@ export default function Workout() {
           onRate={(r) => {
             const { session: next, result } = rateExercise(session, i, r, { loadable: loadableOf(e.exId), level: p.level })
             updateSession(date, () => next)
-            if (!session.deload) setProgress(e.exId, result.target)
+            if (!session.deload && !e.lighter) setProgress(e.exId, result.target)
           }}
           onSwap={session.finishedAt ? undefined : canSwap(session.exercises, i, gp) ? () => swap(i) : undefined}
           note={noteOf(i)}
+          onGear={e.need ? (yes) => answerGear(i, yes) : undefined}
         />
       ))}
 

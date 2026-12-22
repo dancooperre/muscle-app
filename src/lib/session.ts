@@ -25,7 +25,14 @@ export interface ExerciseLog {
   source?: 'plan'
   /** imported plan ("A or B"): what Swap cycles through, besides the exercise itself */
   alts?: string[]
+  /** a lighter day: its rating never changes the saved target */
+  lighter?: boolean
+  /** the plan's weight needs equipment not ticked: ask once */
+  need?: { kg: number; eq: 'kettlebells' | 'dumbbells' }
+  /** the plan's own line for this exercise, so swapping away and back restores its sets, reps and weight */
+  home?: HomeLine
 }
+export interface HomeLine { exId: string; range: [number, number]; target: Target; plan: PlannedSet[]; first: boolean; ask?: { reps: number }; lighter?: boolean; need?: { kg: number; eq: 'kettlebells' | 'dumbbells' } }
 /** One workout. Saved to the phone after every single set. */
 export interface SessionLog {
   date: string
@@ -55,6 +62,8 @@ export const isStarted = (s: SessionLog | undefined): s is SessionLog => !!s && 
 export const toLog = (p: PlannedExercise, swappedFrom?: string): ExerciseLog => ({
   exId: p.exId, range: p.range, target: p.target, plan: p.sets, first: p.first, sets: [], ...(swappedFrom ? { swappedFrom } : {}),
   ...(p.ask ? { ask: p.ask } : {}), ...(p.source ? { source: p.source } : {}), ...(p.alts?.length ? { alts: p.alts } : {}),
+  ...(p.lighter ? { lighter: true } : {}), ...(p.need ? { need: p.need } : {}),
+  ...(p.source === 'plan' ? { home: { exId: p.exId, range: p.range, target: p.target, plan: p.sets, first: p.first, ...(p.ask ? { ask: p.ask } : {}), ...(p.lighter ? { lighter: true } : {}), ...(p.need ? { need: p.need } : {}) } } : {}),
 })
 
 export function startSession(date: string, focus: string, planned: PlannedExercise[], deload: boolean, now: number): SessionLog {
@@ -98,7 +107,15 @@ export function rateExercise(s: SessionLog, i: number, rating: Rating, ctx: Rate
 export function swapExercise(s: SessionLog, i: number, planned: PlannedExercise): SessionLog {
   const ex = s.exercises[i]
   if (!ex || ex.sets.length > 0) return s
-  return setEx(s, i, (e) => toLog({ ...planned, ...(e.alts ? { alts: e.alts } : {}) }, e.swappedFrom ?? e.exId))
+  return setEx(s, i, (e) => {
+    const home = e.home
+    // back to the exercise the plan named: its own sets, reps and weight come back
+    if (home && planned.exId === home.exId) {
+      return { ...toLog({ exId: home.exId, range: home.range, sets: home.plan, target: home.target, first: home.first, source: 'plan', ...(home.ask ? { ask: home.ask } : {}), ...(home.lighter ? { lighter: true } : {}), ...(home.need ? { need: home.need } : {}), ...(e.alts ? { alts: e.alts } : {}) }), home }
+    }
+    const base = toLog({ ...planned, source: undefined, ...(e.alts ? { alts: e.alts } : {}) }, e.swappedFrom ?? e.exId)
+    return home ? { ...base, home } : base
+  })
 }
 
 export const finishSession = (s: SessionLog, now: number): SessionLog => ({ ...s, finishedAt: now, restEndsAt: undefined })

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { EXERCISES, NICKNAMES, getExercise } from '../data/exercises'
+import { EXERCISES, NICKNAMES, getExercise, repUnit } from '../data/exercises'
 import { Button, Card, Why, cx, inputCls } from './ui'
 import Icon from './Icon'
 import { fmtWeight, readWeight, showWeight, weightUnit } from '../lib/units'
@@ -182,7 +182,7 @@ function ItemEditor({ it, name, block, index, day, units, apply, canJoinUp, canJ
   const circuit = block.kind === 'circuit'
   const lift = it.type === 'lift' ? it : undefined
   const line = lift
-    ? `${circuit ? '' : `${lift.sets} sets × `}${lift.repsMin === lift.repsMax ? lift.repsMin : `${lift.repsMin}–${lift.repsMax}`} reps${lift.weight.kind === 'fixed' ? ` · ${fmtWeight(lift.weight.kg, units)}` : ''}`
+    ? `${circuit ? '' : `${lift.sets} sets × `}${lift.repsMin === lift.repsMax ? lift.repsMin : `${lift.repsMin}–${lift.repsMax}`} ${repUnit(lift.exId) === 'sec' ? 'sec' : 'reps'}${lift.weight.kind === 'fixed' ? ` · ${fmtWeight(lift.weight.kg, units)}` : ''}`
     : `${Math.round((it as Extract<DItem, { type: 'move' }>).seconds / 60 * 10) / 10} min`
   return (
     <div className={cx(circuit && index > 0 && 'mt-2 border-t border-line pt-2')}>

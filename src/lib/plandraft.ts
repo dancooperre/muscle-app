@@ -1,4 +1,4 @@
-import { getExercise, type Exercise } from '../data/exercises'
+import { getExercise, isHold, type Exercise } from '../data/exercises'
 import { makeOwnExercise, matchExercise, ownId, type Match } from './exmatch'
 import { DEFAULT_MOVE, DEFAULT_REST, MAX_CIRCUIT, defaultLayout, type Block, type Extra, type Item, type Layout } from './blocks'
 import { loadableFor, nearest, type Loadout } from './loading'
@@ -29,6 +29,10 @@ export interface DLift {
   restSec?: number
   /** seconds of work per set, for holds and carries */
   workSec?: number
+  /** as many clean reps as they can */
+  amrap?: boolean
+  /** "Up to 85 lbs": never start above this (kg) */
+  maxKg?: number
 }
 export interface DMove { type: 'move'; id: string; name: string; seconds: number; speed?: string; incline?: string; note?: string; cues?: string[] }
 export type DItem = DLift | DMove
@@ -52,8 +56,10 @@ const findItem = (d: DDay, id: string): { b: number; k: number } | undefined => 
 const tidyBlocks = (d: DDay): DDay => ({ ...d, blocks: d.blocks.filter((b) => b.items.length > 0).map((b) => (b.kind === 'circuit' && b.items.length === 1 ? { ...b, kind: 'straight' as const, rounds: undefined } : b)) })
 
 export function newLift(exId: string, over: Partial<DLift> = {}): DLift {
-  const [lo, hi] = rangeFor(getExercise(exId))
-  return { type: 'lift', id: uid('i'), exId, sets: 3, repsMin: lo, repsMax: hi, weight: { kind: 'none' }, ...over }
+  const e = getExercise(exId)
+  const [lo, hi] = rangeFor(e)
+  // a hold is timed: its "reps" are seconds
+  return { type: 'lift', id: uid('i'), exId, sets: 3, repsMin: lo, repsMax: hi, weight: { kind: 'none' }, ...(isHold(e) ? { workSec: hi } : {}), ...over }
 }
 
 /** Add an exercise from the library at the end of the workout part. */
@@ -200,29 +206,34 @@ export function addPart(day: DDay, part: 'warmup' | 'cooldown', equipment: Equip
 
 // ---- from a parsed plan ------------------------------------------------------------------------
 export interface MItem { item: ParsedItem; matches: Match[] }
-export interface MDay { name: string; weekday?: number; items: MItem[]; warnings: string[] }
+export interface MDay { name: string; weekday?: number; items: MItem[]; warnings: string[]; skipped?: boolean }
+/** Things the person left out on the review screen: a whole day (`d2`) or one row (`2.5`). */
+export type Left = Record<string, boolean>
+export const defaultLeft = (days: MDay[]): Left => Object.fromEntries(days.flatMap((d, i) => (d.skipped ? [[`d${i}`, true]] : [])))
+const isLeft = (left: Left, di: number, ri?: number) => !!left[`d${di}`] || (ri !== undefined && !!left[`${di}.${ri}`])
 export interface Question { key: string; day: number; row: number; name: string; id: string; others: string[]; score: number }
 export type Answers = Record<string, string> // key -> 'own' or an exercise id
 export type Picks = Record<string, number> // `${day}.${row}` -> which "A or B" name leads
 
-const isMove = (it: ParsedItem) => it.part !== 'workout' || (it.sets === undefined && it.repsMin === undefined && !it.rounds && it.seconds !== undefined)
+const isMove = (it: ParsedItem) => it.part !== 'workout' || (it.sets === undefined && it.repsMin === undefined && !it.rounds && !it.amrap && (it.seconds !== undefined || !!it.speed || !!it.incline))
 
 /** Match every name in a parsed plan against the library. Nothing is chosen yet. */
 export function matchPlan(parsed: ParsedPlan, owned: Equipment[] = []): MDay[] {
   return parsed.days.map((d) => ({
-    name: d.name, weekday: d.weekday, warnings: d.warnings,
+    name: d.name, weekday: d.weekday, warnings: d.warnings, skipped: d.skipped,
     items: d.items.map((item) => ({ item, matches: isMove(item) ? item.names.map((): Match => ({ kind: 'none' })) : item.names.map((n) => matchExercise(n, owned)) })),
   }))
 }
 /** Names that are only a close match: each needs an answer before saving. */
-export function questions(days: MDay[]): Question[] {
+export function questions(days: MDay[], left: Left = defaultLeft(days)): Question[] {
   const out: Question[] = []
   days.forEach((d, di) => d.items.forEach((m, ri) => m.matches.forEach((mt, ni) => {
+    if (isLeft(left, di, ri)) return
     if (mt.kind === 'close') out.push({ key: `${di}.${ri}.${ni}`, day: di, row: ri, name: m.item.names[ni], id: mt.id, others: mt.others, score: mt.score })
   })))
   return out
 }
-export const unanswered = (days: MDay[], answers: Answers): Question[] => questions(days).filter((q) => !answers[q.key])
+export const unanswered = (days: MDay[], answers: Answers, left: Left = defaultLeft(days)): Question[] => questions(days, left).filter((q) => !answers[q.key])
 
 export interface Finished { plan: CustomPlan; own: Exercise[]; warnings: string[] }
 
@@ -235,20 +246,22 @@ function resolve(name: string, m: Match, answer: string | undefined, own: Map<st
 }
 
 /** Turn what was understood (and the person's answers) into a plan. Call only after they approve. */
-export function finalizePlan(days: MDay[], answers: Answers = {}, picks: Picks = {}, daysPerWeek = 4): Finished {
+export function finalizePlan(days: MDay[], answers: Answers = {}, picks: Picks = {}, daysPerWeek = 4, left: Left = defaultLeft(days)): Finished {
   const own = new Map<string, Exercise>()
   const warnings: string[] = []
   const out: DDay[] = []
   days.forEach((md, di) => {
+    if (isLeft(left, di)) return
     const day: DDay = { id: uid('d'), name: md.name.slice(0, 60), weekday: md.weekday, blocks: [] }
     let circuit: DBlock | undefined
     let timed: DBlock | undefined
     md.items.forEach((m, ri) => {
+      if (isLeft(left, di, ri)) return
       const it = m.item
-      const note = it.notes.join(' · ').slice(0, 400) || undefined
+      const note = [...(it.amrap ? ['As many clean reps as you can'] : []), ...it.notes].join(' · ').slice(0, 400) || undefined
       if (isMove(it)) {
         circuit = undefined
-        const mv: DMove = { type: 'move', id: uid('m'), name: it.names[0].slice(0, 60), seconds: clampInt(it.seconds ?? (it.setSeconds ? it.setSeconds * (it.sets ?? 1) : 30), 5, 7200, 30), ...(it.speed ? { speed: it.speed } : {}), ...(it.incline ? { incline: it.incline } : {}), ...(note ? { note } : {}) }
+        const mv: DMove = { type: 'move', id: uid('m'), name: it.names[0].slice(0, 60), seconds: clampInt(it.seconds ?? (it.setSeconds ? it.setSeconds * (it.sets ?? 1) : it.speed || it.incline ? 600 : 30), 5, 7200, 30), ...(it.speed ? { speed: it.speed } : {}), ...(it.incline ? { incline: it.incline } : {}), ...(note ? { note } : {}) }
         if (timed && timed.part === it.part) timed.items.push(mv)
         else { timed = { id: uid('b'), part: it.part, kind: 'timed', items: [mv] }; day.blocks.push(timed) }
         return
@@ -265,11 +278,13 @@ export function finalizePlan(days: MDay[], answers: Answers = {}, picks: Picks =
         sets: rounds ?? clampInt(it.sets ?? 3, 1, MAX_SETS, 3),
         repsMin: it.repsMin ?? lo, repsMax: it.repsMax ?? it.repsMin ?? hi,
         weight: it.weight,
+        ...(it.maxKg ? { maxKg: it.maxKg } : {}),
+        ...(it.amrap ? { amrap: true } : {}),
         ...(ids.length > 1 ? { alts: [...new Set(ids.slice(1).filter((x) => x !== ids[0]))] } : {}),
         ...(note ? { note } : {}),
         ...(it.roundReps ? { roundReps: it.roundReps } : {}),
         ...(it.restSec !== undefined ? { restSec: clampInt(it.restSec, 0, 900, 90) } : {}),
-        ...(it.setSeconds !== undefined ? { workSec: clampInt(it.setSeconds, 5, 3600, 40) } : {}),
+        ...(it.setSeconds !== undefined ? { workSec: clampInt(it.setSeconds, 5, 3600, 40) } : isHold(e) ? { workSec: clampInt(it.repsMax ?? it.repsMin ?? hi, 5, 3600, 30) } : {}),
       })
       if (it.weight.kind === 'relative' && it.weight.refDay < 0) warnings.push(`${md.name}: could not tell which day "${it.raw}" refers to.`)
       if (rounds) {
@@ -319,25 +334,34 @@ export interface ToSessionCtx {
   startKg: (exId: string) => number
   /** the weight logged for an exercise on another day this week (0 = Monday), if any */
   refKg: (refDay: number, exId: string, name: string) => number | undefined
+  /** has the person already been asked about this piece of equipment? */
+  asked?: (eq: 'kettlebells' | 'dumbbells', kg: number) => boolean
 }
 
 const FREE: Equipment[] = ['bodyweight', 'pullup', 'bands']
 
 /** What this lift starts at, and whether the weight has to be asked at the first set. */
-export function liftWeight(l: DLift, ctx: ToSessionCtx): { kg: number; ask?: number } {
+export interface LiftStart { kg: number; ask?: number; /** a lighter day: worked out from another day */ lighter?: boolean; /** the plan's weight is for equipment they have not ticked */ need?: { kg: number; eq: 'kettlebells' | 'dumbbells' } }
+export function liftWeight(l: DLift, ctx: ToSessionCtx): LiftStart {
   const e = getExercise(l.exId)
   const list = loadableFor(e.equipment, ctx.loadout)
-  const snap = (kg: number) => (list.length ? nearest(list, kg) : 0)
+  const cap = (kg: number) => (l.maxKg && kg > l.maxKg ? Math.max(0, ...list.filter((x) => x <= l.maxKg!), 0) : kg)
+  const snap = (kg: number) => (list.length ? cap(nearest(list, kg)) : 0)
   const w = l.weight
-  if (w.kind === 'fixed') return { kg: snap(w.kg) }
+  if (w.kind === 'fixed') {
+    // equipment not ticked in the quiz: keep the plan's own weight and ask once whether they have it
+    if (!list.length && (e.equipment === 'kettlebells' || e.equipment === 'dumbbells') && w.kg > 0) return { kg: w.kg, need: { kg: w.kg, eq: e.equipment } }
+    if (!list.length && w.kg > 0 && !FREE.includes(e.equipment)) return { kg: w.kg }
+    return { kg: snap(w.kg) }
+  }
   if (w.kind === 'ask') return { kg: FREE.includes(e.equipment) ? 0 : snap(ctx.startKg(l.exId)), ask: w.reps }
   if (w.kind === 'relative') {
     const ref = ctx.refKg(w.refDay, l.exId, e.name)
     if (ref !== undefined && ref > 0) {
       const mid = (w.lo + w.hi) / 2 / 100
-      return { kg: snap(ref * (w.dir === 'lighter' ? 1 - mid : 1 + mid)) }
+      return { kg: snap(ref * (w.dir === 'lighter' ? 1 - mid : 1 + mid)), lighter: true }
     }
-    return { kg: FREE.includes(e.equipment) ? 0 : snap(ctx.startKg(l.exId)), ask: 10 }
+    return { kg: FREE.includes(e.equipment) ? 0 : snap(ctx.startKg(l.exId)), ask: 10, lighter: true }
   }
   return { kg: FREE.includes(e.equipment) ? 0 : snap(ctx.startKg(l.exId)) }
 }
@@ -358,14 +382,20 @@ export function toSession(day: DDay, ctx: ToSessionCtx, date: string): { session
       }
       const e = getExercise(it.exId)
       const range: [number, number] = [it.repsMin, Math.max(it.repsMin, it.repsMax)]
-      const saved = ctx.progress[it.exId]
       const w = liftWeight(it, ctx)
+      // a lighter day always uses its own weight, and never changes the saved target for the heavy day
+      const needOpen = !!w.need && !ctx.asked?.(w.need.eq, w.need.kg)
+      const saved = w.lighter || needOpen ? undefined : ctx.progress[it.exId]
       const kg = saved ? saved.kg : w.kg
       let n = b.kind === 'circuit' ? b.rounds ?? it.sets : it.sets
       if (ctx.deload) n = Math.min(n, 2)
       const sets: PlannedSet[] = Array.from({ length: n }, (_, i) => ({ reps: it.roundReps?.[i] ?? saved?.reps ?? it.repsMin, kg, kind: 'work' as const }))
       const target: Target = saved ?? { kg, reps: it.repsMin }
-      planned.push({ exId: it.exId, range, sets, target, first: !saved, source: 'plan', ...(!saved && w.ask ? { ask: { reps: w.ask } } : {}), ...(it.alts?.length ? { alts: it.alts } : {}) })
+      planned.push({
+        exId: it.exId, range, sets, target, first: !saved && !w.lighter, source: 'plan',
+        ...(!saved && w.ask ? { ask: { reps: w.ask } } : {}), ...(it.alts?.length ? { alts: it.alts } : {}),
+        ...(w.lighter ? { lighter: true } : {}), ...(needOpen && w.need ? { need: w.need } : {}),
+      })
       const extra: Extra = { ...(it.restSec !== undefined ? { restSec: it.restSec } : {}), ...(it.workSec ? { workSec: it.workSec } : {}), ...(it.note ? { note: it.note } : {}) }
       items.push({ type: 'lift', ex: planned.length - 1, ...(Object.keys(extra).length ? { extra } : {}) })
       void e
@@ -391,6 +421,9 @@ export function customSchedule(plan: CustomPlan | undefined): CustomDay[] {
   return plan.days.filter((d) => d.blocks.length > 0 && d.weekday !== undefined && d.weekday >= 0 && d.weekday < 7).map((d) => ({ day: d.weekday as number, id: d.id, name: d.name }))
 }
 export const customDayFor = (plan: CustomPlan | undefined, id: string | undefined): DDay | undefined => (id ? plan?.days.find((d) => d.id === id) : undefined)
+
+/** The key under which "do you have this?" is remembered. */
+export const gearKey = (eq: 'kettlebells' | 'dumbbells', kg: number): string => `${eq}:${Math.round(kg * 10) / 10}`
 
 /** Total of a day's exercises, for the summary line. */
 export const summary = (d: DDay) => ({ exercises: exerciseCount(d), sets: lifts(d).reduce((n, l) => n + l.sets, 0), timed: d.blocks.filter((b) => b.part === 'workout').reduce((n, b) => n + b.items.filter((i) => i.type === 'move').length, 0) })
@@ -421,7 +454,7 @@ function cleanItem(x: unknown, lib: (id: string) => boolean): DItem | undefined 
       type: 'lift', id: x.id.slice(0, 40), exId: x.exId, sets: x.sets, repsMin: x.repsMin, repsMax: x.repsMax, weight: cleanWeight(x.weight),
       ...(alts?.length ? { alts } : {}), ...(str(x.note, 400) ? { note: str(x.note, 400) } : {}),
       ...(Array.isArray(x.roundReps) ? { roundReps: x.roundReps.slice(0, MAX_ROUNDS).map((n) => (fin(n) ? clampInt(n, 1, 500, 8) : undefined)) } : {}),
-      ...(fin(x.restSec) ? { restSec: clampInt(x.restSec, 0, 900, 90) } : {}), ...(fin(x.workSec) ? { workSec: clampInt(x.workSec, 5, 3600, 40) } : {}),
+      ...(fin(x.restSec) ? { restSec: clampInt(x.restSec, 0, 900, 90) } : {}), ...(fin(x.workSec) ? { workSec: clampInt(x.workSec, 5, 3600, 40) } : {}), ...(x.amrap === true ? { amrap: true } : {}), ...(fin(x.maxKg) && x.maxKg > 0 && x.maxKg < 1000 ? { maxKg: x.maxKg } : {}),
     })
   }
   return undefined

@@ -163,7 +163,7 @@ Squat 4x5 135 lb`
 
 describe('matching exercise names', () => {
   it('tidies names: DB, KB, brackets', () => {
-    expect(tidyName('DB Bench Press (flat)')).toEqual({ core: ['bench', 'press'], equip: 'dumbbells', notes: ['flat'] })
+    expect(tidyName('DB Bench Press (flat)')).toEqual({ core: ['bench', 'press'], loose: ['bench', 'press'], equip: 'dumbbells', notes: ['flat'] })
     expect(tidyName('KB Swings').equip).toBe('kettlebells')
   })
   it('matches on name or nickname with the same equipment', () => {

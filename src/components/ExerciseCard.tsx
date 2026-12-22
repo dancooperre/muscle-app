@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { getExercise } from '../data/exercises'
+import { getExercise, repUnit } from '../data/exercises'
 import { nextAbove, nextBelow, platesPerSide, barKg, nearest, noLoadLabel } from '../lib/loading'
 import { isExerciseDone, type ExerciseLog } from '../lib/session'
 import type { Rating } from '../lib/progress'
@@ -24,6 +24,8 @@ interface Props {
   index?: number
   /** the person's own note from their plan. Stays on this phone. */
   note?: string
+  /** the plan's weight is for equipment they have not ticked: ask once */
+  onGear?: (yes: boolean) => void
 }
 
 const RATINGS: { v: Rating; label: string; hint: string }[] = [
@@ -34,7 +36,9 @@ const RATINGS: { v: Rating; label: string; hint: string }[] = [
 const round = (n: number) => Math.round(n * 100) / 100
 const step = 'flex size-14 shrink-0 items-center justify-center rounded-2xl border border-line bg-surface2 text-2xl font-bold transition active:scale-95 disabled:opacity-30'
 
-function SetEntry({ startKg, startReps, loadable, units, onLog, locked, label }: { startKg: number; startReps: number; loadable: number[]; units: Units; onLog: (r: number, k: number) => void; locked: boolean; label: string }) {
+function SetEntry({ startKg, startReps, loadable, units, onLog, locked, label, unit = 'reps' }: { startKg: number; startReps: number; loadable: number[]; units: Units; onLog: (r: number, k: number) => void; locked: boolean; label: string; unit?: 'reps' | 'sec' }) {
+  const hold = unit === 'sec'
+  const bump = hold ? 5 : 1
   const [kg, setKg] = useState(startKg)
   const [reps, setReps] = useState(startReps)
   const [text, setText] = useState(String(showWeight(startKg, units)))
@@ -59,11 +63,11 @@ function SetEntry({ startKg, startReps, loadable, units, onLog, locked, label }:
           </label>
           <button aria-label="Heavier" className={step} disabled={up === undefined || locked} onClick={() => up !== undefined && setW(up)}><Icon name="plus" size={22} /></button>
         </div>
-        <span className="text-sm text-muted">Reps</span>
+        <span className="text-sm text-muted">{hold ? 'Seconds' : 'Reps'}</span>
         <div className="flex items-center justify-between gap-2">
-          <button aria-label="Fewer reps" className={step} disabled={reps <= 1 || locked} onClick={() => setReps(reps - 1)}><Icon name="minus" size={22} /></button>
+          <button aria-label={hold ? 'Fewer seconds' : 'Fewer reps'} className={step} disabled={reps <= 1 || locked} onClick={() => setReps(Math.max(1, reps - bump))}><Icon name="minus" size={22} /></button>
           <span className="flex-1 text-center text-3xl font-extrabold tabular-nums">{reps}</span>
-          <button aria-label="More reps" className={step} disabled={reps >= 50 || locked} onClick={() => setReps(reps + 1)}><Icon name="plus" size={22} /></button>
+          <button aria-label={hold ? 'More seconds' : 'More reps'} className={step} disabled={reps >= (hold ? 600 : 50) || locked} onClick={() => setReps(Math.min(hold ? 600 : 50, reps + bump))}><Icon name="plus" size={22} /></button>
         </div>
       </div>
       <Button size="lg" block className="mt-4" disabled={locked} onClick={() => { commit(); onLog(reps, kg) }}>Log set</Button>
@@ -71,7 +75,7 @@ function SetEntry({ startKg, startReps, loadable, units, onLog, locked, label }:
   )
 }
 
-export default function ExerciseCard({ log, units, level, loadable, platesKg, locked, onLog, onUndo, onRate, onSwap, active = false, index = 0, note }: Props) {
+export default function ExerciseCard({ log, units, level, loadable, platesKg, locked, onLog, onUndo, onRate, onSwap, active = false, index = 0, note, onGear }: Props) {
   const [openState, setOpen] = useState<boolean | undefined>(undefined)
   const ex = getExercise(log.exId)
   const done = isExerciseDone(log)
@@ -83,7 +87,8 @@ export default function ExerciseCard({ log, units, level, loadable, platesKg, lo
   const per = eq === 'barbell' ? platesPerSide(first.kg, platesKg, bar) : null
   const unit = weightUnit(units)
   const open = openState ?? (active || (done && !log.rating))
-  const summary = `${log.plan.length} sets · ${first.reps} reps ${noLoadLabel(eq, first.kg) ?? `@ ${fmtWeight(first.kg, units)}`}`
+  const ru = repUnit(log.exId)
+  const summary = `${log.plan.length} sets · ${first.reps} ${ru} ${noLoadLabel(eq, first.kg) ?? `@ ${fmtWeight(first.kg, units)}`}`
 
   return (
     <Card className={cx(active && 'border-accent/50')}>
@@ -103,17 +108,24 @@ export default function ExerciseCard({ log, units, level, loadable, platesKg, lo
       </div>
 
       <p className="mt-2 font-semibold text-accent">
-        {log.plan.length} sets × {log.range[0] === log.range[1] ? log.range[0] : `${log.target.reps}`} reps{' '}
+        {log.plan.length} sets × {log.range[0] === log.range[1] ? log.range[0] : `${log.target.reps}`} {ru}{' '}
         {noLoadLabel(eq, first.kg) ?? `@ ${fmtWeight(first.kg, units)}`}
         <span className="font-normal text-muted"> (range {log.range[0]}-{log.range[1]})</span>
       </p>
       {advanced && <p className="text-sm text-muted">Heavy top set (leave 1 rep in reserve), then lighter back-off sets at {fmtWeight(log.plan[1]?.kg ?? first.kg, units)} (2 in reserve).</p>}
       {per && <p className="text-sm text-muted">Load: {fmtWeight(bar, units)} bar{per.length ? ` + each side ${per.map((p) => showPlate(p, units)).join(' + ')} ${unit}` : ''}.</p>}
       {log.ask && log.sets.length === 0 && <p role="note" className="mt-2 rounded-2xl border border-accent/60 bg-accent/10 p-3 text-sm font-semibold">Your plan says to use your normal {log.ask.reps}-rep weight. We left it blank: set the weight you would normally lift for {log.ask.reps} reps, then log the set.</p>}
+      {log.need && onGear && log.sets.length === 0 && (
+        <div role="group" aria-label="Equipment question" className="mt-2 rounded-2xl border border-accent/60 bg-accent/10 p-3 text-sm">
+          <p className="font-semibold">Do you have a {fmtWeight(log.need.kg, units)} {log.need.eq === 'kettlebells' ? 'kettlebell' : 'dumbbell'}?</p>
+          <p className="mt-1 text-muted">Your plan uses it, so we kept that weight. Yes adds it to your equipment.</p>
+          <div className="mt-2 flex gap-2"><Button size="sm" onClick={() => onGear(true)}>Yes, I have one</Button><Button size="sm" variant="secondary" onClick={() => onGear(false)}>No</Button></div>
+        </div>
+      )}
       {note && <p className="mt-2 rounded-2xl bg-surface2 p-3 text-sm"><span className="font-semibold">Your note: </span>{note}</p>}
       <Why>
         {log.source === 'plan'
-          ? `This comes from your own plan: ${log.plan.length} sets of ${log.range[0] === log.range[1] ? log.range[0] : `${log.range[0]} to ${log.range[1]}`} reps, with the weight you wrote rounded to what you own. Once you rate it Easy, Ideal or Hard, the usual progression takes over: reps first, then weight.`
+          ? `This comes from your own plan: ${log.plan.length} sets of ${log.range[0] === log.range[1] ? log.range[0] : `${log.range[0]} to ${log.range[1]}`} {ru}, with the weight you wrote rounded to what you own. Once you rate it Easy, Ideal or Hard, the usual progression takes over: reps first, then weight.`
           : log.first
           ? `First time with this exercise, so this is an estimate: about ${Math.round(ex.startPct * 100)}% of your body weight for your level, rounded to what you own. Change it if it is too heavy or light. Your ratings tune it from here.`
           : `Your target from last time: ${ex.big ? 'big lift' : 'accessory'}, reps first, then weight when every set hits ${log.range[1]} reps.`}
@@ -129,14 +141,14 @@ export default function ExerciseCard({ log, units, level, loadable, platesKg, lo
       <ul className="mt-2 space-y-1">
         {log.plan.map((p, i) => {
           const s = log.sets[i]
-          if (s) return <li key={i} className="flex min-h-9 items-center gap-2 text-sm text-accent"><Icon name="check" size={16} strokeWidth={3} />Set {i + 1}: {s.reps} × {noLoadLabel(eq, s.kg) ?? fmtWeight(s.kg, units)}</li>
+          if (s) return <li key={i} className="flex min-h-9 items-center gap-2 text-sm text-accent"><Icon name="check" size={16} strokeWidth={3} />Set {i + 1}: {s.reps}{ru === 'sec' ? ' sec' : ''} × {noLoadLabel(eq, s.kg) ?? fmtWeight(s.kg, units)}</li>
           if (i === cur && !locked) return (
             <li key={i}>
               <SetEntry key={`${log.exId}-${i}`} label={`Set ${i + 1} of ${log.plan.length}${p.kind === 'top' ? ' (top set)' : p.kind === 'back' ? ' (back-off)' : ''}`}
-                startKg={p.kg} startReps={p.reps} loadable={loadable} units={units} locked={locked} onLog={onLog} />
+                startKg={p.kg} startReps={p.reps} loadable={loadable} units={units} locked={locked} onLog={onLog} unit={ru} />
             </li>
           )
-          return <li key={i} className="flex min-h-9 items-center text-sm text-muted">Set {i + 1}: {p.reps} × {noLoadLabel(eq, p.kg) ?? fmtWeight(p.kg, units)}</li>
+          return <li key={i} className="flex min-h-9 items-center text-sm text-muted">Set {i + 1}: {p.reps}{ru === 'sec' ? ' sec' : ''} × {noLoadLabel(eq, p.kg) ?? fmtWeight(p.kg, units)}</li>
         })}
       </ul>
 
@@ -158,7 +170,7 @@ export default function ExerciseCard({ log, units, level, loadable, platesKg, lo
       </>}
       {log.next && log.why && (
         <p role="status" className="mt-3 rounded-2xl bg-surface2 p-3 text-sm">
-          <b>Next time: {log.next.reps} reps @ {noLoadLabel(eq, log.next.kg) ?? fmtWeight(log.next.kg, units)}.</b>
+          <b>Next time: {log.next.reps} {ru} @ {noLoadLabel(eq, log.next.kg) ?? fmtWeight(log.next.kg, units)}.</b>
           <span className="mt-1 block text-muted">{log.why}</span>
         </p>
       )}

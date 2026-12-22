@@ -21,23 +21,30 @@ const EQUIP_WORDS: Record<string, Equipment> = {
   dumbbell: 'dumbbells', barbell: 'barbell', kettlebell: 'kettlebells', cable: 'cables', machine: 'machines', band: 'bands', bodyweight: 'bodyweight',
 }
 const STOP = new Set(['and', 'the', 'a', 'an', 'with', 'on', 'of', 'to', 'for', 'in'])
+/** Words that describe how someone does a move, not which move it is. Used only when nothing matches without dropping them. */
+const OPTIONAL = new Set(['flat', 'heavy', 'wide', 'seated', 'standing', 'strict', 'regular', 'standard'])
 
 export interface Tidy {
   /** words that describe the move, with equipment words taken out */
   core: string[]
+  /** the same without the loose describing words (flat, heavy, wide, seated) */
+  loose: string[]
   /** equipment the person named, if any */
   equip?: Equipment
   /** bracketed notes, set aside */
   notes: string[]
 }
 
-const singular = (w: string): string => (w.length > 3 && w.endsWith('s') && !w.endsWith('ss') && !w.endsWith('us') ? w.slice(0, -1) : w)
+const singular = (w: string): string => {
+  if (w.length > 4 && /(ch|sh|ss|x)es$/.test(w)) return w.slice(0, -2) // crunches, presses
+  return w.length > 3 && w.endsWith('s') && !w.endsWith('ss') && !w.endsWith('us') ? w.slice(0, -1) : w
+}
 
 export function tidyName(raw: string): Tidy {
   const notes: string[] = []
   let t = String(raw ?? '')
   t = t.replace(/[(\[{]([^)\]}]*)[)\]}]/g, (_m, n: string) => { if (n.trim()) notes.push(n.trim()); return ' ' })
-  t = t.toLowerCase().replace(/&/g, ' and ').replace(/['’`]/g, '').replace(/[^a-z0-9]+/g, ' ').trim()
+  t = t.toLowerCase().replace(/\bwide[\s-]*grip\b/g, ' ').replace(/&/g, ' and ').replace(/['’`]/g, '').replace(/[^a-z0-9]+/g, ' ').trim()
   const core: string[] = []
   let equip: Equipment | undefined
   for (const w0 of t.split(' ').filter(Boolean)) {
@@ -47,12 +54,14 @@ export function tidyName(raw: string): Tidy {
     if (STOP.has(w)) continue
     core.push(singular(w))
   }
-  return { core, equip, notes }
+  return { core, loose: core.filter((w) => !OPTIONAL.has(w)), equip, notes }
 }
 
 const coreKey = (core: string[]) => core.join(' ')
+/** Word order does not matter: "Triceps Overhead Extension" is "Overhead triceps extension". */
+const sortedKey = (core: string[]) => [...core].sort().join(' ')
 
-interface Entry { id: string; key: string; core: string[]; equip: Equipment; exact: boolean }
+interface Entry { id: string; key: string; skey: string; lkey: string; core: string[]; equip: Equipment; exact: boolean }
 let INDEX: Entry[] | undefined
 function index(): Entry[] {
   if (INDEX) return INDEX
@@ -62,7 +71,7 @@ function index(): Entry[] {
     names.forEach((n, i) => {
       const t = tidyName(n)
       // the library name's own equipment is the exercise's equipment
-      out.push({ id: e.id, key: coreKey(t.core), core: t.core, equip: e.equipment, exact: i >= 0 })
+      out.push({ id: e.id, key: coreKey(t.core), skey: sortedKey(t.core), lkey: sortedKey(t.loose), core: t.core, equip: e.equipment, exact: i >= 0 })
     })
   }
   INDEX = out
@@ -110,25 +119,31 @@ export const CLOSE_AT = 0.6
 export function matchExercise(raw: string, owned: Equipment[] = []): Match {
   const t = tidyName(raw)
   if (!t.core.length) return { kind: 'none' }
-  const key = coreKey(t.core)
+  const skey = sortedKey(t.core)
   const idx = index()
-  const hits = idx.filter((e) => e.key === key && (!t.equip || e.equip === t.equip))
+  let hits = idx.filter((e) => e.skey === skey && (!t.equip || e.equip === t.equip))
+  // "Flat DB Bench Press", "Seated DB Military Press", "Wide-Grip Lat Pulldowns": drop the describing words, but only when that points at exactly one exercise
+  if (!hits.length && t.loose.length && t.loose.length < t.core.length + 1) {
+    const lk = sortedKey(t.loose)
+    const loose = idx.filter((e) => (e.lkey === lk || e.skey === lk) && (!t.equip || e.equip === t.equip))
+    if (new Set(loose.map((h) => h.id)).size === 1) hits = loose
+  }
   if (hits.length) {
     const ids = [...new Set(hits.map((h) => h.id))]
     const pick = ids.find((id) => owned.includes(byId(id).equipment)) ?? ids.find((id) => byId(id).equipment === 'bodyweight') ?? ids[0]
     const viaName = tidyName(byId(pick).name)
-    return { kind: 'exact', id: pick, via: coreKey(viaName.core) === key ? 'name' : 'nickname' }
+    return { kind: 'exact', id: pick, via: sortedKey(viaName.core) === skey ? 'name' : 'nickname' }
   }
   // the name matches but with other equipment (e.g. "cable squat"): not exact, so ask
   const scored = new Map<string, number>()
   for (const e of idx) {
     let s = similarity(t.core, e.core)
-    if (t.equip && e.equip !== t.equip) s -= 0.15
+    if (t.equip && e.equip !== t.equip) s -= 0.25
     if (s > (scored.get(e.id) ?? 0)) scored.set(e.id, s)
   }
   const ranked = [...scored.entries()].sort((a, b) => b[1] - a[1])
   const [bestId, best] = ranked[0] ?? ['', 0]
-  if (best >= CLOSE_AT) return { kind: 'close', id: bestId, score: Math.round(best * 100) / 100, others: ranked.slice(1, 4).filter(([, s]) => s >= CLOSE_AT - 0.1).map(([id]) => id) }
+  if (best >= CLOSE_AT) return { kind: 'close', id: bestId, score: Math.round(best * 100) / 100, others: ranked.slice(1, 6).filter(([, s]) => s >= CLOSE_AT - 0.1).map(([id]) => id).sort((a, b) => Number(!!t.equip && byId(b).equipment === t.equip) - Number(!!t.equip && byId(a).equipment === t.equip)).slice(0, 3) }
   return { kind: 'none' }
 }
 
