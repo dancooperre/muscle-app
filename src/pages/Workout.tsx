@@ -143,7 +143,7 @@ export default function Workout() {
   const custom = cday ? toSession(cday, { loadout, progress, deload, startKg, refKg, asked: (eq, kg) => !!gearAsked[gearKey(eq, kg)] }, date) : undefined
 
   /** Sets from their last 3 workouts. Quiet on deload, light and Spent days. */
-  const bad = !extra && date === todayStr && !session && isBadDay(checks[date])
+  const bad = !extra && date === todayStr && !session && isBadDay(checks[date], profile.age)
   const easyDay = extra || deload || !!day.shrunk || !!day.spent || bad
   const rotate = !cday && prefs.rotate !== false // their own plan is done the way they wrote it
   const suggested = (list: PlannedExercise[]): PlannedExercise[] => {

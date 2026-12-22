@@ -823,6 +823,8 @@ As built: src/lib/dayline.ts (the line, the words, how much room each goal has),
 - Hours of sleep in the daily check. Research how sleep changes training. A short night gives a kinder, lighter day and more encouragement.
 - Watches and rings: see "Needs Dan".
 
+As built: src/lib/sleep.ts (hours needed by age from the CDC, how short a night was, the week, bedtime), src/data/pep.ts (kind words and sleep tips: add a line for more variety), src/components/HoursPicker.tsx, DayCheckCard.tsx (Plan and Workout) and SleepCard.tsx (Progress). Hours are saved in `store.checks[date].hours`. More than an hour under what their age needs makes the workout one set shorter through the same `isBadDay` as before, with "I want the full workout" one tap away. The bedtime reminder (kind `bed`) is off until they switch it on, and is the only one that may go off in the quiet hours.
+
 **9I. Timeline**
 - Day 1 to year 1, then 1 to 5 years, then 5 to 10, made one section at a time. Big badges with small ones between them. A button shows the whole story, and the year summary looks back on the milestones.
 

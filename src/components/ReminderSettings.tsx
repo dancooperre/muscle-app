@@ -108,7 +108,7 @@ function Settings({ p }: { p: Profile }) {
             {time('I wake up at', 'wake')}{time('I go to bed at', 'sleep')}
             {time('Quiet from', 'quietFrom')}{time('Quiet until', 'quietTo')}
           </div>
-          <p className="mt-2 text-xs text-muted">Nothing goes off in your quiet hours. Meal reminders are spread between waking up and 3 hours before bed.</p>
+          <p className="mt-2 text-xs text-muted">Nothing goes off in your quiet hours, except a bedtime reminder if you switch it on. Meal reminders are spread between waking up and 3 hours before bed.</p>
         </>
       )}
       <Button variant="secondary" block icon="bell" className="mt-4" onClick={() => void test()}>Test reminder</Button>

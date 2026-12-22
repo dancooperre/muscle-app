@@ -61,9 +61,9 @@ export function effectiveMethods(methods: RemindMethod[], caps: Caps): RemindMet
 }
 
 // ---- reminder text -----------------------------------------------------------
-export type ReminderKind = 'morning' | 'workout' | 'meal' | 'shake' | 'checkin'
-export const KINDS: ReminderKind[] = ['morning', 'workout', 'meal', 'shake', 'checkin']
-export const KIND_LABEL: Record<ReminderKind, string> = { morning: "The day's plan", workout: 'Workout', meal: 'Meals', shake: 'Shake', checkin: 'Sunday check-in' }
+export type ReminderKind = 'morning' | 'workout' | 'meal' | 'shake' | 'checkin' | 'bed'
+export const KINDS: ReminderKind[] = ['morning', 'workout', 'meal', 'shake', 'checkin', 'bed']
+export const KIND_LABEL: Record<ReminderKind, string> = { morning: "The day's plan", workout: 'Workout', meal: 'Meals', shake: 'Shake', checkin: 'Sunday check-in', bed: 'Bedtime' }
 
 /**
  * Templates keep a {name} placeholder. The phone fills it in, so the name never has to be sent
@@ -75,10 +75,11 @@ export const TEMPLATES: Record<ReminderKind, string> = {
   meal: 'Hey {name}, time to eat. Tick it off in the app.',
   shake: 'Hey {name}, shake time.',
   checkin: 'Hey {name}, time for your Sunday check-in. Weigh in, see your week and plan the next one.',
+  bed: 'Hey {name}, bed in 30 minutes. Put the screens away. Sleep is when your muscles grow.',
 }
 
 export function kindsFor(count: RemindCount): ReminderKind[] {
-  return count === 'morning' ? ['morning'] : count === 'workouts' ? ['morning', 'workout', 'checkin'] : [...KINDS]
+  return count === 'morning' ? ['morning'] : count === 'workouts' ? ['morning', 'workout', 'checkin'] : KINDS.filter((k) => k !== 'bed') // bedtime is only on when they ask for it
 }
 
 export function fillTemplate(template: string, name: string | undefined, vars: Record<string, string | number> = {}): string {
@@ -133,14 +134,14 @@ export interface ScheduleInput {
 const PLAIN_MORNING = 'Hey {name}, today: {workout}. Eat good meals and drink enough.'
 export const startOf = (date: string, slots: Record<string, DaySlot>, start: string): string => slots[date]?.start ?? (isTime(start) ? start : '18:00')
 
-/** Every reminder for these days, oldest first. Nothing goes off in the quiet hours. */
+/** Every reminder for these days, oldest first. Nothing goes off in the quiet hours, except the bedtime they asked for. */
 export function buildSchedule(i: ScheduleInput): Reminder[] {
   const t = { ...DEFAULT_REMIND, ...i.times }, on = t.on ?? kindsFor(i.count), out: Reminder[] = []
   for (const d of i.days) {
     const vars = { workout: d.focus === 'Rest' ? 'a rest day' : d.label ? `your ${d.label} workout` : `your ${d.focus} workout`, kcal: d.kcal, protein: d.protein }
     const add = (kind: ReminderKind, at: number, id = kind as string) => {
       const x = new Date(at), hm = `${String(x.getHours()).padStart(2, '0')}:${String(x.getMinutes()).padStart(2, '0')}`
-      if (!on.includes(kind) || isQuiet(hm, t.quietFrom, t.quietTo)) return
+      if (!on.includes(kind) || (kind !== 'bed' && isQuiet(hm, t.quietFrom, t.quietTo))) return
       const template = kind === 'morning' && i.plain ? PLAIN_MORNING : TEMPLATES[kind]
       out.push({ id: `${d.date}-${id}`, kind, at, template, text: fillTemplate(template, i.name, vars) })
     }
@@ -148,13 +149,15 @@ export function buildSchedule(i: ScheduleInput): Reminder[] {
     if (d.focus !== 'Rest' && !d.done) add('workout', atTime(d.date, startOf(d.date, i.slots, i.start)) - t.lead * 60_000)
     mealTimes(i.meals, t.wake, t.sleep).forEach((m, k) => add('meal', atTime(d.date, m), `meal${k + 1}`))
     add('shake', atTime(d.date, t.shake))
+    // a bedtime after midnight belongs to the evening before it
+    add('bed', atTime(d.date, t.sleep) + (mins(t.sleep) < mins(t.wake) ? 86400_000 : 0) - 30 * 60_000)
     if (weekdayIndex(parseYmd(d.date)) === 6) add('checkin', atTime(d.date, t.checkin))
   }
   // at the same minute the plan for the day comes last, because only the last one is shown
   return out.sort((a, b) => a.at - b.at || Number(a.kind === 'morning') - Number(b.kind === 'morning'))
 }
 
-const TITLE: Record<ReminderKind, string> = { morning: "Today's plan", workout: 'Workout', meal: 'Time to eat', shake: 'Shake', checkin: 'Sunday check-in' }
+const TITLE: Record<ReminderKind, string> = { morning: "Today's plan", workout: 'Workout', meal: 'Time to eat', shake: 'Shake', checkin: 'Sunday check-in', bed: 'Bedtime' }
 /** Workouts as calendar events. */
 export function workoutEvents(i: Pick<ScheduleInput, 'days' | 'slots' | 'start' | 'name'> & { full: number; alarms: number[] }): CalEvent[] {
   return i.days.filter((d) => d.focus !== 'Rest').map((d) => {

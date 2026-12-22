@@ -5,6 +5,7 @@ import type { TypedMax } from '../lib/typedmax'
 import BodyInput from '../components/BodyInput'
 import { saveBackupFile } from '../lib/savebackup'
 import { Medal, TrackBar, useBadges } from '../components/badges'
+import SleepCard from '../components/SleepCard'
 import TrendChart from '../components/TrendChart'
 import WeightChart from '../components/WeightChart'
 import { resultLine } from '../components/WeightCheck'
@@ -112,6 +113,8 @@ function Mine({ p }: { p: Profile }) {
             <Button size="sm" variant="secondary" onClick={() => s.setTuning({ ...tuning, quiet: { ...tuning.quiet, level: ymd(addDays(parseYmd(today), 21)) } })}>Stay here</Button></div>
         </Card>
       )}
+
+      {prefs.dayCheck !== false && <SleepCard p={p} />}
 
       <Strength sessions={sessions} logs={logs} typed={s.typedMax} units={units} />
 

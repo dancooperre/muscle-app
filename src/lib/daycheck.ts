@@ -1,19 +1,21 @@
 import { changeSets, type Layout } from './blocks'
 import type { SessionLog } from './session'
 import type { Daily } from './trend'
+import { hoursText, nightOf, okHours } from './sleep'
 import { cleanDaily } from './tuning'
 
 export type Sleep = 'good' | 'okay' | 'bad'
 export type Sore = 'none' | 'some' | 'very'
 /** How they feel today. `full` = they want the whole workout anyway. */
-export interface DayCheck { sleep?: Sleep; sore?: Sore; full?: boolean }
+export interface DayCheck { /** hours slept, in halves */ hours?: number; sleep?: Sleep; sore?: Sore; full?: boolean }
 
-export const badReason = (c: DayCheck | undefined): string | undefined => {
-  const why = [c?.sleep === 'bad' && 'you slept badly', c?.sore === 'very' && 'you are very sore'].filter(Boolean)
+export const badReason = (c: DayCheck | undefined, age?: number): string | undefined => {
+  const short = c?.hours !== undefined && ['short', 'tiny'].includes(nightOf(c.hours, age))
+  const why = [short ? `you slept ${hoursText(c!.hours!)}` : c?.sleep === 'bad' && 'you slept badly', c?.sore === 'very' && 'you are very sore'].filter(Boolean)
   return why.length ? why.join(' and ') : undefined
 }
-/** A bad night or a very sore body makes today's workout one set shorter, unless they want it all. */
-export const isBadDay = (c: DayCheck | undefined): boolean => !!badReason(c) && !c?.full
+/** A short or bad night, or a very sore body makes today's workout one set shorter, unless they want it all. */
+export const isBadDay = (c: DayCheck | undefined, age?: number): boolean => !!badReason(c, age) && !c?.full
 
 const MIN = 2
 /** One set less for every exercise, one round less for every circuit. Never below 2, and only once per workout. */
@@ -45,6 +47,6 @@ const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !
 export const cleanMeasures = (v: unknown): Measures => Object.fromEntries(PARTS.flatMap(({ id }) => { const d = isObj(v) ? cleanDaily(v[id], 10, 250) : {}; return Object.keys(d).length ? [[id, d]] : [] }))
 export function cleanChecks(v: unknown): Record<string, DayCheck> {
   return Object.fromEntries(Object.entries(isObj(v) ? v : {}).flatMap(([k, c]) => (/^\d{4}-\d{2}-\d{2}$/.test(k) && isObj(c) ? [[k, {
-    ...(['good', 'okay', 'bad'].includes(c.sleep as string) ? { sleep: c.sleep as Sleep } : {}), ...(['none', 'some', 'very'].includes(c.sore as string) ? { sore: c.sore as Sore } : {}), ...(c.full === true ? { full: true } : {}),
+    ...(okHours(c.hours) ? { hours: c.hours } : {}), ...(['good', 'okay', 'bad'].includes(c.sleep as string) ? { sleep: c.sleep as Sleep } : {}), ...(['none', 'some', 'very'].includes(c.sore as string) ? { sore: c.sore as Sore } : {}), ...(c.full === true ? { full: true } : {}),
   }]] : [])))
 }
