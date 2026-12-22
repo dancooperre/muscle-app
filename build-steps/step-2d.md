@@ -23,6 +23,24 @@ Needs Step 2C. Adds to gym mode (src/components/GymMode.tsx, src/lib/gym.ts, src
 - Save the plan and what they really did separately for every set.
 - After the workout, the finish screen has "Change what I did" for sets, reps and weight. Finished workouts can be fixed later too. Any fix updates the next targets, records and suggestions, and never changes the original plan numbers.
 
+**First week: find your starting strength**
+- Week 1 is a "Find your strength" week for new users. Everyone else gets the offer once after the update, and it can be skipped or run again from Settings. Say why: "This week we learn what you can lift, so every weight after this fits you."
+- Test each lift the first time it comes up that week. No more than 2 hard tests in one workout. Do the rest of that day's sets as normal, a little lighter. A lift that is not tested in week 1 gets tested the next time it comes up.
+- Work up in steps: a light set, a medium set, then the test set. Give 2 to 3 minutes of rest before the test set. Ask how the medium set felt to pick the test weight.
+
+| Who | Big lifts | Smaller lifts, machines and dumbbells |
+| --- | --- | --- |
+| New, under 18, or a sore spot | No max test. 8 to 10 clean reps, stop with 2 to 3 left | Same |
+| Beginner and Intermediate | The heaviest weight they can do for about 5 clean reps, stop when the next rep would not be clean | 8 to 10 clean reps, stop with about 1 left |
+| Advanced | 5-rep test, or choose a true 1 to 3 rep max with a spotter or safety bars | 8 to 10 clean reps, stop with about 1 left |
+
+- No spotter and no safety bars: test with dumbbells or a machine instead of a heavy barbell press or squat. Never test a true max alone.
+- Work out the estimated max from the test: divide the weight by 0.87 for 5 reps, 0.80 for 8 and 0.75 for 10 (NSCA training load chart), and use the reps in between the same way. Count the reps they had left. Call it "estimated max". Bodyweight exercises save best clean reps instead, with no percentages.
+- From week 2, starting weights come from the estimated max, rounded down to what they can load: big lifts start at 70% to 75% and build to 80%, smaller lifts 65% to 75%. Keep the rep ranges: big lifts 6 to 10, others 8 to 12. New lifters start at the low end.
+- If they set their own weight on the start list, theirs wins. Point it out once if it is above 85% of the estimated max.
+- Update the estimate from later good sets of 10 reps or fewer, so nobody needs another test week. Show it on the exercise with a "Why this?" note.
+- Only Beginner level and above see "New record" for an estimated max.
+
 **Steady weeks and push weeks**
 - Most weeks the weight stays at the user's set weight, and only the reps build up.
 - When an exercise has earned more weight under the progression rules, offer it instead of changing it silently: "Push week: try 140 lb on bench? You hit every rep at 135 lb twice." Buttons: "Let's go" and "Stay at 135".
@@ -86,6 +104,9 @@ Done when:
 - [ ] Marking the bike as missing swaps it for a no-equipment warm-up today only.
 - [ ] Weights set on the start list are the ones used all the way through the workout.
 - [ ] Fixing a finished workout updates the next target. The planned numbers are still saved.
+- [ ] Week 1 has no more than 2 hard tests per workout, and never a heavy barbell test without a spotter or safety bars.
+- [ ] A 5-rep test at 174 lb gives an estimated max of 200 lb, and week 2 starts at 140 to 150 lb, rounded down to loadable weights.
+- [ ] New lifters, under-18s and sore spots never get a max test.
 - [ ] An earned increase is offered, not forced. "Stay" keeps the weight for 2 weeks.
 - [ ] Closing the app mid-loop and coming back 10 minutes later logs nothing extra and asks "Still going?"
 - [ ] A 3-person rotation gives everyone every exercise once a round, and always gives the bench a spotter.
