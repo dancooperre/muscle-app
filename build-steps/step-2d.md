@@ -1,4 +1,4 @@
-## Step 2D: Start loop, partners, spotter and set suggestions
+## Step 2D: Start screen, start loop, partners, spotter and set suggestions
 
 Needs Step 2C. Adds to gym mode (src/components/GymMode.tsx, src/lib/gym.ts, src/lib/blocks.ts, src/lib/progress.ts). Keep the manual "Done" mode, all saved data and the current quiz working. Do not copy RackCoach's design, sounds or wording.
 
@@ -7,6 +7,14 @@ Needs Step 2C. Adds to gym mode (src/components/GymMode.tsx, src/lib/gym.ts, src
 - With 2 or more: "Will someone spot you on the big presses?" Yes or No.
 - Just me: "Do you have a spotter or safety bars?" Spotter, Safety bars, or Neither. For Neither, say: "That's okay. We'll go a little lighter so you don't have to fail."
 - Only ask about a spotter when today has a lift that uses one. Save the answers with that day's workout.
+
+**Warm-up and cool-down choice** (on that same screen, every time a workout starts)
+- "What are you doing today?" Full workout (default), Skip warm-up, Skip cool-down, or Just the main workout. Show the total time next to each choice.
+- If a warm-up or cool-down is included, list the equipment it uses, for example "Easy bike", and ask "Do you have these available right now?" Yes, or tap the ones that are missing. Swap each missing one for something that needs no equipment, such as marching on the spot, a brisk walk or moving stretches. This changes today only, not the saved equipment.
+- Don't ask about equipment if nothing in those parts needs any.
+- Skipping the warm-up drops the cardio and stretches but offers "Keep the light sets of your first big lift? About 2 min." Yes is the default for heavy barbell lifts.
+- The choice is for today only and never changes the default times. No guilt messages. A skipped part never counts as a missed or unfinished workout.
+- In gym mode, a "Skip to main workout" button shows during the warm-up, and "Finish now" shows once the main workout is done, for people who run short of time.
 
 **Start loop**
 - Gym mode gets one large Start button and a Hands-free switch (on by default, remembered). Off keeps the current tap "Done" mode.
@@ -59,6 +67,8 @@ Needs Step 2C. Adds to gym mode (src/components/GymMode.tsx, src/lib/gym.ts, src
 
 Done when:
 - [ ] One tap on Start runs a 4-exercise, 3-round circuit from top to bottom, rests, goes back to the top and finishes, with no other taps except ratings.
+- [ ] "Just the main workout" starts at the first big lift, updates the total time, and leaves the default times unchanged.
+- [ ] Marking the bike as missing swaps it for a no-equipment warm-up today only.
 - [ ] Closing the app mid-loop and coming back 10 minutes later logs nothing extra and asks "Still going?"
 - [ ] A 3-person rotation gives everyone every exercise once a round, and always gives the bench a spotter.
 - [ ] No spotter and no safety bars: an Advanced lifter is offered a dumbbell press, and keeping the barbell lowers it by about 5% to a loadable weight. The saved barbell target stays the same.
