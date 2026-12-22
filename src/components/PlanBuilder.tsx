@@ -97,14 +97,14 @@ export default function PlanBuilder({ day, units, profile, onChange }: Props) {
                 <div
                   onDragOver={(e) => { if (drag && b.part === 'workout' && drag.block !== b.id) { e.preventDefault(); setOver(b.id) } }}
                   onDragLeave={() => setOver(undefined)}
-                  onDrop={(e) => { e.preventDefault(); if (drag) apply(makeCircuit(day, drag.item, b.items[b.items.length - 1].id), 'Made a circuit'); setDrag(undefined); setOver(undefined) }}>
+                  onDrop={(e) => { e.preventDefault(); if (drag) apply(makeCircuit(day, drag.item, b.items[b.items.length - 1].id), 'Made a rotation'); setDrag(undefined); setOver(undefined) }}>
                   <div className="flex items-start gap-2">
                     {b.part === 'workout' && b.items[0].type === 'lift' && !circuit && (
                       <span draggable onDragStart={(e) => { e.dataTransfer.setData('text/plain', b.items[0].id); e.dataTransfer.effectAllowed = 'move'; setDrag({ item: b.items[0].id, block: b.id }) }} onDragEnd={() => { setDrag(undefined); setOver(undefined) }}
-                        className="mt-1 hidden cursor-grab select-none rounded-lg bg-surface2 px-2 py-2 text-muted [@media(hover:hover)]:block" aria-hidden title="Drag to reorder, or drop onto another exercise to make a circuit">⠿</span>
+                        className="mt-1 hidden cursor-grab select-none rounded-lg bg-surface2 px-2 py-2 text-muted [@media(hover:hover)]:block" aria-hidden title="Drag to reorder, or drop onto another exercise to make a rotation">⠿</span>
                     )}
                     <div className="min-w-0 flex-1">
-                      {circuit && <p className="mb-1 text-sm font-bold text-accent">Circuit · {b.items.length} exercises</p>}
+                      {circuit && <p className="mb-1 text-sm font-bold text-accent">Rotation · {b.items.length} exercises</p>}
                       {b.items.map((it, k) => (
                         <ItemEditor key={it.id} it={it} name={nameOf(it)} block={b} index={k} day={day} units={units} apply={apply}
                           canJoinUp={b.part === 'workout' && it.type === 'lift' && !circuit && b.items.length === 1 && firstLift?.id !== it.id}
@@ -114,13 +114,13 @@ export default function PlanBuilder({ day, units, profile, onChange }: Props) {
                       {circuit && (
                         <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-line pt-2">
                           <Stepper label="rounds" value={b.rounds ?? 3} min={1} max={MAX_ROUNDS} onChange={(n) => apply(setRounds(day, b.id, n))} />
-                          <Button variant="secondary" size="sm" onClick={() => apply(splitCircuit(day, b.id), 'Circuit split into single exercises')}>Split circuit</Button>
+                          <Button variant="secondary" size="sm" onClick={() => apply(splitCircuit(day, b.id), 'Rotation split into single exercises')}>Split rotation</Button>
                         </div>
                       )}
                     </div>
                     <div className="flex shrink-0 flex-col gap-1">
-                      <button aria-label={`Move ${circuit ? 'circuit' : nameOf(b.items[0])} up`} disabled={first} onClick={() => apply(moveBlock(day, b.id, -1), 'Moved up')} className="flex size-11 items-center justify-center rounded-xl border border-line bg-surface2 disabled:opacity-30"><Icon name="up" size={18} /></button>
-                      <button aria-label={`Move ${circuit ? 'circuit' : nameOf(b.items[0])} down`} disabled={last} onClick={() => apply(moveBlock(day, b.id, 1), 'Moved down')} className="flex size-11 items-center justify-center rounded-xl border border-line bg-surface2 disabled:opacity-30"><Icon name="down" size={18} /></button>
+                      <button aria-label={`Move ${circuit ? 'rotation' : nameOf(b.items[0])} up`} disabled={first} onClick={() => apply(moveBlock(day, b.id, -1), 'Moved up')} className="flex size-11 items-center justify-center rounded-xl border border-line bg-surface2 disabled:opacity-30"><Icon name="up" size={18} /></button>
+                      <button aria-label={`Move ${circuit ? 'rotation' : nameOf(b.items[0])} down`} disabled={last} onClick={() => apply(moveBlock(day, b.id, 1), 'Moved down')} className="flex size-11 items-center justify-center rounded-xl border border-line bg-surface2 disabled:opacity-30"><Icon name="down" size={18} /></button>
                     </div>
                   </div>
                 </div>
@@ -209,12 +209,12 @@ function ItemEditor({ it, name, block, index, day, units, apply, canJoinUp, canJ
             <input className={cx(inputCls, 'mt-1')} value={it.note ?? ''} maxLength={200} onChange={(e) => apply(it.type === 'lift' ? patchLift(day, it.id, { note: e.target.value || undefined }) : patchMove(day, it.id, { note: e.target.value || undefined }))} /></label>
           <div className="flex flex-wrap gap-2">
             {circuit && <>
-              <Button variant="secondary" size="sm" disabled={index === 0} onClick={() => apply(moveWithin(day, it.id, -1), 'Moved up in the circuit')} aria-label={`Move ${name} up in the circuit`}>Up in circuit</Button>
-              <Button variant="secondary" size="sm" disabled={index === block.items.length - 1} onClick={() => apply(moveWithin(day, it.id, 1), 'Moved down in the circuit')} aria-label={`Move ${name} down in the circuit`}>Down in circuit</Button>
-              <Button variant="secondary" size="sm" onClick={() => apply(splitOut(day, it.id), `${name} taken out of the circuit`)}>Take out of circuit</Button>
+              <Button variant="secondary" size="sm" disabled={index === 0} onClick={() => apply(moveWithin(day, it.id, -1), 'Moved up in the rotation')} aria-label={`Move ${name} up in the rotation`}>Up in rotation</Button>
+              <Button variant="secondary" size="sm" disabled={index === block.items.length - 1} onClick={() => apply(moveWithin(day, it.id, 1), 'Moved down in the rotation')} aria-label={`Move ${name} down in the rotation`}>Down in rotation</Button>
+              <Button variant="secondary" size="sm" onClick={() => apply(splitOut(day, it.id), `${name} taken out of the rotation`)}>Take out of rotation</Button>
             </>}
-            {canJoinUp && <Button variant="secondary" size="sm" disabled={circuitFull} onClick={() => apply(addToCircuit(day, it.id), `${name} added to the circuit above`)}>Add to circuit above</Button>}
-            {canJoinNext && <Button variant="secondary" size="sm" onClick={() => apply(addToCircuit(day, it.id, true), `${name} joined with the next exercise`)}>Circuit with next</Button>}
+            {canJoinUp && <Button variant="secondary" size="sm" disabled={circuitFull} onClick={() => apply(addToCircuit(day, it.id), `${name} added to the rotation above`)}>Add to rotation above</Button>}
+            {canJoinNext && <Button variant="secondary" size="sm" onClick={() => apply(addToCircuit(day, it.id, true), `${name} joined with the next exercise`)}>Rotate with next</Button>}
             <Button variant="danger" size="sm" onClick={() => apply(removeItem(day, it.id), `${name} removed`)} aria-label={`Remove ${name}`}>Remove</Button>
           </div>
         </div>

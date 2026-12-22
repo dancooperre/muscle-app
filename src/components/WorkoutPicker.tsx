@@ -1,0 +1,226 @@
+import { useMemo, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { getExercise, repUnit, type Exercise } from '../data/exercises'
+import { partOf } from '../data/parts'
+import { fmtMinutes, layoutTimes, type Block, type Layout } from '../lib/blocks'
+import { noLoadLabel, type Loadout } from '../lib/loading'
+import { MUSCLE_TABS, PICK_LABEL, caution, findExercises, insteadOf, rankLabel, ranked, tabOf, type Recommendation } from '../lib/picker'
+import type { GenProfile } from '../lib/program'
+import { canRotate, hasRotations, isRotation } from '../lib/rotation'
+import type { ExerciseLog, PickId, SessionLog } from '../lib/session'
+import { fmtWeight } from '../lib/units'
+import { Badge, Button, Card, Chip, Why, cx, inputCls } from './ui'
+import Icon from './Icon'
+import Thumb from './Thumb'
+
+const cap = (s: string) => s[0].toUpperCase() + s.slice(1)
+const partText = (e: Exercise) => cap(partOf(e) ?? 'your own exercise')
+
+/** The three recommended workouts. One tap uses one. */
+export function WorkoutPicks({ list, pick, onPick, onUndo }: { list: Recommendation[]; pick: PickId; onPick: (id: PickId) => void; onUndo?: () => void }) {
+  const now = list.find((r) => r.id === pick) ?? list[0]
+  return (
+    <Card help="picks">
+      <h2 className="text-lg font-bold">Pick your workout</h2>
+      <div className="mt-3 space-y-2" role="group" aria-label="Recommended workouts">
+        {list.map((r) => {
+          const on = r.id === now.id
+          return (
+            <button key={r.id} aria-pressed={on} onClick={() => !on && onPick(r.id)} className={cx('flex min-h-14 w-full items-center gap-3 rounded-2xl border p-3 text-left transition active:scale-[.99]', on ? 'border-accent bg-accent/15' : 'border-line bg-surface2')}>
+              <span aria-hidden className={cx('flex size-6 shrink-0 items-center justify-center rounded-full border-2', on ? 'border-accent bg-accent text-accent-ink' : 'border-muted')}>{on && <Icon name="check" size={14} strokeWidth={3} />}</span>
+              <span className="min-w-0 flex-1">
+                <span className="flex flex-wrap items-center gap-x-2 gap-y-1"><span className="min-w-0 break-words font-bold">{r.title}</span><Badge tone={r.id === 'first' ? 'accent' : 'neutral'}>{PICK_LABEL[r.id]}</Badge></span>
+                <span className="mt-0.5 block text-sm text-muted">{r.planned.length} exercises: {r.planned.slice(0, 3).map((x) => getExercise(x.exId).name).join(', ')}{r.planned.length > 3 ? ' and more' : ''}</span>
+              </span>
+            </button>
+          )
+        })}
+      </div>
+      {onUndo && <Button variant="ghost" size="sm" icon="undo" className="mt-1" onClick={onUndo}>Undo</Button>}
+      <Why>{now.why} Change anything below. It is only a suggestion.</Why>
+    </Card>
+  )
+}
+
+interface ListProps {
+  session: SessionLog
+  layout: Layout
+  units: 'metric' | 'imperial'
+  gp: GenProfile
+  loadout: Loadout
+  /** the person's own plan: it keeps its order unless they ask for rotations */
+  own: boolean
+  onTick: (exId: string) => void
+  onUntick: (i: number) => void
+  onTrade: (i: number, exId: string) => void
+  onRotate: (on: boolean) => void
+}
+const tick = (on: boolean) => (
+  <span aria-hidden className={cx('flex size-7 shrink-0 items-center justify-center rounded-lg border-2', on ? 'border-accent bg-accent text-accent-ink' : 'border-muted')}>{on && <Icon name="check" size={18} strokeWidth={3} />}</span>
+)
+
+/** Today's exercises to tick, grouped by rotation, with the search bar on top. */
+export function WorkoutChecklist({ session, layout, units, gp, loadout, own, onTick, onUntick, onTrade, onRotate }: ListProps) {
+  const [open, setOpen] = useState<string | undefined>()
+  const [replacing, setReplacing] = useState<string | undefined>()
+  const [said, setSaid] = useState('')
+  const box = useRef<HTMLInputElement>(null)
+  const used = session.exercises.map((e) => e.exId)
+  const t = layoutTimes(layout, session)
+  const blocks = layout.blocks.filter((b) => b.part === 'workout')
+  const rotating = hasRotations(layout)
+  const swapAt = replacing ? used.indexOf(replacing) : -1
+  const say = (x: string) => setSaid(x)
+
+  const choose = (id: string) => {
+    if (swapAt >= 0) { onTrade(swapAt, id); say(`${getExercise(id).name} replaces ${getExercise(replacing!).name}`); setReplacing(undefined); setOpen(undefined); return }
+    const at = used.indexOf(id)
+    if (at < 0) { onTick(id); say(`${getExercise(id).name} added`) } else if (used.length > 1) { onUntick(at); say(`${getExercise(id).name} left out today`) }
+  }
+  const row = (e: ExerciseLog, i: number, rounds: boolean) => {
+    const ex = getExercise(e.exId), only = used.length < 2, isOpen = open === e.exId
+    const amount = `${e.plan.length} × ${e.target.reps}${repUnit(e.exId) === 'sec' ? ' sec' : ''}`
+    const choices = isOpen ? insteadOf(e.exId, gp, loadout, used, e.alts).slice(0, 3) : []
+    return (
+      <li key={e.exId} className="py-1">
+        <div className="flex flex-wrap items-center justify-end gap-x-1">
+          <button role="checkbox" aria-checked disabled={only} aria-label={`${ex.name}, ${partText(ex)}, ${amount}`} onClick={() => { onUntick(i); say(`${ex.name} left out today`) }} className="flex min-h-14 min-w-[min(100%,11rem)] flex-1 items-center gap-3 rounded-xl text-left">
+            {tick(true)}
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold">{ex.name}</span>
+              <span className="block text-sm text-muted">{partText(ex)} · {rounds ? `${e.target.reps}${repUnit(e.exId) === 'sec' ? ' sec' : ' reps'}` : amount} · <span className="whitespace-nowrap">{noLoadLabel(ex.equipment, e.target.kg) ?? fmtWeight(e.target.kg, units)}</span></span>
+            </span>
+          </button>
+          <button onClick={() => { setOpen(isOpen ? undefined : e.exId); setReplacing(undefined) }} aria-expanded={isOpen} aria-label={`Change ${ex.name}`} className="flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-xl px-2 text-sm font-semibold text-accent"><Icon name="swap" size={18} /><span className="hidden min-[360px]:inline">Change</span></button>
+        </div>
+        {isOpen && (
+          <div className="rise mb-2 rounded-2xl bg-surface2 p-3">
+            <p className="text-sm font-semibold">Do this instead</p>
+            {choices.length === 0 && <p className="mt-1 text-sm text-muted">Nothing else for this muscle fits your equipment. Search for any exercise.</p>}
+            <ul className="mt-1 divide-y divide-line">
+              {choices.map((c, k) => <li key={c.id}><button onClick={() => { onTrade(i, c.id); say(`${c.name} replaces ${ex.name}`); setOpen(undefined) }} className="flex min-h-14 w-full items-center gap-3 py-1 text-left">
+                <Thumb ex={c} /><span className="min-w-0 flex-1"><span className="flex flex-wrap items-center gap-x-2"><span className="font-semibold">{c.name}</span><Badge tone={k ? 'neutral' : 'accent'}>{rankLabel(k)}</Badge></span><span className="block text-sm text-muted">{partText(c)}</span></span><Icon name="swap" size={18} className="text-accent" />
+              </button></li>)}
+            </ul>
+            <div className="mt-1 flex flex-wrap gap-x-2">
+              <Button size="sm" variant="ghost" onClick={() => { setReplacing(e.exId); box.current?.focus(); box.current?.scrollIntoView({ block: 'center' }) }}>Search for another</Button>
+              {!ex.custom && <Link to={`/exercises/${e.exId}`} className="inline-flex min-h-11 items-center px-4 text-sm font-semibold text-accent">How to do it</Link>}
+            </div>
+          </div>
+        )}
+      </li>
+    )
+  }
+  let n = 0
+  const heading = (b: Block) => {
+    const ids = b.items.flatMap((it) => (it.type === 'lift' ? [getExercise(session.exercises[it.ex].exId)] : []))
+    return (
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+        <h3 className="font-bold text-accent">{b.items.length > 2 ? `Rotation ${++n}` : 'Pair'} · {b.rounds} {b.rounds === 1 ? 'round' : 'rounds'}</h3>
+        <p className="text-sm text-muted">{cap([...new Set(ids.flatMap((e) => e.primary.slice(0, 1)))].join(', '))}</p>
+      </div>
+    )
+  }
+
+  return (
+    <Card help="checklist">
+      <p className="sr-only" role="status" aria-live="polite">{said}</p>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+        <h2 className="text-lg font-bold">Today's exercises</h2>
+        <p className="text-sm text-muted">{used.length} exercises · about {fmtMinutes(t.partSec.workout)}</p>
+      </div>
+      <div className="mt-3"><ExerciseFinder ref={box} gp={gp} loadout={loadout} used={used} first={tabOf(used[0])} replacing={swapAt >= 0 ? getExercise(replacing!).name : undefined} onCancel={() => setReplacing(undefined)} onChoose={choose} canRemove={used.length > 1} /></div>
+
+      <div className="mt-3 space-y-3">
+        {blocks.map((b) => {
+          const rows = b.items.flatMap((it) => (it.type === 'lift' && session.exercises[it.ex] ? [row(session.exercises[it.ex], it.ex, isRotation(b))] : it.type === 'move' ? [<li key={it.id} className="flex min-h-11 items-center justify-between gap-3 text-sm"><span className="font-semibold">{it.name}</span><span className="text-muted">{fmtMinutes(it.seconds)}</span></li>] : []))
+          return isRotation(b)
+            ? <section key={b.id} className="rounded-2xl border border-accent/40 px-3 pb-1 pt-3">{heading(b)}<ul className="divide-y divide-line">{rows}</ul></section>
+            : <ul key={b.id} className="rounded-2xl border border-line px-3">{rows}</ul>
+        })}
+      </div>
+
+      {!!session.off?.length && (
+        <div className="mt-3">
+          <h3 className="text-sm font-semibold text-muted">Not today</h3>
+          <ul>{session.off.map((e) => (
+            <li key={e.exId}><button role="checkbox" aria-checked={false} aria-label={`${getExercise(e.exId).name}, add it back`} onClick={() => { onTick(e.exId); say(`${getExercise(e.exId).name} added`) }} className="flex min-h-12 w-full items-center gap-3 px-3 text-left text-muted">{tick(false)}<span className="min-w-0 flex-1">{getExercise(e.exId).name}</span></button></li>
+          ))}</ul>
+        </div>
+      )}
+
+      {(rotating || canRotate(session, layout)) && (
+        <div className="mt-3 rounded-2xl bg-surface2 p-3">
+          <p className="text-sm font-semibold">How do you want to do them?</p>
+          <div className="mt-2 grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-2" role="group" aria-label="Rotate or one at a time">
+            <Chip on={rotating} onClick={() => !rotating && onRotate(true)}>Rotate</Chip>
+            <Chip on={!rotating} onClick={() => rotating && onRotate(false)}>One at a time</Chip>
+          </div>
+          <p className="mt-2 text-sm text-muted">{rotating ? 'Do one set of each exercise in a rotation, then start again at the top until every round is done.' : 'Do all sets of one exercise, with a rest after each set.'}</p>
+          <Why>{own ? 'Your own plan keeps its order until you choose Rotate. That changes today only. ' : ''}Each rotation mixes different muscles. Your chest gets a break while your triceps or biceps work, so you wait less. Every round ends with a 90-second rest.</Why>
+        </div>
+      )}
+    </Card>
+  )
+}
+
+interface FinderProps {
+  gp: GenProfile
+  loadout: Loadout
+  used: string[]
+  /** the muscle that is open when they browse */
+  first?: string
+  replacing?: string
+  onCancel?: () => void
+  onChoose: (exId: string) => void
+  /** once a workout is running, exercises can be added but not taken out */
+  canRemove: boolean
+  ref?: React.Ref<HTMLInputElement>
+}
+const FEW = 6
+/** The search bar, and every exercise by muscle with the best three marked. */
+export function ExerciseFinder({ gp, loadout, used, first, replacing, onCancel, onChoose, canRemove, ref }: FinderProps) {
+  const [q, setQ] = useState('')
+  const [tab, setTab] = useState<string | undefined>()
+  const [all, setAll] = useState(false)
+  const found = useMemo(() => findExercises(q, gp, loadout), [q, gp, loadout])
+  const browse = useMemo(() => (tab ? ranked(tab, gp, loadout) : []), [tab, gp, loadout])
+  const searching = q.trim() !== ''
+  const list = searching ? found : browse
+  const shown = all ? list : list.slice(0, FEW)
+  const pick = (id: string) => { onChoose(id); if (searching) setQ(''); if (replacing) setTab(undefined) }
+  return (
+    <div data-help="find">
+      {replacing && <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-accent/15 px-3 text-sm"><p className="font-semibold">Pick what replaces {replacing}</p><Button size="sm" variant="ghost" onClick={onCancel}>Cancel</Button></div>}
+      <input ref={ref} type="search" className={inputCls} value={q} onChange={(e) => { setQ(e.target.value); setAll(false) }} placeholder="Search, for example bench or biceps" aria-label="Search for an exercise to add" enterKeyHint="search" autoComplete="off" />
+      {!searching && (
+        tab === undefined
+          ? <Button size="sm" variant="ghost" icon="list" onClick={() => { setTab(first ?? 'chest'); setAll(false) }}>See all exercises by muscle</Button>
+          : <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Muscle">
+              {MUSCLE_TABS.map((m) => <Chip key={m.id} on={tab === m.id} onClick={() => { setTab(m.id); setAll(false) }} className="px-3!">{m.label}</Chip>)}
+              <Button size="sm" variant="ghost" onClick={() => setTab(undefined)}>Close</Button>
+            </div>
+      )}
+      {searching && found.length === 0 && <p role="status" className="mt-2 text-sm text-muted">Nothing found. Try a muscle, such as chest, or a shorter word.</p>}
+      {shown.length > 0 && (
+        <ul className="mt-2 divide-y divide-line rounded-2xl border border-line bg-surface px-3" aria-label={searching ? 'Search results' : 'Exercises for this muscle'}>
+          {shown.map((e, i) => {
+            const on = used.includes(e.id), warn = caution(e, gp, loadout), label = !searching && !warn ? rankLabel(i) : undefined
+            return (
+              <li key={e.id}>
+                <button role="checkbox" aria-checked={on} disabled={on && (!canRemove || !!replacing)} aria-label={`${e.name}${label ? `, ${label}` : ''}${warn ? `, ${warn}` : ''}`} onClick={() => pick(e.id)} className="flex min-h-16 w-full items-center gap-3 py-1.5 text-left">
+                  {tick(on)}<Thumb ex={e} />
+                  <span className="min-w-0 flex-1">
+                    <span className="flex flex-wrap items-center gap-x-2"><span className="font-semibold">{e.name}</span>{label && <Badge tone={i ? 'neutral' : 'accent'}>{label}</Badge>}</span>
+                    <span className="block text-sm text-muted">{partText(e)}{warn ? ` · ${warn}` : ''}</span>
+                  </span>
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      {list.length > shown.length && <Button size="sm" variant="ghost" onClick={() => setAll(true)}>Show all {list.length}</Button>}
+    </div>
+  )
+}

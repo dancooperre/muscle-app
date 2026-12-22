@@ -24,6 +24,7 @@ Full approved overview: https://claude.ai/artifact/7jGz7BwcpYPxbt8KNTUwnW
 - Units: the first quiz question picks US (lb, feet and inches) or metric (kg, cm); Settings can switch later. Show every weight, height, food amount and shake amount through the helpers in src/lib/units.ts (fmtWeight, fmtHeight, fmtAmount), never hard-coded kg, cm, ml or g. Store metric internally.
 - Names: the quiz asks for the user's first name first. It is stored only on the phone (localStorage). Greet with greet(name) from src/lib/name.ts on Home, My plan and the Sunday check-in, and personalise reminder text on the phone only. Reminder templates keep a {name} placeholder (src/lib/reminders.ts); the notification server in Step 7 must only ever see the template, never the name, and the service worker fills {name} in on the device.
 - Workouts are saved to localStorage after every set (store.sessions), including the rest timer end time. Target weights always come from what the user owns (src/lib/loading.ts); never show a weight they cannot load.
+- Rotations: the app's own workouts group 3 or 4 exercises for different muscles (src/lib/rotation.ts). One set of each, 20 seconds to move, 90 seconds of rest after a round, then back to the top until every set is done. A rotation is a circuit block, and on screen it is called a rotation. See "Workout picks and rotations" below.
 - Show a short "Why this?" note next to every target or weight the app picks.
 - Finish one step at a time. Run npm test and npm run build before saying a step is done.
 - Commit to git at the end of each step with a clear message.
@@ -454,6 +455,19 @@ Done when:
 - [ ] A 3-person rotation gives everyone every exercise once a round, and always gives the bench a spotter.
 - [ ] Workouts saved before this step still show correctly.
 - [ ] Tests cover the loop and the rotation. All tests and the build pass.
+
+## Workout picks and rotations (added December 22, 2026)
+
+Dan's ask: the Workout tab is a checklist. The app recommends a workout, then a second and a third, and the person can change everything.
+
+As built:
+- "Pick your workout": Best fit for today (Recommended), Same muscles with other exercises (2nd pick), Short on time with 4 exercises (3rd pick). `recommend` in src/lib/picker.ts. With the person's own plan, that plan is always first and keeps its own order.
+- "Today's exercises": tick or untick, grouped by rotation. Unticked ones stay under "Not today". Change shows the three best replacements for the same muscle. A replacement for the same muscle is remembered, the way Swap is.
+- Search by name, nickname, muscle, part of a muscle or equipment, or see all exercises by muscle with the best three marked. Exercises that need missing equipment or can bother a sore spot are last and say so, but can be added. During a workout exercises can be added, not removed.
+- Rotations (src/lib/rotation.ts): the biggest lift leads. Two heavy leg lifts, two barbell lifts and the same part of a muscle are kept apart when possible. src/data/parts.ts names the part each exercise works (long head, upper chest, side shoulders). A strength test is done first on its own with full rest.
+- Everyone in a rotation does the same number of rounds, so set suggestions follow the lift that leads it.
+- "One at a time" switches rotations off (prefs.rotate).
+- Before the start everything is a draft in store.sessions with `started: false`, `pick` and `off`.
 
 ## Step 3: Exercise demos
 

@@ -195,7 +195,7 @@ export function nonCompeting(exIndex: number, s: SessionLog): number[] {
 // ---- editing --------------------------------------------------------------------------
 const mapBlock = (l: Layout, id: string, f: (b: Block) => Block): Layout => ({ blocks: l.blocks.map((b) => (b.id === id ? f(b) : b)) })
 
-const resizePlan = (e: ExerciseLog, n: number): ExerciseLog => {
+export const resizePlan = (e: ExerciseLog, n: number): ExerciseLog => {
   const keep = Math.max(n, e.sets.length, 1)
   if (keep === e.plan.length) return e
   const plan = e.plan.slice(0, keep)

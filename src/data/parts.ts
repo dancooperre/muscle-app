@@ -1,0 +1,29 @@
+import type { Exercise } from './exercises'
+
+/**
+ * The exact part of a muscle an exercise works hardest, where the angle or grip makes a difference.
+ * Anything not listed goes by its first main muscle. Used to rotate through different parts and to name them on screen.
+ */
+export const PART_OF: Record<string, string> = {
+  // chest
+  'incline-db-press': 'upper chest', 'incline-bench-press': 'upper chest', 'incline-machine-press': 'upper chest', 'decline-push-up': 'upper chest',
+  dip: 'lower chest', 'incline-push-up': 'lower chest',
+  // shoulders
+  'overhead-press': 'front shoulders', 'db-shoulder-press': 'front shoulders', 'machine-shoulder-press': 'front shoulders', 'pike-push-up': 'front shoulders',
+  'kb-press': 'front shoulders', 'incline-front-raise': 'front shoulders',
+  'lateral-raise': 'side shoulders', 'cable-lateral-raise': 'side shoulders', 'band-lateral-raise': 'side shoulders',
+  'rear-delt-fly': 'rear shoulders', 'reverse-pec-deck': 'rear shoulders', 'reverse-cable-fly': 'rear shoulders', 'face-pull': 'rear shoulders',
+  'band-pull-apart': 'rear shoulders', 'prone-y-raise': 'rear shoulders',
+  // triceps: arms overhead stretches the long head, arms at your sides works the outer and inner heads more
+  'overhead-triceps-extension': 'triceps, long head', 'skull-crusher': 'triceps, long head',
+  'triceps-pushdown': 'triceps, outer head', 'single-arm-pushdown': 'triceps, outer head', 'band-pushdown': 'triceps, outer head',
+  'one-arm-reverse-pushdown': 'triceps, inner head',
+  // biceps: arms behind you stretches the long head, arms in front works the short head more
+  'incline-db-curl': 'biceps, long head', 'concentration-curl': 'biceps, short head', 'hammer-curl': 'biceps, outer arm', 'reverse-cable-curl': 'forearms',
+  // calves: bent knees take the upper calf out of it
+  'seated-calf-raise': 'lower calves',
+  // core
+  'side-plank': 'side abs', 'russian-twist': 'side abs', 'kb-side-bend': 'side abs', 'kb-around-the-world': 'side abs', 'kb-seated-pass': 'side abs',
+  'hanging-leg-raise': 'lower abs', 'dead-bug': 'deep core',
+}
+export const partOf = (e: Pick<Exercise, 'id' | 'primary' | 'custom'>): string | undefined => (e.custom ? undefined : PART_OF[e.id] ?? e.primary[0])

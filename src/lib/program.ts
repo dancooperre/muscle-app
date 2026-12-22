@@ -6,6 +6,7 @@ import { gearOf, hasGear, isBodyweightOnly } from './equipment'
 import { BASE_SETS, FOCUS_SETS } from './plan'
 import { loadableFor, nearest, nextBelow, type Loadout } from './loading'
 import type { Target } from './progress'
+import { partOf } from '../data/parts'
 
 export const BIG_RANGE: [number, number] = [6, 10]
 export const OTHER_RANGE: [number, number] = [8, 12]
@@ -96,7 +97,7 @@ export const GENTLE_IDS = new Set([
   'seated-cable-row', 'chest-supported-row', 'dumbbell-rdl', 'step-up', 'band-row', 'band-pulldown', 'band-chest-press', 'inverted-row',
 ])
 
-function score(e: Exercise, slot: Slot, p: GenProfile): number {
+export function score(e: Exercise, slot: Pick<Slot, 'big'>, p: GenProfile): number {
   let s = 0
   if (p.gentle && GENTLE_IDS.has(e.id)) s += 6
   if (!!slot.big === e.big) s += 3
@@ -116,22 +117,29 @@ export interface SessionOptions {
   swaps?: Record<string, string>
   progress?: Record<string, Target>
   loadout: Loadout
+  /** how many exercises, when it is not worked out from the time and level */
+  count?: number
+  /** exercises to pass over when there is something else, for a second or third recommendation */
+  avoid?: ReadonlySet<string>
 }
 
 /** Build one session: exercises, sets, rep ranges and target weights. */
 export function generateSession(p: GenProfile, o: SessionOptions): PlannedExercise[] {
-  const want = exerciseCount(p.sessionMins, p.level)
+  const want = o.count ?? exerciseCount(p.sessionMins, p.level)
   const chosen: Exercise[] = []
   for (const slot of SLOTS[o.focus]) {
     if (chosen.length >= want) break
     if (p.gentle && slot.pattern === 'lunge') continue // lunges come later, once joints are used to the load
-    const pool = EXERCISES.filter((e) => e.pattern === slot.pattern && usable(e, p) && hasLoad(e, o) && !chosen.includes(e))
+    let pool = EXERCISES.filter((e) => e.pattern === slot.pattern && usable(e, p) && hasLoad(e, o) && !chosen.includes(e))
+    // a second exercise for the same muscle works another part of it when there is one
+    if (o.count) { const other = pool.filter((e) => !chosen.some((c) => partOf(c) === partOf(e))); if (other.length) pool = other }
     if (pool.length === 0) continue
-    const best = Math.max(...pool.map((e) => score(e, slot, p)))
-    const top = pool.filter((e) => score(e, slot, p) === best)
+    const points = (e: Exercise) => score(e, slot, p) - (o.avoid?.has(e.id) ? 20 : 0)
+    const best = Math.max(...pool.map(points))
+    const top = pool.filter((e) => points(e) === best)
     let pick = top[(o.sessionIndex ?? 0) % top.length]
     const swapped = o.swaps?.[pick.id] ? EXERCISES.find((e) => e.id === o.swaps![pick.id]) : undefined
-    if (swapped && usable(swapped, p) && !chosen.includes(swapped)) pick = swapped
+    if (swapped && usable(swapped, p) && !chosen.includes(swapped) && !o.avoid?.has(swapped.id)) pick = swapped
     chosen.push(pick)
   }
   if (!isBodyweightOnly(p.equipment)) mixBodyweight(chosen, want, p, o)
@@ -146,7 +154,7 @@ export function joinSessions(list: PlannedExercise[][]): PlannedExercise[] {
 }
 
 /** A weighted exercise needs sizes the user owns (e.g. kettlebells), otherwise it is skipped. */
-const hasLoad = (e: Exercise, o: Pick<SessionOptions, 'loadout'>) => loadableFor(e.equipment, o.loadout).length > 0
+export const hasLoad = (e: Exercise, o: Pick<SessionOptions, 'loadout'>) => loadableFor(e.equipment, o.loadout).length > 0
 
 const isFree = (e: Exercise) => e.equipment === 'bodyweight' || e.equipment === 'pullup'
 /** Bodyweight moves that help each kind of day, best first. */
@@ -162,11 +170,13 @@ export const MIX: Record<Focus, string[]> = {
  * People with equipment still get bodyweight moves where they help: push-ups, pull-ups and core.
  * If the session has none, one is added (or replaces the last accessory when the session is full).
  */
-export function mixBodyweight(chosen: Exercise[], want: number, p: GenProfile, o: Pick<SessionOptions, 'focus' | 'sessionIndex'>): void {
+export function mixBodyweight(chosen: Exercise[], want: number, p: GenProfile, o: Pick<SessionOptions, 'focus' | 'sessionIndex' | 'avoid'>): void {
   if (chosen.some(isFree)) return
   const options = MIX[o.focus].map((id) => EXERCISES.find((e) => e.id === id)!).filter((e) => usable(e, p) && !chosen.includes(e))
   if (options.length === 0) return
-  const add = options[(o.sessionIndex ?? 0) % options.length]
+  const fresh = options.filter((e) => !o.avoid?.has(e.id))
+  const from = fresh.length ? fresh : options
+  const add = from[(o.sessionIndex ?? 0) % from.length]
   if (chosen.length < want) { chosen.push(add); return }
   for (let i = chosen.length - 1; i >= 0; i--) {
     if (!chosen[i].big) { chosen[i] = add; return }

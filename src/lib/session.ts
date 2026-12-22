@@ -46,6 +46,8 @@ export interface ExerciseLog {
   /** the plan's own line for this exercise, so swapping away and back restores its sets, reps and weight */
   home?: HomeLine
 }
+/** The first, second or third recommended workout of the day. */
+export type PickId = 'first' | 'second' | 'third'
 export interface HomeLine { exId: string; range: [number, number]; target: Target; plan: PlannedSet[]; first: boolean; ask?: { reps: number }; lighter?: boolean; need?: { kg: number; eq: 'kettlebells' | 'dumbbells' } }
 /** One workout. Saved to the phone after every single set. */
 export interface SessionLog {
@@ -80,6 +82,10 @@ export interface SessionLog {
   crew?: Crew
   /** already made one set shorter for a bad day */
   trimmed?: boolean
+  /** before the start: exercises they unticked, so one tap brings them back */
+  off?: ExerciseLog[]
+  /** before the start: which recommendation this is. Missing = the first one. */
+  pick?: PickId
 }
 export const isStarted = (s: SessionLog | undefined): s is SessionLog => !!s && s.started !== false
 

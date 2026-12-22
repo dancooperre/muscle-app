@@ -90,7 +90,7 @@ export default function PlanImport({ units, equipment, daysPerWeek, onSave, onCa
           </label>
           {err && <p role="alert" className="mt-3 rounded-2xl border border-danger/60 bg-danger/10 p-3 text-sm">{err}</p>}
         </Card>
-        <Why label="How is it read?">One tab or heading per day. "3 × 8–10" is 3 sets of 8 to 10 reps. "85 lbs/hand" is 85 lb in each hand. "Rd 1" to "Rd 4" columns become a circuit. "25–30 min" with speed and incline is a timed cardio block. You review everything before it is saved.</Why>
+        <Why label="How is it read?">One tab or heading per day. "3 × 8–10" is 3 sets of 8 to 10 reps. "85 lbs/hand" is 85 lb in each hand. "Rd 1" to "Rd 4" columns become a rotation. "25–30 min" with speed and incline is a timed cardio block. You review everything before it is saved.</Why>
         <Button variant="ghost" block onClick={onCancel}>Back</Button>
       </div>
     )

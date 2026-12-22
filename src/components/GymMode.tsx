@@ -402,7 +402,7 @@ function StepScreen({ step, session, steps, layout, units, loadable, resting, ti
 
       <Tip ids={step.circuit ? ['gym', 'circuit'] : ['gym']} />
       <div>
-        <p className="text-sm font-semibold uppercase tracking-widest text-accent">{PART_LABEL[step.part]}{step.circuit ? ' · circuit' : ''}</p>
+        <p className="text-sm font-semibold uppercase tracking-widest text-accent">{PART_LABEL[step.part]}{step.circuit ? ' · rotation' : ''}</p>
         <h1 className="mt-1 text-4xl font-extrabold leading-tight [overflow-wrap:anywhere]">{step.name}</h1>
         {step.of > 1 && step.kind !== 'timed' && <p className="mt-1 text-xl font-bold tabular-nums">{step.circuit ? 'Round' : 'Set'} {step.round} of {step.of}</p>}
         {step.kind === 'light' && <p className="mt-1 text-sm text-muted">Light set. It does not count toward your workout.</p>}

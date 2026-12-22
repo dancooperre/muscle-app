@@ -70,7 +70,7 @@ export default function DayTable({ session, layout, prefs, units, live, locked, 
             )}
             <Card className="p-0! overflow-hidden">
               <div className="flex items-center justify-between gap-2 border-b border-line bg-surface2 px-3 py-2 text-xs">
-                <span className="font-bold">{b.kind === 'circuit' ? `Circuit · ${b.rounds} ${b.rounds === 1 ? 'round' : 'rounds'}` : b.kind === 'timed' ? 'Timed' : 'Straight sets'}</span>
+                <span className="font-bold">{b.kind === 'circuit' ? `Rotation · ${b.rounds} ${b.rounds === 1 ? 'round' : 'rounds'}` : b.kind === 'timed' ? 'Timed' : 'Straight sets'}</span>
                 <span className="tabular-nums text-muted">{clockLabel(prefs.startTime, bt.startSec)} · {fmtMinutes(bt.seconds)}</span>
               </div>
               <div className="divide-y divide-line">
@@ -109,7 +109,7 @@ function CircuitTools({ b, session, layout, edit, locked }: { b: Block; session:
         <Button variant="secondary" size="sm" disabled={!canAdd} onClick={() => edit((s, l) => linkWithNext(s, l, b.id))}>Add next exercise</Button>
         <Button variant="secondary" size="sm" disabled={locked} onClick={() => edit((s, l) => ({ session: s, layout: unlink(l, b.id, s) }))}>Split into separate exercises</Button>
       </div>
-      {!canAdd && !locked && <p className="text-xs text-muted">{b.items.length >= 6 ? 'A circuit holds up to 6 exercises.' : 'Add next exercise joins the straight-set exercise right below this circuit. Sets already logged cannot be re-shaped.'}</p>}
+      {!canAdd && !locked && <p className="text-xs text-muted">{b.items.length >= 6 ? 'A rotation holds up to 6 exercises.' : 'Add next exercise joins the straight-set exercise right below this rotation. Sets already logged cannot be re-shaped.'}</p>}
     </div>
   )
 }
@@ -186,12 +186,12 @@ function Row({ b, it, k, session, layout, prefs, units, live, locked, open, togg
           </div>
           {!live && !locked && b.part === 'workout' && b.kind === 'straight' && (
             <div className="flex flex-wrap gap-2">
-              <Button size="sm" variant="secondary" disabled={!canLinkNext(session, layout, b.id)} onClick={() => edit((s, l) => linkWithNext(s, l, b.id))}>Link with next (circuit)</Button>
+              <Button size="sm" variant="secondary" disabled={!canLinkNext(session, layout, b.id)} onClick={() => edit((s, l) => linkWithNext(s, l, b.id))}>Rotate with next</Button>
               <Button size="sm" variant="secondary" aria-label={`Move ${ex.name} up`} onClick={() => edit((s, l) => ({ session: s, layout: moveBlock(l, b.id, -1) }))}>Move up</Button>
               <Button size="sm" variant="secondary" aria-label={`Move ${ex.name} down`} onClick={() => edit((s, l) => ({ session: s, layout: moveBlock(l, b.id, 1) }))}>Move down</Button>
             </div>
           )}
-          {b.kind === 'circuit' && <Badge>Part of a circuit</Badge>}
+          {b.kind === 'circuit' && <Badge>Part of a rotation</Badge>}
         </div>
       )}
     </div>

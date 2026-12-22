@@ -127,6 +127,8 @@ function cleanSession(x: Obj): Obj {
     if ('max' in e && !(isObj(e.max) && fin(e.max.now))) delete y.max
     return y
   })
+  if ('off' in x) out.off = Array.isArray(x.off) ? x.off.filter((e) => isObj(e) && typeof e.exId === 'string' && hasExercise(e.exId) && isObj(e.target) && fin(e.target.kg) && fin(e.target.reps) && Array.isArray(e.range) && Array.isArray(e.sets) && Array.isArray(e.plan) && e.plan.length > 0) : []
+  if ('pick' in x && !['first', 'second', 'third'].includes(x.pick as string)) delete out.pick
   const c = x.clock
   if ('clock' in x && !(isObj(c) && ['rest', 'move', 'work', 'ready'].includes(c.kind as string) && fin(c.endsAt) && fin(c.total) && (c.pausedLeft === undefined || fin(c.pausedLeft)))) delete out.clock
   for (const k of ['pausedAt', 'pausedMs', 'restEndsAt', 'finishedAt']) if (k in x && !fin(x[k])) delete out[k]
@@ -158,7 +160,7 @@ export function sanitizeState(raw: unknown): Obj {
     if (!isObj(pr)) delete s.prefs
     else {
       const cols = strings(pr.cols)?.filter((c) => ['weight', 'rest', 'move', 'work', 'speed', 'tempo', 'effort', 'notes'].includes(c))
-      s.prefs = { voice: pr.voice !== false, beep: pr.beep !== false, startTime: typeof pr.startTime === 'string' && /^\d{1,2}:\d{2}$/.test(pr.startTime) ? pr.startTime : '18:00', cols: cols ?? ['weight', 'rest'], ...(typeof pr.startChoice === 'string' && pr.startChoice in START_LABEL ? { startChoice: pr.startChoice } : {}), ...(typeof pr.keepLight === 'boolean' ? { keepLight: pr.keepLight } : {}), ...(isSpot(pr.spot) ? { spot: pr.spot } : {}), ...(pr.dayCheck === false ? { dayCheck: false } : {}), ...(pr.streaks === false ? { streaks: false } : {}), ...(typeof pr.handsFree === 'boolean' ? { handsFree: pr.handsFree } : {}), ...(strings(pr.crew) ? { crew: strings(pr.crew)!.slice(0, 3) } : {}) }
+      s.prefs = { voice: pr.voice !== false, beep: pr.beep !== false, startTime: typeof pr.startTime === 'string' && /^\d{1,2}:\d{2}$/.test(pr.startTime) ? pr.startTime : '18:00', cols: cols ?? ['weight', 'rest'], ...(typeof pr.startChoice === 'string' && pr.startChoice in START_LABEL ? { startChoice: pr.startChoice } : {}), ...(typeof pr.keepLight === 'boolean' ? { keepLight: pr.keepLight } : {}), ...(isSpot(pr.spot) ? { spot: pr.spot } : {}), ...(pr.rotate === false ? { rotate: false } : {}), ...(pr.dayCheck === false ? { dayCheck: false } : {}), ...(pr.streaks === false ? { streaks: false } : {}), ...(typeof pr.handsFree === 'boolean' ? { handsFree: pr.handsFree } : {}), ...(strings(pr.crew) ? { crew: strings(pr.crew)!.slice(0, 3) } : {}) }
     }
   }
   // the person's own exercises, and the plan built from them

@@ -38,7 +38,7 @@ export const TOUR: Stop[] = [
 
 export const TIPS = {
   gym: 'Tap Done after each set and the rest timer starts by itself. With Hands-free on, tap Start once and the timer logs your sets.',
-  circuit: 'In a circuit you do one set of each exercise, then go around again. The short clock between them is time to move.',
+  circuit: 'In a rotation you do one set of each exercise, then go around again. The short clock between them is time to move.',
   partners: 'Everyone gets a job each turn: lift, spot or rest. Swap jobs when the screen changes.',
   import: 'Paste your plan or pick a spreadsheet. You check everything before it is saved.',
   shake: 'Drag a slider to change an ingredient. The numbers at the top change with it.',
@@ -62,6 +62,10 @@ export const TOPICS: Topic[] = [
   { id: 'midweek', group: 'Plan', title: 'Change my days this week', text: 'Something came up? Pick new days in the middle of the week, and your workouts move.', path: '/checkin?week=this', target: 'days', words: 'rest day move' },
 
   { id: 'workout', group: 'Workout', title: 'Workout tab', text: "Today's exercises with sets, reps and weights. Tap another day at the top to look ahead.", path: '/workout', target: 'week' },
+  { id: 'picks', group: 'Workout', title: 'Pick your workout', text: 'We suggest three workouts for today, best fit first. Tap one to use it, then change anything you like.', path: '/workout', target: 'picks', words: 'recommended recommendation second third choose' },
+  { id: 'checklist', group: 'Workout', title: "Today's exercises", text: 'Untick an exercise to leave it out today. Tap Change to see the best ones to do instead.', path: '/workout', target: 'checklist', words: 'checklist swap remove change' },
+  { id: 'search', group: 'Workout', title: 'Find an exercise', text: 'Search by name, muscle or equipment and tap to add it. Or tap a muscle to see its exercises, best first.', path: '/workout', target: 'find', words: 'search add bench triceps biceps' },
+  { id: 'rotations', group: 'Workout', title: 'Rotations', text: 'You do a set of 3 or 4 exercises for different muscles, then start again at the top. One muscle rests while the next one works.', path: '/workout', target: 'checklist', words: 'circuit superset round straight sets rest' },
   { id: 'gym', group: 'Workout', title: 'Start gym mode', text: 'Goes full screen and takes you through the workout one step at a time. It saves after every set, so you can close the app.', path: '/workout', target: 'gym', words: 'timer rest coach' },
   { id: 'listview', group: 'Workout', title: 'Start in list view', text: 'Shows all exercises at once, and you log sets in any order.', path: '/workout', target: 'gym' },
   { id: 'startscreen', group: 'Workout', title: 'The start screen', text: 'Skip the warm-up or cool-down, say who trains with you and check your weights. Then tap "Looks good, start".', path: '/workout', target: 'gym', words: 'weights warm-up cool-down spotter' },
@@ -70,7 +74,7 @@ export const TOPICS: Topic[] = [
   { id: 'rating', group: 'Workout', title: 'Easy, Ideal or Hard', text: 'Rate an exercise after its last set. The app uses it to pick your next weight.', path: '/workout', words: 'rate feel' },
   { id: 'push', group: 'Workout', title: 'Push week', text: 'When you have earned more weight, we ask if you want to try it. "Stay" keeps your weight for 2 weeks.', path: '/workout', words: 'heavier increase progress' },
   { id: 'strength', group: 'Workout', title: 'Find your strength week', text: 'A week of careful test sets that shows what you can lift. Run it again any time under Training.', path: '/more', target: 'set-training', words: 'max test 1rm' },
-  { id: 'table', group: 'Workout', title: 'The day table', text: 'Each box is one set. Tap an exercise to add or remove sets, change the rest or link it into a circuit.', path: '/workout', target: 'table', words: 'columns circuit superset' },
+  { id: 'table', group: 'Workout', title: 'Sets, rest and times', text: 'Open it under your exercises. Each box is one set. Tap an exercise to add or remove sets, change the rest or rotate it with the next one.', path: '/workout', target: 'table', words: 'columns circuit superset details' },
   { id: 'move', group: 'Workout', title: 'Move to another day', text: 'One tap moves the whole workout to a rest day this week.', path: '/workout', words: 'reschedule' },
   { id: 'partners', group: 'Workout', title: 'Training partners', text: 'Pick 2, 3 or 4 people on the start screen. One phone tells everyone when to lift, spot or rest.', path: '/workout', target: 'gym', words: 'friends together spotter' },
   { id: 'plates', group: 'Workout', title: 'Plate calculator', text: 'Type a weight and see which plates go on each side of the bar.', path: '/workout', words: 'barbell' },

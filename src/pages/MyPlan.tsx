@@ -126,7 +126,7 @@ export default function MyPlan() {
       </Card>
       <Card>
         <h2 className="text-lg font-bold">Build my own</h2>
-        <p className="mt-1 text-sm text-muted">Pick a day, search the exercise library, add exercises and put them in order. Join exercises into circuits. Everything works with buttons, and you can drag too.</p>
+        <p className="mt-1 text-sm text-muted">Pick a day, search the exercise library, add exercises and put them in order. Join exercises into rotations. Everything works with buttons, and you can drag too.</p>
         <Button className="mt-3" onClick={() => { if (!days.length) addDay(); setMode('build') }}>{customPlan ? 'Edit my plan' : 'Build my own'}</Button>
       </Card>
       <Card>

@@ -42,7 +42,7 @@ const nameOf = (s: SessionLog, ex: number) => getExercise(s.exercises[ex].exId).
 export function buildSteps(l: Layout, s: SessionLog): Step[] {
   const out: Step[] = []
   const push = (st: Omit<Step, 'id'>) => out.push({ ...st, id: `${st.blockId}.${st.round}.${st.item}` })
-  for (const b of l.blocks) {
+  for (const [bi, b] of l.blocks.entries()) {
     if (b.kind === 'timed') {
       b.items.forEach((it, k) => {
         if (it.type !== 'move') return
@@ -53,7 +53,8 @@ export function buildSteps(l: Layout, s: SessionLog): Step[] {
       for (let r = 1; r <= rounds; r++) b.items.forEach((it, k) => {
         if (it.type !== 'lift' || !s.exercises[it.ex]) return
         const lastInRound = k === b.items.length - 1
-        const lastRound = r === rounds
+        // the last round is followed by a rest too when more lifting comes next
+        const lastRound = r === rounds && l.blocks[bi + 1]?.part !== 'workout'
         const after: Step['after'] = lastInRound ? (lastRound ? { kind: 'none', sec: 0 } : { kind: 'rest', sec: circuitRest(b) }) : { kind: 'move', sec: moveAfter(it, b) }
         const ex = getExercise(s.exercises[it.ex].exId)
         push({ blockId: b.id, part: b.part, kind: 'set', ex: it.ex, item: k, round: r, of: rounds, circuit: true, name: ex.name, work: setSeconds(it, s), cues: ex.tips.slice(0, 2), after })

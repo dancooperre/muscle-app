@@ -7,6 +7,7 @@ import { acceptPush, applyPushSet, pastWith, pushOffers, pushSetFor, undoPush, t
 import { nextAbove, nextBelow, noLoadLabel } from '../lib/loading'
 import { MAX_CREW, newCrew } from '../lib/crew'
 import type { Prefs } from '../lib/prefs'
+import { hasRotations, testsFirst } from '../lib/rotation'
 import type { GenProfile } from '../lib/program'
 import type { Target } from '../lib/progress'
 import type { ExerciseLog, SessionLog } from '../lib/session'
@@ -128,7 +129,8 @@ export default function StartScreen({ session, layout, prefs, units, coach, me, 
 
   const opts = (c: StartChoice): StartInfo => ({ choice: c, light: skipsWarmup(c) && light && hasLightSets(l), missing, ...(asksSpot && spot ? { spot } : {}) })
   const gear = gearInUse(l, choice)
-  const total = totalSeconds(l, ready, opts(choice))
+  const today = testsFirst(ready, l)
+  const total = totalSeconds(today, ready, opts(choice))
   const tip = barsTip(s, spot, gp.gear ?? [])
 
   const pickSpot = (a: SpotAnswer | undefined) => {
@@ -150,7 +152,7 @@ export default function StartScreen({ session, layout, prefs, units, coach, me, 
     if (asksSpot && !spot) { setNeedAnswer(true); spotRef.current?.scrollIntoView({ block: 'center' }); return }
     const o = { ...opts(choice), missing: missing.filter((m) => gear.some((g) => g.id === m)) }
     onPrefs({ startChoice: choice, ...(skipsWarmup(choice) && hasLightSets(l) ? { keepLight: light } : {}), ...(asksSpot && spot && !group ? { spot } : {}), ...(group ? { crew: names.slice(0, count - 1).map((n) => n.trim()) } : {}) })
-    onStart({ ...acceptWeights(ready), start: o }, applyStart(l, o), Object.fromEntries(s.exercises.filter((e) => e.edited).map((e) => [e.exId, e])))
+    onStart({ ...acceptWeights(ready), start: o }, applyStart(today, o), Object.fromEntries(s.exercises.filter((e) => e.edited).map((e) => [e.exId, e])))
   }
   const sets = (i: number, d: 1 | -1) => { const r = editSets(s, l, i, d); setS(() => r.session); setL(r.layout) }
 
@@ -166,7 +168,7 @@ export default function StartScreen({ session, layout, prefs, units, coach, me, 
             <h1 ref={top} tabIndex={-1} className="text-2xl font-extrabold outline-none">What are you doing today?</h1>
             <div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(min(100%,7.5rem),1fr))] gap-2" role="group" aria-label="What are you doing today?">
               {choices.map((c) => (
-                <Chip key={c} on={choice === c} onClick={() => setChoice(c)} className="px-3! py-2 text-left">{START_LABEL[c]}<span className="block text-xs font-normal text-muted">{fmtMinutes(totalSeconds(l, ready, opts(c)))}</span></Chip>
+                <Chip key={c} on={choice === c} onClick={() => setChoice(c)} className="px-3! py-2 text-left">{START_LABEL[c]}<span className="block text-xs font-normal text-muted">{fmtMinutes(totalSeconds(today, ready, opts(c)))}</span></Chip>
               ))}
             </div>
             {skipsWarmup(choice) && hasLightSets(l) && (
@@ -231,7 +233,7 @@ export default function StartScreen({ session, layout, prefs, units, coach, me, 
           <section className="rounded-2xl border border-accent/60 bg-accent/10 p-3">
             <h2 className="font-bold">{testWeekOn(tctx) ? 'Find your strength week' : 'Find your strength'}</h2>
             <p className="mt-1 text-sm">{testWeekOn(tctx) ? 'This week we learn what you can lift, so every weight after this fits you.' : 'This lift has not been tested yet.'} Today: <b>{canTests.map((i) => getExercise(s.exercises[i].exId).name).join(', ')}</b>.</p>
-            <p className="mt-1 text-sm text-muted">{gentle ? 'No max test for you. Just 8 to 10 clean reps with 2 to 3 left.' : 'Work up in steps, then one test set. Stop when the next rep would not be clean.'}</p>
+            <p className="mt-1 text-sm text-muted">{gentle ? 'No max test for you. Just 8 to 10 clean reps with 2 to 3 left.' : 'Work up in steps, then one test set. Stop when the next rep would not be clean.'}{hasRotations(l) && tests.length > 0 ? ' It comes first, on its own and with full rest. Then the rest of the workout rotates.' : ''}</p>
             <div className="mt-2 flex flex-wrap gap-2">
               <Chip on={!noTest} onClick={() => setNoTest(false)}>Test today</Chip>
               <Chip on={noTest} onClick={() => setNoTest(true)}>Not today</Chip>
