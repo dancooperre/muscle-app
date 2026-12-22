@@ -2,7 +2,6 @@ import { changeSets, type Layout } from './blocks'
 import type { SessionLog } from './session'
 import type { Daily } from './trend'
 import { cleanDaily } from './tuning'
-import { addDays, parseYmd, weekKey, ymd } from './week'
 
 export type Sleep = 'good' | 'okay' | 'bad'
 export type Sore = 'none' | 'some' | 'very'
@@ -27,22 +26,6 @@ export function trimDay(s: SessionLog, l: Layout): { session: SessionLog; layout
       b.items.forEach((it, k) => { if (it.type === 'lift' && r.session.exercises[it.ex].plan.length > MIN) r = changeSets(r.session, r.layout, b.id, -1, k) })
   }
   return { session: { ...r.session, trimmed: true }, layout: r.layout }
-}
-
-// ---- streaks ------------------------------------------------------------------------------------
-export interface Streak { workouts: number; /** weeks in a row with at least one workout */ weeks: number; best: number }
-/** Counted in weeks, so rest days never break it. This week only counts once there is a workout, and never against anyone. */
-export function streak(dates: string[], today: string): Streak {
-  const keys = new Set(dates.map((d) => weekKey(parseYmd(d))))
-  const prev = (k: string) => ymd(addDays(parseYmd(k), -7))
-  const run = (from: string) => { let n = 0; for (let k = from; keys.has(k); k = prev(k)) n++; return n }
-  const now = weekKey(parseYmd(today))
-  return { workouts: new Set(dates).size, weeks: run(keys.has(now) ? now : prev(now)), best: Math.max(0, ...[...keys].map(run)) }
-}
-export function streakText(s: Streak): string {
-  if (!s.workouts) return 'Your first workout starts the count.'
-  if (s.weeks >= 2) return `You trained ${s.weeks} weeks in a row.`
-  return s.weeks === 1 ? 'You trained this week or last week. Nice.' : 'Good to see you. Every workout you did still counts.'
 }
 
 // ---- measurements -------------------------------------------------------------------------------

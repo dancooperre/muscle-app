@@ -1,3 +1,4 @@
+import WelcomeBack from '../components/WelcomeBack'
 import BirthdayCard from '../components/BirthdayCard'
 import { useEffect, useMemo, useState } from 'react'
 import { Navigate } from 'react-router-dom'
@@ -108,6 +109,7 @@ export default function Plan() {
       <ReminderBanner p={p} />
       {which === 'this' && <CatchUp p={p} today={todayKey} />}
       <BirthdayCard />
+      <WelcomeBack />
       <TimeBanner compact />
 
       {needsCheckin && (

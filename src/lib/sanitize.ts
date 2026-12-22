@@ -1,3 +1,4 @@
+import { cleanSeen } from './milestones'
 import { GOALS, withGoal } from './goals'
 /**
  * Saved data can be damaged (an old version, a bad import, a browser glitch).
@@ -189,6 +190,7 @@ export function sanitizeState(raw: unknown): Obj {
   if ('measures' in raw) s.measures = cleanMeasures(raw.measures)
   if ('tuning' in raw) s.tuning = cleanTuning(raw.tuning)
   if ('grown' in raw && raw.grown !== 14 && raw.grown !== 18) delete s.grown
+  if ('badgesSeen' in raw) s.badgesSeen = cleanSeen(raw.badgesSeen)
   if ('help' in raw) s.help = cleanHelp(raw.help)
   if ('planner' in raw) s.planner = cleanPlanner(raw.planner)
   if ('backupAt' in raw && !ymd(raw.backupAt)) delete s.backupAt

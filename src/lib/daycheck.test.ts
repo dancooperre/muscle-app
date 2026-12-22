@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { defaultLayout, linkWithNext, type LayoutCtx } from './blocks'
-import { badReason, cleanChecks, cleanMeasures, isBadDay, streak, streakText, trimDay } from './daycheck'
+import { badReason, cleanChecks, cleanMeasures, isBadDay, trimDay } from './daycheck'
 import { fitSize } from './photos'
 import type { SessionLog } from './session'
 import { sideText } from '../components/PlateCalc'
@@ -28,17 +28,6 @@ describe('daily check-in', () => {
     const l = defaultLayout(S, ctx), first = l.blocks.find((b) => b.part === 'workout' && b.kind === 'straight')!
     const c = linkWithNext(S, l, first.id), rounds = c.layout.blocks.find((b) => b.kind === 'circuit')!.rounds!
     expect(trimDay(c.session, c.layout).layout.blocks.find((b) => b.kind === 'circuit')!.rounds).toBe(rounds - 1)
-  })
-})
-
-describe('weeks in a row', () => {
-  it('counts weeks, so rest days and a week that just started never break it', () => {
-    const s = streak(['2026-03-03', '2026-03-05', '2026-03-10', '2026-03-17'], '2026-03-24')
-    expect(s).toEqual({ workouts: 4, weeks: 3, best: 3 })
-    expect(streak(['2026-02-03', '2026-02-10', '2026-03-03'], '2026-03-24')).toEqual({ workouts: 3, weeks: 0, best: 2 })
-  })
-  it('has no guilt in any message', () => {
-    for (const s of [{ workouts: 0, weeks: 0, best: 0 }, { workouts: 9, weeks: 0, best: 4 }, { workouts: 9, weeks: 5, best: 5 }]) expect(streakText(s)).not.toMatch(/miss|lost|lose|broke|fail|only/i)
   })
 })
 

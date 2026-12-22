@@ -10,7 +10,7 @@ export const TABS: { to: string; label: string; icon: IconName }[] = [
 ]
 /** The parts of the Settings page, in order. The page itself is built with these ids. */
 export const SETTINGS = {
-  plan: 'Your plan', times: 'Workout times', gym: 'Gym mode', checks: 'Check-in and streaks', data: 'Your data', updates: 'App updates', training: 'Training',
+  plan: 'Your plan', times: 'Workout times', gym: 'Gym mode', checks: 'Check-in and badges', data: 'Your data', updates: 'App updates', training: 'Training',
   look: 'Appearance', units: 'Units', phone: 'Phone and calendar', reminders: 'Reminders', erase: 'Danger zone',
 } as const
 export type SettingId = keyof typeof SETTINGS

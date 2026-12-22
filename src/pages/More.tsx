@@ -88,7 +88,7 @@ export default function More() {
         <Card>
           <label className="flex min-h-11 items-center justify-between gap-3 text-sm"><span>Ask how I slept and how sore I am</span>
             <input type="checkbox" className="size-6 shrink-0 accent-[var(--color-accent)]" checked={prefs.dayCheck !== false} onChange={(e) => setPrefs({ dayCheck: e.target.checked })} /></label>
-          <label className="flex min-h-11 items-center justify-between gap-3 text-sm"><span>Show my weeks in a row</span>
+          <label className="flex min-h-11 items-center justify-between gap-3 text-sm"><span>Show my badges and celebrate new ones</span>
             <input type="checkbox" className="size-6 shrink-0 accent-[var(--color-accent)]" checked={prefs.streaks !== false} onChange={(e) => setPrefs({ streaks: e.target.checked })} /></label>
         </Card>
       </Section>

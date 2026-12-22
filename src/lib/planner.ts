@@ -114,6 +114,11 @@ export function missedFood(s: CatchSource, p: Profile, today: string): { days: n
 type Obj = Record<string, unknown>
 const obj = (v: unknown): Obj => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Obj) : {})
 const isDate = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)
+/** Old "you missed a workout" answers are dropped. The rest, such as the yearly question, are kept for good. */
+function cleanAsked(raw: unknown): Record<string, string> {
+  const all = Object.entries(obj(raw)).filter((x): x is [string, string] => isDate(x[1])), missed = all.filter(([k]) => k.startsWith('missed:'))
+  return Object.fromEntries([...all.filter(([k]) => !k.startsWith('missed:')).slice(-200), ...missed.slice(-60)])
+}
 export function cleanPlanner(raw: unknown): PlannerState {
   const r = obj(raw), t = obj(r.times), times: Partial<ReminderTimes> = {}
   for (const k of ['morning', 'shake', 'checkin', 'quietFrom', 'quietTo', 'wake', 'sleep'] as const) if (isTime(t[k])) times[k] = t[k]
@@ -124,7 +129,7 @@ export function cleanPlanner(raw: unknown): PlannerState {
     return isDate(d) && isTime(x.start) ? [[d, { start: x.start, ...(typeof x.mins === 'number' && x.mins >= 15 && x.mins <= 240 ? { mins: x.mins } : {}), ...(typeof x.eventId === 'string' ? { eventId: x.eventId.slice(0, 200) } : {}) }]] : []
   }))
   return {
-    times, slots, asked: Object.fromEntries(Object.entries(obj(r.asked)).filter(([, v]) => isDate(v)).slice(-60)) as Record<string, string>,
+    times, slots, asked: cleanAsked(r.asked),
     ...(isDate(r.since) ? { since: r.since } : {}), ...(r.push === true ? { push: true } : {}),
   }
 }

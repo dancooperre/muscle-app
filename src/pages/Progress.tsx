@@ -2,13 +2,13 @@ import { useMemo, useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import BodyInput from '../components/BodyInput'
 import { saveBackupFile } from '../lib/savebackup'
+import { Medal, TrackBar, useBadges } from '../components/badges'
 import TrendChart from '../components/TrendChart'
 import WeightChart from '../components/WeightChart'
 import { resultLine } from '../components/WeightCheck'
-import { Badge, Button, Card, LinkButton, Screen, SectionTitle, Segmented, Stat, Why, inputCls } from '../components/ui'
+import { Badge, Button, Card, LinkButton, Screen, SectionTitle, Segmented, Why, inputCls } from '../components/ui'
 import { getExercise } from '../data/exercises'
 import { backupDue } from '../lib/backup'
-import { streak, streakText } from '../lib/daycheck'
 import { greet } from '../lib/name'
 import { LEVEL_INFO } from '../lib/plan'
 import { bigLiftTrend, chartKind, liftHistory, personalRecords, type Best } from '../lib/records'
@@ -41,7 +41,7 @@ function Mine({ p }: { p: Profile }) {
   const [note, setNote] = useState<string>()
   const undo = () => { const r = undoChange(tuning, today); if (r) { s.setTuning(r.tuning, r.profile); setNote('Your old plan is back.') } }
   const done = Object.values(sessions).filter((x) => x.finishedAt).length
-  const run = streak([...Object.values(sessions).filter((x) => x.finishedAt).map((x) => x.date), ...logs.filter((l) => l.lift).map((l) => l.date)], today)
+  const badges = useBadges()
   const due = backupDue({ backupAt: s.backupAt, programStart: s.programStart, entries: done + days.length, today })
   const waistDays = Object.keys(waists).sort()
   const cm = (v: number) => (units === 'metric' ? v : v / 2.54)
@@ -69,6 +69,14 @@ function Mine({ p }: { p: Profile }) {
         {check.offer && <p className="mt-2 text-sm">We have a suggestion for you: {check.offer.title.toLowerCase()}.</p>}
         <LinkButton to="/checkin" size="sm" className="mt-3" variant={check.offer ? 'primary' : 'secondary'}>Open the weekly check</LinkButton>
       </Card>
+
+      {prefs.streaks !== false && (
+        <Card>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 className="font-bold">Your next badge</h2><LinkButton to="/badges" size="sm" icon="trophy">All badges</LinkButton></div>
+          <div className="space-y-5"><TrackBar track={badges.workouts} title={`${badges.total.toLocaleString()} ${badges.total === 1 ? 'workout' : 'workouts'} done`} />{badges.time && <TrackBar track={badges.time} title="Time with the app" />}</div>
+          {badges.list.length > 0 && <ul aria-label="Newest badges" className="mt-4 flex flex-wrap items-center gap-2">{[...badges.list].reverse().slice(0, 5).map((x) => <li key={x.id}><Medal badge={x} /><span className="sr-only">{x.name}</span></li>)}</ul>}
+        </Card>
+      )}
 
       {p.goal === 'same' && (
         <Card>
@@ -100,13 +108,6 @@ function Mine({ p }: { p: Profile }) {
           <p className="mt-1 text-sm">Your big lifts have been level for 3 weeks. {LEVEL_INFO[up].label} plans add more work per muscle, which can get you moving again.</p>
           <div className="mt-3 grid grid-cols-2 gap-2"><Button size="sm" onClick={() => { s.setAnswer('level', up); setNote(`You are now on ${LEVEL_INFO[up].label}.`) }}>Move to {LEVEL_INFO[up].label}</Button>
             <Button size="sm" variant="secondary" onClick={() => s.setTuning({ ...tuning, quiet: { ...tuning.quiet, level: ymd(addDays(parseYmd(today), 21)) } })}>Stay here</Button></div>
-        </Card>
-      )}
-
-      {prefs.streaks !== false && done > 0 && (
-        <Card>
-          <div className="flex gap-3"><Stat label="Workouts" value={run.workouts} /><Stat label="Weeks in a row" value={run.weeks} caption={run.best > run.weeks ? `Best: ${run.best}` : undefined} /></div>
-          <p className="mt-3 text-sm">{streakText(run)}</p>
         </Card>
       )}
 

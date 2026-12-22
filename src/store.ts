@@ -87,6 +87,9 @@ interface State {
   moveWorkouts: (m: Move[]) => void
   /** the walkthrough and tips they have seen */
   help: HelpState
+  /** badges they were congratulated on */
+  badgesSeen?: string[]
+  setBadgesSeen: (ids: string[]) => void
   /** they just turned 14 or 18: said once on the Plan tab */
   grown?: StepUp
   setBirth: (birth: string) => void
@@ -160,6 +163,7 @@ const initial = {
   tuning: NO_TUNING,
   planner: EMPTY_PLANNER,
   help: NO_HELP,
+  badgesSeen: undefined as string[] | undefined,
   grown: undefined as StepUp | undefined,
   backupAt: undefined as string | undefined,
 }
@@ -188,6 +192,7 @@ export const useStore = create<State>()(
         const p = atAge(s.profile, ymd(new Date())), up = p.age === undefined ? undefined : crossed(s.profile.age, p.age)
         return p.age === s.profile.age ? s : { ...changed(s, p), ...(up ? { grown: up } : {}) }
       }),
+      setBadgesSeen: (badgesSeen) => set({ badgesSeen }),
       clearGrown: () => set({ grown: undefined }),
       setWeight: (date, kg) => set((s) => ({ weights: put(s.weights, date, kg) })),
       setWaist: (date, cm) => set((s) => ({ waists: put(s.waists, date, cm) })),

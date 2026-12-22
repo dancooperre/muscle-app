@@ -12,6 +12,7 @@ import { weekDays } from '../lib/daytarget'
 import { onTarget, weekOf } from '../lib/fuel'
 import { isMinor } from '../lib/shakes'
 import type { DaySlot } from '../lib/freetime'
+import YearlyCheck from '../components/YearlyCheck'
 import WeekTimes from '../components/WeekTimes'
 import WeightCheck from '../components/WeightCheck'
 import { TimeBanner } from '../components/TimeBanner'
@@ -75,6 +76,7 @@ export default function Checkin() {
         {lastWeekLogs.length > 0 && <Why>{adj.why}</Why>}
       </Card>}
 
+      {!thisWeek && <YearlyCheck />}
       {!thisWeek && <WeightCheck p={p} />}
 
       <TimeBanner compact />
