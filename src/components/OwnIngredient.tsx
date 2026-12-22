@@ -56,7 +56,7 @@ export default function OwnIngredient({ p, hide, inShake, onAdd, onDrop }: Props
       )}
       {known && help && (
         <div role="status" className="rise mt-2 rounded-2xl border border-accent/60 bg-accent/10 p-3 text-sm">
-          <p className="font-semibold">Added to your shake: {known.name}.</p><p className="mt-1">{help.text}</p>
+          <p className="font-semibold">Added to your shake: {known.name}.</p>{!hide && !known.uncounted && <p className="mt-1 font-semibold text-accent">+{Math.round(known.kcal * (known.start ?? 1))} kcal, +{Math.round(known.protein * (known.start ?? 1) * 10) / 10} g protein</p>}<p className="mt-1">{help.text}</p>
           {help.good && (known.usual ? <p className="mt-2 font-semibold">It is in every shake we suggest from now on.</p>
             : <div className="mt-2 grid grid-cols-2 gap-2"><Button size="sm" onClick={() => setFood((f) => saveOwn(f, { ...known, usual: true }))}>Use it in every shake</Button><Button size="sm" variant="secondary" onClick={() => setAdded(undefined)}>Just this one</Button></div>)}
         </div>

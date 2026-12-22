@@ -13,7 +13,7 @@ describe('"Other" in the shake builder', () => {
     for (const [t, id] of [['bananas', 'banana'], ['Peanut Butter', 'peanut-butter'], ['strawberries', 'berries'], ['creatine', 'creatine'], ['oatmeal', 'oats']]) expect(judge(t, adult)).toMatchObject({ kind: 'have', ing: { id } })
   })
   it('finds common foods and says how they help', () => {
-    for (const t of ['chia seeds', 'spinach', 'avocado', 'cottage cheese', 'flax']) expect(howItHelps(first(t), 'hard').good, t).toBe(true)
+    for (const t of ['chia seeds', 'beets', 'avocado', 'cottage cheese', 'flax']) expect(howItHelps(first(t), 'hard').good, t).toBe(true)
     expect(howItHelps(first('avocado'), 'cut')).toBeDefined()
     expect(howItHelps(first('jam'), 'hard').good).toBe(false)
   })

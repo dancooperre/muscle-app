@@ -4,6 +4,7 @@
  */
 export interface Update { n: number; name: string; /** YYYY-MM-DD */ date: string; lines: string[] }
 export const UPDATES: Update[] = [
+  { n: 23, name: 'Exactly How You Like It', date: '2026-12-22', lines: ['Shake builder: type exact amounts in cups, spoons, ounces or grams.', 'Every amount shows in all the usual measures, in recipes too.', '"I drank this" shows what it added to your day, and offers another one.'] },
   { n: 22, name: 'See It for Real', date: '2026-12-22', lines: ['Every demo lets you choose: our animation or a video of a real person.', 'The full video is always one tap away.'] },
   { n: 21, name: 'Find Any Move', date: '2026-12-22', lines: ['Exercises has its own tab in the bar at the bottom.', 'Search, or filter by muscle, part of a muscle, equipment and level.', 'Turn on "Only what I can do now" to see what fits your equipment.'] },
   { n: 20, name: 'Open Kitchen', date: '2026-12-22', lines: ['About 190 meals with pictures. Tap one for the whole recipe.', 'Sort by easy, medium or hard, and by snacks, regular or larger meals.', 'Star what you like, or type what you made and see more like it.'] },

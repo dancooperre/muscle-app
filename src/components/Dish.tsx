@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { libraryNow, loadLibrary, picOf, type Library, type LibShake, type Meal } from '../data/library'
 import { addEntry, addShopping, toggleHidden, toggleLike } from '../lib/food'
+import { recipeMeasures } from '../lib/measure'
 import { EFFORT, containsText, effortOf, goalTip, itemText, stepText, swapText, swapsFor, toShop } from '../lib/library'
 import type { Profile } from '../lib/types'
 import { useStore } from '../store'
@@ -71,7 +72,7 @@ export function DishSheet({ d, p, date, hide, onClose }: { d: AnyDish; p: Profil
           {d.items && <div className="flex items-center gap-1"><IconButton icon="minus" label="Fewer servings" disabled={times <= 0.5} onClick={() => setTimes(times <= 1 ? 0.5 : times - 1)} /><span aria-live="polite" className="text-sm font-semibold">{serves % 1 ? serves.toFixed(1) : serves} {serves === 1 ? 'serving' : 'servings'}</span><IconButton icon="plus" label="More servings" disabled={times >= 4} onClick={() => setTimes(times < 1 ? 1 : times + 1)} /></div>}
           {!d.items && meal && <span className="text-sm font-semibold">{serves} {serves === 1 ? 'serving' : 'servings'}</span>}
         </div>
-        <ul className="mt-2 space-y-1.5 text-sm">{(d.items ? d.items.map((i) => itemText(i, units, times)) : d.lines ?? []).map((t) => <li key={t} className="flex gap-2"><span aria-hidden className="text-accent">•</span><span className="min-w-0 break-words">{t}</span></li>)}</ul>
+        <ul className="mt-2 space-y-1.5 text-sm">{(d.items ? d.items.map((i) => ({ t: itemText(i, units, times), more: recipeMeasures(i[0], i[1] * times, i[2], i[3] * times) })) : (d.lines ?? []).map((t) => ({ t, more: [] as string[] }))).map(({ t, more }) => <li key={t} className="flex gap-2"><span aria-hidden className="text-accent">•</span><span className="min-w-0 break-words">{t}{more.length > 0 && <span className="block text-xs text-muted">{more.join(' · ')}</span>}</span></li>)}</ul>
         <p className="mt-3 text-sm text-muted">{containsText(d.contains)} Check your labels if you have an allergy.</p>
       </Card>
       <Card><h2 className="font-bold">Steps</h2><ol className="mt-2 list-decimal space-y-2 pl-5">{d.steps.map((s) => <li key={s}>{stepText(s, units)}</li>)}</ol>{shake?.note && <p className="mt-3 text-sm text-muted">{shake.note}</p>}</Card>

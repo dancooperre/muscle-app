@@ -1,6 +1,7 @@
 import type { Food } from '../data/foods'
 import { INGREDIENTS, INGREDIENT_LIST, OWN, type Amounts, type Ingredient } from '../data/shakes'
 import { hasDairy, isLiquid, produceIn, searchFoods, stemWord, words } from './foods'
+import { readNumber } from './measure'
 import { canHave, isMinor, setAmount, teenPowderOn } from './shakes'
 import type { Profile } from './types'
 
@@ -60,10 +61,13 @@ const idFor = (name: string) => `${OWN}${words(name).join('-').slice(0, 40) || '
 const r = (n: number) => Math.round(n * 1e5) / 1e5
 /** From a food we know: counted per gram, starting at a usual portion. */
 export function fromFood(f: Food): Ingredient {
+  const cups = /^([\d/ ]+) (cup|tbsp|tsp)s?\b/.exec(f.portion), one = /^1 (?:small|medium|large|whole|piece|fruit)\b/.test(f.portion)
+  const vol = cups ? (readNumber(cups[1]) ?? 0) * { cup: 236.588, tbsp: 14.7868, tsp: 4.92892 }[cups[2] as 'cup' | 'tbsp' | 'tsp'] : 0
   const step = f.grams >= 80 ? 25 : f.grams >= 20 ? 5 : 1, name = f.name.replace(/, (?:raw|plain|dry|dried)$/, '')
   return {
     id: idFor(name), name: name.slice(0, 40), unit: isLiquid(f) ? 'ml' : 'g', kcal: r(f.per.kcal / 100), protein: r(f.per.protein / 100), carbs: r(f.per.carbs / 100), fat: r(f.per.fat / 100),
     ...(f.per.fiber ? { fiber: r(f.per.fiber / 100) } : {}), step, max: Math.max(step * 4, Math.ceil((f.grams * 4) / step) * step), start: Math.max(step, Math.round(Math.min(f.grams, 200) / step) * step),
+    ...(isLiquid(f) ? { dens: 1 } : vol ? { dens: r(f.grams / vol) } : {}), ...(one ? { each: f.grams } : {}),
     group: 'energy', words: [name.toLowerCase(), ...words(name).filter((w) => w.length > 2)], ...(hasDairy(f) ? { dairy: true } : {}), ...(produceIn(f, 100) ? { fruit: r(produceIn(f, 100) / 100) } : {}),
   }
 }
@@ -113,6 +117,7 @@ export function cleanIngredient(x: Record<string, unknown>): Ingredient | undefi
   return {
     id: id.slice(0, 60), name: name.slice(0, 40), unit: unit as Ingredient['unit'], kcal, protein, carbs, fat, step, max, start: start || step, group: x.group === 'flavour' ? 'flavour' : 'energy',
     words: Array.isArray(x.words) ? x.words.filter((w): w is string => typeof w === 'string').slice(0, 10).map((w) => w.slice(0, 40)) : [name.toLowerCase()],
+    ...(num(x.dens, 5) ? { dens: x.dens as number } : {}), ...(num(x.each, 3000) ? { each: x.each as number } : {}),
     ...(num(x.fiber, 100) ? { fiber: x.fiber as number } : {}), ...(num(x.fruit, 10) ? { fruit: x.fruit as number } : {}), ...(x.dairy === true ? { dairy: true } : {}), ...(x.uncounted === true ? { uncounted: true } : {}), ...(x.usual === true ? { usual: true } : {}),
   }
 }

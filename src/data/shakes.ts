@@ -13,6 +13,10 @@ export interface Ingredient {
   adult?: boolean
   /** plain protein powder: the most scoops a day for ages 14 to 17, once they turned it on. Never on creatine. */
   teenMax?: number
+  /** grams in 1 ml, so it can be measured in cups and spoons. Left out when we do not know. */
+  dens?: number
+  /** grams in one piece or scoop */
+  each?: number
   /** servings of fruit or vegetables in one unit */
   fruit?: number
   /** what can take its place, best first, and how much of it replaces one unit */
@@ -56,9 +60,22 @@ const LIST: Ingredient[] = [
   i('banana', 'Banana', 'piece', [105, 1.3, 27, 0.4, 3.1], 0.5, 3, 'energy', ['banana', 'bananas'], { fruit: 1, swaps: [{ id: 'mango', per: 150 }] }),
   i('mango', 'Mango, frozen', 'g', [0.6, 0.008, 0.15, 0.004, 0.016], 25, 300, 'energy', ['mango'], { fruit: 0.007 }),
   i('berries', 'Berries, frozen', 'g', [0.48, 0.007, 0.116, 0.004, 0.036], 25, 300, 'flavour', ['berry', 'berries', 'strawberry', 'strawberries', 'blueberries'], { fruit: 0.0125 }),
+  i('spinach', 'Spinach', 'g', [0.23, 0.029, 0.036, 0.004, 0.022], 15, 180, 'flavour', ['spinach', 'greens', 'leafy greens', 'baby spinach'], { fruit: 0.0125 }),
+  i('kale', 'Kale', 'g', [0.35, 0.029, 0.044, 0.015, 0.041], 15, 180, 'flavour', ['kale'], { fruit: 0.0125 }),
   i('cocoa', 'Cocoa powder', 'tbsp', [12, 1.1, 3.1, 0.7, 1.8], 0.5, 4, 'flavour', ['cocoa', 'chocolate']),
   i('creatine', 'Creatine', 'g', [0, 0, 0, 0], 5, 5, 'flavour', ['creatine'], { adult: true }),
 ]
+/** Grams in one US cup (tablespoon for the butters, oils and syrups), from USDA FoodData Central, and in one piece or a usual scoop. */
+const CUP = 236.588, TBSP = 14.7868
+const WEIGHT: Record<string, { dens?: number; each?: number }> = {
+  'whole-milk': { dens: 244 / CUP }, 'semi-milk': { dens: 244 / CUP }, 'soy-milk': { dens: 243 / CUP }, 'oat-milk': { dens: 240 / CUP },
+  whey: { each: 30 }, casein: { each: 33 }, 'pea-protein': { each: 33 }, 'milk-powder': { dens: 120 / CUP }, 'silken-tofu': { dens: 248 / CUP },
+  'greek-yogurt': { dens: 245 / CUP }, 'soy-yogurt': { dens: 245 / CUP }, oats: { dens: 104 / CUP }, 'rice-cereal': { dens: 173 / CUP },
+  'peanut-butter': { dens: 16 / TBSP }, 'almond-butter': { dens: 16 / TBSP }, 'sunflower-butter': { dens: 16 / TBSP }, 'olive-oil': { dens: 13.5 / TBSP }, 'avocado-oil': { dens: 14 / TBSP },
+  honey: { dens: 21 / TBSP }, 'maple-syrup': { dens: 20 / TBSP }, banana: { each: 118, dens: 150 / CUP }, mango: { dens: 165 / CUP }, berries: { dens: 150 / CUP },
+  spinach: { dens: 30 / CUP }, kale: { dens: 21 / CUP }, cocoa: { dens: 5.4 / TBSP },
+}
+for (const x of LIST) Object.assign(x, WEIGHT[x.id])
 export const INGREDIENTS: Record<string, Ingredient> = Object.fromEntries(LIST.map((x) => [x.id, x]))
 export const INGREDIENT_LIST = LIST
 /** Ids of things people typed in themselves start with this. They live in the saved data, never in our own list. */

@@ -33,6 +33,10 @@ export const canHave = (x: Ingredient, p: Eater): boolean => !(p.dairyFree && x.
 
 const snap = (x: Ingredient, n: number) => Math.min(x.max, Math.max(0, Math.round(n / x.step) * x.step))
 export const setAmount = (a: Amounts, id: string, n: number): Amounts => { const x = INGREDIENTS[id]; return x && Number.isFinite(n) ? { ...a, [id]: snap(x, n) } : a }
+/** The most someone can type. Sliders stop earlier; powder and creatine never go over their own limit. */
+export const typedMax = (x: Ingredient, p: Eater): number => (x.adult ? maxFor(x, p) : x.max * 4)
+/** Exactly what they typed, not the nearest slider step. */
+export const setExact = (a: Amounts, id: string, n: number, p: Eater): Amounts => { const x = INGREDIENTS[id]; return x && Number.isFinite(n) ? { ...a, [id]: Math.min(typedMax(x, p), Math.max(0, Math.round(n * 1000) / 1000)) } : a }
 export function swapOptions(id: string, p: Eater): Ingredient[] {
   // a swap may need its own swap: whey to pea protein to tofu
   const out: Ingredient[] = [], seen = new Set([id]), queue = [...(INGREDIENTS[id]?.swaps ?? [])]
@@ -190,4 +194,4 @@ function scaleTo(a: Amounts, base: number, gap: number, servings: number): Fille
   return { amounts: Object.fromEntries(Object.entries(out).filter(([, n]) => n > 0)), servings, kcal: totals(out).kcal * servings }
 }
 export const cleanAmounts = (v: unknown): Amounts =>
-  Object.fromEntries(Object.entries(typeof v === 'object' && v !== null ? v : {}).filter(([id, n]) => INGREDIENTS[id] && typeof n === 'number' && Number.isFinite(n) && n > 0).map(([id, n]) => [id, Math.min(INGREDIENTS[id].max, n as number)]))
+  Object.fromEntries(Object.entries(typeof v === 'object' && v !== null ? v : {}).filter(([id, n]) => INGREDIENTS[id] && typeof n === 'number' && Number.isFinite(n) && n > 0).map(([id, n]) => [id, Math.min(typedMax(INGREDIENTS[id], {}), n as number)]))

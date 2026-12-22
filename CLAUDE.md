@@ -772,6 +772,56 @@ Done when:
 
 As built: phone tests are in e2e/phone.spec.ts (`npm run build`, then `npm run e2e`; iPhones need WebKit, or set NO_WEBKIT=1 to use the iPhone sizes in Chromium). GitHub runs them with WebKit after every push to main (.github/workflows/phone-tests.yml); they do not hold up the deploy. Text follows the phone's text size setting: the `text-scale` tag on Android, a small script in index.html on iPhones, up to 200%. So size text in rem, let rows wrap, and use `repeat(auto-fit, minmax(...))` for button grids. Splash pictures are in public/splash. Still to do with Dan: tick TESTING.md on real phones, and pick the app's name.
 
+## Step 9: Dan's list of December 22, 2026 (evening)
+
+One part at a time, in this order. Each part: tests, build, phone-size check, push. Write "As built" under a part when it is live. The under-18 rules, the calorie floors and "always ask before changing the plan" stay in force in every part.
+
+**9A. Shakes that add up**
+- Type an exact amount for every ingredient, in the measure they use: cups, fluid ounces, tablespoons, teaspoons, ounces, grams, milliliters, scoops or pieces, with fractions such as 1/2 or 1 1/3. Sliders stay for quick changes.
+- Show every amount in all the usual measures, also on "how to make it".
+- Greens and everything else that is added counts in the numbers, not only a "good pick" note.
+- "I drank this" adds the calories and protein to the day, shows the new total and a check mark, then offers another shake.
+- Fruit by how much of it they used: a quarter, a third, half, three quarters or a whole one.
+
+As built: src/lib/measure.ts (cups, spoons, ounces and back; the weights of a cup are from USDA and in `WEIGHT` in src/data/shakes.ts, and an unknown weight is never guessed), src/components/AmountRow.tsx (type or slide), src/components/DrankCard.tsx. Amounts are saved exactly as typed (`setExact`), up to 4 times the slider, but powder and creatine never go over their own limit. How they measure each ingredient is kept in `food.measures`. Recipe lines show the other measures under them (`recipeMeasures`).
+
+**9B. Weigh in and new maxes any time**
+- A "Weigh in" button within reach, with a date. Never a date in the future. The Sunday check-in and a reminder ask people who forgot.
+- "Add a new max" any time, with its date, and every 6 months an offer to test again. The spotter, beginner and under-18 rules of Step 2E stay.
+
+**9C. Tracker first, better looking progress**
+- The first thing people see is their tracker. New look for badges (approved art only) and for the progress bar.
+
+**9D. Make it yours**
+- A good default. People can change the accent color, the font, the size of everything (zoomed in or out), and the order of the sections on Plan, or hide some. Every choice keeps enough contrast. "Back to the default" in one tap.
+- Quick buttons to how-to videos and changing the plan.
+
+**9E. Build a workout with a list and search**
+- A custom workout shows a list with empty places. Tap one, search, and the exercise goes in that place.
+
+**9F. Allergies**
+- Ask about the 9 major allergens (milk, eggs, fish, shellfish, tree nuts, peanuts, wheat, soy, sesame), the others that must be labelled elsewhere (celery, mustard, lupin, mollusks, sulphites, gluten) and anything typed. Research first. Every ingredient, meal and shake is tagged, and nothing with an allergen is ever suggested. Always have something else ready. Always say "check the label".
+
+**9G. The day's goal**
+- A chart of the day, kind words along the way, snack ideas in the evening when they are short, low-calorie ideas when they are done early.
+- Going over depends on the goal: fine for a bulk, close to the target for the middle goals, not for fat loss. Never shame, never "make up for it", and no numbers under 18.
+
+**9H. Sleep**
+- Hours of sleep in the daily check. Research how sleep changes training. A short night gives a kinder, lighter day and more encouragement.
+- Watches and rings: see "Needs Dan".
+
+**9I. Timeline**
+- Day 1 to year 1, then 1 to 5 years, then 5 to 10, made one section at a time. Big badges with small ones between them. A button shows the whole story, and the year summary looks back on the milestones.
+
+**9J. All plans, and sport plans**
+- Everyone can see every plan and switch, always asked first.
+- Sport and position: research first (sources in Credits), then what that position needs: strength, power, size, conditioning, injury-prone areas. Body weight is shown as what is common, never as a goal under 18.
+
+**9K. Exact ingredients**
+- Scan the barcode of their own peanut butter, honey or powder, and use its exact numbers in every shake. Reading a photo of a food: see "Needs Dan".
+
+**Needs Dan before it can be built:** reading photos of food (a paid AI service and a server), watches and rings (Oura, Fitbit and others need accounts with each company and a server; Apple Health can only be read by a real iPhone app), and messages every hour or two with the app closed (the reminder server from Step 7).
+
 ## Later (not now)
 Who has done the most workouts, side by side with other users (needs accounts and opt-in; not for under 18). Vouchers for the year badges.
 
