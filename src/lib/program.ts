@@ -149,7 +149,7 @@ export function generateSession(p: GenProfile, o: SessionOptions): PlannedExerci
   for (const slot of slotsFor(o.focus, p.work, o.sessionIndex)) {
     if (chosen.length >= want) break
     if (p.gentle && slot.pattern === 'lunge') continue // lunges come later, once joints are used to the load
-    let pool = EXERCISES.filter((e) => e.pattern === slot.pattern && usable(e, p) && hasLoad(e, o) && !chosen.includes(e))
+    let pool = EXERCISES.filter((e) => e.pattern === slot.pattern && !e.extra && usable(e, p) && hasLoad(e, o) && !chosen.includes(e))
     // a second exercise for the same muscle works another part of it when there is one
     if (o.count) { const other = pool.filter((e) => !chosen.some((c) => partOf(c) === partOf(e))); if (other.length) pool = other }
     if (pool.length === 0) continue

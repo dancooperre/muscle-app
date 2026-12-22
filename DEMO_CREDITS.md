@@ -17,6 +17,7 @@ Each one is an `.mp4`, a `.webm` and a `.webp` still, all recorded with `tools/d
 | Clip | Source | License of the figure |
 | --- | --- | --- |
 | ab-wheel-rollout | Our own animation, player v28 | CC BY 4.0, credit above |
+| arnold-press | Our own animation, player v34 | CC BY 4.0, credit above |
 | back-extension | Our own animation, player v27 | CC BY 4.0, credit above |
 | band-chest-press | Our own animation, player v32 | CC BY 4.0, credit above |
 | band-curl | Our own animation, player v32 | CC BY 4.0, credit above |
@@ -40,6 +41,7 @@ Each one is an `.mp4`, a `.webm` and a `.webp` still, all recorded with `tools/d
 | cable-curl | Our own animation, player v21 | CC BY 4.0, credit above |
 | cable-fly | Our own animation, player v21 | CC BY 4.0, credit above |
 | cable-lateral-raise | Our own animation, player v21 | CC BY 4.0, credit above |
+| cable-woodchop | Our own animation, player v34 | CC BY 4.0, credit above |
 | chest-dip | Our own animation, player v34 | CC BY 4.0, credit above |
 | chin-up | Our own animation, player v21 | CC BY 4.0, credit above |
 | close-grip-pulldown | Our own animation, player v21 | CC BY 4.0, credit above |
@@ -54,7 +56,9 @@ Each one is an `.mp4`, a `.webm` and a `.webp` still, all recorded with `tools/d
 | dumbbell-fly | Our own animation, player v22 | CC BY 4.0, credit above |
 | dumbbell-romanian-deadlift | Our own animation, player v21 | CC BY 4.0, credit above |
 | dumbbell-shrug | Our own animation, player v22 | CC BY 4.0, credit above |
+| elliptical | Our own animation, player v34 | CC BY 4.0, credit above |
 | face-pull | Our own animation, player v21 | CC BY 4.0, credit above |
+| floor-press | Our own animation, player v34 | CC BY 4.0, credit above |
 | glute-bridge | Our own animation, player v34 | CC BY 4.0, credit above |
 | goblet-squat | Our own animation, player v21 | CC BY 4.0, credit above |
 | hack-squat | Our own animation, player v26 | CC BY 4.0, credit above |
@@ -67,11 +71,13 @@ Each one is an `.mp4`, a `.webm` and a `.webp` still, all recorded with `tools/d
 | incline-push-up | Our own animation, player v27 | CC BY 4.0, credit above |
 | incline-treadmill-walk | Our own animation, player v21 | CC BY 4.0, credit above |
 | inverted-row | Our own animation, player v27 | CC BY 4.0, credit above |
+| jump-rope | Our own animation, player v34 | CC BY 4.0, credit above |
 | kb-deadlift | Our own animation, player v32 | CC BY 4.0, credit above |
 | kb-press | Our own animation, player v30 | CC BY 4.0, credit above |
 | kb-row | Our own animation, player v30 | CC BY 4.0, credit above |
 | kettlebell-goblet-squat | Our own animation, player v28 | CC BY 4.0, credit above |
 | kettlebell-swing | Our own animation, player v32 | CC BY 4.0, credit above |
+| landmine-press | Our own animation, player v34 | CC BY 4.0, credit above |
 | lat-pulldown | Our own animation, player v21 | CC BY 4.0, credit above |
 | lateral-raise | Our own animation, player v21 | CC BY 4.0, credit above |
 | leg-extension | Our own animation, player v25 | CC BY 4.0, credit above |
@@ -87,8 +93,10 @@ Each one is an `.mp4`, a `.webm` and a `.webp` still, all recorded with `tools/d
 | plank | Our own animation, player v34 | CC BY 4.0, credit above |
 | pull-up | Our own animation, player v21 | CC BY 4.0, credit above |
 | push-up | Our own animation, player v21 | CC BY 4.0, credit above |
+| rack-pull | Our own animation, player v34 | CC BY 4.0, credit above |
 | rear-delt-fly | Our own animation, player v22 | CC BY 4.0, credit above |
 | reverse-pec-deck | Our own animation, player v26 | CC BY 4.0, credit above |
+| reverse-wrist-curl | Our own animation, player v34 | CC BY 4.0, credit above |
 | romanian-deadlift | Our own animation, player v21 | CC BY 4.0, credit above |
 | rowing-machine | Our own animation, player v21 | CC BY 4.0, credit above |
 | russian-twist | Our own animation, player v27 | CC BY 4.0, credit above |
@@ -100,12 +108,17 @@ Each one is an `.mp4`, a `.webm` and a `.webp` still, all recorded with `tools/d
 | single-arm-pushdown | Our own animation, player v31 | CC BY 4.0, credit above |
 | skull-crusher | Our own animation, player v21 | CC BY 4.0, credit above |
 | split-squat | Our own animation, player v30 | CC BY 4.0, credit above |
+| stair-climber | Our own animation, player v34 | CC BY 4.0, credit above |
 | standing-calf-raise | Our own animation, player v25 | CC BY 4.0, credit above |
 | stationary-cycling | Our own animation, player v21 | CC BY 4.0, credit above |
 | step-up | Our own animation, player v23 | CC BY 4.0, credit above |
 | straight-arm-pulldown | Our own animation, player v21 | CC BY 4.0, credit above |
+| swimming-freestyle | Our own animation, player v34 | CC BY 4.0, credit above |
+| trap-bar-deadlift | Our own animation, player v34 | CC BY 4.0, credit above |
+| triceps-dip | Our own animation, player v34 | CC BY 4.0, credit above |
 | triceps-pushdown | Our own animation, player v21 | CC BY 4.0, credit above |
 | walking-lunge | Our own animation, player v23 | CC BY 4.0, credit above |
+| wrist-curl | Our own animation, player v34 | CC BY 4.0, credit above |
 
 ## YouTube videos
 

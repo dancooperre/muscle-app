@@ -81,6 +81,19 @@ export const CLIPS: Record<string, { file: string; angle: 'front' | 'side' }> = 
   'decline-push-up': { file: 'decline-push-up', angle: 'side' },
   'inverted-row': { file: 'inverted-row', angle: 'side' },
   'bench-dip': { file: 'bench-dip', angle: 'side' },
+  'floor-press': { file: 'floor-press', angle: 'side' },
+  'trap-bar-deadlift': { file: 'trap-bar-deadlift', angle: 'side' },
+  'rack-pull': { file: 'rack-pull', angle: 'side' },
+  'landmine-press': { file: 'landmine-press', angle: 'front' },
+  'arnold-press': { file: 'arnold-press', angle: 'front' },
+  'triceps-dip': { file: 'triceps-dip', angle: 'side' },
+  'cable-woodchop': { file: 'cable-woodchop', angle: 'front' },
+  'wrist-curl': { file: 'wrist-curl', angle: 'front' },
+  'reverse-wrist-curl': { file: 'reverse-wrist-curl', angle: 'front' },
+  elliptical: { file: 'elliptical', angle: 'side' },
+  stairs: { file: 'stair-climber', angle: 'side' },
+  rope: { file: 'jump-rope', angle: 'front' },
+  swim: { file: 'swimming-freestyle', angle: 'side' },
   'russian-twist': { file: 'russian-twist', angle: 'front' },
   'back-extension': { file: 'back-extension', angle: 'front' },
   'glute-bridge': { file: 'glute-bridge', angle: 'front' },
@@ -221,6 +234,7 @@ const CARDIO: Record<string, string> = {
   'Exercise bike': 'bike', 'Easy bike': 'bike', 'Slow bike': 'bike',
   'Rowing machine': 'rower', 'Easy rowing machine': 'rower',
   'Incline treadmill walk': 'treadmill-walk',
+  Elliptical: 'elliptical', 'Easy elliptical': 'elliptical', 'Stair climber': 'stairs', 'Jump rope': 'rope', Swimming: 'swim',
 }
 
 const at = (file: string) => `demos/${file}?v=${CLIP_VERSION}`

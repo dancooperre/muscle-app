@@ -4,7 +4,7 @@
  * unless the person said they have it.
  */
 export type GearId =
-  | 'barbell' | 'dumbbells' | 'kettlebells' | 'ez-bar'
+  | 'barbell' | 'dumbbells' | 'kettlebells' | 'ez-bar' | 'trap-bar' | 'landmine'
   | 'flat-bench' | 'adj-bench' | 'rack' | 'safety-bars' | 'box'
   | 'leg-press' | 'hack-squat' | 'leg-curl' | 'leg-extension' | 'back-extension' | 'calf-machine' | 'chest-press' | 'incline-press' | 'shoulder-press' | 'pec-deck' | 'lat-pulldown' | 'row-machine' | 'cables'
   | 'bike' | 'outdoor-bike' | 'treadmill' | 'rower' | 'elliptical' | 'stairs' | 'rope' | 'pool'
@@ -20,7 +20,8 @@ export interface GearGroup { id: GearGroupId; label: string; hint?: string; item
 
 export const GEAR_GROUPS: GearGroup[] = [
   { id: 'free', label: 'Free weights', items: [
-    { id: 'barbell', label: 'Barbell and plates' }, { id: 'dumbbells', label: 'Dumbbells' }, { id: 'kettlebells', label: 'Kettlebells' }, { id: 'ez-bar', label: 'EZ curl bar' }] },
+    { id: 'barbell', label: 'Barbell and plates' }, { id: 'dumbbells', label: 'Dumbbells' }, { id: 'kettlebells', label: 'Kettlebells' }, { id: 'ez-bar', label: 'EZ curl bar' },
+    { id: 'trap-bar', label: 'Trap bar' }, { id: 'landmine', label: 'Landmine' }] },
   { id: 'bench', label: 'Benches and racks', items: [
     { id: 'flat-bench', label: 'Flat bench' }, { id: 'adj-bench', label: 'Adjustable bench' }, { id: 'rack', label: 'Squat rack' },
     { id: 'safety-bars', label: 'Safety bars' }, { id: 'box', label: 'Sturdy box or step' }] },
@@ -67,6 +68,8 @@ export const EXERCISE_NEEDS: Record<string, Need[]> = {
   'triceps-pushdown': ['cables'], 'one-arm-reverse-pushdown': ['cables'], 'single-arm-pushdown': ['cables'], 'overhead-triceps-extension': ['dumbbells'],
   'skull-crusher': [['ez-bar', 'barbell'], BENCH],
   plank: [], 'side-plank': [], 'weighted-plank': [], 'dead-bug': [], 'russian-twist': [], 'cable-crunch': ['cables'], 'hanging-leg-raise': ['pullup'], 'ab-wheel-rollout': ['ab-wheel'],
+  'floor-press': ['barbell', 'rack'], 'trap-bar-deadlift': ['barbell', 'trap-bar'], 'rack-pull': ['barbell', 'rack', 'safety-bars'], 'landmine-press': ['barbell', 'landmine'],
+  'arnold-press': ['dumbbells'], 'triceps-dip': ['dip-bars'], 'cable-woodchop': ['cables'], 'wrist-curl': ['dumbbells'], 'reverse-wrist-curl': ['dumbbells'],
   'prone-y-raise': [], 'single-leg-rdl': [], 'sliding-leg-curl': [],
   'band-squat': ['bands'], 'band-good-morning': ['bands'], 'band-chest-press': ['bands'], 'band-row': ['bands'], 'band-pulldown': ['bands'],
   'band-lateral-raise': ['bands'], 'band-pull-apart': ['bands'], 'band-curl': ['bands'], 'band-pushdown': ['bands'],

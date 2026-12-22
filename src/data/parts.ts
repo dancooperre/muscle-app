@@ -7,6 +7,7 @@ import type { Exercise } from './exercises'
 export const PART_OF: Record<string, string> = {
   // chest
   'incline-db-press': 'upper chest', 'incline-bench-press': 'upper chest', 'incline-machine-press': 'upper chest', 'decline-push-up': 'upper chest',
+  'triceps-dip': 'triceps, outer head', 'arnold-press': 'front shoulders', 'landmine-press': 'front shoulders', 'cable-woodchop': 'side abs',
   dip: 'lower chest', 'incline-push-up': 'lower chest',
   // shoulders
   'overhead-press': 'front shoulders', 'db-shoulder-press': 'front shoulders', 'machine-shoulder-press': 'front shoulders', 'pike-push-up': 'front shoulders',

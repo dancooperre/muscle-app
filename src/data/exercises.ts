@@ -9,7 +9,7 @@ export type Injury = 'shoulder' | 'lower back' | 'knee' | 'wrist' | 'elbow'
 export type Pattern =
   | 'squat' | 'hinge' | 'lunge' | 'glute' | 'legCurl' | 'legExt' | 'calf'
   | 'hPush' | 'incPush' | 'fly' | 'vPush' | 'sideDelt' | 'rearDelt'
-  | 'vPull' | 'hPull' | 'biceps' | 'triceps' | 'core' | 'traps'
+  | 'vPull' | 'hPull' | 'biceps' | 'triceps' | 'core' | 'traps' | 'forearm'
 export type Region = 'upper' | 'lower' | 'core'
 
 /** Who helps if a set goes wrong: someone to spot, safety bars in the rack, or nothing needed. */
@@ -36,6 +36,8 @@ export interface Exercise {
   cues?: string[]
   demo?: Demo
   spot: Spot
+  /** in the library and as a swap, but never planned by itself */
+  extra?: boolean
   /** the user's own exercise from an imported plan (not in the library) */
   custom?: boolean
 }
@@ -43,14 +45,14 @@ export interface Exercise {
 const LOWER: Pattern[] = ['squat', 'hinge', 'lunge', 'glute', 'legCurl', 'legExt', 'calf']
 const regionOf = (p: Pattern): Region => (p === 'core' ? 'core' : LOWER.includes(p) ? 'lower' : 'upper')
 
-const SPOTTER = new Set(['bench-press', 'incline-bench-press', 'db-bench-press', 'incline-db-press', 'overhead-press', 'db-shoulder-press', 'kb-press', 'skull-crusher'])
+const SPOTTER = new Set(['bench-press', 'incline-bench-press', 'db-bench-press', 'incline-db-press', 'overhead-press', 'db-shoulder-press', 'kb-press', 'skull-crusher', 'floor-press', 'arnold-press'])
 const SAFETY = new Set(['back-squat'])
 const spotFor = (id: string): Spot => (SPOTTER.has(id) ? 'spotter' : SAFETY.has(id) ? 'safety' : 'none')
 
-interface Opts { big?: boolean; simple?: boolean; avoid?: Injury[]; start?: number; sec?: Muscle[] }
+interface Opts { big?: boolean; simple?: boolean; avoid?: Injury[]; start?: number; sec?: Muscle[]; extra?: boolean }
 const x = (id: string, name: string, pattern: Pattern, equipment: Equipment, primary: Muscle[], o: Opts, steps: string[], tips: string[]): Exercise => ({
   id, name, pattern, equipment, region: regionOf(pattern), primary, secondary: o.sec ?? [],
-  big: !!o.big, simple: !!o.simple, avoid: o.avoid ?? [], startPct: o.start ?? 0, steps, tips, cues: tips.slice(0, 3), demo: demoFor(id), spot: spotFor(id),
+  big: !!o.big, simple: !!o.simple, avoid: o.avoid ?? [], startPct: o.start ?? 0, steps, tips, cues: tips.slice(0, 3), demo: demoFor(id), spot: spotFor(id), ...(o.extra ? { extra: true } : {}),
 })
 
 export const EXERCISES: Exercise[] = [
@@ -349,6 +351,34 @@ export const EXERCISES: Exercise[] = [
   x('kb-toss', 'Kettlebell toss', 'core', 'kettlebells', ['core', 'shoulders'], { simple: true, start: 0.08 },
     ['Stand with space around you and hold a light kettlebell by the handle.', 'Toss it a short way up in front of you and catch it with both hands.', 'Absorb the catch by bending your knees a little.'],
     ['Use a light bell and keep the toss low.', 'Clear the floor and your toes before you start.']),
+  // ---- added with their own animation ----
+  x('floor-press', 'Barbell floor press', 'hPush', 'barbell', ['triceps', 'chest'], { extra: true, big: true, start: 0.45, sec: ['shoulders'] },
+    ['Lie on the floor under a bar in a low rack, knees bent and feet flat.', 'Lower the bar until the backs of your arms touch the floor, and pause.', 'Press up until your arms are straight.'],
+    ['Let your arms land softly, never bounce them.', 'The floor stops you early, which is kinder to sore shoulders.']),
+  x('trap-bar-deadlift', 'Trap bar deadlift', 'hinge', 'barbell', ['quads', 'glutes', 'hamstrings'], { big: true, start: 0.8, sec: ['upper back', 'traps', 'forearms'] },
+    ['Stand in the middle of the bar, feet hip width, and hold the handles at your sides.', 'Bend your knees and hips, brace, and push the floor away.', 'Stand tall, then lower the bar the same way.'],
+    ['Keep your back flat and your chest up.', 'Many trap bars weigh more than a straight bar. Check yours and count it.']),
+  x('rack-pull', 'Rack pull', 'hinge', 'barbell', ['upper back', 'glutes', 'hamstrings'], { extra: true, big: true, avoid: ['lower back'], start: 0.9, sec: ['traps', 'forearms'] },
+    ['Set the bar on the safety bars, just below or above your knees.', 'Hinge at the hips with a flat back, grip the bar and brace.', 'Drive your hips forward to stand tall, then lower it back onto the bars.'],
+    ['Stand tall at the top, but do not lean back.', 'Set the bar down softly each time.']),
+  x('landmine-press', 'Landmine press', 'vPush', 'barbell', ['shoulders', 'chest'], { extra: true, start: 0.3, sec: ['triceps', 'core'] },
+    ['Put one end of the bar in the landmine and hold the other end at your chest.', 'Lean in a little and press up and forward until your arms are straight.', 'Lower slowly back to your chest.'],
+    ['Keep your ribs down, do not arch your back.', 'The slanted path is easier on the shoulders than pressing straight up.']),
+  x('arnold-press', 'Arnold press', 'vPush', 'dumbbells', ['shoulders'], { avoid: ['shoulder'], start: 0.12, sec: ['triceps'] },
+    ['Sit tall and hold two dumbbells in front of your chin, palms facing you.', 'Press up while you turn your palms to the front.', 'Turn them back on the way down.'],
+    ['Use a lighter weight than for a normal shoulder press.', 'Turn slowly and smoothly, do not swing.']),
+  x('triceps-dip', 'Triceps dip', 'triceps', 'bodyweight', ['triceps'], { avoid: ['shoulder', 'elbow'], start: 0, sec: ['chest', 'shoulders'] },
+    ['Hold yourself up on two bars, arms straight and body upright.', 'Bend your elbows straight back until your upper arms are about level.', 'Press up until your arms are straight.'],
+    ['Stay upright. Leaning forward works your chest more.', 'Stop higher if you feel it in the front of your shoulder.']),
+  x('cable-woodchop', 'Cable woodchop', 'core', 'cables', ['core'], { simple: true, avoid: ['lower back'], start: 0.12, sec: ['shoulders'] },
+    ['Stand sideways to the cable with the handle set high, and hold it with both hands.', 'Pull down and across your body, turning your chest and hips together.', 'Go back slowly, then switch sides.'],
+    ['Turn from your middle, not only with your arms.', 'Let your back foot turn with you.']),
+  x('wrist-curl', 'Wrist curl', 'forearm', 'dumbbells', ['forearms'], { simple: true, avoid: ['wrist', 'elbow'], start: 0.08 },
+    ['Sit down and rest your forearms on your thighs, palms up, hands past your knees.', 'Let the dumbbells roll toward your fingers.', 'Curl your wrists up as far as you can.'],
+    ['Only your hands move.', 'Go light and slow.']),
+  x('reverse-wrist-curl', 'Reverse wrist curl', 'forearm', 'dumbbells', ['forearms'], { simple: true, avoid: ['wrist', 'elbow'], start: 0.05 },
+    ['Sit down and rest your forearms on your thighs, palms down, hands past your knees.', 'Let your hands drop.', 'Lift the backs of your hands as high as you can, then lower slowly.'],
+    ['Use less weight than for a normal wrist curl.', 'Keep your forearms still on your legs.']),
   x('incline-front-raise', 'Incline front raise', 'sideDelt', 'dumbbells', ['shoulders'], { start: 0.05, sec: ['chest'] },
     ['Lie chest down or sit on a bench set to a steep incline, holding light dumbbells.', 'Raise both arms straight in front of you to about shoulder height.', 'Lower slowly.'],
     ['Light weight, no swinging.', 'Keep your ribs down and neck relaxed.']),
@@ -441,7 +471,16 @@ export const NICKNAMES: Record<string, string[]> = {
   'db-bench-press': ['db bench', 'dumbbell bench', 'flat db press', 'dumbbell press'],
   'machine-chest-press': ['chest press', 'chest press machine'],
   'push-up': ['pushup', 'push ups', 'press up'],
-  dip: ['dips', 'chest dip', 'parallel bar dip', 'tricep dip'],
+  dip: ['dips', 'chest dip', 'parallel bar dip'],
+  'triceps-dip': ['tricep dip', 'triceps dips', 'upright dip'],
+  'floor-press': ['floor press', 'bb floor press'],
+  'trap-bar-deadlift': ['hex bar deadlift', 'trap bar dl', 'hex deadlift'],
+  'rack-pull': ['rack pulls', 'block pull', 'rack deadlift'],
+  'landmine-press': ['landmine shoulder press', 'angled press'],
+  'arnold-press': ['arnold presses', 'db arnold press', 'dumbbell arnold press'],
+  'cable-woodchop': ['woodchop', 'wood chop', 'cable wood chopper', 'woodchopper'],
+  'wrist-curl': ['db wrist curl', 'forearm curl', 'dumbbell wrist curl'],
+  'reverse-wrist-curl': ['db reverse wrist curl', 'wrist extension'],
   'incline-db-press': ['incline dumbbell press', 'incline db bench', 'incline dumbbell bench press'],
   'incline-bench-press': ['incline barbell press', 'incline bench', 'incline bb press'],
   'cable-fly': ['cable crossover', 'cable flye', 'cable flies'],
