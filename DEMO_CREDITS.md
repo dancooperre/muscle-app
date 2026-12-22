@@ -16,6 +16,7 @@ Each one is an `.mp4`, a `.webm` and a `.webp` still, all recorded with `tools/d
 
 | Clip | Source | License of the figure |
 | --- | --- | --- |
+| ab-wheel-rollout | Our own animation, player v28 | CC BY 4.0, credit above |
 | back-extension | Our own animation, player v27 | CC BY 4.0, credit above |
 | barbell-back-squat | Our own animation, player v21 | CC BY 4.0, credit above |
 | barbell-bench-press | Our own animation, player v21 | CC BY 4.0, credit above |
@@ -55,6 +56,8 @@ Each one is an `.mp4`, a `.webm` and a `.webp` still, all recorded with `tools/d
 | incline-push-up | Our own animation, player v27 | CC BY 4.0, credit above |
 | incline-treadmill-walk | Our own animation, player v21 | CC BY 4.0, credit above |
 | inverted-row | Our own animation, player v27 | CC BY 4.0, credit above |
+| kettlebell-goblet-squat | Our own animation, player v28 | CC BY 4.0, credit above |
+| kettlebell-swing | Our own animation, player v28 | CC BY 4.0, credit above |
 | lat-pulldown | Our own animation, player v21 | CC BY 4.0, credit above |
 | lateral-raise | Our own animation, player v21 | CC BY 4.0, credit above |
 | leg-extension | Our own animation, player v25 | CC BY 4.0, credit above |
