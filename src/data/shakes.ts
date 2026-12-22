@@ -20,6 +20,13 @@ export interface Ingredient {
   /** words people type when they dislike it */
   words: string[]
   group: 'base' | 'protein' | 'energy' | 'flavour'
+  // only on ingredients people typed in themselves
+  /** how much to start with */
+  start?: number
+  /** the numbers are not known, so it adds nothing to the totals */
+  uncounted?: boolean
+  /** they want it in every shake we suggest */
+  usual?: boolean
 }
 const i = (id: string, name: string, unit: AmountUnit, n: [kcal: number, protein: number, carbs: number, fat: number, fiber?: number], step: number, max: number, group: Ingredient['group'], words: string[], more: Partial<Ingredient> = {}): Ingredient =>
   ({ id, name, unit, kcal: n[0], protein: n[1], carbs: n[2], fat: n[3], ...(n[4] ? { fiber: n[4] } : {}), step, max, group, words, ...more })
@@ -54,6 +61,12 @@ const LIST: Ingredient[] = [
 ]
 export const INGREDIENTS: Record<string, Ingredient> = Object.fromEntries(LIST.map((x) => [x.id, x]))
 export const INGREDIENT_LIST = LIST
+/** Ids of things people typed in themselves start with this. They live in the saved data, never in our own list. */
+export const OWN = 'mine:'
+export function registerOwnIngredients(list: readonly Ingredient[]): void {
+  for (const id of Object.keys(INGREDIENTS)) if (id.startsWith(OWN)) delete INGREDIENTS[id]
+  for (const x of list) if (x.id.startsWith(OWN)) INGREDIENTS[x.id] = x
+}
 
 export type Amounts = Record<string, number>
 export interface Shake { id: string; name: string; best: string; amounts: Amounts }

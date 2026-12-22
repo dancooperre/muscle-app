@@ -3,7 +3,9 @@ import { useState } from 'react'
 import { Navigate, useSearchParams } from 'react-router-dom'
 import Icon from '../components/Icon'
 import { Badge, Button, Card, Chip, LinkButton, Screen, SectionTitle, Why, inputCls } from '../components/ui'
-import { INGREDIENTS, INGREDIENT_LIST, type Amounts } from '../data/shakes'
+import { INGREDIENTS, INGREDIENT_LIST, type Amounts, type Ingredient } from '../data/shakes'
+import OwnIngredient from '../components/OwnIngredient'
+import { withUsual } from '../lib/ownfood'
 import { addEntry, addShopping, hadPowder, newId, shakeEntry, shakeShopping } from '../lib/food'
 import { byNeed, canHave, capPowder, fillGap, inOrder, isPowder, maxFor, orderShakes, personalise, powderIn, setAmount, swapIngredient, swapOptions, totals, withoutPowder, type Filled } from '../lib/shakes'
 import type { Profile } from '../lib/types'
@@ -43,7 +45,8 @@ function Builder({ p }: { p: Profile }) {
   const load = (id: string, amounts: Amounts) => { const r = personalise(amounts, p); save(r.amounts, id); setNote(r.changed.join('. ') || undefined); setSwapping(undefined); window.scrollTo({ top: 0 }) }
   const fill = () => { const r = fillGap(a, gap); if (r) { save(r.amounts, from, r.servings); setMsg(filled(r)) } }
   const rows = Object.entries(inOrder(a)).filter(([id]) => INGREDIENTS[id] && !ADDONS.includes(id))
-  const more = INGREDIENT_LIST.filter((x) => !ADDONS.includes(x.id) && !(a[x.id] !== undefined) && canHave(x, p) && !(minor && isPowder(x) && powderIn(a) > 0)).sort(byNeed)
+  const put = (x: Ingredient) => { save(setAmount(a, x.id, x.start ?? (x.unit === 'ml' ? 200 : x.unit === 'g' ? 40 : 1))); setAdding(false) }
+  const more = [...food.mine, ...INGREDIENT_LIST].filter((x) => !ADDONS.includes(x.id) && !(a[x.id] !== undefined) && canHave(x, p) && !(minor && isPowder(x) && powderIn(a) > 0)).sort(byNeed)
   const second = minor && powderIn(a) > 0 && hadPowder(food, eat.date)
   return (
     <Screen title="Shake builder" subtitle={name} action={<LinkButton to="/eat" size="sm" icon="back">Eat</LinkButton>}>
@@ -64,7 +67,7 @@ function Builder({ p }: { p: Profile }) {
             return (
               <li key={id}>
                 <div className="flex items-center justify-between gap-2">
-                  <p className="min-w-0 font-semibold">{x.name}</p><p className="shrink-0 tabular-nums">{fmtAmount(n, x.unit, units)}</p>
+                  <p className="min-w-0 font-semibold">{x.name}</p><p className="shrink-0 tabular-nums">{fmtAmount(n, x.unit, units)}{x.uncounted && !hide ? <span className="block text-right text-xs text-muted">not counted</span> : null}</p>
                 </div>
                 <div className="flex items-center gap-1">
                   <input type="range" min={0} max={maxFor(x, p)} step={x.step} value={n} aria-label={x.name} aria-valuetext={fmtAmount(n, x.unit, units)} className="h-11 min-w-0 flex-1 accent-[var(--color-accent)]" onChange={(e) => save(setAmount(a, id, Number(e.target.value)))} />
@@ -78,7 +81,8 @@ function Builder({ p }: { p: Profile }) {
         </ul>
         {rows.length === 0 && <p className="text-sm text-muted">Empty glass. Add something below, or pick a shake.</p>}
         <Button variant="ghost" size="sm" icon="plus" aria-expanded={adding} className="mt-2" onClick={() => setAdding(!adding)}>Add an ingredient</Button>
-        {adding && <div className="mt-1 flex flex-wrap gap-2">{more.map((x) => <Button key={x.id} size="sm" variant="secondary" onClick={() => { save(setAmount(a, x.id, x.unit === 'ml' ? 200 : x.unit === 'g' ? 40 : 1)); setAdding(false) }}>{x.name}</Button>)}</div>}
+        {adding && <div className="mt-1 flex flex-wrap gap-2">{more.map((x) => <Button key={x.id} size="sm" variant="secondary" onClick={() => put(x)}>{x.name}</Button>)}</div>}
+        <OwnIngredient p={p} hide={hide} inShake={(id) => a[id] !== undefined} onAdd={put} onDrop={(id) => { if (a[id] !== undefined) { const next = { ...a }; delete next[id]; save(next) } }} />
         <p className="mb-2 mt-4 text-sm font-semibold">Extras</p>
         <div className="flex flex-wrap gap-2">
           {ADDONS.filter((id) => !(minor && INGREDIENTS[id].adult)).map((id) => <Chip key={id} on={!!a[id]} onClick={() => { const next = { ...a }; if (next[id]) delete next[id]; else next[id] = ADD_AMOUNT[id]; save(next) }}>{INGREDIENTS[id].name.replace(', frozen', '')} {fmtAmount(ADD_AMOUNT[id], INGREDIENTS[id].unit, id === 'creatine' ? 'metric' : units)}</Chip>)}
@@ -115,7 +119,7 @@ function Builder({ p }: { p: Profile }) {
             {orderShakes(p, pick.id).map((s) => {
               const r = personalise(s.amounts, p), m = totals(r.amounts)
               return (
-                <li key={s.id}><button aria-pressed={from === s.id} className="flex min-h-16 w-full items-center gap-2 py-2 text-left" onClick={() => load(s.id, s.amounts)}>
+                <li key={s.id}><button aria-pressed={from === s.id} className="flex min-h-16 w-full items-center gap-2 py-2 text-left" onClick={() => load(s.id, withUsual(s.amounts, food.mine, p))}>
                   <span className="min-w-0 flex-1"><span className="block font-semibold">{s.name}</span><span className="block text-sm text-muted">{s.best}{hide ? '' : `. ${Math.round(m.kcal).toLocaleString()} kcal, ${Math.round(m.protein)} g protein`}</span>{r.changed.length > 0 && <span className="block text-xs text-muted">{r.changed.join('. ')}</span>}</span>
                   {s.id === pick.id ? <Badge tone="accent">Best for you</Badge> : from === s.id && <Icon name="check" size={18} className="text-accent" />}
                 </button></li>

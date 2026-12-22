@@ -13,6 +13,7 @@ import { migrateState } from './lib/migrate'
 import { sanitizeState } from './lib/sanitize'
 import type { TimeOverride } from './lib/timeset'
 import { DEFAULT_PREFS, type Prefs } from './lib/prefs'
+import { registerOwnIngredients } from './data/shakes'
 import { registerCustomExercises, type Exercise } from './data/exercises'
 import { equipmentFrom } from './lib/equipment'
 import type { MaxEst, StrengthState } from './lib/strength'
@@ -259,8 +260,12 @@ export const useStore = create<State>()(
   ),
 )
 
-// the person's own exercises must be known before anything draws a workout
-const sync = (s: Pick<State, 'ownExercises'>) => registerCustomExercises(s.ownExercises ?? {})
+// the person's own exercises and shake ingredients must be known before anything draws a workout
+let mine: unknown
+const sync = (s: Pick<State, 'ownExercises' | 'food'>) => {
+  registerCustomExercises(s.ownExercises ?? {})
+  if (s.food.mine !== mine) registerOwnIngredients((mine = s.food.mine) as State['food']['mine'])
+}
 sync(useStore.getState())
 useStore.subscribe(sync)
 

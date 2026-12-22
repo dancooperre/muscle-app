@@ -90,6 +90,7 @@ export const TOPICS: Topic[] = [
   { id: 'shake', group: 'Eat', title: 'Shake builder', text: 'Start from a shake that fits you and change any ingredient. You can save your favorites.', path: '/shake', words: 'recipe protein' },
   { id: 'birth', group: 'Settings', title: 'Your birth date', text: 'Your plan follows your age. At 14 more goals open, and at 18 the adult goals, food logging and creatine. It never leaves your phone.', path: '/quiz?edit=age', words: 'age birthday old 18' },
   { id: 'powder', group: 'Eat', title: 'Protein powder, ages 14 to 17', text: 'Off by default, because food does the same job. With an OK from a parent you can switch on one scoop a day.', path: '/eat', words: 'whey teen supplement creatine' },
+  { id: 'other', group: 'Eat', title: 'Other: type your own', text: 'In the shake builder. Type what you add yourself and we say how it helps your goal. If it helps, we can use it in every shake we suggest.', path: '/shake', words: 'ingredient custom own add missing' },
   { id: 'gap', group: 'Eat', title: 'Fill my gap', text: 'Makes your shake bigger or smaller, so it covers what you still need today.', path: '/shake', words: 'calories left', adult: true },
   { id: 'ahead', group: 'Eat', title: 'Plan ahead', text: 'Put meals on tomorrow or the whole week, then tap once to log them.', path: '/ahead', words: 'meal prep', adult: true },
   { id: 'recipes', group: 'Eat', title: 'My recipes', text: 'Paste a list of ingredients to save a recipe. You can share it with a friend by QR code.', path: '/recipes', words: 'cook meals' },

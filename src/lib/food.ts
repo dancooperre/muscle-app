@@ -2,7 +2,8 @@ import type { Amounts } from '../data/shakes'
 import { cleanAmounts, powderIn, totals, type Macros } from './shakes'
 import { fmtAmount, type AmountUnit } from './units'
 import type { Units } from './types'
-import { INGREDIENTS } from '../data/shakes'
+import { INGREDIENTS, registerOwnIngredients, type Ingredient } from '../data/shakes'
+import { cleanIngredient, MAX_OWN } from './ownfood'
 import type { Food } from '../data/foods'
 import { cleanUserFood } from './foods'
 import { cleanRecipe, type Recipe } from './recipe'
@@ -22,6 +23,8 @@ export interface FoodState {
   /** foods they typed in or scanned, kept apart from our own list */
   products: Food[]
   recipes: Recipe[]
+  /** shake ingredients they typed in under "Other" */
+  mine: Ingredient[]
   /** the portion they used last time, in grams */
   usual: Record<string, number>
   /** food put on a day ahead of time */
@@ -38,7 +41,7 @@ export interface FoodState {
   /** they do not want to see any food numbers */
   hideNumbers?: boolean
 }
-export const EMPTY_FOOD: FoodState = { days: {}, favs: [], shopping: [], products: [], recipes: [], usual: {}, planned: {}, compare: [], seen: {} }
+export const EMPTY_FOOD: FoodState = { days: {}, favs: [], shopping: [], products: [], recipes: [], mine: [], usual: {}, planned: {}, compare: [], seen: {} }
 export const dayOf = (f: FoodState, date: string): FoodDay => f.days[date] ?? { meals: {}, log: [] }
 const withDay = (f: FoodState, date: string, g: (d: FoodDay) => FoodDay): FoodState => ({ ...f, days: { ...f.days, [date]: g(dayOf(f, date)) } })
 
@@ -109,6 +112,14 @@ export function eatPlanned(f: FoodState, date: string, id: string, now = Date.no
 /** Newest first. The same barcode or id is replaced, not doubled. */
 export const saveProduct = (f: FoodState, x: Food): FoodState => ({ ...f, products: [x, ...f.products.filter((y) => y.id !== x.id)].slice(0, 400) })
 
+/** Keep something they typed in. The same name is replaced, not doubled. */
+export const saveOwn = (f: FoodState, x: Ingredient): FoodState => ({ ...f, mine: [x, ...f.mine.filter((y) => y.id !== x.id)].slice(0, MAX_OWN) })
+/** Take it out of the list, the shake and the favorites. */
+export function dropOwn(f: FoodState, id: string): FoodState {
+  const cut = (a: Amounts): Amounts => Object.fromEntries(Object.entries(a).filter(([k]) => k !== id))
+  return { ...f, mine: f.mine.filter((x) => x.id !== id), favs: f.favs.map((x) => ({ ...x, amounts: cut(x.amounts) })), ...(f.shake ? { shake: { ...f.shake, amounts: cut(f.shake.amounts) } } : {}) }
+}
+
 // ---- shopping list -------------------------------------------------------------------------------
 export function addShopping(f: FoodState, items: Omit<ShopItem, 'id' | 'done'>[]): FoodState {
   const list = [...f.shopping]
@@ -157,10 +168,13 @@ export function cleanFood(v: unknown): FoodState {
       log: rows(d.log, 200, cleanEntry),
     }
   }
+  // known before the amounts are read, or their own ingredients would be dropped
+  const mine = rows(v.mine, MAX_OWN, cleanIngredient)
+  registerOwnIngredients(mine)
   const sh = isObj(v.shake) && typeof v.shake.from === 'string' ? { from: v.shake.from, amounts: cleanAmounts(v.shake.amounts) } : undefined
   const ex = isObj(v.extra) ? v.extra : {}, from = day(ex.from), exDays = n(ex.days, 14), exKcal = n(ex.kcal, 250)
   return {
-    products: rows(v.products, 400, cleanUserFood), recipes: rows(v.recipes, 200, cleanRecipe), usual: map(v.usual, (x) => n(x, 10000) || undefined), seen: map(v.seen, day),
+    mine, products: rows(v.products, 400, cleanUserFood), recipes: rows(v.recipes, 200, cleanRecipe), usual: map(v.usual, (x) => n(x, 10000) || undefined), seen: map(v.seen, day),
     planned: map(v.planned, (x, k) => { const l = day(k) ? rows(x, 50, cleanEntry) : []; return l.length ? l : undefined }), compare: Array.isArray(v.compare) ? v.compare.filter((x): x is string => typeof x === 'string').slice(0, 3) : [],
     ...(day(v.easyUntil) ? { easyUntil: v.easyUntil as string } : {}), ...(from && exDays && exKcal ? { extra: { from, days: exDays, kcal: exKcal } } : {}), ...(v.tipsOff === true ? { tipsOff: true } : {}),
     days, ...(v.hideNumbers === true ? { hideNumbers: true } : {}), ...(sh && Object.keys(sh.amounts).length ? { shake: sh } : {}),
