@@ -431,6 +431,7 @@ Needs Step 2E. Adds to gym mode (src/components/GymMode.tsx, src/lib/gym.ts, src
 - Work out the block length and day total from the rotation.
 - Partners can have their own weight for each exercise. Save it for next time under their name. Partner sets never change the phone owner's records, targets or progress.
 - "Someone left" and "Someone joined" buttons rebuild the rotation without losing logged sets.
+- As built: the loop is src/lib/loop.ts and the rotation is src/lib/crew.ts, both plain functions. The loop never logs a strength test, a push set or a weight that was left blank: it waits for the person. If a clock ended more than 5 seconds ago, nobody was there, so it asks "Still going?". The start screen always opens on "Just me", so nobody is counted on as a spotter by accident.
 
 Done when:
 - [ ] One tap on Start runs a 4-exercise, 3-round circuit from top to bottom, rests, goes back to the top and finishes, with no other taps except ratings.
@@ -709,6 +710,8 @@ Done when:
 ## Later (not now)
 A public recipe feed where users share recipes (needs a server, reporting, and Dan or a moderator approving each recipe before others see it).
 
-Learning from many users' results to improve and add plans (opt-in only, no names, adults only, needs a server and a privacy policy; Dan approves every new plan before it goes live).
+Learning from many users' results to improve and add plans (opt-in only, no names, adults only, needs a server and a privacy policy; Dan approves every new plan before it goes live). The same trends can guide research into new recipes and shakes that fit what helps people, so later users get more options. Dan approves each recipe and shake before it ships, and the age rules still apply. Everything shared stays anonymous: no names, emails or identifying details, group results only, and never one person's data shown to anyone else.
+
+Account backup and phone-to-phone transfer: sign-in plus automatic cloud backup, so nobody has to export a file. Shares the server from Step 7 and the paid plans. Accounts hold health data, so sign-in needs strong verification: passkeys (fingerprint or face unlock) first, with a PIN or an email verification code as the other choices. Also an optional app lock and encrypted storage. Needs a server, a privacy policy and a health-data privacy review. Off for under 18 until checked with a professional. Keep the manual export and import as a fallback.
 
 Reading a photo or PDF of a plan (needs an AI service and a server), accounts and syncing across devices, calendar checks while the app is closed, Outlook Calendar and Apple Calendar free-time reading, watch support, a friends feed.

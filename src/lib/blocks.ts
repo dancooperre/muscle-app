@@ -1,8 +1,9 @@
-import { getExercise, type Muscle } from '../data/exercises'
+import { getExercise, repUnit, type Muscle } from '../data/exercises'
 import { COOL_CARDIO, EASY_CARDIO, MOBILITY, STRETCHES } from '../data/warmups'
 import type { ExerciseLog, SessionLog } from './session'
 import { restSeconds } from './session'
 import { hasGear } from './equipment'
+import { crewOn, crewSeconds } from './crew'
 import type { GearId } from '../data/gear'
 
 export type Part = 'warmup' | 'workout' | 'cooldown'
@@ -37,7 +38,12 @@ export const MAX_CIRCUIT = 6
 
 // ---- time ----------------------------------------------------------------------------
 const setsOf = (it: Item, s: SessionLog): number => (it.type === 'lift' ? s.exercises[it.ex]?.plan.length ?? 0 : 1)
-const workOf = (it: Item): number => (it.type === 'move' ? it.seconds : it.type === 'lift' ? it.extra?.workSec ?? ASSUMED_SET_SECONDS : ASSUMED_SET_SECONDS)
+export const workOf = (it: Item): number => (it.type === 'move' ? it.seconds : it.type === 'lift' ? it.extra?.workSec ?? ASSUMED_SET_SECONDS : ASSUMED_SET_SECONDS)
+/** Work time when the loop runs a set: a hold takes as long as its target, everything else its own work time. */
+export const setSeconds = (it: Item, s: SessionLog): number => {
+  const e = it.type === 'lift' ? s.exercises[it.ex] : undefined
+  return e && it.type === 'lift' && it.extra?.workSec === undefined && repUnit(e.exId) === 'sec' ? e.target.reps : workOf(it)
+}
 export const restOf = (it: Item, b: Block, s: SessionLog): number => {
   if (it.type === 'light') return LIGHT_REST
   if (it.type === 'lift') return it.extra?.restSec ?? (s.exercises[it.ex] ? restSeconds(s.exercises[it.ex].exId) : b.restSec)
@@ -54,6 +60,7 @@ export const moveAfter = (it: Item, b: Block): number => (it.type === 'lift' && 
 
 /** Seconds a block takes, from sets, work time, rest and move time. */
 export function blockSeconds(b: Block, s: SessionLog): number {
+  if (b.part === 'workout' && b.kind !== 'timed' && crewOn(s)) return crewSeconds(b, s) // people take turns
   if (b.kind === 'timed') return b.items.reduce((n, it) => n + workOf(it), 0)
   if (b.kind === 'circuit') {
     const rounds = b.rounds ?? 1

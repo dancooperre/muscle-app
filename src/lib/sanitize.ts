@@ -74,6 +74,16 @@ function cleanLog(l: Obj): Obj {
 }
 
 const isSpot = (v: unknown) => v === 'spotter' || v === 'safety' || v === 'neither'
+const kgMap = (v: unknown): Obj => plain(v, (k) => num(k, 0, 1000) !== undefined)
+/** Partners are a nice extra: if anything about them makes no sense, the owner's workout goes on alone. */
+function cleanCrew(c: unknown, nEx: number): Obj | undefined {
+  if (!isObj(c) || !Array.isArray(c.people)) return undefined
+  const people = c.people.filter((p): p is Obj => isObj(p) && typeof p.id === 'string' && typeof p.name === 'string').slice(0, 4)
+  if (people.length < 1 || people[0].id !== 'me') return undefined
+  const log = Array.isArray(c.log) ? c.log.filter((x) => isObj(x) && typeof x.p === 'string' && Number.isInteger(x.ex) && (x.ex as number) < nEx && fin(x.reps) && fin(x.kg) && fin(x.at)) : []
+  const byPerson = (v: unknown) => Object.fromEntries(Object.entries(plain(v, isObj)).map(([k, m]) => [k, kgMap(m)]))
+  return { people, spot: c.spot === true, log, kg: byPerson(c.kg), credit: byPerson(c.credit), ...(strings(c.later) ? { later: strings(c.later) } : {}), last: plain(c.last, fin), turns: Array.isArray(c.turns) ? c.turns.filter((t) => isObj(t) && fin(t.at)) : [] }
+}
 const PARTS = ['warmup', 'workout', 'cooldown']
 const KINDS = ['straight', 'circuit', 'timed']
 const fin = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
@@ -112,9 +122,10 @@ function cleanSession(x: Obj): Obj {
     return y
   })
   const c = x.clock
-  if ('clock' in x && !(isObj(c) && ['rest', 'move', 'work'].includes(c.kind as string) && fin(c.endsAt) && fin(c.total) && (c.pausedLeft === undefined || fin(c.pausedLeft)))) delete out.clock
+  if ('clock' in x && !(isObj(c) && ['rest', 'move', 'work', 'ready'].includes(c.kind as string) && fin(c.endsAt) && fin(c.total) && (c.pausedLeft === undefined || fin(c.pausedLeft)))) delete out.clock
   for (const k of ['pausedAt', 'pausedMs', 'restEndsAt', 'finishedAt']) if (k in x && !fin(x[k])) delete out[k]
-  for (const k of ['started', 'gymOn']) if (k in x && typeof x[k] !== 'boolean') delete out[k]
+  if ('crew' in x) { const c2 = cleanCrew(x.crew, n); if (c2) out.crew = c2; else delete out.crew }
+  for (const k of ['started', 'gymOn', 'run', 'away']) if (k in x && typeof x[k] !== 'boolean') delete out[k]
   if ('ratingSkipped' in x) out.ratingSkipped = Array.isArray(x.ratingSkipped) ? x.ratingSkipped.filter(fin) : []
   return out
 }
@@ -141,7 +152,7 @@ export function sanitizeState(raw: unknown): Obj {
     if (!isObj(pr)) delete s.prefs
     else {
       const cols = strings(pr.cols)?.filter((c) => ['weight', 'rest', 'move', 'work', 'speed', 'tempo', 'effort', 'notes'].includes(c))
-      s.prefs = { voice: pr.voice !== false, beep: pr.beep !== false, startTime: typeof pr.startTime === 'string' && /^\d{1,2}:\d{2}$/.test(pr.startTime) ? pr.startTime : '18:00', cols: cols ?? ['weight', 'rest'], ...(typeof pr.startChoice === 'string' && pr.startChoice in START_LABEL ? { startChoice: pr.startChoice } : {}), ...(typeof pr.keepLight === 'boolean' ? { keepLight: pr.keepLight } : {}), ...(isSpot(pr.spot) ? { spot: pr.spot } : {}) }
+      s.prefs = { voice: pr.voice !== false, beep: pr.beep !== false, startTime: typeof pr.startTime === 'string' && /^\d{1,2}:\d{2}$/.test(pr.startTime) ? pr.startTime : '18:00', cols: cols ?? ['weight', 'rest'], ...(typeof pr.startChoice === 'string' && pr.startChoice in START_LABEL ? { startChoice: pr.startChoice } : {}), ...(typeof pr.keepLight === 'boolean' ? { keepLight: pr.keepLight } : {}), ...(isSpot(pr.spot) ? { spot: pr.spot } : {}), ...(typeof pr.handsFree === 'boolean' ? { handsFree: pr.handsFree } : {}), ...(strings(pr.crew) ? { crew: strings(pr.crew)!.slice(0, 3) } : {}) }
     }
   }
   // the person's own exercises, and the plan built from them
@@ -158,6 +169,7 @@ export function sanitizeState(raw: unknown): Obj {
     return ymd(x.at) && (kg !== undefined || reps !== undefined) ? { at: x.at, ...(kg !== undefined ? { kg } : {}), ...(reps !== undefined ? { reps } : {}), ...(ymd(x.tested) ? { tested: x.tested } : {}) } : undefined
   })
   s.pushes = recs(raw.pushes, (x) => ({ ...(ymd(x.last) ? { last: x.last } : {}), ...(ymd(x.quiet) ? { quiet: x.quiet } : {}) }))
+  s.partners = Object.fromEntries(Object.entries(plain(raw.partners, isObj)).slice(0, 50).map(([k, m]) => [k.slice(0, 20), kgMap(m)]))
   s.setsPref = plain(raw.setsPref, (v) => Number.isInteger(v) && (v as number) >= 1 && (v as number) <= 20)
   if ('strength' in raw) { if (isObj(raw.strength)) s.strength = ymd(raw.strength.since) ? { since: raw.strength.since } : {}; else delete s.strength }
   const cp = sanitizeCustomPlan(raw.customPlan, (id) => hasExercise(id))

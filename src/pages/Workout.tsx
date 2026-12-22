@@ -36,11 +36,12 @@ import type { Focus } from '../lib/plan'
 import { getExercise } from '../data/exercises'
 import { greet } from '../lib/name'
 import { GENTLE_WEEKS, isHeavyBeginner } from '../lib/nutrition'
+import { leaveCrew, partnerWeights, savedKg } from '../lib/crew'
 import { fmtWeight } from '../lib/units'
 
 export default function Workout() {
   const s = useStore()
-  const { profile, units, sessions, progress, swaps, moves, logs, putSession, updateSession, dropDraft, setProgress, setSwap, moveWorkout, undoMove, ensureStart, prefs, setPrefs, timeOverride, customPlan, gearAsked, markGearAsked, setAnswer, setGear, maxes, setMax, pushes, setPush, setsPref, setSetsPref, strength, setStrength } = s
+  const { profile, units, sessions, progress, swaps, moves, logs, putSession, updateSession, dropDraft, setProgress, setSwap, moveWorkout, undoMove, ensureStart, prefs, setPrefs, timeOverride, customPlan, gearAsked, markGearAsked, setAnswer, setGear, maxes, setMax, pushes, setPush, setsPref, setSetsPref, strength, setStrength, partners, savePartners } = s
   const today = useMemo(() => new Date(), [])
   const todayStr = ymd(today)
   const key = weekKey(today)
@@ -177,7 +178,8 @@ export default function Workout() {
   }
   const finish = () => {
     if (!session) return
-    const done = finishSession(session, Date.now())
+    const done = finishSession(useStore.getState().sessions[date], Date.now()) // the newest copy: gym mode may have just changed it
+    savePartners(partnerWeights(done))
     updateSession(date, () => done)
     for (const [id, t] of Object.entries(unratedTargets(done))) setProgress(id, t)
   }
@@ -241,7 +243,8 @@ export default function Workout() {
           onRate={rate}
           onSwap={swap} canSwap={(i) => canSwap(session.exercises, i, gp)}
           onClose={() => updateSession(date, (x) => ({ ...x, gymOn: false }))}
-          onFinish={finish} onFix={fix} onFelt={felt} onLeft={left} level={p.level} />
+          onFinish={finish} onFix={fix} onFelt={felt} onLeft={left} level={p.level} onPrefs={setPrefs} me={p.name ?? ''} partnerKgFor={(n) => savedKg(partners, n)}
+          onLeave={(id) => { savePartners(partnerWeights(session)); updateSession(date, (x) => leaveCrew(x, id)) }} />
       )}
 
       {strip(date)}
@@ -259,6 +262,7 @@ export default function Workout() {
 
       {starting && <StartScreen session={view} layout={layout} prefs={prefs} units={units} loadable={loadableOf} onPrefs={setPrefs} onCancel={() => setStarting(undefined)} onStart={begin}
         onStay={(id) => setPush(id, { ...pushes[id], quiet: inTwoWeeks(date) })}
+        me={p.name ?? ''} partners={partners}
         coach={{ gp, age: p.age, date, easyDay, history, progress, pushes, maxes, strength, logFor: (id, from) => ({ ...toLog(plan(getExercise(id), gp, { focus: day.focus as Focus, deload, progress, loadout }), from.swappedFrom ?? from.exId), ...(from.alts ? { alts: from.alts } : {}), ...(from.home ? { home: from.home } : {}) }) }} />}
 
       {!session && !day.doneBy && !customPlan && !easyDay && (!strength ? Object.keys(sessions).length > 0 && (

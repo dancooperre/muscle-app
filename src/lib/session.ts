@@ -5,9 +5,10 @@ import type { TestInfo } from './strength'
 import type { Level } from './types'
 import type { Layout } from './blocks'
 import type { Clock } from './gym'
+import type { Crew } from './crew'
 import type { StartInfo } from './start'
 
-export interface SetLog { reps: number; kg: number; at: number }
+export interface SetLog { reps: number; kg: number; at: number; /** logged by the start loop, not confirmed yet */ auto?: boolean }
 export interface ExerciseLog {
   exId: string
   range: [number, number]
@@ -71,6 +72,12 @@ export interface SessionLog {
   pausedAt?: number
   pausedMs?: number
   ratingSkipped?: number[]
+  /** the start loop is running */
+  run?: boolean
+  /** a clock ran out while nobody was there: ask "Still going?" */
+  away?: boolean
+  /** training partners, on this phone only */
+  crew?: Crew
 }
 export const isStarted = (s: SessionLog | undefined): s is SessionLog => !!s && s.started !== false
 
@@ -149,7 +156,7 @@ export function swapExercise(s: SessionLog, i: number, planned: PlannedExercise)
   })
 }
 
-export const finishSession = (s: SessionLog, now: number): SessionLog => ({ ...s, finishedAt: now, restEndsAt: undefined })
+export const finishSession = (s: SessionLog, now: number): SessionLog => ({ ...s, finishedAt: now, restEndsAt: undefined, run: undefined, away: undefined })
 export const isExerciseDone = (e: ExerciseLog) => e.sets.length >= e.plan.length
 export const sessionProgress = (s: SessionLog) => ({ sets: s.exercises.reduce((n, e) => n + e.sets.length, 0), planned: s.exercises.reduce((n, e) => n + e.plan.length, 0) })
 

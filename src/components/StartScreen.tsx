@@ -5,6 +5,7 @@ import { GEAR_NAME, type GearId } from '../data/gear'
 import { fmtMinutes, type Layout } from '../lib/blocks'
 import { acceptPush, applyPushSet, pastWith, pushOffers, pushSetFor, undoPush, type PushMemory } from '../lib/coach'
 import { nextAbove, nextBelow, noLoadLabel } from '../lib/loading'
+import { MAX_CREW, newCrew } from '../lib/crew'
 import type { Prefs } from '../lib/prefs'
 import type { GenProfile } from '../lib/program'
 import type { Target } from '../lib/progress'
@@ -54,6 +55,10 @@ interface Props {
   prefs: Prefs
   units: Units
   coach: CoachProps
+  /** the phone owner's first name */
+  me: string
+  /** partners' weights from earlier workouts, by first name */
+  partners: Record<string, Record<string, number>>
   loadable: (exId: string) => number[]
   onPrefs: (p: Partial<Prefs>) => void
   onStay: (exId: string) => void
@@ -63,7 +68,7 @@ interface Props {
 }
 
 /** One short screen before every workout: which parts, who can spot, then today's weights. "Looks good" accepts it all. */
-export default function StartScreen({ session, layout, prefs, units, coach, loadable, onPrefs, onStay, onCancel, onStart }: Props) {
+export default function StartScreen({ session, layout, prefs, units, coach, me, partners, loadable, onPrefs, onStay, onCancel, onStart }: Props) {
   const { gp, age, date, easyDay } = coach
   const asksSpot = useMemo(() => needsSpot(session), [session])
   const swapFor = (e: ExerciseLog, all: ExerciseLog[]) => (isBarbellPress(e.exId) ? aloneSwap(e, gp, all.map((x) => x.exId), loadable) : undefined)
@@ -95,6 +100,9 @@ export default function StartScreen({ session, layout, prefs, units, coach, load
   const [needAnswer, setNeedAnswer] = useState(false)
   const [noTest, setNoTest] = useState(false)
   const [trueMax, setTrueMax] = useState(false)
+  // always starts at "Just me": nobody should be counted on as a spotter by accident
+  const [count, setCount] = useState(1)
+  const [names, setNames] = useState<string[]>(() => Array.from({ length: MAX_CREW - 1 }, (_, i) => prefs.crew?.[i] ?? ''))
   const [pushSets, setPushSets] = useState<string[]>([])
   const top = useRef<HTMLHeadingElement>(null)
   const spotRef = useRef<HTMLElement>(null)
@@ -109,7 +117,10 @@ export default function StartScreen({ session, layout, prefs, units, coach, load
   const pushSetOf = (e: ExerciseLog) => pushSetFor(e, { spot, level: gp.level, age, injuries: gp.injuries, easyDay, past: pastWith(e.exId, coach.history, date), loadable: loadable(e.exId) })
 
   // what really runs: tests and push sets are only added at the end, so the numbers below stay easy to change
-  const ready: SessionLog = { ...s, exercises: s.exercises.map((e, i) => {
+  const group = count > 1
+  const pressDay = s.exercises.some((e) => spotOf(e.exId) === 'spotter') || Object.values(orig).some((e) => spotOf(e.exId) === 'spotter')
+  const askGroup = group && pressDay
+  const ready: SessionLog = { ...s, crew: group ? newCrew(me, names.slice(0, count - 1), askGroup && spot === 'spotter', partners) : undefined, exercises: s.exercises.map((e, i) => {
     if (tests.includes(i)) return buildTest(e, tctx, trueMax && helped)
     const p = pushSets.includes(e.exId) ? pushSetOf(e) : undefined
     return p ? applyPushSet(e, p) : e
@@ -120,9 +131,14 @@ export default function StartScreen({ session, layout, prefs, units, coach, load
   const total = totalSeconds(l, ready, opts(choice))
   const tip = barsTip(s, spot, gp.gear ?? [])
 
-  const pickSpot = (a: SpotAnswer) => {
+  const pickSpot = (a: SpotAnswer | undefined) => {
     setSpot(a); setNeedAnswer(false); setPushSets([])
     setState((x) => { const r = withSpot(x.s.exercises, x.orig, a); return { s: { ...x.s, exercises: r.list }, orig: r.orig } })
+  }
+  const pickCount = (n: number) => {
+    // the question changes with the group, so an answer from before does not carry over
+    if (asksSpot && (n > 1) !== group) pickSpot(n > 1 ? undefined : prefs.spot)
+    setCount(n)
   }
   const takeSwap = (i: number, to: string) => setState((x) => ({ orig: { ...x.orig, [i]: x.s.exercises[i] }, s: { ...x.s, exercises: x.s.exercises.map((e, k) => (k === i ? coach.logFor(to, e) : e)) } }))
   const keepBar = (i: number) => setState((x) => {
@@ -133,7 +149,7 @@ export default function StartScreen({ session, layout, prefs, units, coach, load
   const start = () => {
     if (asksSpot && !spot) { setNeedAnswer(true); spotRef.current?.scrollIntoView({ block: 'center' }); return }
     const o = { ...opts(choice), missing: missing.filter((m) => gear.some((g) => g.id === m)) }
-    onPrefs({ startChoice: choice, ...(skipsWarmup(choice) && hasLightSets(l) ? { keepLight: light } : {}), ...(asksSpot && spot ? { spot } : {}) })
+    onPrefs({ startChoice: choice, ...(skipsWarmup(choice) && hasLightSets(l) ? { keepLight: light } : {}), ...(asksSpot && spot && !group ? { spot } : {}), ...(group ? { crew: names.slice(0, count - 1).map((n) => n.trim()) } : {}) })
     onStart({ ...acceptWeights(ready), start: o }, applyStart(l, o), Object.fromEntries(s.exercises.filter((e) => e.edited).map((e) => [e.exId, e])))
   }
   const sets = (i: number, d: 1 | -1) => { const r = editSets(s, l, i, d); setS(() => r.session); setL(r.layout) }
@@ -178,12 +194,32 @@ export default function StartScreen({ session, layout, prefs, units, coach, load
           </section>
         )}
 
+        <section>
+          <h2 className="text-xl font-extrabold">How many people are training today?</h2>
+          <div className="mt-3 grid grid-cols-4 gap-2" role="group" aria-label="How many people are training today?">
+            {[1, 2, 3, 4].map((n) => <Chip key={n} on={count === n} onClick={() => pickCount(n)} className="px-1!">{n === 1 ? 'Just me' : n}</Chip>)}
+          </div>
+          {group && (
+            <div className="mt-3 rounded-2xl bg-surface2 p-3">
+              <p className="text-sm font-semibold">First names (optional)</p>
+              <div className="mt-2 space-y-2">
+                {names.slice(0, count - 1).map((n, i) => <input key={i} value={n} maxLength={20} autoComplete="off" aria-label={`Partner ${i + 1} first name`} placeholder={`Partner ${i + 1}`} onChange={(e) => setNames(names.map((x, k) => (k === i ? e.target.value : x)))} className="min-h-11 w-full rounded-xl border border-line bg-surface px-3 text-base" />)}
+              </div>
+              <Why>Names stay on this phone. You take turns: everyone does every exercise once a round, and we remember each person's weights. Their sets never change your records or targets.</Why>
+            </div>
+          )}
+        </section>
+
         {asksSpot && (
           <section ref={spotRef}>
-            <h2 className="text-xl font-extrabold">Do you have a spotter or safety bars?</h2>
-            <div className="mt-3 grid grid-cols-3 gap-2" role="group" aria-label="Do you have a spotter or safety bars?">
+            <h2 className="text-xl font-extrabold">{askGroup ? 'Will someone spot you on the big presses?' : 'Do you have a spotter or safety bars?'}</h2>
+            {askGroup ? (
+              <div className="mt-3 grid grid-cols-2 gap-2" role="group" aria-label="Will someone spot you on the big presses?">
+                <Chip on={spot === 'spotter'} onClick={() => pickSpot('spotter')}>Yes</Chip><Chip on={spot === 'neither'} onClick={() => pickSpot('neither')}>No</Chip>
+              </div>
+            ) : <div className="mt-3 grid grid-cols-3 gap-2" role="group" aria-label="Do you have a spotter or safety bars?">
               {(Object.keys(SPOT_LABEL) as SpotAnswer[]).map((a) => <Chip key={a} on={spot === a} onClick={() => pickSpot(a)} className="px-1!">{SPOT_LABEL[a]}</Chip>)}
-            </div>
+            </div>}
             {needAnswer && <p role="alert" className="mt-2 text-sm font-semibold text-danger">Tap one first, so your weights are safe today.</p>}
             {spot === 'neither' && <p role="status" className="mt-2 text-sm">That's okay. We'll go a little lighter so you don't have to fail.</p>}
             {tip && <p className="mt-2 text-sm text-muted">{tip}</p>}
@@ -229,7 +265,7 @@ export default function StartScreen({ session, layout, prefs, units, coach, load
                   {guess && <p className="text-xs text-muted">Our guess. Change it if you know better.</p>}
                   {e.ask && <p className="text-xs font-semibold text-accent">Your plan left this blank. Set your normal {e.ask.reps}-rep weight.</p>}
                   {e.lighter && <p className="text-xs text-muted">A lighter day in your plan.</p>}
-                  {e.base && <p className="text-xs text-muted">About 5% lighter because you train alone today. Your saved weight stays {fmtWeight(e.base.kg, units)}.</p>}
+                  {e.base && <p className="text-xs text-muted">About 5% lighter because nobody is spotting you today. Your saved weight stays {fmtWeight(e.base.kg, units)}.</p>}
                   {orig[i] && (
                     <div className="mt-2 rounded-xl bg-surface2 p-2 text-sm">
                       <p>Instead of {getExercise(orig[i].exId).name}, because {ex.equipment === 'dumbbells' ? 'dumbbells are easy to put down' : 'a machine is safe'} when you train alone.</p>

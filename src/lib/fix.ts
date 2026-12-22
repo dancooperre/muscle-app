@@ -19,7 +19,7 @@ function fixSets(sets: SetLog[], e: ExerciseLog, f: SetFix, now: number): SetLog
     return sets.length >= 20 ? sets : [...sets, { reps: like.reps, kg: like.kg, at: now }]
   }
   if ('remove' in f) return sets.filter((_, k) => k !== f.remove)
-  return sets.map((x, k) => (k !== f.set ? x : { ...x, ...(f.reps !== undefined && okReps(f.reps) ? { reps: Math.round(f.reps) } : {}), ...(f.kg !== undefined && okKg(f.kg) ? { kg: f.kg } : {}) }))
+  return sets.map((x, k) => (k !== f.set ? x : { ...x, auto: undefined, ...(f.reps !== undefined && okReps(f.reps) ? { reps: Math.round(f.reps) } : {}), ...(f.kg !== undefined && okKg(f.kg) ? { kg: f.kg } : {}) }))
 }
 
 /** The target to carry on from: the rated result, or what was really used when it was not rated. */
@@ -28,7 +28,8 @@ export function targetAfter(e: ExerciseLog): Target | undefined {
   if (e.next) return e.next
   if (e.test) return e.test.was
   if (e.base) return e.base
-  if (e.push && e.sets.some((x) => x.reps < e.target.reps)) return e.push.from
+  // a heavier weight only counts once they rated it, or logged it by hand
+  if (e.push && e.sets.some((x) => x.auto || x.reps < e.target.reps)) return e.push.from
   return { kg: e.sets[0].kg, reps: e.target.reps }
 }
 

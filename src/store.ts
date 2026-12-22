@@ -51,6 +51,9 @@ interface State {
   setsPref: Record<string, number>
   /** "Find your strength". Missing = never asked. */
   strength?: StrengthState
+  /** partners' weights by first name, only on this phone */
+  partners: Record<string, Record<string, number>>
+  savePartners: (p: Record<string, Record<string, number>>) => void
   setMax: (exId: string, m: MaxEst) => void
   setPush: (exId: string, m: PushMemory) => void
   setSetsPref: (exId: string, n: number | undefined) => void
@@ -104,6 +107,7 @@ const initial = {
   maxes: {} as Record<string, MaxEst>,
   pushes: {} as Record<string, PushMemory>,
   setsPref: {} as Record<string, number>,
+  partners: {} as Record<string, Record<string, number>>,
   strength: undefined as StrengthState | undefined,
 }
 
@@ -120,6 +124,7 @@ export const useStore = create<State>()(
       markGearAsked: (key) => set((s) => ({ gearAsked: { ...s.gearAsked, [key]: true } })),
       setCustomPlan: (customPlan, own = []) => set((s) => ({ customPlan, ownExercises: { ...s.ownExercises, ...Object.fromEntries(own.map((e) => [e.id, e])) } })),
       setPrefs: (p) => set((s) => ({ prefs: { ...s.prefs, ...p } })),
+      savePartners: (p) => set((s) => ({ partners: { ...s.partners, ...Object.fromEntries(Object.entries(p).map(([n, kg]) => [n, { ...s.partners[n], ...kg }])) } })),
       setMax: (exId, m) => set((s) => ({ maxes: { ...s.maxes, [exId]: m } })),
       setPush: (exId, m) => set((s) => ({ pushes: { ...s.pushes, [exId]: m } })),
       setSetsPref: (exId, n) => set((s) => { const setsPref = { ...s.setsPref }; if (n) setsPref[exId] = n; else delete setsPref[exId]; return { setsPref } }),

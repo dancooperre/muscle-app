@@ -72,6 +72,8 @@ export default function More() {
             <input type="checkbox" className="size-6 accent-[var(--color-accent)]" checked={prefs.voice} onChange={(e) => setPrefs({ voice: e.target.checked })} /></label>
           <label className="flex min-h-11 items-center justify-between gap-3 text-sm"><span>Beeps for the last 3 seconds and the end</span>
             <input type="checkbox" className="size-6 accent-[var(--color-accent)]" checked={prefs.beep} onChange={(e) => setPrefs({ beep: e.target.checked })} /></label>
+          <label className="flex min-h-11 items-center justify-between gap-3 text-sm"><span>Hands-free: the timer runs the workout and logs each set</span>
+            <input type="checkbox" className="size-6 shrink-0 accent-[var(--color-accent)]" checked={prefs.handsFree !== false} onChange={(e) => setPrefs({ handsFree: e.target.checked })} /></label>
           <p className="mt-1 text-xs text-muted">Sounds play only while the app is open. We cannot promise alerts while your phone is locked.</p>
         </Card>
       </div>

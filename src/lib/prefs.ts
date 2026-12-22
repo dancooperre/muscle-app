@@ -7,5 +7,5 @@ export const DETAIL_COLS: { id: DetailCol; label: string }[] = [
   { id: 'weight', label: 'Weight' }, { id: 'rest', label: 'Rest' }, { id: 'move', label: 'Move time' }, { id: 'work', label: 'Work time' },
   { id: 'speed', label: 'Speed and incline' }, { id: 'tempo', label: 'Tempo' }, { id: 'effort', label: 'Effort left' }, { id: 'notes', label: 'Notes' },
 ]
-export interface Prefs { voice: boolean; beep: boolean; startTime: string; cols: DetailCol[]; /** last answers on the start screen */ startChoice?: StartChoice; keepLight?: boolean; spot?: SpotAnswer }
+export interface Prefs { voice: boolean; beep: boolean; startTime: string; cols: DetailCol[]; /** last answers on the start screen */ startChoice?: StartChoice; keepLight?: boolean; spot?: SpotAnswer; /** the start loop, on unless they switch it off */ handsFree?: boolean; /** who trained along last time (first names, this phone only) */ crew?: string[] }
 export const DEFAULT_PREFS: Prefs = { voice: true, beep: true, startTime: '18:00', cols: ['weight', 'rest'] }

@@ -1,10 +1,16 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { getExercise, repUnit } from '../data/exercises'
 import type { Layout, Part } from '../lib/blocks'
+import { crewOn, finishTurn, joinCrew, sayTurn, turnLater, undoTurn, type Turn } from '../lib/crew'
+import { LATE_MS, backAgain, loopDue, loopTick, ratingNow, startLoop, stopLoop, upNow, type Draft } from '../lib/loop'
+import GymClock, { mmss } from './GymClock'
+import { AutoLogged, HandsFree } from './LoopParts'
+import Partners from './Partners'
+import TurnScreen from './TurnScreen'
 import {
-  adjustClock, buildSteps, clearFinishedClock, clockLeftSec, finishTimedIfDone, gymBack, gymDone, gymLater, gymSkip,
-  mainDone, newRecords, pauseSession, pending, pendingRating, resumeSession, skipWarmup, startTimed, stepKey, stepStart, type Step,
+  adjustClock, buildSteps, clearFinishedClock, clockLeftSec, endClock, finishTimedIfDone, gymBack, gymDone, gymLater, gymSkip,
+  mainDone, newRecords, pauseSession, pending, resumeSession, skipWarmup, startTimed, stepKey, stepStart, type Step,
 } from '../lib/gym'
 import { nextAbove, nextBelow, noLoadLabel } from '../lib/loading'
 import type { Rating } from '../lib/progress'
@@ -24,7 +30,6 @@ import { Button, ProgressBar, cx } from './ui'
 import Icon from './Icon'
 
 const PART_LABEL: Record<Part, string> = { warmup: 'Warm-up', workout: 'Workout', cooldown: 'Cool-down' }
-const mmss = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`
 const roundKg = (n: number) => Math.round(n * 100) / 100
 const stepBtn = 'flex size-14 shrink-0 items-center justify-center rounded-2xl border border-line bg-surface2 text-2xl font-bold transition active:scale-95 disabled:opacity-30'
 
@@ -46,16 +51,30 @@ interface Props {
   onFelt: (i: number, r: Rating) => void
   onLeft: (i: number, n: number) => void
   level: Level
+  onPrefs: (p: Partial<Prefs>) => void
+  /** a partner's weights from earlier workouts, by first name */
+  partnerKgFor: (name: string) => Record<string, number>
+  onLeave: (id: string) => void
+  /** the phone owner's first name */
+  me: string
 }
 
-export default function GymMode({ session, layout, units, prefs, loadable, allSessions, change, onRate, onSwap, canSwap: swapOk, onClose, onFinish, onFix, onFelt, onLeft, level }: Props) {
+export default function GymMode({ session, layout, units, prefs, loadable, allSessions, change, onRate, onSwap, canSwap: swapOk, onClose, onFinish, onFix, onFelt, onLeft, level, onPrefs, partnerKgFor, onLeave, me }: Props) {
   const steps = useMemo(() => buildSteps(layout, session), [layout, session])
   const left = useMemo(() => pending(session, steps), [session, steps])
   const cur = left[0]
+  const total = steps.length
+  const doneCount = total - left.length
   const question = session.finishedAt ? undefined : testQuestion(session)
-  const rateIdx = pendingRating(session, layout)
   const paused = !!session.pausedAt
   const [now, setNow] = useState(() => Date.now())
+  const rateIdx = ratingNow(session, layout, steps, now)
+  const turn = session.finishedAt ? undefined : upNow(session, steps, layout, now)?.turn
+  const running = !!session.run
+  const hands = prefs.handsFree !== false
+  // what the plus and minus buttons say right now, for when the timer logs the set
+  const draft = useRef<Draft | undefined>(undefined)
+  const onDraft = useCallback((d: Draft | undefined) => { draft.current = d }, [])
   const wake = useWakeLock(!session.finishedAt)
 
   // the clock is worked out from a saved end time, so a locked phone or a reload never loses it
@@ -71,10 +90,23 @@ export default function GymMode({ session, layout, units, prefs, loadable, allSe
   const resting = !!clock && clock.kind !== 'work'
   const timedRunning = !!clock && clock.kind === 'work'
 
-  // what happens when a clock reaches zero
+  // the start loop: work, rest, next exercise, on and on until something needs an answer
+  useEffect(() => {
+    const at = Date.now()
+    if (!loopDue(session, steps, layout, at)) return
+    const c = session.clock, late = !!c && at - c.endsAt > LATE_MS
+    if (c && !late) {
+      if (prefs.beep) beep(1320, 400)
+      buzz(250)
+      if (prefs.voice && c.kind !== 'work') speak('Go')
+    }
+    change((s) => loopTick(s, steps, layout, at, draft.current))
+  }, [now, session, steps, layout, prefs.beep, prefs.voice, change])
+
+  // what happens when a clock reaches zero in tap mode
   const handled = useRef<number | undefined>(undefined)
   useEffect(() => {
-    if (!clock || paused || clock.pausedLeft !== undefined || secLeft > 0 || handled.current === clock.endsAt) return
+    if (running || !clock || paused || clock.pausedLeft !== undefined || secLeft > 0 || handled.current === clock.endsAt) return
     handled.current = clock.endsAt
     if (prefs.beep) beep(1320, 400)
     buzz(250)
@@ -83,7 +115,7 @@ export default function GymMode({ session, layout, units, prefs, loadable, allSe
       if (prefs.voice) speak('Go')
       change((s) => clearFinishedClock(s, Date.now()))
     }
-  }, [clock, secLeft, paused, prefs, steps, change])
+  }, [clock, secLeft, paused, prefs, steps, change, running])
 
   // 3, 2, 1 beeps
   const lastBeep = useRef<string>('')
@@ -98,18 +130,19 @@ export default function GymMode({ session, layout, units, prefs, loadable, allSe
   // voice: say what is next when a rest or move starts
   const spoken = useRef<string>('')
   const upcoming = left[0]
+  const turnSay = turn ? sayTurn(session, turn) : undefined
   useEffect(() => {
-    if (!clock || clock.kind === 'work' || !prefs.voice || !upcoming) return
-    const key = `${clock.endsAt}`
+    if (!clock || clock.kind === 'work' || !prefs.voice || (!upcoming && !turnSay)) return
+    const key = `${clock.kind}-${clock.forStep ?? ''}-${doneCount}-${session.crew?.log.length ?? 0}` // plus and minus 15 seconds do not say it again
     if (spoken.current === key) return
     spoken.current = key
-    speak(`${clock.kind === 'rest' ? 'Rest' : 'Move'}. Next, ${upcoming.name}${upcoming.of > 1 ? `, ${upcoming.circuit ? 'round' : 'set'} ${upcoming.round}` : ''}`)
-  }, [clock, prefs.voice, upcoming])
+    const word = clock.kind === 'rest' ? 'Rest' : clock.kind === 'move' ? 'Move' : 'Get ready'
+    if (turnSay) speak(`${word}. ${turnSay}`)
+    else if (upcoming) speak(`${word}. Next, ${upcoming.name}${upcoming.of > 1 ? `, ${upcoming.circuit ? 'round' : 'set'} ${upcoming.round}` : ''}`)
+  }, [clock, prefs.voice, upcoming, turnSay, doneCount, session.crew?.log.length])
 
   const stats = session.finishedAt ? sessionStats(session) : undefined
-  const done = !!session.finishedAt || (!cur && rateIdx === undefined && !question)
-  const total = steps.length
-  const doneCount = total - left.length
+  const done = !!session.finishedAt || (!cur && !turn && rateIdx === undefined && !question)
 
   // ------------------------------------------------------------------ pieces
   const header = (
@@ -120,7 +153,7 @@ export default function GymMode({ session, layout, units, prefs, loadable, allSe
       </div>
       <ol className="mt-1 grid grid-cols-3 gap-1.5" aria-label="Workout parts">
         {(['warmup', 'workout', 'cooldown'] as Part[]).map((p) => {
-          const here = (cur?.part ?? (done ? 'cooldown' : 'workout')) === p
+          const here = (turn ? 'workout' : cur?.part ?? (done ? 'cooldown' : 'workout')) === p
           const remaining = steps.filter((x) => x.part === p).length
           const had = remaining > 0
           return (
@@ -197,11 +230,32 @@ export default function GymMode({ session, layout, units, prefs, loadable, allSe
     )
   }
 
+  // ------------------------------------------------------------------ they were away while the clock ran out
+  if (session.away) return shell(
+    <>
+      <h1 className="text-3xl font-extrabold">Still going?</h1>
+      <p className="text-lg text-muted">Your clock ran out while the app was closed, so we paused. Nothing was logged while you were away.</p>
+      <Button size="lg" block className="min-h-16 text-xl" icon="bolt" onClick={() => { unlockAudio(); change((s) => backAgain(s, Date.now())) }}>Yes, keep going</Button>
+      <Button size="lg" variant="secondary" block onClick={() => { onPrefs({ handsFree: false }); change((s) => stopLoop(s, Date.now())) }}>I'll tap Done myself</Button>
+      {session.exercises.some((e) => e.sets.length > 0) && <Button variant="ghost" block onClick={() => { change((s) => stopLoop(s, Date.now())); onFinish() }}>No, finish my workout</Button>}
+    </>,
+  )
+
+  const logged = <AutoLogged session={session} units={units} loadable={loadable} change={change} />
+  const switchHands = (on: boolean) => { onPrefs({ handsFree: on }); if (!on) change((s) => stopLoop(s, Date.now())) }
+  const partners = (
+    <Partners session={session} onLeave={onLeave}
+      onJoin={(name) => change((s) => joinCrew(s, layout, steps, name, partnerKgFor(name.trim()), undefined, me))} />
+  )
+  const startBtn = hands && !running && !paused
+    ? <Button size="lg" block className="min-h-20 text-2xl" icon="bolt" onClick={() => { unlockAudio(); change((s) => startLoop(s, Date.now())) }}>Start</Button> : undefined
+
   // ------------------------------------------------------------------ strength test questions
   if (question) return shell(
     <>
       <TestPrompt exId={session.exercises[question.i].exId} ask={question.ask} onFelt={(r) => onFelt(question.i, r)} onLeft={(n) => onLeft(question.i, n)} />
-      {resting && <ClockStrip kind={clock!.kind} sec={secLeft} total={clock!.total} paused={paused} />}
+      {logged}
+      {resting && <GymClock kind={clock!.kind} sec={secLeft} total={clock!.total} paused={paused} />}
     </>,
   )
 
@@ -213,7 +267,7 @@ export default function GymMode({ session, layout, units, prefs, loadable, allSe
       <>
         <h1 className="text-3xl font-extrabold">{ex.name}</h1>
         <p className="text-lg text-muted">All sets done. How did it feel?</p>
-        {resting && <ClockStrip kind={clock!.kind} sec={secLeft} total={clock!.total} paused={paused} />}
+        {resting && <GymClock kind={clock!.kind} sec={secLeft} total={clock!.total} paused={paused} />}
         <div className="grid gap-3">
           {([['easy', 'Easy', 'Could do more'], ['ideal', 'Ideal', 'Just right'], ['hard', 'Hard', 'Near my limit']] as [Rating, string, string][]).map(([v, label, hint]) => (
             <button key={v} onClick={() => onRate(rateIdx, v)} className="min-h-16 rounded-2xl border border-line bg-surface px-4 text-left active:scale-[.99]">
@@ -221,10 +275,18 @@ export default function GymMode({ session, layout, units, prefs, loadable, allSe
             </button>
           ))}
         </div>
+        {logged}
         <Button variant="ghost" block onClick={() => change((s) => ({ ...s, ratingSkipped: [...(s.ratingSkipped ?? []), rateIdx] }))}>Skip rating</Button>
       </>,
     )
   }
+
+  // ------------------------------------------------------------------ training together: everyone's role
+  if (turn && crewOn(session)) return (
+    <TeamStep session={session} turn={turn} units={units} loadable={loadable} clock={clock} secLeft={secLeft} paused={paused} running={running}
+      startBtn={startBtn} logged={logged} hands={<HandsFree on={hands} onChange={switchHands} />} partners={partners} draft={draft} onDraft={onDraft}
+      steps={steps} layout={layout} shell={shell} change={change} />
+  )
 
   // ------------------------------------------------------------------ the current step
   const step = cur!
@@ -234,26 +296,68 @@ export default function GymMode({ session, layout, units, prefs, loadable, allSe
       step={step} session={session} steps={steps} layout={layout} units={units} loadable={loadable} resting={resting} timedRunning={timedRunning}
       secLeft={secLeft} clock={clock} paused={paused} nextUp={left.slice(1, 5)} shell={shell} change={change}
       onSwap={onSwap} swapOk={swapOk} onFinish={onFinish}
+      running={running} startBtn={startBtn} logged={logged} hands={<HandsFree on={hands} onChange={switchHands} />} partners={partners} onDraft={onDraft}
     />
   )
 }
 
-function ClockStrip({ kind, sec, total, paused }: { kind: 'rest' | 'move' | 'work'; sec: number; total: number; paused: boolean }) {
-  const word = kind === 'rest' ? 'REST' : kind === 'move' ? 'MOVE' : 'GO'
-  return (
-    <div role="timer" aria-live="off" className="rounded-3xl border-2 border-dashed border-text/40 bg-surface2 p-4 text-center">
-      <p className="flex items-center justify-center gap-2 text-sm font-extrabold tracking-[0.3em]"><Icon name="clock" size={18} />{word}{paused ? ' · PAUSED' : ''}</p>
-      <p className="text-7xl font-extrabold tabular-nums">{mmss(sec)}</p>
-      <div className="mt-2"><ProgressBar value={Math.max(0, total - sec)} max={Math.max(1, total)} label="Clock progress" /></div>
-    </div>
+const footBtn = 'min-h-12 rounded-xl border border-line bg-surface2 font-semibold disabled:opacity-30'
+type Shell = (body: React.ReactNode, footer?: React.ReactNode) => React.ReactNode
+type Change = (f: (s: SessionLog) => SessionLog) => void
+interface LoopBits { running: boolean; startBtn?: React.ReactNode; logged: React.ReactNode; hands: React.ReactNode; partners: React.ReactNode; onDraft: (d: Draft | undefined) => void }
+
+const BANNER = {
+  work: { word: 'WORK', icon: 'bolt', cls: 'bg-accent text-accent-ink' },
+} as const
+function Banner({ kind, word, paused }: { kind: keyof typeof BANNER; word?: string; paused: boolean }) {
+  const b = BANNER[kind]
+  return <div role="status" className={cx('flex items-center justify-center gap-2 rounded-2xl py-3 text-lg font-extrabold tracking-[0.3em]', b.cls)}><Icon name={b.icon} size={22} />{word ?? b.word}{paused ? ' · PAUSED' : ''}</div>
+}
+function Plus15({ change }: { change: Change }) {
+  const by = (n: number) => change((s) => (s.clock ? { ...s, clock: adjustClock(s.clock, n, Date.now()) } : s))
+  return <div className="flex gap-3"><Button variant="secondary" block onClick={() => by(-15)}>−15 s</Button><Button variant="secondary" block onClick={() => by(15)}>+15 s</Button></div>
+}
+const pauseBtn = (paused: boolean, change: Change) => (
+  <button aria-pressed={paused} className={cx('min-h-12 rounded-xl border font-semibold', paused ? 'border-accent bg-accent text-accent-ink' : 'border-line bg-surface2')}
+    onClick={() => change((s) => (s.pausedAt ? resumeSession(s, Date.now()) : pauseSession(s, Date.now())))}>{paused ? 'Resume' : 'Pause'}</button>
+)
+
+function TeamStep({ session, turn, units, loadable, clock, secLeft, paused, running, startBtn, logged, hands, partners, draft, onDraft, steps, layout, shell, change }: LoopBits & {
+  session: SessionLog; turn: Turn; units: Units; loadable: (id: string) => number[]; clock: SessionLog['clock']; secLeft: number; paused: boolean
+  draft: React.RefObject<Draft | undefined>; steps: Step[]; layout: Layout; shell: Shell; change: Change
+}) {
+  const waiting = !!clock && clock.kind !== 'work'
+  const end = (skipped: boolean) => { unlockAudio(); change((s) => finishTurn(s, layout, steps, turn, Date.now(), { skipped, mine: draft.current })) }
+  // Back undoes the last turn, or the last cool-down step
+  const last = steps.find((x) => x.id === session.hist?.at(-1)?.id)
+  const back = () => change((s) => (s.crew?.turns?.length && last?.part !== 'cooldown' ? undoTurn(s) : gymBack(s, steps)))
+  return shell(
+    <>
+      {clock ? <GymClock small kind={clock.kind} sec={secLeft} total={clock.total} paused={paused} /> : <Banner kind="work" word={startBtn ? 'READY?' : undefined} paused={paused} />}
+      <TurnScreen key={`${turn.blockId}-${session.crew?.turns?.length ?? 0}-${turn.roles[0].kind}-${turn.roles[0].ex}`} session={session} turn={turn} units={units} loadable={loadable} onDraft={onDraft} change={change} />
+      {clock && <Plus15 change={change} />}
+      {logged}
+      {partners}
+      {hands}
+    </>,
+    <div className="space-y-2">
+      {startBtn ?? (waiting
+        ? <Button size="lg" block className="min-h-16 text-xl" onClick={() => change((s) => (running ? endClock(s, Date.now()) : { ...s, clock: undefined }))}>{clock?.kind === 'ready' ? 'Go now' : 'Skip rest'}</Button>
+        : <Button size="lg" block className="min-h-16 text-xl" icon="check" onClick={() => end(false)}>Done, change roles</Button>)}
+      <div className="grid grid-cols-4 gap-1.5 text-xs">
+        <button className={footBtn} onClick={back}>Back</button>
+        <button className={footBtn} onClick={() => end(true)}>Skip</button>
+        <button className={footBtn} onClick={() => change((s) => turnLater(s, layout, steps, turn.blockId))}>Do later</button>
+        {pauseBtn(paused, change)}
+      </div>
+    </div>,
   )
 }
 
-function StepScreen({ step, session, steps, layout, units, loadable, resting, timedRunning, secLeft, clock, paused, nextUp, shell, change, onSwap, swapOk, onFinish }: {
+function StepScreen({ step, session, steps, layout, units, loadable, resting, timedRunning, secLeft, clock, paused, nextUp, shell, change, onSwap, swapOk, onFinish, running, startBtn, logged, hands, partners, onDraft }: LoopBits & {
   step: Step; session: SessionLog; steps: Step[]; layout: Layout; units: Units; loadable: (id: string) => number[]; resting: boolean; timedRunning: boolean
   secLeft: number; clock: SessionLog['clock']; paused: boolean; nextUp: Step[]
-  shell: (body: React.ReactNode, footer?: React.ReactNode) => React.ReactNode
-  change: (f: (s: SessionLog) => SessionLog) => void; onSwap: (i: number) => void; swapOk: (i: number) => boolean; onFinish: () => void
+  shell: Shell; change: Change; onSwap: (i: number) => void; swapOk: (i: number) => boolean; onFinish: () => void
 }) {
   const log = step.ex !== undefined ? session.exercises[step.ex] : undefined
   const ex = log ? getExercise(log.exId) : undefined
@@ -270,34 +374,26 @@ function StepScreen({ step, session, steps, layout, units, loadable, resting, ti
   const ask = step.kind === 'set' && log?.ask && log.sets.length === 0 ? log.ask.reps : undefined
   const [kg, setKg] = useState(startKg)
   const [reps, setReps] = useState(startReps)
+  useEffect(() => { onDraft({ id: step.id, reps, kg }); return () => onDraft(undefined) }, [step.id, reps, kg, onDraft])
   const up = nextAbove(list, kg), down = nextBelow(list, kg)
   const what = log && step.kind === 'set' ? setNote(log, log.sets.length) : undefined
   const effort = log && step.kind === 'set' && (!what || what.label === 'Top set' || what.label === 'Back-off set') ? effortText(log.exId, session.start?.spot) : undefined
   const nextText = (s: Step) => `${s.name}${s.of > 1 ? ` · ${s.circuit ? 'round' : 'set'} ${s.round}` : ''}`
 
-  const phase: 'rest' | 'move' | 'work' = resting ? clock!.kind as 'rest' | 'move' : 'work'
-  const banner = phase === 'rest' ? { word: 'REST', icon: 'clock' as const, cls: 'border-2 border-dashed border-text/40 bg-surface2 text-text' }
-    : phase === 'move' ? { word: 'MOVE', icon: 'swap' as const, cls: 'border-2 border-accent bg-surface2 text-accent' }
-    : { word: step.kind === 'timed' ? 'HOLD' : 'WORK', icon: 'bolt' as const, cls: 'bg-accent text-accent-ink' }
-
   const done = () => change((s) => (step.kind === 'timed' ? gymDone(s, steps, step, { reps: 1, kg: 0 }, Date.now()) : gymDone(s, steps, step, { reps, kg }, Date.now())))
 
   const body = (
     <>
-      <div role="status" className={cx('flex items-center justify-center gap-2 rounded-2xl py-3 text-lg font-extrabold tracking-[0.3em]', banner.cls)}>
-        <Icon name={banner.icon} size={22} />{banner.word}{paused ? ' · PAUSED' : ''}
-      </div>
+      {!clock && <Banner kind="work" word={startBtn ? 'READY?' : step.kind === 'timed' ? 'HOLD' : undefined} paused={paused} />}
 
       {resting ? (
         <>
-          <ClockStrip kind={clock!.kind} sec={secLeft} total={clock!.total} paused={paused} />
-          <div className="flex gap-3">
-            <Button variant="secondary" block onClick={() => change((s) => (s.clock ? { ...s, clock: adjustClock(s.clock, -15, Date.now()) } : s))}>−15 s</Button>
-            <Button variant="secondary" block onClick={() => change((s) => (s.clock ? { ...s, clock: adjustClock(s.clock, 15, Date.now()) } : s))}>+15 s</Button>
-          </div>
+          <GymClock kind={clock!.kind} sec={secLeft} total={clock!.total} paused={paused} />
+          <Plus15 change={change} />
+          {logged}
           <p className="text-sm font-semibold uppercase tracking-widest text-muted">Next</p>
         </>
-      ) : null}
+      ) : timedRunning && step.kind !== 'timed' ? <><GymClock kind="work" sec={secLeft} total={clock!.total} paused={paused} /><Plus15 change={change} /></> : null}
 
       <div>
         <p className="text-sm font-semibold uppercase tracking-widest text-accent">{PART_LABEL[step.part]}{step.circuit ? ' · circuit' : ''}</p>
@@ -311,8 +407,8 @@ function StepScreen({ step, session, steps, layout, units, loadable, resting, ti
 
       {step.kind === 'timed' && (
         <>
-          <p className="text-2xl font-bold tabular-nums">{timedRunning ? mmss(secLeft) : mmss(step.seconds ?? 0)}</p>
-          {timedRunning && <ClockStrip kind="work" sec={secLeft} total={clock!.total} paused={paused} />}
+          {!timedRunning && <p className="text-2xl font-bold tabular-nums">{mmss(step.seconds ?? 0)}</p>}
+          {timedRunning && <GymClock kind="work" word="HOLD" sec={secLeft} total={clock!.total} paused={paused} />}
         </>
       )}
 
@@ -353,11 +449,14 @@ function StepScreen({ step, session, steps, layout, units, loadable, resting, ti
           <ol className="mt-1 space-y-1 text-base text-muted">{nextUp.slice(0, 4).map((s) => <li key={s.id} className="truncate">{nextText(s)}</li>)}</ol>
         </div>
       )}
+      {!resting && logged}
+      {hands}
+      {partners}
     </>
   )
 
   const primary = resting
-    ? <Button size="lg" block className="min-h-16 text-xl" onClick={() => change((s) => ({ ...s, clock: undefined }))}>Skip rest</Button>
+    ? <Button size="lg" block className="min-h-16 text-xl" onClick={() => change((s) => (running ? endClock(s, Date.now()) : { ...s, clock: undefined }))}>{clock!.kind === 'ready' ? 'Go now' : 'Skip rest'}</Button>
     : step.kind === 'timed' && !timedRunning
       ? <Button size="lg" block className="min-h-16 text-xl" icon="bolt" onClick={() => { unlockAudio(); change((s) => startTimed(s, step, Date.now())) }}>Start timer</Button>
       : <Button size="lg" block className="min-h-16 text-xl" icon="check" onClick={() => { unlockAudio(); done() }}>{step.kind === 'timed' ? 'Done early' : 'Done'}</Button>
@@ -366,16 +465,15 @@ function StepScreen({ step, session, steps, layout, units, loadable, resting, ti
 
   const footer = (
     <div className="space-y-2">
-      {primary}
+      {startBtn ?? primary}
       {step.part === 'warmup' && <Button variant="secondary" block onClick={() => change((s) => skipWarmup(s, steps))}>Skip to main workout</Button>}
       {mainDone(session, steps) && <Button variant="secondary" block onClick={onFinish}>Finish now</Button>}
       <div className="grid grid-cols-5 gap-1.5 text-xs">
-        <button className="min-h-12 rounded-xl border border-line bg-surface2 font-semibold" onClick={() => change((s) => gymBack(s, steps))}>Back</button>
-        <button className="min-h-12 rounded-xl border border-line bg-surface2 font-semibold" onClick={() => change((s) => gymSkip(s, step))}>Skip</button>
-        <button className="min-h-12 rounded-xl border border-line bg-surface2 font-semibold" onClick={() => change((s) => gymLater(s, steps, step))}>Do later</button>
-        <button className="min-h-12 rounded-xl border border-line bg-surface2 font-semibold disabled:opacity-30" disabled={!canSwap || step.ex === undefined} onClick={() => step.ex !== undefined && onSwap(step.ex)}>Swap</button>
-        <button aria-pressed={paused} className={cx('min-h-12 rounded-xl border font-semibold', paused ? 'border-accent bg-accent text-accent-ink' : 'border-line bg-surface2')}
-          onClick={() => change((s) => (s.pausedAt ? resumeSession(s, Date.now()) : pauseSession(s, Date.now())))}>{paused ? 'Resume' : 'Pause'}</button>
+        <button className={footBtn} onClick={() => change((s) => gymBack(s, steps))}>Back</button>
+        <button className={footBtn} onClick={() => change((s) => gymSkip(s, step))}>Skip</button>
+        <button className={footBtn} onClick={() => change((s) => gymLater(s, steps, step))}>Do later</button>
+        <button className={footBtn} disabled={!canSwap || step.ex === undefined} onClick={() => step.ex !== undefined && onSwap(step.ex)}>Swap</button>
+        {pauseBtn(paused, change)}
       </div>
     </div>
   )
