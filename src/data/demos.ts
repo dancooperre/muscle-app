@@ -2,9 +2,11 @@
  * What shows how to do each exercise. A clip (our own 3D figure) always wins over a YouTube video.
  * Clips are recorded with tools/demo-clips.cjs and listed in DEMO_CREDITS.md.
  */
+/** `start` and `end` cut a long video down to the exercise itself. Without `end` it plays to the end. */
+export interface Video { type: 'youtube'; videoId: string; startSeconds: number; endSeconds?: number; channel: string }
 export type Demo =
   | { type: 'clip'; src: string; webm: string; poster: string; angle: 'front' | 'side'; source: string; license: string }
-  | { type: 'youtube'; videoId: string; startSeconds: number; channel: string }
+  | Video
   /** no clip and no video that shows this exact move: offer a YouTube search */
   | { type: 'search' }
 
@@ -107,8 +109,35 @@ export const CLIPS: Record<string, { file: string; angle: 'front' | 'side' }> = 
   'band-pull-apart': { file: 'band-pull-apart', angle: 'front' },
 }
 
-/** Stopgap until there is a clip: exercise id to [YouTube video, channel]. Only videos that allow embedding. */
-const VIDEOS: Record<string, [videoId: string, channel: string]> = {
+/**
+ * Real people showing the exercise: exercise id to [YouTube video, channel, start, end], in seconds. The times are only filled in
+ * after someone watched the video: open /#/trim, set them there and paste the lines it gives you here. Only videos that allow embedding.
+ */
+const VIDEOS: Record<string, [videoId: string, channel: string, start?: number, end?: number]> = {
+  'goblet-squat': ['4YVgTSY2E38', 'Horton Barbell'],
+  'deadlift': ['ayogYK3ZjN4', 'Horton Barbell'],
+  'romanian-deadlift': ['pMcy8Ng_lPk', 'Horton Barbell'],
+  'bench-press': ['cTNgQozyNj8', 'Horton Barbell'],
+  'db-bench-press': ['MhdgjZ91H8g', 'Horton Barbell'],
+  'push-up': ['dMOEGy7a7gk', 'Horton Barbell'],
+  'incline-bench-press': ['-oUEe4jUjVE', 'Horton Barbell'],
+  'overhead-press': ['KiiRzZNVyq0', 'Horton Barbell'],
+  'lateral-raise': ['oegJjVzGScs', 'Horton Barbell'],
+  'cable-lateral-raise': ['qghfvzcoS2I', 'Horton Barbell'],
+  'face-pull': ['7z65m-qWJrA', 'Horton Barbell'],
+  'lat-pulldown': ['U3Y_NsyDq60', 'Horton Barbell'],
+  'pull-up': ['XB2K1KC5Pg8', 'Horton Barbell'],
+  'chin-up': ['_NjkLFyN5CM', 'Horton Barbell'],
+  'barbell-row': ['gaBgR0LTuts', 'Horton Barbell'],
+  'db-row': ['2AUbzsDCgaQ', 'Horton Barbell'],
+  'seated-cable-row': ['q4boNkB4uaM', 'Horton Barbell'],
+  'db-curl': ['x04jzubICLw', 'Horton Barbell'],
+  'cable-curl': ['9ZOSnJVU9Xo', 'Horton Barbell'],
+  'triceps-pushdown': ['OxFilTRMbb0', 'Horton Barbell'],
+  'skull-crusher': ['xB5ssQ5UT-o', 'Horton Barbell'],
+  'straight-arm-pulldown': ['70Ajji0V9vk', 'Horton Barbell'],
+  'cable-fly': ['jtkaC-mq1Xk', 'OPEX Fitness'],
+  'cable-crunch': ['W-frrCtNmic', 'Testosterone Nation'],
   'leg-press': ['uRFWe2nOUjg', 'Tim Bullici'],
   'hack-squat': ['-lAnEGH2blE', 'Physio Plus Fitness'],
   'bodyweight-squat': ['RClKKQqsvXA', 'Buff Dudes Workouts'],
@@ -199,9 +228,16 @@ export function clipFor(id: string): Extract<Demo, { type: 'clip' }> | undefined
   const c = CLIPS[id]
   return c && { type: 'clip', src: at(`${c.file}.mp4`), webm: at(`${c.file}.webm`), poster: at(`${c.file}.webp`), angle: c.angle, source: CLIP_SOURCE, license: CLIP_LICENSE }
 }
+/** The real video, also for exercises that have their own clip. */
+export function videoFor(id: string): Video | undefined {
+  const v = VIDEOS[id]
+  return v && { type: 'youtube', videoId: v[0], channel: v[1], startSeconds: v[2] ?? 0, ...(v[3] ? { endSeconds: v[3] } : {}) }
+}
+export const embedUrl = (v: Pick<Video, 'videoId' | 'startSeconds' | 'endSeconds'>) =>
+  `https://www.youtube-nocookie.com/embed/${v.videoId}?autoplay=1&mute=1&playsinline=1&rel=0&start=${v.startSeconds}${v.endSeconds ? `&end=${v.endSeconds}` : ''}`
+export const watchUrl = (v: Pick<Video, 'videoId'>) => `https://www.youtube.com/watch?v=${v.videoId}`
 export function demoFor(id: string): Demo {
-  const clip = clipFor(id), v = VIDEOS[id]
-  return clip ?? (v ? { type: 'youtube', videoId: v[0], startSeconds: 0, channel: v[1] } : { type: 'search' })
+  return clipFor(id) ?? videoFor(id) ?? { type: 'search' }
 }
 export const cardioClip = (name: string) => (CARDIO[name] ? clipFor(CARDIO[name]) : undefined)
 export const searchUrl = (name: string) => `https://www.youtube.com/results?search_query=${encodeURIComponent(`how to ${name}`)}`

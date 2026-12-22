@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { searchUrl, type Demo as DemoInfo } from '../data/demos'
+import { embedUrl, searchUrl, videoFor, watchUrl, type Demo as DemoInfo } from '../data/demos'
 import type { Exercise } from '../data/exercises'
 import { Sheet } from './food'
 import Icon from './Icon'
-import { Button, cx } from './ui'
+import { Button, Segmented, cx } from './ui'
 
 type Clip = Extract<DemoInfo, { type: 'clip' }>
 
@@ -48,19 +48,34 @@ export function DemoClip({ clip, name, className }: { clip: Clip; name: string; 
   )
 }
 
-/** YouTube is only loaded after a tap, from the address that sets no cookies until the video plays. */
+/** YouTube is only loaded after a tap, from the address that sets no cookies until the video plays. Only the exercise part plays; the whole video is a link beside it. */
 function HowTo({ demo, name }: { demo: Exclude<DemoInfo, { type: 'clip' }>; name: string }) {
-  const [on, setOn] = useState(false)
-  const search = <a className="inline-flex min-h-11 items-center text-sm font-semibold text-accent underline" target="_blank" rel="noreferrer" href={searchUrl(name)}>{demo.type === 'search' ? 'Find a how-to on YouTube' : 'Not working? Search YouTube'}</a>
-  if (demo.type === 'search') return search
-  if (!on) return <Button size="sm" variant="secondary" icon="play" onClick={() => setOn(true)}>Watch how-to</Button>
+  const [plays, setPlays] = useState(0)
+  const link = 'inline-flex min-h-11 items-center text-sm font-semibold text-accent underline'
+  if (demo.type === 'search') return <a className={link} target="_blank" rel="noreferrer" href={searchUrl(name)}>Find a how-to on YouTube</a>
+  if (!plays) return <Button size="sm" variant="secondary" icon="play" onClick={() => setPlays(1)}>{demo.endSeconds ? `Watch how-to, ${demo.endSeconds - demo.startSeconds} seconds` : 'Watch how-to'}</Button>
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return <p role="status" className="text-sm text-muted">The video needs internet. The written steps work without it.</p>
   return (
     <div>
-      <iframe title={`How to: ${name}`} className="aspect-video w-full rounded-2xl border-0 bg-surface2" loading="lazy" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerPolicy="strict-origin-when-cross-origin"
-        src={`https://www.youtube-nocookie.com/embed/${demo.videoId}?autoplay=1&mute=1&playsinline=1&rel=0&start=${demo.startSeconds}`} />
+      <iframe key={plays} title={`How to: ${name}`} className="aspect-video w-full rounded-2xl border-0 bg-surface2" loading="lazy" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerPolicy="strict-origin-when-cross-origin" src={embedUrl(demo)} />
       <p className="mt-1 text-xs text-muted">Video by {demo.channel} on YouTube.</p>
-      {search}
+      <div className="flex flex-wrap items-center gap-x-4">
+        {demo.endSeconds && <Button size="sm" variant="ghost" icon="undo" onClick={() => setPlays(plays + 1)}>Play again</Button>}
+        <a className={link} target="_blank" rel="noreferrer" href={watchUrl(demo)}>Watch the full video</a>
+        <a className={link} target="_blank" rel="noreferrer" href={searchUrl(name)}>Not working? Search YouTube</a>
+      </div>
+    </div>
+  )
+}
+
+/** Our animation or a real person: they choose. The animation comes first, because it is short and works offline. */
+function Pick({ ex, clip, name, className }: { ex?: Exercise; clip: Clip; name: string; className?: string }) {
+  const [real, setReal] = useState(false)
+  if (!ex || ex.custom) return <DemoClip clip={clip} name={name} className={className} />
+  return (
+    <div className="space-y-2">
+      <Segmented label="Kind of demo" value={real ? 'real' : 'clip'} onChange={(v) => setReal(v === 'real')} options={[{ v: 'clip', label: 'Animation' }, { v: 'real', label: 'Real video' }]} />
+      {real ? <HowTo demo={videoFor(ex.id) ?? { type: 'search' }} name={name} /> : <DemoClip clip={clip} name={name} className={className} />}
     </div>
   )
 }
@@ -75,12 +90,12 @@ export default function Demo({ ex, name: given, clip: other, cues: own, compact,
   const demo = ex?.demo ?? other, name = ex?.name ?? given ?? '', cues = own ?? ex?.cues ?? []
   if (!demo) return null
   if (demo.type !== 'clip') return <div className={cx('space-y-2', className)}><Cues cues={cues} big={compact} /><HowTo demo={demo} name={name} /></div>
-  if (!compact) return <div className={cx('space-y-2', className)}><DemoClip clip={demo} name={name} className="w-full" /><Cues cues={cues} /></div>
+  if (!compact) return <div className={cx('space-y-2', className)}><Pick ex={ex} clip={demo} name={name} className="w-full" /><Cues cues={cues} /></div>
   return (
     <div className={cx('flex items-center gap-3', className)}>
       <DemoClip key={demo.src} clip={demo} name={name} className="w-32 shrink-0" />
       <div className="min-w-0 flex-1"><Cues cues={cues} big /><Button size="sm" variant="ghost" className="mt-1" onClick={() => setBig(true)}>See it bigger</Button></div>
-      {big && <Sheet title={name} onClose={() => setBig(false)}><DemoClip clip={demo} name={name} className="w-full" /><Cues cues={ex?.cues ?? cues} big /></Sheet>}
+      {big && <Sheet title={name} onClose={() => setBig(false)}><Pick ex={ex} clip={demo} name={name} className="w-full" /><Cues cues={ex?.cues ?? cues} big /></Sheet>}
     </div>
   )
 }
