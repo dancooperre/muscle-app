@@ -86,6 +86,7 @@ export const TOPICS: Topic[] = [
   { id: 'own', group: 'Workout', title: 'Build or import your own plan', text: 'Pick exercises yourself, or paste a plan or spreadsheet you already have. It is read on your phone and never uploaded.', path: '/mine', words: 'custom excel csv' },
 
   { id: 'eat', group: 'Eat', title: 'Eat tab', text: 'Your meals and your shake for today. Tick them off as you eat.', path: '/eat', target: 'eat' },
+  { id: 'day', group: 'Eat', title: 'Your day', text: 'The solid line is what you had today, the dashed line your usual day. Below it are snack ideas that fit what is left.', path: '/plan', target: 'day', words: 'chart progress goal snack evening line' },
   { id: 'fuel', group: 'Eat', title: 'Daily Fuel', text: 'A ring that fills up as you eat: protein, calories, fruit and vegetables. Going over your target never empties it.', path: '/eat', target: 'eat', words: 'ring score', adult: true },
   { id: 'addfood', group: 'Eat', title: 'Add food or a drink', text: 'Search, type calories or pick a usual portion. This is optional, ticking meals is enough.', path: '/log', words: 'log calories track', adult: true },
   { id: 'scan', group: 'Eat', title: 'Scan a food', text: 'Scan the barcode on a package to see its numbers and score. Only the barcode number leaves your phone.', path: '/scan', words: 'barcode camera store', adult: true },

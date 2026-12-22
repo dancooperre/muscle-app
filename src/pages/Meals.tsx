@@ -19,7 +19,7 @@ function All({ p }: { p: Profile }) {
   const { food, setFood } = useStore()
   const lib = useLibrary(), nav = useNavigate()
   const [params] = useSearchParams()
-  const [f, setF] = useState<Filter>({})
+  const [f, setF] = useState<Filter>(() => (params.get('size') === 'snack' ? { size: 'snack' } : {}))
   const [n, setN] = useState(PAGE)
   const [gone, setGone] = useState<{ id: string; name: string; liked: boolean }>()
   const hide = isMinor(p) || !!food.hideNumbers

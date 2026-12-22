@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import { AllergyAsk, AllergyInfo } from '../components/Allergy'
 import { safeLines } from '../lib/allergens'
+import DayLine from '../components/DayLine'
 import Icon from '../components/Icon'
 import FoodSheet from '../components/FoodSheet'
 import TeenPowder from '../components/TeenPowder'
@@ -59,6 +60,7 @@ function EatToday({ p }: { p: Profile }) {
           {!hide && <Why>Protein fills up to 50, calories up to 30, and fruit, vegetables and fiber up to 20. Ticking a meal adds its share, so you never have to log food. Eating more than your target never takes any away. {extra > 0 ? `Today includes ${extra} extra kcal to make up for a low day.` : 'A day counts as on target from 80.'}</Why>}
         </Card>
       )}
+      <DayLine p={p} />
       <AllergyAsk p={p} />
       {!minor && <LinkButton to="/log" variant="primary" size="lg" block icon="plus">Add food or a drink</LinkButton>}
 
@@ -85,7 +87,7 @@ function EatToday({ p }: { p: Profile }) {
           <ul className="divide-y divide-line">
             {meals.map((m) => {
               const on = !!day.meals[m.id]
-              return <li key={m.id}><Tick on={on} title={m.name} note={hide ? undefined : `about ${(on ? day.meals[m.id].kcal : m.kcal).toLocaleString()} kcal, ${on ? day.meals[m.id].protein : m.protein} g protein`} onClick={() => setFood((f) => toggleMeal(f, date, m))} /></li>
+              return <li key={m.id}><Tick on={on} title={m.name} note={hide ? undefined : `about ${(on ? day.meals[m.id].kcal : m.kcal).toLocaleString()} kcal, ${on ? day.meals[m.id].protein : m.protein} g protein`} onClick={() => setFood((f) => toggleMeal(f, date, m, Date.now()))} /></li>
             })}
             <li><Tick on={shakes.length > 0} title={`Shake: ${shakes[0]?.name ?? shake.name}`} note={hide ? undefined : `${(shakes[0]?.kcal ?? Math.round(shake.totals.kcal)).toLocaleString()} kcal, ${shakes[0]?.protein ?? Math.round(shake.totals.protein)} g protein`}
               onClick={() => (shakes.length ? setFood((f) => removeEntry(f, date, shakes[0].id)) : drink())} /></li>

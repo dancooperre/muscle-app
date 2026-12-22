@@ -1,5 +1,5 @@
 import { FOODS, type Food } from '../data/foods'
-import { dayOf, eaten, fiberTarget, PRODUCE_TARGET, type Eaten, type FoodState } from './food'
+import { dayOf, eaten, fiberTarget, PRODUCE_TARGET, type Had, type FoodState } from './food'
 import { safeLines, type Allergic } from './allergens'
 import { entryFor, STAPLES, suits } from './foods'
 import type { Profile } from './types'
@@ -10,7 +10,7 @@ export interface Fuel { total: number; protein: number; kcal: number; plants: nu
 const part = (had: number, want: number) => (want > 0 ? Math.min(1, Math.max(0, had / want)) : 1)
 
 /** 0 to 100. It only ever fills up: eating more than the target adds nothing, and takes nothing away. */
-export function fuel(had: Required<Eaten>, goal: DayGoal, easy = false): Fuel {
+export function fuel(had: Had, goal: DayGoal, easy = false): Fuel {
   if (easy) { const p = part(had.protein, goal.protein) * 100; return { total: Math.round(p), protein: p, kcal: 0, plants: 0, easy } }
   const protein = part(had.protein, goal.protein) * 50, kcal = part(had.kcal, goal.kcal) * 30
   const plants = part(had.produce, PRODUCE_TARGET) * 10 + part(had.fiber, fiberTarget(goal.kcal)) * 10
@@ -24,7 +24,7 @@ const list = (xs: string[]) => (xs.length < 2 ? (xs[0] ?? '') : `${xs.slice(0, -
 const tryIt = (xs: string[]) => (xs.length ? ` Try ${list(xs)}.` : '')
 const said = (f: Food) => f.name.replace(/,.*$/, '').toLowerCase()
 /** The one thing that fills the ring most. `day` rotates the ideas so it is not always the same food. */
-export function nextBite(had: Required<Eaten>, goal: DayGoal, p: Partial<Profile>, o: { easy?: boolean; shake?: boolean; day?: number } = {}): { text: string; foods: Food[] } | undefined {
+export function nextBite(had: Had, goal: DayGoal, p: Partial<Profile>, o: { easy?: boolean; shake?: boolean; day?: number } = {}): { text: string; foods: Food[] } | undefined {
   const x = fuel(had, goal, o.easy)
   if (x.total >= 99) return undefined
   const turn = <T>(a: T[]) => { const k = a.length ? (o.day ?? 0) % a.length : 0; return [...a.slice(k), ...a.slice(0, k)] }
@@ -46,7 +46,7 @@ export function nextBite(had: Required<Eaten>, goal: DayGoal, p: Partial<Profile
 }
 
 // ---- the week, not one day ---------------------------------------------------------------------------
-export interface WeekDay { date: string; logged: boolean; fuel: number; on: boolean; had: Required<Eaten>; goal: DayGoal }
+export interface WeekDay { date: string; logged: boolean; fuel: number; on: boolean; had: Had; goal: DayGoal }
 const somethingOn = (f: FoodState, date: string) => { const d = dayOf(f, date); return Object.keys(d.meals).length + d.log.length > 0 }
 export function weekOf(f: FoodState, today: string, goal: (date: string) => DayGoal, n = 7): WeekDay[] {
   return Array.from({ length: n }, (_, k) => {

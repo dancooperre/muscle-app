@@ -4,6 +4,7 @@
  */
 export interface Update { n: number; name: string; /** YYYY-MM-DD */ date: string; lines: string[] }
 export const UPDATES: Update[] = [
+  { n: 28, name: 'Your Day in One Line', date: '2026-12-22', lines: ['A line climbs toward your goal as you eat, next to your usual day.', 'Kind words along the way, and snack ideas when you are short in the evening.', 'Done early? It suggests light snacks, or more food when you bulk.'] },
   { n: 27, name: 'Safe on Your Plate', date: '2026-12-22', lines: ['Tell us your food allergies: the common ones, or type your own.', 'Shakes, meals and tips leave them out and always have something else.', 'Foods you search or scan warn you when they may have one. Still read the label.'] },
   { n: 26, name: 'Fill in the Blanks', date: '2026-12-22', lines: ['Your own workout now starts as a list with empty places.', 'Tap a place, search any exercise, and it goes right in.'] },
   { n: 25, name: 'Make It Yours', date: '2026-12-22', lines: ['Pick your color, your letters and how big everything is.', 'Move the parts of your Plan tab around, or hide what you do not use.', 'One tap brings the default back. Find it under More, Appearance.'] },

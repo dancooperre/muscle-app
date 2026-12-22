@@ -817,6 +817,8 @@ As built: src/lib/allergens.ts. `ALLERGENS` is the list people tick (the 9 of th
 - A chart of the day, kind words along the way, snack ideas in the evening when they are short, low-calorie ideas when they are done early.
 - Going over depends on the goal: fine for a bulk, close to the target for the middle goals, not for fat loss. Never shame, never "make up for it", and no numbers under 18.
 
+As built: src/lib/dayline.ts (the line, the words, how much room each goal has), src/data/snacks.ts (ideas by kind) and src/components/DayLine.tsx, on the Plan tab (part `day`) and the Eat tab. Ticked meals now save their time (`at`). `upperFor`: a bulk has 500 kcal of room above the target, because a bigger surplus mostly adds fat (Helms 2023), the middle goals 10%, fat loss 100 kcal. The words change through the day while the app is open. Every hour or two with the app closed needs the reminder server (Needs Dan).
+
 **9H. Sleep**
 - Hours of sleep in the daily check. Research how sleep changes training. A short night gives a kinder, lighter day and more encouragement.
 - Watches and rings: see "Needs Dan".

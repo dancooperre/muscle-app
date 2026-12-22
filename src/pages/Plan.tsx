@@ -28,6 +28,7 @@ import { isMinor } from '../lib/shakes'
 import { useSchedule } from '../lib/useSchedule'
 import type { Profile } from '../lib/types'
 import Tracker from '../components/Tracker'
+import DayLine from '../components/DayLine'
 import CatchUp from '../components/CatchUp'
 import TodayList from '../components/TodayList'
 import WorkoutTime from '../components/WorkoutTime'
@@ -108,6 +109,7 @@ export default function Plan() {
   const todayCardio = todayPlan ? cardioOf(todayPlan) : undefined
 
   const parts: Record<PartId, ReactNode> = {
+    day: which === 'this' && <DayLine p={p} />,
     tracker: (<>
       {which === 'this' && <Tracker p={p} days={days} />}
     </>),
