@@ -1,0 +1,68 @@
+## Step 2D: Start loop, partners, spotter and set suggestions
+
+Needs Step 2C. Adds to gym mode (src/components/GymMode.tsx, src/lib/gym.ts, src/lib/blocks.ts, src/lib/progress.ts). Keep the manual "Done" mode, all saved data and the current quiz working. Do not copy RackCoach's design, sounds or wording.
+
+**Questions before each workout** (one short screen, last answers pre-filled, one tap to accept)
+- "How many people are training today?" Just me, 2, 3 or 4. Optional first names, kept on this phone only.
+- With 2 or more: "Will someone spot you on the big presses?" Yes or No.
+- Just me: "Do you have a spotter or safety bars?" Spotter, Safety bars, or Neither. For Neither, say: "That's okay. We'll go a little lighter so you don't have to fail."
+- Only ask about a spotter when today has a lift that uses one. Save the answers with that day's workout.
+
+**Start loop**
+- Gym mode gets one large Start button and a Hands-free switch (on by default, remembered). Off keeps the current tap "Done" mode.
+- After Start: 5-second get ready, work, move, next exercise, and so on down the list. After the last exercise: rest, then back to the top for the next round. It repeats until the rounds are done, then goes to the next block. Straight sets loop work and rest the same way.
+- Work time is the exercise's own work time, or 40 seconds. Rest and move times are the existing ones.
+- When work time ends, log the set at its target reps and weight and show "Logged 10 × 135 lb. Fix" during the rest. Mark it as auto-logged until the user confirms or fixes it.
+- "Done" ends a set early. "+15 s" gives more time. Pause, Back, Skip and Do later still work.
+- The loop stops for a rating and at the end of the workout. If the app was closed or hidden for longer than the current clock, pause and ask "Still going?" Never log sets the user was not there for.
+- Weight never goes up from auto-logged sets alone. The user must rate the exercise first.
+
+**Partners (one shared phone)**
+- Everyone has a role each turn: lift, second exercise, spot or rest. Show all roles in large type, for example "Dan: bench. Sam: triceps. Alex: spot Dan." The voice says who does what next.
+- Everyone changes role at the same time. Each person does every exercise in the circuit once per round.
+- When a lift needs a spotter, someone is given the spot role before anyone gets a second exercise. The person spotting has no exercise that turn. With 2 people, one lifts and one spots, then they switch.
+- Before a heavy big lift each person still gets their full rest. If partners' turns are shorter than that, add the rest that is missing.
+- Work out the block length and day total from the rotation.
+- Partners can have their own weight for each exercise. Save it for next time under their name. Partner sets never change the phone owner's records, targets or progress.
+- "Someone left" and "Someone joined" buttons rebuild the rotation without losing logged sets.
+
+**Spotter rules**
+- Add a `spot` field to every exercise: `spotter`, `safety` or `none`. `spotter`: barbell and dumbbell bench presses (flat, incline, decline), overhead presses, skull crushers. `safety`: barbell squats (safety bars first, spotter if there are none). `none`: everything else.
+- Never suggest a spotter for deadlifts, cleans, snatches or jerks. Say "Put the bar down if you can't finish."
+
+| Today | Weight | Effort |
+| --- | --- | --- |
+| Spotter | Normal target, plus an optional push set | Stop with about 1 good rep left. On the push set, go until the next rep would not be clean |
+| Safety bars | Normal target | Stop with about 2 reps left |
+| Neither, keeping the barbell | About 5% lighter, rounded down to what they can load | Stop with 2 to 3 reps left |
+
+- Training alone without safety bars, Intermediate and Advanced: suggest dumbbells for heavy presses, because they are easy to drop. If they own none, or have none heavy enough, suggest a machine press. "Keep the barbell, lighter" is one tap.
+- Training alone without safety bars, New and Beginner: keep the planned lift at the lighter weight, with the dumbbell or machine swap one tap away.
+- Heavy barbell presses are planned for days with a spotter or safety bars. Keep separate targets for the barbell and dumbbell versions, so switching never resets progress.
+
+- A lighter day never lowers the saved target. Judge it against the weight that was asked for that day.
+- Remind barbell lifters without a spotter to set safety bars if the rack has them.
+
+**Set suggestions from past workouts**
+- Suggest sets, reps and weight for each exercise from its last 3 workouts, with a "Why this?" note naming what it saw, for example "You hit every rep and rated it Easy twice."
+- All target reps hit and rated Easy or Ideal in the last 2 workouts: follow the existing progression first (reps, then weight). If there is no heavier weight to load, or the target has stayed the same for 3 workouts, suggest 1 more set.
+- Rated Hard or missed reps in the last 2 workouts: suggest 1 set fewer, never below 2.
+- Change by 1 set at a time, at most 5 sets for an exercise. Never add sets in a deload week, on a Spent day, or when they do not fit the workout time.
+- Push set: the last set of a `spotter` lift, offered only with a spotter and only if the last workout was rated Easy or Ideal. How far it goes depends on level:
+  - Advanced: up to 5% heavier, rounded down to what they can load, for as many clean reps as they can do. They know where their limit is.
+  - Intermediate: one loadable step, never more than 5%.
+  - Beginner: same weight, a few extra clean reps.
+  - New: no push set.
+  - If no heavier weight fits, keep the weight and go for extra reps. No push set for anyone under 18, sore spots or deload weeks.
+- Missing reps on a push set never lowers the next target.
+- Everything is a suggestion. Sets, reps and weight have plus and minus buttons, and the user's change always wins. If they change sets the same way 2 workouts in a row, that becomes their new starting point. Show "Use the suggestion" to go back.
+
+Done when:
+- [ ] One tap on Start runs a 4-exercise, 3-round circuit from top to bottom, rests, goes back to the top and finishes, with no other taps except ratings.
+- [ ] Closing the app mid-loop and coming back 10 minutes later logs nothing extra and asks "Still going?"
+- [ ] A 3-person rotation gives everyone every exercise once a round, and always gives the bench a spotter.
+- [ ] No spotter and no safety bars: an Advanced lifter is offered a dumbbell press, and keeping the barbell lowers it by about 5% to a loadable weight. The saved barbell target stays the same.
+- [ ] A push set is only offered with a spotter, and never to the New level or under 18. Only Advanced can go up to 5% heavier in more than one step.
+- [ ] Two Hard workouts in a row suggest one set fewer. A manual change beats the suggestion.
+- [ ] Workouts saved before this step still show correctly.
+- [ ] Tests cover the loop, rotation, spotter weights and set suggestions. All tests and the build pass.
