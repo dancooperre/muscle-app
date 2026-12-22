@@ -789,8 +789,12 @@ As built: src/lib/measure.ts (cups, spoons, ounces and back; the weights of a cu
 - A "Weigh in" button within reach, with a date. Never a date in the future. The Sunday check-in and a reminder ask people who forgot.
 - "Add a new max" any time, with its date, and every 6 months an offer to test again. The spotter, beginner and under-18 rules of Step 2E stay.
 
+As built: src/lib/typedmax.ts and src/components/QuickAdd.tsx (`WeighButton`, `MaxButton`). No weigh-in, waist or max is ever saved for a day in the future (`okDay`, also checked in the store). Typed sets are in `store.typedMax`: they count for records, charts and the estimated max, never as a workout, and deleting one brings back the estimate from before it. Under 18, New and sore spots type sets of 5 or more. `maxDue` offers new maxes 6 months after the last one.
+
 **9C. Tracker first, better looking progress**
 - The first thing people see is their tracker. New look for badges (approved art only) and for the progress bar.
+
+As built: src/components/Tracker.tsx is the first card on the Plan tab (rings for calories, protein and workouts, the next badge, weigh in and quick buttons). Under 18 or with numbers hidden the rings are meals and workouts. The new bar is `TrackBar` in src/components/badges.tsx. The badges themselves keep their look until Dan picks one of the new styles.
 
 **9D. Make it yours**
 - A good default. People can change the accent color, the font, the size of everything (zoomed in or out), and the order of the sections on Plan, or hide some. Every choice keeps enough contrast. "Back to the default" in one tap.

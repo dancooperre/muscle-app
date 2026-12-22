@@ -74,7 +74,7 @@ export const TEMPLATES: Record<ReminderKind, string> = {
   workout: 'Hey {name}, time for {workout}.',
   meal: 'Hey {name}, time to eat. Tick it off in the app.',
   shake: 'Hey {name}, shake time.',
-  checkin: 'Hey {name}, time for your Sunday check-in. See your week and plan the next one.',
+  checkin: 'Hey {name}, time for your Sunday check-in. Weigh in, see your week and plan the next one.',
 }
 
 export function kindsFor(count: RemindCount): ReminderKind[] {

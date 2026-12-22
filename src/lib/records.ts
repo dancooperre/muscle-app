@@ -6,7 +6,7 @@ import { addDays, parseYmd, ymd } from './week'
 
 export interface Best { date: string; /** heaviest set */ kg: number; reps: number; /** estimated max from the day's best set, 0 for bodyweight moves */ max: number }
 /** Every day each exercise was done, oldest first, with that day's best set. Test ramps and sets nobody confirmed are left out. */
-export function liftHistory(sessions: Record<string, SessionLog>, logs: ActivityLog[] = []): Record<string, Best[]> {
+export function liftHistory(sessions: Record<string, SessionLog>, logs: ActivityLog[] = [], typed: readonly { exId: string; date: string; kg: number; reps: number }[] = []): Record<string, Best[]> {
   const out: Record<string, Best[]> = {}
   const add = (exId: string, date: string, sets: { reps: number; kg: number }[]) => {
     if (!sets.length) return
@@ -22,6 +22,7 @@ export function liftHistory(sessions: Record<string, SessionLog>, logs: Activity
     for (const e of s.exercises) add(e.exId, s.date, e.sets.filter((x, k) => x.reps > 0 && e.plan[k]?.kind !== 'ramp' && !(x.auto && !e.rating)))
   }
   for (const l of logs) for (const e of l.lift?.exercises ?? []) add(e.exId, l.date, e.sets.filter((x) => x.reps > 0))
+  for (const t of typed) add(t.exId, t.date, [{ reps: t.reps, kg: t.kg }])
   for (const list of Object.values(out)) list.sort((a, b) => (a.date < b.date ? -1 : 1))
   return out
 }

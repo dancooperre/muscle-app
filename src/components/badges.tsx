@@ -28,20 +28,32 @@ export function Medal({ badge, large }: { badge: Pick<Badge, 'id' | 'kind' | 'si
   )
 }
 
-const DOT = { small: 'size-3', medium: 'size-5', big: 'size-8' }
-/** The line to the next badge. Big landmarks are big dots, small ones are small. */
+/** A landmark on the road: a shield shape, bigger for the big ones, with a check once it is earned. */
+const MARK = { small: 'size-5', medium: 'size-7', big: 'size-10' }
+const HEX = 'polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%)'
+function Landmark({ size, got, next }: { size: Track['dots'][number]['size']; got: boolean; next: boolean }) {
+  return (
+    <span className={cx('relative flex items-center justify-center', MARK[size], next && 'next-mark')}>
+      <span className={cx('absolute inset-0', got || next ? 'bg-accent' : 'bg-muted')} style={{ clipPath: HEX }} />
+      <span className={cx('absolute inset-[2px]', got ? 'bg-accent' : 'bg-surface')} style={{ clipPath: HEX }} />
+      {(got || size === 'big') && <Icon name={got ? 'check' : 'star'} size={size === 'big' ? 18 : size === 'medium' ? 14 : 10} strokeWidth={got ? 4 : 2.4} className={cx('relative', got ? 'text-accent-ink' : next ? 'text-accent' : 'text-muted')} />}
+    </span>
+  )
+}
+/** The road to the next badge. The bar fills up to where they are, and big landmarks stand out. */
 export function TrackBar({ track, title }: { track: Track; title: string }) {
+  const next = track.dots.findIndex((d) => !d.got)
   return (
     <div>
       <p className="text-sm text-muted">{title}</p>
-      <p className="font-bold">{track.name} <span className="text-sm font-semibold text-accent">{track.left}</span></p>
+      <p className="flex flex-wrap items-baseline justify-between gap-x-2"><span className="text-lg font-extrabold">{track.name}</span><span className="text-sm font-semibold text-accent">{track.left}</span></p>
       <div role="img" aria-label={`Next badge: ${track.name}. ${track.left}.`} className="relative mt-2">
-        <div className="absolute inset-x-0 top-[0.875rem] h-1.5 overflow-hidden rounded-full bg-surface2"><div className="h-full rounded-full bg-accent" style={{ width: `${track.at * 100}%` }} /></div>
+        <div className="absolute inset-x-0 top-[0.875rem] h-3 overflow-hidden rounded-full bg-surface2 shadow-[inset_0_0_0_1px_var(--color-line)]"><div className="road-fill h-full min-w-3 rounded-full" style={{ width: `${track.at * 100}%` }} /></div>
         <div className="relative flex">
-          {track.dots.map((d) => (
-            <div key={d.name} className="min-w-0 flex-1">
-              <div className="flex h-8 items-center justify-end"><span className={cx('translate-x-0 rounded-full border-2', DOT[d.size], d.got ? 'border-accent bg-accent' : 'border-muted bg-surface')} /></div>
-              <p className={cx('text-right tabular-nums', d.size === 'big' ? 'text-sm font-extrabold' : 'text-xs', d.got ? 'text-accent' : d.size === 'big' ? 'text-text' : 'text-muted')}>{d.label}</p>
+          {track.dots.map((d, k) => (
+            <div key={d.name} className="flex min-w-0 flex-1 flex-col items-end">
+              <div className="flex h-10 items-center"><Landmark size={d.size} got={d.got} next={k === next} /></div>
+              <p className={cx('text-center tabular-nums', d.size === 'big' ? 'min-w-10' : d.size === 'medium' ? 'min-w-7' : 'min-w-5', d.size === 'big' ? 'text-sm font-extrabold' : 'text-xs font-semibold', d.got || k === next ? 'text-accent' : d.size === 'big' ? 'text-text' : 'text-muted')}>{d.label}</p>
             </div>
           ))}
         </div>

@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Navigate } from 'react-router-dom'
+import { MaxButton, WeighButton } from '../components/QuickAdd'
+import type { TypedMax } from '../lib/typedmax'
 import BodyInput from '../components/BodyInput'
 import { saveBackupFile } from '../lib/savebackup'
 import { Medal, TrackBar, useBadges } from '../components/badges'
@@ -67,7 +69,7 @@ function Mine({ p }: { p: Profile }) {
         <BodyInput key={units} id="weight-today" kind="weight" units={units} value={weights[today]} hint={lastDay ? weights[lastDay] : p.weightKg} onSave={(v) => s.setWeight(today, v)} />
         {check.trend.now !== undefined && <p className="mt-1 font-semibold">{resultLine(check, units)}</p>}
         {check.offer && <p className="mt-2 text-sm">We have a suggestion for you: {check.offer.title.toLowerCase()}.</p>}
-        <LinkButton to="/checkin" size="sm" className="mt-3" variant={check.offer ? 'primary' : 'secondary'}>Open the weekly check</LinkButton>
+        <div className="mt-3 flex flex-wrap gap-2"><LinkButton to="/checkin" size="sm" variant={check.offer ? 'primary' : 'secondary'}>Open the weekly check</LinkButton><WeighButton label="Add another day" /></div>
       </Card>
 
       {prefs.streaks !== false && (
@@ -111,7 +113,7 @@ function Mine({ p }: { p: Profile }) {
         </Card>
       )}
 
-      <Strength sessions={sessions} logs={logs} units={units} />
+      <Strength sessions={sessions} logs={logs} typed={s.typedMax} units={units} />
 
       {(p.age >= 18 || waistDays.length > 0) && (
         <Card>
@@ -140,12 +142,12 @@ const bestText = (exId: string, b: Best, units: Units) => {
   return kind === 'max' ? `${fmtWeight(b.kg, units)} × ${b.reps}` : `${b.reps} ${kind === 'sec' ? 'sec' : 'reps'}${b.kg > 0 ? ` with ${fmtWeight(b.kg, units)}` : ''}`
 }
 
-function Strength({ sessions, logs, units }: { sessions: Parameters<typeof liftHistory>[0]; logs: Parameters<typeof liftHistory>[1]; units: Units }) {
-  const history = useMemo(() => liftHistory(sessions, logs), [sessions, logs])
+function Strength({ sessions, logs, typed, units }: { typed: TypedMax[]; sessions: Parameters<typeof liftHistory>[0]; logs: Parameters<typeof liftHistory>[1]; units: Units }) {
+  const history = useMemo(() => liftHistory(sessions, logs, typed), [sessions, logs, typed])
   const records = useMemo(() => personalRecords(history), [history])
   const [pick, setPick] = useState<string>()
   const [all, setAll] = useState(false)
-  if (!records.length) return <Card><h2 className="font-bold">Your lifts</h2><p className="mt-1 text-sm text-muted">Your records and strength charts show up here after your first workout.</p><LinkButton to="/workout" size="sm" className="mt-3">Go to my workout</LinkButton></Card>
+  if (!records.length) return <Card><h2 className="font-bold">Your lifts</h2><p className="mt-1 text-sm text-muted">Your records and strength charts show up here after your first workout.</p><div className="mt-3 flex flex-wrap gap-2"><LinkButton to="/workout" size="sm">Go to my workout</LinkButton><MaxButton /></div></Card>
   const loaded = records.find((r) => getExercise(r.exId).big && r.best.max > 0 && history[r.exId].length > 1)
   const id = pick && history[pick] ? pick : loaded?.exId ?? records[0].exId
   const list = history[id], kind = chartKind(id, list)
@@ -156,7 +158,7 @@ function Strength({ sessions, logs, units }: { sessions: Parameters<typeof liftH
   return (
     <>
       <Card>
-        <h2 className="mb-3 font-bold">Strength</h2>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 className="font-bold">Strength</h2><MaxButton exId={id} /></div>
         <select aria-label="Exercise" className={inputCls} value={id} onChange={(e) => setPick(e.target.value)}>{records.map((r) => <option key={r.exId} value={r.exId}>{getExercise(r.exId).name}</option>)}</select>
         <p className="mt-3 text-sm">Best: <b>{bestText(id, best, units)}</b> on {shortDate(best.date)}{kind === 'max' ? `. Estimated max ${fmtMax(Math.max(...list.map((b) => b.max)), units)}.` : '.'}</p>
         {points.length > 1 ? <div className="mt-2"><TrendChart points={points} unit={kind === 'max' ? weightUnit(units) : kind} lineName={name} height={190} label={`${name} for ${getExercise(id).name}, ${points.length} workouts`} /></div>

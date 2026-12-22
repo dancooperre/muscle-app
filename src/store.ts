@@ -25,6 +25,7 @@ import type { DayCheck, Measures, PartId } from './lib/daycheck'
 import type { Daily } from './lib/trend'
 import type { CustomPlan } from './lib/plandraft'
 import { LATEST } from './data/updates'
+import { dropTyped, learnTyped, okDay, type TypedMax } from './lib/typedmax'
 import { NO_HELP, type HelpState } from './data/help'
 import { EMPTY_PLANNER, moveSlots, withMoves, type Move, type PlannerState } from './lib/planner'
 
@@ -72,6 +73,8 @@ interface State {
   /** body weight in kg and waist in cm, one a day */
   weights: Daily
   waists: Daily
+  /** best sets they typed in themselves */
+  typedMax: TypedMax[]
   setWeight: (date: string, kg: number | undefined) => void
   setWaist: (date: string, cm: number | undefined) => void
   /** how they felt, by day */
@@ -102,6 +105,8 @@ interface State {
   /** the day of the last backup file */
   backupAt?: string
   setBackupAt: (date: string) => void
+  addTyped: (t: Omit<TypedMax, 'id' | 'was'>) => void
+  removeTyped: (id: string) => void
   setMax: (exId: string, m: MaxEst) => void
   setPush: (exId: string, m: PushMemory) => void
   setSetsPref: (exId: string, n: number | undefined) => void
@@ -161,6 +166,7 @@ const initial = {
   food: EMPTY_FOOD,
   weights: {} as Daily,
   waists: {} as Daily,
+  typedMax: [] as TypedMax[],
   checks: {} as Record<string, DayCheck>,
   measures: {} as Measures,
   tuning: NO_TUNING,
@@ -197,8 +203,8 @@ export const useStore = create<State>()(
       }),
       setBadgesSeen: (badgesSeen) => set({ badgesSeen }),
       clearGrown: () => set({ grown: undefined }),
-      setWeight: (date, kg) => set((s) => ({ weights: put(s.weights, date, kg) })),
-      setWaist: (date, cm) => set((s) => ({ waists: put(s.waists, date, cm) })),
+      setWeight: (date, kg) => set((s) => (okDay(date) ? { weights: put(s.weights, date, kg) } : s)),
+      setWaist: (date, cm) => set((s) => (okDay(date) ? { waists: put(s.waists, date, cm) } : s)),
       setCheck: (date, c) => set((s) => ({ checks: { ...s.checks, [date]: c } })),
       setMeasure: (id, date, cm) => set((s) => ({ measures: { ...s.measures, [id]: put(s.measures[id] ?? {}, date, cm) } })),
       setTuning: (tuning, profile = {}) => set((s) => ({ ...changed(s, profile), tuning })),
@@ -219,6 +225,12 @@ export const useStore = create<State>()(
       setPrefs: (p) => set((s) => ({ prefs: { ...s.prefs, ...p } })),
       savePartners: (p) => set((s) => ({ partners: { ...s.partners, ...Object.fromEntries(Object.entries(p).map(([n, kg]) => [n, { ...s.partners[n], ...kg }])) } })),
       setFood: (f) => set((s) => ({ food: f(s.food) })),
+      addTyped: (t) => set((s) => {
+        if (!okDay(t.date)) return s
+        const x = { ...t, id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, was: s.maxes[t.exId] }, max = learnTyped(s.maxes[t.exId], x)
+        return { typedMax: [...s.typedMax, x], ...(max ? { maxes: { ...s.maxes, [t.exId]: max } } : {}) }
+      }),
+      removeTyped: (id) => set((s) => dropTyped(s.typedMax, s.maxes, id)),
       setMax: (exId, m) => set((s) => ({ maxes: { ...s.maxes, [exId]: m } })),
       setPush: (exId, m) => set((s) => ({ pushes: { ...s.pushes, [exId]: m } })),
       setSetsPref: (exId, n) => set((s) => { const setsPref = { ...s.setsPref }; if (n) setsPref[exId] = n; else delete setsPref[exId]; return { setsPref } }),

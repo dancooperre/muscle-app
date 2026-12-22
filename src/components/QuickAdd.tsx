@@ -1,0 +1,83 @@
+import { useState } from 'react'
+import { createPortal } from 'react-dom'
+import { getExercise } from '../data/exercises'
+import { isGentle } from '../lib/strength'
+import { GENTLE_REPS, MAX_LIFTS, okDay, repsOnly } from '../lib/typedmax'
+import { shortDate } from '../lib/timeset'
+import { fmtMax, fmtWeight, readWeight, showWeight, weightUnit } from '../lib/units'
+import { ymd } from '../lib/week'
+import { useStore } from '../store'
+import BodyInput from './BodyInput'
+import { Sheet } from './food'
+import type { IconName } from './Icon'
+import { Button, Field, IconButton, inputCls } from './ui'
+
+/** The day it was. It never goes past today. */
+function Day({ value, onChange }: { value: string; onChange: (d: string) => void }) {
+  const today = ymd(new Date()), bad = !okDay(value, today)
+  return (
+    <div>
+      <Field label="Which day?"><input type="date" className={inputCls} max={today} min="2000-01-01" value={value} aria-invalid={bad} onChange={(e) => onChange(e.target.value)} /></Field>
+      {bad && <p role="status" className="mt-1 text-sm text-danger">Pick today or a day before it.</p>}
+    </div>
+  )
+}
+
+export function WeighSheet({ onClose }: { onClose: () => void }) {
+  const { weights, units, profile, setWeight } = useStore()
+  const [date, setDate] = useState(ymd(new Date()))
+  const days = Object.keys(weights).sort(), last = days[days.length - 1], ok = okDay(date)
+  return createPortal(
+    <Sheet title="Weigh in" onClose={onClose}>
+      <p className="text-sm text-muted">{last ? `Last time: ${fmtWeight(weights[last], units)} on ${shortDate(last)}. ` : ''}Best in the morning, before you eat.</p>
+      <Day value={date} onChange={setDate} />
+      {ok && <div><label htmlFor="weigh-any" className="mb-1 block text-sm font-semibold">Your weight</label><BodyInput key={`${date}${units}`} id="weigh-any" kind="weight" units={units} value={weights[date]} hint={last ? weights[last] : profile.weightKg} onSave={(v) => setWeight(date, v)} /></div>}
+      {days.length > 0 && <div><h2 className="font-bold">Your last weigh-ins</h2><ul className="mt-1 divide-y divide-line">{days.slice(-6).reverse().map((d) => <li key={d}><button className="flex min-h-11 w-full items-center justify-between gap-3 text-left" onClick={() => setDate(d)}><span>{shortDate(d)}</span><span className="font-semibold tabular-nums">{fmtWeight(weights[d], units)}</span></button></li>)}</ul><p className="mt-1 text-sm text-muted">Tap one to fix it.</p></div>}
+      <Button block variant="secondary" onClick={onClose}>Done</Button>
+    </Sheet>, document.body)
+}
+
+export function MaxSheet({ exId, onClose }: { exId?: string; onClose: () => void }) {
+  const { units, profile, typedMax, maxes, addTyped, removeTyped } = useStore()
+  const gentle = isGentle({ level: profile.level ?? 'new', age: profile.age ?? 0, injuries: profile.injuries ?? [] }), least = gentle ? GENTLE_REPS : 1
+  const [id, setId] = useState(MAX_LIFTS.some((e) => e.id === exId) ? exId! : 'bench-press')
+  const [date, setDate] = useState(ymd(new Date()))
+  const [text, setText] = useState('')
+  const [reps, setReps] = useState(5)
+  const [msg, setMsg] = useState<{ text: string; bad?: boolean }>()
+  const ex = getExercise(id), body = repsOnly(ex), low = body ? 1 : least, n = Math.max(low, reps), mine = [...typedMax].reverse().slice(0, 6)
+  const save = () => {
+    const v = body && !text.trim() ? 0 : readWeight(Number(text.trim().replace(',', '.')), units)
+    if (!okDay(date)) return
+    if (!Number.isFinite(v) || v > 600 || (v <= 0 && !body)) return setMsg({ text: `Type the weight in ${weightUnit(units)}, like ${showWeight(60, units)}.`, bad: true })
+    addTyped({ exId: id, date, kg: Math.round(v * 100) / 100, reps: n })
+    const max = useStore.getState().maxes[id]
+    setText('')
+    setMsg({ text: v > 0 && max?.kg ? `Saved. Your estimated max on ${ex.name.toLowerCase()} is ${fmtMax(max.kg, units)}.` : 'Saved.' })
+  }
+  return createPortal(
+    <Sheet title="Add a new max" onClose={onClose}>
+      <p className="text-sm text-muted">{gentle ? `Type your best set of ${GENTLE_REPS} or more clean reps. We work out your max from it, so you never have to try one all-out rep.` : 'Type your best set. One rep is fine, and so is a set of 5: we work out your max from it.'}</p>
+      <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); save() }}>
+        <Field label="Exercise"><select className={inputCls} value={id} onChange={(e) => { setId(e.target.value); setMsg(undefined) }}>{MAX_LIFTS.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}</select></Field>
+        <Field label={body ? `Added weight in ${weightUnit(units)}, if any` : `Weight in ${weightUnit(units)}${ex.equipment === 'dumbbells' ? ', in each hand' : ''}`}><input inputMode="decimal" autoComplete="off" className={`${inputCls} text-xl font-bold`} value={text} onChange={(e) => { setText(e.target.value.replace(/[^\d.,]/g, '').slice(0, 6)); setMsg(undefined) }} /></Field>
+        <div className="flex items-center justify-between gap-2"><span className="font-semibold">Clean reps</span><span className="flex items-center gap-2"><IconButton icon="minus" label="Fewer reps" type="button" disabled={n <= low} onClick={() => setReps(n - 1)} /><span className="min-w-8 text-center text-xl font-bold tabular-nums" aria-live="polite">{n}</span><IconButton icon="plus" label="More reps" type="button" disabled={n >= (body ? 100 : 15)} onClick={() => setReps(n + 1)} /></span></div>
+        <Day value={date} onChange={setDate} />
+        {ex.spot !== 'none' && !gentle && <p className="text-sm">Going heavy on this one? Only with a spotter or safety bars.</p>}
+        <Button type="submit" block disabled={!okDay(date)}>Save</Button>
+      </form>
+      {msg && <p role="status" className={msg.bad ? 'text-sm text-danger' : 'rounded-2xl border border-accent/60 bg-accent/10 p-3 text-sm font-semibold'}>{msg.text}</p>}
+      {maxes[id]?.kg !== undefined && !msg && <p className="text-sm text-muted">Estimated max now: {fmtMax(maxes[id].kg!, units)}.</p>}
+      {mine.length > 0 && <div><h2 className="font-bold">What you typed in</h2><ul className="mt-1 divide-y divide-line">{mine.map((x) => <li key={x.id} className="flex items-center gap-2 py-1"><span className="min-w-0 flex-1"><span className="block font-semibold">{getExercise(x.exId).name}</span><span className="block text-sm text-muted">{x.kg > 0 ? `${fmtWeight(x.kg, units)} × ` : ''}{x.reps} {x.reps === 1 ? 'rep' : 'reps'}, {shortDate(x.date)}</span></span><IconButton icon="x" label={`Delete ${getExercise(x.exId).name} on ${shortDate(x.date)}`} onClick={() => removeTyped(x.id)} /></li>)}</ul></div>}
+    </Sheet>, document.body)
+}
+
+interface B { label?: string; icon?: IconName; block?: boolean }
+export function WeighButton({ label = 'Weigh in', icon = 'plus', block }: B) {
+  const [open, setOpen] = useState(false)
+  return <><Button size="sm" variant="secondary" icon={icon} block={block} onClick={() => setOpen(true)}>{label}</Button>{open && <WeighSheet onClose={() => setOpen(false)} />}</>
+}
+export function MaxButton({ label = 'Add a max', icon = 'plus', block, exId }: B & { exId?: string }) {
+  const [open, setOpen] = useState(false)
+  return <><Button size="sm" variant="secondary" icon={icon} block={block} onClick={() => setOpen(true)}>{label}</Button>{open && <MaxSheet exId={exId} onClose={() => setOpen(false)} />}</>
+}

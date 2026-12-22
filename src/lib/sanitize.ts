@@ -10,6 +10,7 @@ import { isGearId } from './equipment'
 import { cleanChecks, cleanMeasures } from './daycheck'
 import { cleanFood } from './food'
 import { cleanDaily, cleanTuning } from './tuning'
+import { cleanTyped } from './typedmax'
 import { cleanHelp } from '../data/help'
 import { cleanPlanner } from './planner'
 import { START_LABEL } from './start'
@@ -187,6 +188,7 @@ export function sanitizeState(raw: unknown): Obj {
   if ('strength' in raw) { if (isObj(raw.strength)) s.strength = ymd(raw.strength.since) ? { since: raw.strength.since } : {}; else delete s.strength }
   if ('weights' in raw) s.weights = cleanDaily(raw.weights, 20, 400)
   if ('waists' in raw) s.waists = cleanDaily(raw.waists, 30, 250)
+  if ('typedMax' in raw) s.typedMax = cleanTyped(raw.typedMax)
   if ('checks' in raw) s.checks = cleanChecks(raw.checks)
   if ('measures' in raw) s.measures = cleanMeasures(raw.measures)
   if ('tuning' in raw) s.tuning = cleanTuning(raw.tuning)

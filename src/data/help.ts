@@ -14,7 +14,8 @@ export const WELCOME: { icon: 'workout' | 'bolt' | 'eat' | 'progress'; title: st
 export interface Stop { id: string; path: string; target?: string; title: string; text: string }
 const setting = (id: SettingId, text: string): Stop => ({ id: `set-${id}`, path: '/more', target: `set-${id}`, title: SETTINGS[id], text })
 export const TOUR: Stop[] = [
-  { id: 'plan', path: '/plan', target: 'today', title: 'Plan', text: 'Your day starts here: what to train and how much to eat. Open it every morning.' },
+  { id: 'plan', path: '/plan', target: 'tracker', title: 'Plan', text: 'Your day starts here. The rings fill up as you eat and train, and the bar shows your next badge.' },
+  { id: 'today', path: '/plan', target: 'today', title: 'Today', text: 'What to train today. Tap the button to start.' },
   { id: 'list', path: '/plan', target: 'list', title: "Today's list", text: 'Tick off your workout, meals and shake as you go.' },
   { id: 'workout', path: '/workout', target: 'week', title: 'Workout', text: 'Your whole week, Monday to Sunday. Tap a day to see its exercises.' },
   { id: 'gym', path: '/workout', target: 'gym', title: 'Gym mode', text: 'Tap this button at the gym. It leads you through every set, and saves as you go.' },
@@ -101,6 +102,8 @@ export const TOPICS: Topic[] = [
 
   { id: 'progress', group: 'Progress', title: 'Progress tab', text: 'Your weight, records and strength charts in one place.', path: '/progress', target: 'progress' },
   { id: 'weigh', group: 'Progress', title: 'Weigh in', text: 'Type your weight in the morning, before you eat. We look at the average of the week, because one day can jump around.', path: '/progress', target: 'progress', words: 'scale weight trend' },
+  { id: 'quickmax', group: 'Progress', title: 'Add a new max', text: 'Type a best set any time, with the day you did it. We work out your max. Every 6 months we ask if you want to check again.', path: '/plan', target: 'quick', words: 'pr 1rm strength record' },
+  { id: 'anyweigh', group: 'Progress', title: 'Weigh in any day', text: 'Tap "Weigh in" on your tracker. You can also add or fix an earlier day, but never one that has not come yet.', path: '/plan', target: 'tracker', words: 'scale weight date' },
   { id: 'records', group: 'Progress', title: 'Records and strength', text: 'Your best lift for each exercise, and a chart of how it grows.', path: '/progress', words: 'pr max chart' },
   { id: 'weekly', group: 'Progress', title: 'Weekly check', text: 'If your weight goes too fast or too slow for 2 weeks, we offer a change. Nothing changes unless you say yes.', path: '/checkin', words: 'calories adjust' },
   { id: 'body', group: 'Progress', title: 'Photos and measurements', text: 'Measure your arms, chest and more. From 18 you can also take progress photos, which never leave your phone.', path: '/body', words: 'pictures tape waist' },

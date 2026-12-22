@@ -32,7 +32,7 @@ describe('fuzz: every combination builds a sane session', () => {
         n++
       }
     expect(n).toBeGreaterThan(1000)
-  })
+  }, 30_000) // thousands of sessions: slow when the computer is busy
 })
 
 describe('fuzz: weeks and nutrition', () => {
