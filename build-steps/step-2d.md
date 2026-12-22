@@ -2,6 +2,25 @@
 
 Needs Step 2C. Adds to gym mode (src/components/GymMode.tsx, src/lib/gym.ts, src/lib/blocks.ts, src/lib/progress.ts). Keep the manual "Done" mode, all saved data and the current quiz working. Do not copy RackCoach's design, sounds or wording.
 
+**Equipment questions: never assume**
+- Today, ticking "Gym machines" makes the app plan an "Easy bike" warm-up, and the cardio plan names bikes, rowers and incline walks without asking. Fix that: nothing is planned unless the user said they have it.
+- Ask in groups of clear yes or no chips, with "Select all" and "None of these" in each group. First ask where they train: Full gym (everything ticked, they untick what is missing), Home, or Both.
+
+| Group | Items |
+| --- | --- |
+| Free weights | Barbell and plates, dumbbells, kettlebells, EZ curl bar |
+| Benches and racks | Flat bench, adjustable bench, squat rack, safety bars, sturdy box or step |
+| Machines | Each kind the exercise library uses, such as leg press, chest press, lat pulldown, leg curl, leg extension, row machine, plus cable machine |
+| Cardio | Exercise bike, outdoor bike, treadmill, rowing machine, elliptical, stair climber, jump rope, pool |
+| Body and bands | Pull-up bar, dip bars, resistance bands, ab wheel |
+| Running weights | Weighted vest, ankle weights (ask how heavy) |
+
+- Tag every exercise, warm-up, cool-down and cardio option with exactly what it needs. A bench press needs a bench, and a barbell squat needs a rack.
+- If something is missing, use the closest thing they do have. Cardio falls back to brisk walking or marching on the spot.
+- Running weights are only saved for now. Do not plan weighted running yet, never offer it under 14, and say "coming later" if they ask.
+- People who already finished the quiz keep their answers and get one card: "Tell us what else you have." Until they answer, use no-equipment cardio and warm-ups.
+- Settings, then Equipment, shows the same groups. Changing it updates future workouts and never past ones.
+
 **Questions before each workout** (one short screen, last answers pre-filled, one tap to accept)
 - "How many people are training today?" Just me, 2, 3 or 4. Optional first names, kept on this phone only.
 - With 2 or more: "Will someone spot you on the big presses?" Yes or No.
@@ -104,6 +123,9 @@ Done when:
 - [ ] Marking the bike as missing swaps it for a no-equipment warm-up today only.
 - [ ] Weights set on the start list are the ones used all the way through the workout.
 - [ ] Fixing a finished workout updates the next target. The planned numbers are still saved.
+- [ ] A user with gym machines but no bike never sees a bike in a warm-up, cool-down or cardio plan. Same for every other item.
+- [ ] A test fails if any exercise, warm-up or cardio option has no equipment tag, or needs something the quiz never asks about.
+- [ ] Existing users keep their old equipment answers.
 - [ ] Week 1 has no more than 2 hard tests per workout, and never a heavy barbell test without a spotter or safety bars.
 - [ ] A 5-rep test at 174 lb gives an estimated max of 200 lb, and week 2 starts at 140 to 150 lb, rounded down to loadable weights.
 - [ ] New lifters, under-18s and sore spots never get a max test.
