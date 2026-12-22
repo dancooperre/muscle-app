@@ -68,6 +68,15 @@ Needs Step 2C. Adds to gym mode (src/components/GymMode.tsx, src/lib/gym.ts, src
 - The New level is the exception: small weight increases can come every session while it moves well, but still show the offer.
 - This changes the Step 2 rule that raises weight automatically. Update the progression text in this file and its tests to match.
 
+**Already lifted today** (src/components/ActivityLogCard.tsx)
+- Bug to fix: the "Log your sport" card filters out lifting, and people who only lift never see the card. Rename it "Log a workout or sport", show it to everyone who works out, and always include Lifting.
+- Picking Lifting asks what they trained (Full body, Upper, Lower, Push, Pull, Legs, or pick muscles), minutes, and Fresh, Okay or Spent. Adding exercises, sets and weights is optional.
+- If a workout is planned that day, ask: "Does this count as today's workout?" Yes marks it done, and it never shows as missed. No moves today's workout to the next free day, or keeps it if they want both.
+- Never plan the same muscles hard the next day after a logged lift. Show a "Why this?" note for any change.
+- Also show a small "I already lifted today" button on the Workout tab before starting. It opens the same card.
+- Logged lifting counts as a workout day, not a sports day, so it is not added to the activity level twice. Weights typed in update history and targets.
+- Leave older logs unchanged.
+
 **Start loop**
 - Gym mode gets one large Start button and a Hands-free switch (on by default, remembered). Off keeps the current tap "Done" mode.
 - After Start: 5-second get ready, work, move, next exercise, and so on down the list. After the last exercise: rest, then back to the top for the next round. It repeats until the rounds are done, then goes to the next block. Straight sets loop work and rest the same way.
@@ -126,6 +135,7 @@ Done when:
 - [ ] A user with gym machines but no bike never sees a bike in a warm-up, cool-down or cardio plan. Same for every other item.
 - [ ] A test fails if any exercise, warm-up or cardio option has no equipment tag, or needs something the quiz never asks about.
 - [ ] Existing users keep their old equipment answers.
+- [ ] Someone who ticked only Lifting in the quiz can log a lift. Saying it counts marks today's workout done and does not count the day twice.
 - [ ] Week 1 has no more than 2 hard tests per workout, and never a heavy barbell test without a spotter or safety bars.
 - [ ] A 5-rep test at 174 lb gives an estimated max of 200 lb, and week 2 starts at 140 to 150 lb, rounded down to loadable weights.
 - [ ] New lifters, under-18s and sore spots never get a max test.
