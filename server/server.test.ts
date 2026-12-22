@@ -77,7 +77,8 @@ describe('the reminder server', () => {
     const row = [...DB.rows.values()][0]
     expect(Object.keys(row).sort()).toEqual(['auth', 'endpoint', 'id', 'items', 'next_at', 'p256dh'])
     expect(JSON.parse(row.items)).toEqual([item('shake', NOW + MIN)])
-    expect(JSON.stringify(row)).not.toMatch(/Sam|80|3000/)
+    // the keys are random letters and numbers, so they can hold anything by chance
+    expect(JSON.stringify({ ...row, id: '', p256dh: '', auth: '' })).not.toMatch(/Sam|80|3000/)
   })
   it('drops a phone that is gone, and skips a reminder that is much too late', async () => {
     const { env, DB, subscription, post } = await setup()
