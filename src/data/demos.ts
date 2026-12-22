@@ -46,6 +46,14 @@ export const CLIPS: Record<string, { file: string; angle: 'front' | 'side' }> = 
   'treadmill-walk': { file: 'incline-treadmill-walk', angle: 'side' },
   bike: { file: 'stationary-cycling', angle: 'side' },
   rower: { file: 'rowing-machine', angle: 'side' },
+  'hammer-curl': { file: 'hammer-curl', angle: 'front' },
+  'db-shrug': { file: 'dumbbell-shrug', angle: 'front' },
+  'rear-delt-fly': { file: 'rear-delt-fly', angle: 'front' },
+  'db-fly': { file: 'dumbbell-fly', angle: 'front' },
+  'incline-db-press': { file: 'incline-dumbbell-press', angle: 'side' },
+  'db-shoulder-press': { file: 'seated-dumbbell-shoulder-press', angle: 'front' },
+  'overhead-triceps-extension': { file: 'overhead-dumbbell-triceps-extension', angle: 'front' },
+  'incline-db-curl': { file: 'incline-dumbbell-curl', angle: 'front' },
 }
 
 /** Stopgap until there is a clip: exercise id to [YouTube video, channel]. Only videos that allow embedding. */
