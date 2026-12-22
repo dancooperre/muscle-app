@@ -11,6 +11,8 @@ export interface Ingredient {
   dairy?: boolean
   /** protein powder or creatine: 18 and older only */
   adult?: boolean
+  /** plain protein powder: the most scoops a day for ages 14 to 17, once they turned it on. Never on creatine. */
+  teenMax?: number
   /** servings of fruit or vegetables in one unit */
   fruit?: number
   /** what can take its place, best first, and how much of it replaces one unit */
@@ -28,9 +30,9 @@ const LIST: Ingredient[] = [
   i('semi-milk', 'Semi-skimmed milk (2%)', 'ml', [0.51, 0.034, 0.049, 0.02], 25, 750, 'base', ['milk', 'dairy'], { dairy: true, swaps: same('soy-milk', 'oat-milk', 'whole-milk') }),
   i('soy-milk', 'Soy milk', 'ml', [0.43, 0.035, 0.022, 0.018, 0.006], 25, 750, 'base', ['soy', 'soya'], { swaps: same('oat-milk') }),
   i('oat-milk', 'Oat milk', 'ml', [0.5, 0.012, 0.067, 0.021, 0.008], 25, 750, 'base', ['oat milk'], { swaps: same('soy-milk') }),
-  i('whey', 'Whey protein', 'scoop', [120, 24, 3, 1.5], 0.5, 4, 'protein', ['whey', 'protein powder'], { dairy: true, adult: true, swaps: same('pea-protein', 'casein') }),
-  i('casein', 'Casein protein', 'scoop', [120, 24, 4, 1], 0.5, 4, 'protein', ['casein', 'protein powder'], { dairy: true, adult: true, swaps: same('pea-protein', 'whey') }),
-  i('pea-protein', 'Pea protein', 'scoop', [120, 22, 2, 2.5, 1], 0.5, 4, 'protein', ['pea', 'protein powder'], { adult: true, swaps: [{ id: 'silken-tofu', per: 150 }] }),
+  i('whey', 'Whey protein', 'scoop', [120, 24, 3, 1.5], 0.5, 4, 'protein', ['whey', 'protein powder'], { dairy: true, adult: true, teenMax: 1, swaps: same('pea-protein', 'casein') }),
+  i('casein', 'Casein protein', 'scoop', [120, 24, 4, 1], 0.5, 4, 'protein', ['casein', 'protein powder'], { dairy: true, adult: true, teenMax: 1, swaps: same('pea-protein', 'whey') }),
+  i('pea-protein', 'Pea protein', 'scoop', [120, 22, 2, 2.5, 1], 0.5, 4, 'protein', ['pea', 'protein powder'], { adult: true, teenMax: 1, swaps: [{ id: 'silken-tofu', per: 150 }] }),
   i('milk-powder', 'Dry milk powder', 'g', [3.6, 0.36, 0.52, 0.008], 5, 120, 'protein', ['milk powder', 'milk', 'dairy'], { dairy: true, swaps: [{ id: 'silken-tofu', per: 3 }] }),
   i('silken-tofu', 'Silken tofu', 'g', [0.55, 0.05, 0.025, 0.027, 0.002], 25, 450, 'protein', ['tofu', 'soy']),
   i('greek-yogurt', 'Greek yogurt', 'g', [0.97, 0.09, 0.04, 0.05], 25, 400, 'protein', ['yogurt', 'yoghurt', 'dairy'], { dairy: true, swaps: same('soy-yogurt') }),

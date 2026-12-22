@@ -3,7 +3,7 @@ import { INGREDIENTS, SHAKES, shakeById } from '../data/shakes'
 import { dayTarget } from './daytarget'
 import { EMPTY_FOOD, addEntry, addShopping, cleanFood, dayOf, eaten, mealsFor, removeEntry, shakeEntry, shakeShopping, shopText, toggleMeal } from './food'
 import { sanitizeState } from './sanitize'
-import { GAP_WITHIN, canHave, fillGap, orderShakes, personalise, recommend, swapIngredient, swapOptions, totals } from './shakes'
+import { GAP_WITHIN, canHave, capPowder, fillGap, maxFor, orderShakes, personalise, powderIn, recommend, swapIngredient, swapOptions, teenPowderOn, totals, withoutPowder } from './shakes'
 import type { Profile } from './types'
 
 const p = { name: 'Sam', sex: 'male', age: 30, heightCm: 180, weightKg: 80, goal: 'hard', level: 'intermediate', focus: 'both', daysPerWeek: 4, meals: 4, dislikes: '', dairyFree: false, appetite: 'normal', budget: 'medium', equipment: ['barbell'], injuries: [] } as unknown as Profile
@@ -41,6 +41,35 @@ describe('fits the person', () => {
       for (const id of Object.keys(r.amounts)) { expect(INGREDIENTS[id].adult, id).toBeFalsy(); for (const o of swapOptions(id, q)) expect(o.adult).toBeFalsy() }
       expect(totals(r.amounts).protein).toBeGreaterThan(20)
     }
+  })
+  it('ages 14 to 17 can switch on one scoop of plain powder, and never creatine', () => {
+    for (const age of [14, 17]) for (const dairyFree of [true, false]) for (const s of SHAKES) {
+      const q = { ...p, age, dairyFree, teenPowder: true }, r = personalise({ ...s.amounts, creatine: 5 }, q)
+      expect(powderIn(r.amounts), `${s.id} ${age}`).toBeLessThanOrEqual(1)
+      expect(r.amounts.creatine).toBeUndefined()
+      expect(powderIn(withoutPowder(r.amounts, q))).toBe(0)
+    }
+    expect(personalise(of('hard'), { ...p, age: 15, teenPowder: true }).amounts.whey).toBe(1)
+    expect(powderIn(capPowder({ whey: 0.5, casein: 1, 'pea-protein': 1 }, { age: 16 }))).toBe(1)
+    expect(capPowder({ whey: 2 }, { age: 18 })).toEqual({ whey: 2 })
+    for (const id of ['whey', 'casein', 'pea-protein']) expect(INGREDIENTS[id].protein * maxFor(INGREDIENTS[id], { age: 16 })).toBeLessThanOrEqual(25)
+  })
+  it('the switch means nothing under 14, and without it the first shake is real food', () => {
+    expect(powderIn(personalise(of('hard'), { ...p, age: 13, teenPowder: true }).amounts)).toBe(0)
+    expect(teenPowderOn({ age: 13, teenPowder: true })).toBe(false); expect(teenPowderOn({ age: 18, teenPowder: true })).toBe(false)
+    expect(powderIn(of(recommend({ ...p, age: 16 }).id))).toBe(0)
+  })
+  it('protein powder and milk come first for everyone who can have powder, on screen and in the shopping list', () => {
+    for (const q of [p, { ...p, dairyFree: true }, { ...p, age: 16, teenPowder: true }, { ...p, age: 15, teenPowder: true, dairyFree: true }]) {
+      expect(powderIn(personalise(of(recommend(q).id), q).amounts), JSON.stringify(q)).toBeGreaterThan(0)
+      for (const s of SHAKES) {
+        const a = personalise(s.amounts, q).amounts, groups = Object.keys(a).map((id) => (INGREDIENTS[id].teenMax ? 0 : INGREDIENTS[id].group === 'base' ? 1 : 2))
+        expect(groups, s.id).toEqual([...groups].sort())
+        expect(shakeShopping(a, 7).map((x) => x.name)).toEqual(Object.keys(a).map((id) => INGREDIENTS[id].name))
+      }
+    }
+    expect(Object.keys(personalise(of('hard'), p).amounts).slice(0, 2)).toEqual(['whey', 'whole-milk'])
+    expect(Object.keys(personalise(of('hard'), { ...p, age: 13 }).amounts)[0]).toBe('whole-milk')
   })
   it('swaps disliked foods, or leaves them out', () => {
     const r = personalise(of('hard'), { ...p, dislikes: 'Bananas, peanut butter and honey' })

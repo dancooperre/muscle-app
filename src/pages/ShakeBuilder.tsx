@@ -4,8 +4,8 @@ import { Navigate, useSearchParams } from 'react-router-dom'
 import Icon from '../components/Icon'
 import { Badge, Button, Card, Chip, LinkButton, Screen, SectionTitle, Why, inputCls } from '../components/ui'
 import { INGREDIENTS, INGREDIENT_LIST, type Amounts } from '../data/shakes'
-import { addEntry, addShopping, newId, shakeEntry, shakeShopping } from '../lib/food'
-import { canHave, fillGap, orderShakes, personalise, setAmount, swapIngredient, swapOptions, totals, type Filled } from '../lib/shakes'
+import { addEntry, addShopping, hadPowder, newId, shakeEntry, shakeShopping } from '../lib/food'
+import { byNeed, canHave, capPowder, fillGap, inOrder, isPowder, maxFor, orderShakes, personalise, powderIn, setAmount, swapIngredient, swapOptions, totals, withoutPowder, type Filled } from '../lib/shakes'
 import type { Profile } from '../lib/types'
 import { fmtAmount } from '../lib/units'
 import { useEat } from '../lib/useEat'
@@ -39,11 +39,12 @@ function Builder({ p }: { p: Profile }) {
   const fav = food.favs.find((x) => x.id === from)
   const name = fav?.name ?? orderShakes(p, pick.id).find((s) => s.id === from)?.name ?? 'My shake'
   // every change is kept, so leaving the page loses nothing
-  const save = (next: Amounts, source = from, n = 1) => { setA(next); setFrom(source); setServings(n); setMsg(undefined); setAtTop(false); setFood((f) => ({ ...f, shake: { from: source, amounts: next } })) }
+  const save = (next: Amounts, source = from, n = 1) => { next = capPowder(next, p); setA(next); setFrom(source); setServings(n); setMsg(undefined); setAtTop(false); setFood((f) => ({ ...f, shake: { from: source, amounts: next } })) }
   const load = (id: string, amounts: Amounts) => { const r = personalise(amounts, p); save(r.amounts, id); setNote(r.changed.join('. ') || undefined); setSwapping(undefined); window.scrollTo({ top: 0 }) }
   const fill = () => { const r = fillGap(a, gap); if (r) { save(r.amounts, from, r.servings); setMsg(filled(r)) } }
-  const rows = Object.entries(a).filter(([id]) => INGREDIENTS[id] && !ADDONS.includes(id))
-  const more = INGREDIENT_LIST.filter((x) => !ADDONS.includes(x.id) && !(a[x.id] !== undefined) && canHave(x, p))
+  const rows = Object.entries(inOrder(a)).filter(([id]) => INGREDIENTS[id] && !ADDONS.includes(id))
+  const more = INGREDIENT_LIST.filter((x) => !ADDONS.includes(x.id) && !(a[x.id] !== undefined) && canHave(x, p) && !(minor && isPowder(x) && powderIn(a) > 0)).sort(byNeed)
+  const second = minor && powderIn(a) > 0 && hadPowder(food, eat.date)
   return (
     <Screen title="Shake builder" subtitle={name} action={<LinkButton to="/eat" size="sm" icon="back">Eat</LinkButton>}>
       <Tip ids={['shake']} />
@@ -66,7 +67,7 @@ function Builder({ p }: { p: Profile }) {
                   <p className="min-w-0 font-semibold">{x.name}</p><p className="shrink-0 tabular-nums">{fmtAmount(n, x.unit, units)}</p>
                 </div>
                 <div className="flex items-center gap-1">
-                  <input type="range" min={0} max={x.max} step={x.step} value={n} aria-label={x.name} aria-valuetext={fmtAmount(n, x.unit, units)} className="h-11 min-w-0 flex-1 accent-[var(--color-accent)]" onChange={(e) => save(setAmount(a, id, Number(e.target.value)))} />
+                  <input type="range" min={0} max={maxFor(x, p)} step={x.step} value={n} aria-label={x.name} aria-valuetext={fmtAmount(n, x.unit, units)} className="h-11 min-w-0 flex-1 accent-[var(--color-accent)]" onChange={(e) => save(setAmount(a, id, Number(e.target.value)))} />
                   {swaps.length > 0 && <button aria-label={`Swap ${x.name}`} aria-expanded={swapping === id} className="flex size-11 items-center justify-center text-accent" onClick={() => setSwapping(swapping === id ? undefined : id)}><Icon name="swap" size={18} /></button>}
                   <button aria-label={`Remove ${x.name}`} className="flex size-11 items-center justify-center text-muted" onClick={() => { const next = { ...a }; delete next[id]; save(next) }}><Icon name="x" size={18} /></button>
                 </div>
@@ -88,9 +89,9 @@ function Builder({ p }: { p: Profile }) {
       {!atTop && msg && <p role="status" className="rounded-2xl border border-accent/60 bg-accent/10 p-3 text-sm font-semibold">{msg}</p>}
       <div className="grid gap-2">
         {!hide && (gap >= 100 ? <Button variant="secondary" block onClick={fill}>Fill my gap: {gap.toLocaleString()} kcal left today</Button> : <p className="text-sm text-muted">You have reached your calories for today. No gap to fill.</p>)}
-        <Button block icon="check" disabled={t.kcal <= 0} onClick={() => { setFood((f) => addEntry(f, eat.date, shakeEntry(name, a))); setAtTop(false); setMsg(servings > 1 ? 'Logged one. Tap again for the next one.' : 'Logged for today. Enjoy!') }}>I drank this</Button>
+        <Button block icon="check" disabled={t.kcal <= 0} onClick={() => { setFood((f) => addEntry(f, eat.date, shakeEntry(name, second ? withoutPowder(a, p) : a))); setAtTop(false); setMsg(second ? 'Logged without the powder. One scoop a day is the most at your age, so use milk or yogurt in this one.' : servings > 1 ? 'Logged one. Tap again for the next one.' : 'Logged for today. Enjoy!') }}>I drank this</Button>
         <div className="grid grid-cols-2 gap-2">
-          <Button variant="secondary" onClick={() => { setFood((f) => addShopping(f, shakeShopping(a, 7))); setAtTop(false); setMsg('Added a week of this shake to your shopping list.') }}>Shop for 7 days</Button>
+          <Button variant="secondary" onClick={() => { setFood((f) => addShopping(f, shakeShopping(inOrder(a), 7))); setAtTop(false); setMsg('Added a week of this shake to your shopping list.') }}>Shop for 7 days</Button>
           <Button variant="secondary" onClick={() => setNaming(naming === undefined ? `My ${name}` : undefined)}>Save favorite</Button>
         </div>
         {naming !== undefined && (

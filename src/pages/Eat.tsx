@@ -2,15 +2,16 @@ import { useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import Icon from '../components/Icon'
 import FoodSheet from '../components/FoodSheet'
+import TeenPowder from '../components/TeenPowder'
 import { FuelRing } from '../components/food'
 import { Badge, Button, Card, LinkButton, ProgressBar, Screen, SectionTitle, Why, cx, inputCls } from '../components/ui'
 import type { Food } from '../data/foods'
 import { GAIN_MEALS, LEAN_MEALS, SMALL_APPETITE_TIPS } from '../data/meals'
-import { addEntry, eatPlanned, removeEntry, shakeEntry, toggleMeal } from '../lib/food'
+import { addEntry, eatPlanned, hadPowder, removeEntry, shakeEntry, toggleMeal } from '../lib/food'
 import { teenIdeas } from '../lib/foods'
 import { onTarget } from '../lib/fuel'
 import { greet } from '../lib/name'
-import { dislikesAny } from '../lib/shakes'
+import { canAskPowder, dislikesAny, withoutPowder } from '../lib/shakes'
 import type { Profile } from '../lib/types'
 import { addDays, parseYmd, ymd } from '../lib/week'
 import { useEat } from '../lib/useEat'
@@ -33,7 +34,7 @@ function EatToday({ p }: { p: Profile }) {
   const ideas = (cut ? LEAN_MEALS : GAIN_MEALS).filter((m) => !(p.dairyFree && m.dairy) && !dislikesAny(p.dislikes, m.words)).sort((a, b) => (p.budget === 'low' ? Number(a.cost !== 'low') - Number(b.cost !== 'low') : 0))
   const shakes = day.log.filter((x) => x.kind === 'shake')
   const others = day.log.filter((x) => x.kind !== 'shake')
-  const drink = () => setFood((f) => addEntry(f, date, shakeEntry(shake.name, shake.amounts)))
+  const drink = () => setFood((f) => addEntry(f, date, shakeEntry(shake.name, minor && hadPowder(f, date) ? withoutPowder(shake.amounts, p) : shake.amounts)))
   const left = food.shopping.filter((x) => !x.done).length
   return (
     <Screen title="Eat" kicker={greet(p.name)}>
@@ -106,6 +107,8 @@ function EatToday({ p }: { p: Profile }) {
         </div>
         <Why>{pick.why}</Why>
       </Card>
+
+      {canAskPowder(p) && <TeenPowder p={p} />}
 
       <div className="grid grid-cols-2 gap-2">
         <LinkButton to="/recipes" size="sm">My recipes</LinkButton>

@@ -11,13 +11,25 @@ export function totals(a: Amounts): Macros {
 }
 
 // ---- who can have what -----------------------------------------------------------------------
-type Eater = Partial<Pick<Profile, 'dairyFree' | 'dislikes' | 'age' | 'appetite' | 'budget' | 'goal' | 'level'>>
+type Eater = Partial<Pick<Profile, 'dairyFree' | 'dislikes' | 'age' | 'appetite' | 'budget' | 'goal' | 'level' | 'teenPowder'>>
 export const isMinor = (p: Eater): boolean => p.age !== undefined && p.age < 18
+/** Plain protein powder is off under 18. From 14 a teen can switch it on: one scoop a day, inside the protein goal. */
+export const TEEN_POWDER_AGE = 14
+export const canAskPowder = (p: Eater): boolean => isMinor(p) && p.age! >= TEEN_POWDER_AGE
+export const teenPowderOn = (p: Eater): boolean => canAskPowder(p) && p.teenPowder === true
+export const isPowder = (x: Ingredient): boolean => x.teenMax !== undefined
+export const powderIn = (a: Amounts): number => list(a).reduce((n, [x, v]) => n + (isPowder(x) ? v : 0), 0)
+/** Protein powder first, then milk, then the rest: the order to add, show and buy things in. */
+const rank = (x: Ingredient) => (isPowder(x) ? 0 : x.group === 'base' ? 1 : 2)
+export const byNeed = (x: Ingredient, y: Ingredient): number => rank(x) - rank(y)
+export const inOrder = (a: Amounts): Amounts => Object.fromEntries(Object.entries(a).filter(([id]) => INGREDIENTS[id]).sort(([x], [y]) => byNeed(INGREDIENTS[x], INGREDIENTS[y])))
+/** The most of this ingredient this person can put in one glass. */
+export const maxFor = (x: Ingredient, p: Eater): number => (isMinor(p) && isPowder(x) ? x.teenMax! : x.max)
 const wordsOf = (dislikes = ''): string[] => dislikes.toLowerCase().split(/[,;\n]|\band\b/).map((x) => x.trim()).filter((x) => x.length > 2)
 const stem = (w: string) => w.replace(/(ies)$/, 'y').replace(/(es|s)$/, '')
 export const dislikesAny = (dislikes: string | undefined, words: string[]): boolean => wordsOf(dislikes).some((d) => words.some((w) => stem(w) === stem(d)))
 /** False when they cannot have it (dairy, powders under 18) or said they dislike it. */
-export const canHave = (x: Ingredient, p: Eater): boolean => !(p.dairyFree && x.dairy) && !(x.adult && isMinor(p)) && !dislikesAny(p.dislikes, x.words)
+export const canHave = (x: Ingredient, p: Eater): boolean => !(p.dairyFree && x.dairy) && !(x.adult && isMinor(p) && !(isPowder(x) && teenPowderOn(p))) && !dislikesAny(p.dislikes, x.words)
 
 const snap = (x: Ingredient, n: number) => Math.min(x.max, Math.max(0, Math.round(n / x.step) * x.step))
 export const setAmount = (a: Amounts, id: string, n: number): Amounts => { const x = INGREDIENTS[id]; return x && Number.isFinite(n) ? { ...a, [id]: snap(x, n) } : a }
@@ -56,6 +68,20 @@ export function swapIngredient(a: Amounts, from: string, to: string): Amounts {
 }
 /** Powder for someone under 18 becomes dry milk powder, or tofu without dairy. */
 const youngSwap = (p: Eater) => (canHave(INGREDIENTS['milk-powder'], p) ? { id: 'milk-powder', per: 35 } : { id: 'silken-tofu', per: 150 })
+/** Under 18: never more than one scoop of powder in all. The first powder keeps it. */
+export function capPowder(a: Amounts, p: Eater): Amounts {
+  if (!isMinor(p) || powderIn(a) <= 0) return a
+  let left = 1
+  return Object.fromEntries(Object.entries(a).flatMap(([id, n]) => {
+    const x = INGREDIENTS[id]
+    if (!x || !isPowder(x)) return [[id, n]]
+    const v = Math.min(n, left)
+    left -= v
+    return v > 0 ? [[id, v]] : []
+  }))
+}
+/** One scoop a day: a second shake on the same day gets real food instead. */
+export const withoutPowder = (a: Amounts, p: Eater): Amounts => (powderIn(a) > 0 ? personalise(a, { ...p, teenPowder: false }).amounts : a)
 /** The recipe with everything they cannot have or dislike swapped, or left out when nothing fits. */
 export function personalise(a: Amounts, p: Eater): { amounts: Amounts; changed: string[] } {
   let out = { ...a }
@@ -71,7 +97,8 @@ export function personalise(a: Amounts, p: Eater): { amounts: Amounts; changed: 
     const to = swapOptions(x.id, p)[0]
     if (to) { out = swapIngredient(out, x.id, to.id); changed.push(`${to.name.split(',')[0]} instead of ${x.name.toLowerCase()}`) } else { delete out[x.id]; changed.push(`No ${x.name.toLowerCase()}`) }
   }
-  return { amounts: out, changed }
+  if (isMinor(p) && powderIn(out) > 1) changed.push('One scoop of powder, the most for a day at your age')
+  return { amounts: inOrder(capPowder(out, p)), changed }
 }
 
 // ---- which one first ---------------------------------------------------------------------------
@@ -84,7 +111,8 @@ export function recommend(p: Eater, week = 1, stage?: ShakeStage): { id: string;
 }
 function pick(p: Eater, week: number): { id: string; why: string } {
   if (p.dairyFree) return { id: 'dairy-free', why: 'You asked for dairy-free food, so this one has soy milk and no dairy.' }
-  if (isMinor(p)) return { id: 'budget', why: 'Real food builds muscle too. Under 18 we leave out protein powder and creatine.' }
+  if (teenPowderOn(p)) return { id: 'starter', why: 'Protein powder and milk first, then a banana and peanut butter. One scoop a day is the most at your age.' }
+  if (isMinor(p)) return { id: 'budget', why: 'Real food builds muscle, so your shake starts with milk, oats and peanut butter. No powder needed.' }
   if (p.goal === 'same') return { id: 'lean', why: 'High in protein for its calories, which is what builds muscle while your weight stays the same.' }
   if (p.goal === 'cut') return { id: 'lean', why: 'High in protein for its calories, which protects your muscle while you lose fat.' }
   if (p.appetite === 'small') return p.goal === 'hard' || p.goal === 'max' ? { id: 'full', why: 'You fill up fast and want to gain, so this packs a lot of calories into a small glass.' } : { id: 'starter', why: 'A small, easy shake for a small appetite.' }
@@ -117,7 +145,7 @@ export function stageRecipe(a: Amounts, stage: ShakeStage | undefined, p: Eater)
     return Object.keys(out).length < Object.keys(a).length ? { amounts: out, note: 'No honey or oil, because you gained fast' } : { amounts: a }
   }
   if (stage === 'heavier') {
-    const id = Object.keys(a).find((k) => INGREDIENTS[k]?.adult && INGREDIENTS[k].group === 'protein') ?? (isMinor(p) ? 'milk-powder' : 'whey'), x = INGREDIENTS[id]
+    const id = (isMinor(p) ? undefined : Object.keys(a).find((k) => INGREDIENTS[k]?.adult && INGREDIENTS[k].group === 'protein')) ?? (isMinor(p) ? 'milk-powder' : 'whey'), x = INGREDIENTS[id]
     const n = x.unit === 'scoop' ? 0.5 : 15
     if (!canHave(x, p) || (a[id] ?? 0) + n > x.max) return { amounts: a }
     return { amounts: { ...a, [id]: (a[id] ?? 0) + n }, note: `More ${x.name.toLowerCase()}, because you are heavier now` }

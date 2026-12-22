@@ -88,6 +88,7 @@ export const TOPICS: Topic[] = [
   { id: 'scan', group: 'Eat', title: 'Scan a food', text: 'Scan the barcode on a package to see its numbers and score. Only the barcode number leaves your phone.', path: '/scan', words: 'barcode camera store', adult: true },
   { id: 'score', group: 'Eat', title: 'Food score', text: 'From 0 to 100: how well a food fits your goal. Great is 70 or more.', path: '/log', words: 'points rating', adult: true },
   { id: 'shake', group: 'Eat', title: 'Shake builder', text: 'Start from a shake that fits you and change any ingredient. You can save your favorites.', path: '/shake', words: 'recipe protein' },
+  { id: 'powder', group: 'Eat', title: 'Protein powder, ages 14 to 17', text: 'Off by default, because food does the same job. With an OK from a parent you can switch on one scoop a day.', path: '/eat', words: 'whey teen supplement creatine' },
   { id: 'gap', group: 'Eat', title: 'Fill my gap', text: 'Makes your shake bigger or smaller, so it covers what you still need today.', path: '/shake', words: 'calories left', adult: true },
   { id: 'ahead', group: 'Eat', title: 'Plan ahead', text: 'Put meals on tomorrow or the whole week, then tap once to log them.', path: '/ahead', words: 'meal prep', adult: true },
   { id: 'recipes', group: 'Eat', title: 'My recipes', text: 'Paste a list of ingredients to save a recipe. You can share it with a friend by QR code.', path: '/recipes', words: 'cook meals' },

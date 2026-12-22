@@ -19,7 +19,7 @@ export function useEat(p: Profile, date = ymd(new Date())) {
     const recipe = { amounts: staged.amounts, changed: staged.note ? [...own.changed, staged.note] : own.changed }
     const from = s.food.shake?.from ?? pick.id
     const fav = s.food.favs.find((x) => x.id === from)
-    const amounts: Amounts = s.food.shake?.amounts ?? recipe.amounts
+    const amounts: Amounts = s.food.shake ? (isMinor(p) ? personalise(s.food.shake.amounts, p).amounts : s.food.shake.amounts) : recipe.amounts
     const name = fav?.name ?? SHAKES.find((x) => x.id === from)?.name ?? 'My shake'
     const shake = { from, name, amounts, totals: totals(amounts), changed: s.food.shake ? [] : recipe.changed }
     const day = dayOf(s.food, date)

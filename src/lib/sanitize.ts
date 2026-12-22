@@ -43,7 +43,7 @@ export function sanitizeProfile(raw: unknown): Obj {
   set('workoutMins', num(raw.workoutMins, 10, 150))
   set('cooldownMins', num(raw.cooldownMins, 0, 20))
   for (const k of ['name', 'activityOther', 'dislikes', 'phoneOther', 'calendarOther', 'remindOther']) if (k in raw && typeof raw[k] !== 'string') delete out[k]
-  for (const k of ['activeNow', 'dairyFree', 'checkTimes']) if (k in raw && typeof raw[k] !== 'boolean') delete out[k]
+  for (const k of ['activeNow', 'dairyFree', 'checkTimes', 'teenPowder']) if (k in raw && typeof raw[k] !== 'boolean') delete out[k]
   for (const k of ['equipment', 'injuries', 'activities', 'remindMethods']) set(k, strings(raw[k]))
   for (const k of ['platesKg', 'dumbbellsKg', 'kettlebellsKg', 'availableDays']) set(k, numbers(raw[k]))
   for (const k of ['activeWhich', 'activeDays', 'activeMins', 'liftOnTop']) delete out[k] // questions we no longer ask

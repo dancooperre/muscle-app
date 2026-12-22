@@ -51,8 +51,11 @@ Dan's biggest plan: the most calories of the four goals, high protein, lots of c
 
 - Protein is capped at 250 g. Carbs are what is left after protein and a quarter of the calories from fat, shown on My plan.
 - Target gain is the top of the normal range, 0.5% of body weight a week. The Sunday check offers "Build muscle and stay lean" when it runs faster for 2 weeks (Step 5).
-- Teens: real food only. No protein powder, creatine, caffeine or other supplements. Under 14 there are no goal choices. Under 18 there is no fat-loss goal: a saved one becomes "Build muscle and stay lean".
-- **Before launch: a sports dietitian or pediatrician must review the teen version** (calories, protein, wording and the weekly check).
+- Teens: real food first. Creatine, caffeine and every other supplement stay 18+.
+- Protein powder, ages 14 to 17 (Dan, December 22, 2026): off by default and never advertised. "I already use protein powder" on the Eat tab switches it on after a health note (see a doctor first with kidney disease, a milk allergy, or an eating disorder now or before) and a parent's OK. At most one scoop a day (up to 25 g protein), plain whey, milk or pea protein with a third-party seal. It counts toward the protein goal and never raises it. No shop links, and no claims that a powder builds muscle. Without the switch the first shake offered is real food. Under 14: no powder.
+- Everyone who can have powder: protein powder and milk are the first two ingredients, on screen and in the shopping list (`inOrder` in src/lib/shakes.ts). Code: `teenPowderOn` and `capPowder` in src/lib/shakes.ts, src/components/TeenPowder.tsx.
+- Under 14 there are no goal choices. Under 18 there is no fat-loss goal: a saved one becomes "Build muscle and stay lean".
+- **Before launch: a sports dietitian or pediatrician must review the teen version** (calories, the 2 g per kg on Max bulk together with powder, wording and the weekly check).
 
 ### Fat loss with muscle (goal: "Build muscle and lose fat")
 Quiz goal choices: Gain weight (+500), Max bulk (+600), Build muscle and stay lean (+300), Gain muscle at the same weight (0), Build muscle and lose fat. Teens see smaller numbers, above.
@@ -88,7 +91,7 @@ Dan's shake (Hard gainer): 250 ml whole milk, 2 tbsp honey, 40 g ground oats, 2 
 
 | Shake | Best for | Recipe | kcal | Protein g |
 |---|---|---|---|---|
-| Starter | Beginners, small appetite | 300 ml whole milk, 1 scoop whey, 1 banana, 1 tbsp peanut butter | 600 | 40 |
+| Starter | Beginners, small appetite | 300 ml whole milk, 1 scoop whey, 1 banana, 1 tbsp peanut butter | 510 | 39 |
 | Lean bulk | Gaining without much fat | 300 ml semi-skimmed milk, 1.5 scoops whey, 40 g oats, 150 g Greek yogurt, 1/2 banana | 650 | 60 |
 | Hard gainer | Skinny build, struggles to gain | Dan's shake | 1,180 | 82 |
 | Can't eat more | Feels full fast | 200 ml whole milk, 1 scoop whey, 2 tbsp peanut butter, 2 tbsp olive oil, 2 tbsp honey | 800 | 38 |
@@ -515,7 +518,7 @@ Build:
 - Ingredient swaps (dairy-free options), add-ons (creatine 5 g, cocoa, berries), save favourites, shopping list.
 - Eat page: daily targets, a quick meal checklist (tick off meals, no food-by-food logging), cheap high-calorie meal ideas and tips for small appetites.
 
-As built: under 18 the Eat tab shows no numbers and no powders. The Starter recipe adds up to about 510 kcal and 39 g protein from its ingredients (the table above says 600 and 40), and the calculated number is shown.
+As built: under 18 the Eat tab shows no numbers, and no powders unless a teen switched one scoop on (see Max bulk).
 
 Done when:
 - [ ] Dan's shake shows about 1,180 kcal and 82 g protein.
