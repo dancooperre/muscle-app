@@ -17,6 +17,8 @@ export const showHeight = (cm: number, u: Units) => round1(u === 'metric' ? cm :
 export const readWeight = (v: number, u: Units) => (u === 'metric' ? v : lbToKg(v))
 export const readHeight = (v: number, u: Units) => (u === 'metric' ? v : inToCm(v))
 export const fmtWeight = (kg: number, u: Units) => `${showWeight(kg, u)} ${weightUnit(u)}`
+/** An estimated max: whole numbers, because it is an estimate. */
+export const fmtMax = (kg: number, u: Units) => `${Math.round(u === 'metric' ? kg : kgToLb(kg))} ${weightUnit(u)}`
 
 // ---- height in feet and inches -------------------------------------------
 export function cmToFtIn(cm: number): { ft: number; inches: number } {

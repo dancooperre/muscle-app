@@ -271,7 +271,7 @@ export function dropPart(l: Layout, part: 'warmup' | 'cooldown'): Layout {
 
 // ---- fitting the workout to the time you have ----------------------------------------------
 import type { PlannedExercise } from './program'
-const plannedSeconds = (p: PlannedExercise): number => {
+export const plannedSeconds = (p: PlannedExercise): number => {
   const n = p.sets.length
   return n * ASSUMED_SET_SECONDS + Math.max(0, n - 1) * restSeconds(p.exId) + restSeconds(p.exId)
 }

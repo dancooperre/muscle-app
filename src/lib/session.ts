@@ -1,6 +1,7 @@
 import { getExercise } from '../data/exercises'
 import { nextTarget, type DoneSet, type NextResult, type Rating, type Target } from './progress'
-import type { PlannedExercise, PlannedSet } from './program'
+import type { PlannedExercise, PlannedSet, SetSuggestion } from './program'
+import type { TestInfo } from './strength'
 import type { Level } from './types'
 import type { Layout } from './blocks'
 import type { Clock } from './gym'
@@ -22,6 +23,15 @@ export interface ExerciseLog {
   swappedFrom?: string
   /** the person changed this on the start list, so it is their weight, not our guess */
   edited?: boolean
+  /** lifting alone: today is about 5% lighter. This is the real target, which never drops because of it. */
+  base?: Target
+  /** a "find your strength" test in this exercise */
+  test?: TestInfo
+  /** they said yes to a heavier weight today. `from` is what to go back to if it does not work out. */
+  push?: { from: Target }
+  sugg?: SetSuggestion
+  /** estimated max before and after this workout */
+  max?: { was?: number; now: number }
   /** imported plan: weight left blank, asked at the first set ("normal 10-rep weight") */
   ask?: { reps: number }
   /** came from the person's own plan */
@@ -67,7 +77,7 @@ export const isStarted = (s: SessionLog | undefined): s is SessionLog => !!s && 
 export const toLog = (p: PlannedExercise, swappedFrom?: string): ExerciseLog => ({
   exId: p.exId, range: p.range, target: p.target, plan: p.sets, first: p.first, sets: [], ...(swappedFrom ? { swappedFrom } : {}),
   ...(p.ask ? { ask: p.ask } : {}), ...(p.source ? { source: p.source } : {}), ...(p.alts?.length ? { alts: p.alts } : {}),
-  ...(p.lighter ? { lighter: true } : {}), ...(p.need ? { need: p.need } : {}),
+  ...(p.lighter ? { lighter: true } : {}), ...(p.need ? { need: p.need } : {}), ...(p.sugg ? { sugg: p.sugg } : {}),
   ...(p.source === 'plan' ? { home: { exId: p.exId, range: p.range, target: p.target, plan: p.sets, first: p.first, ...(p.ask ? { ask: p.ask } : {}), ...(p.lighter ? { lighter: true } : {}), ...(p.need ? { need: p.need } : {}) } } : {}),
 })
 
@@ -79,6 +89,12 @@ const setEx = (s: SessionLog, i: number, f: (e: ExerciseLog) => ExerciseLog): Se
 
 /** Rest in seconds: longer after big lifts. */
 export const restSeconds = (exId: string) => (getExercise(exId).big ? 150 : 90)
+/** Rest after set `k`: at least 2 minutes before a test set, short after an easy step. */
+export function restAfter(e: ExerciseLog, k: number, normal: number): number {
+  if (e.plan[k + 1]?.kind === 'test') return Math.max(150, normal)
+  if (e.plan[k]?.kind === 'ramp') return 60
+  return normal
+}
 
 export const MAX_REPS = 1000
 export const MAX_KG = 1000
@@ -87,24 +103,34 @@ export function logSet(s: SessionLog, i: number, set: { reps: number; kg: number
   const ex = s.exercises[i]
   // reject anything that is not a real number (NaN, Infinity) or is out of any sane range
   if (!ex || !Number.isFinite(set.reps) || !Number.isFinite(set.kg) || set.reps < 0.5 || set.reps > MAX_REPS || set.kg < 0 || set.kg > MAX_KG) return s
-  const withSet = setEx(s, i, (e) => ({ ...e, sets: [...e.sets, { reps: Math.round(set.reps), kg: set.kg, at: now }], rating: undefined, next: undefined, why: undefined }))
+  const withSet = setEx(s, i, (e) => ({ ...e, sets: [...e.sets, { reps: Math.round(set.reps), kg: set.kg, at: now }], ...(e.test ? {} : { rating: undefined, next: undefined, why: undefined }) }))
   const last = withSet.exercises[i].sets.length >= ex.plan.length
-  return { ...withSet, restEndsAt: last ? undefined : now + restSeconds(ex.exId) * 1000 }
+  return { ...withSet, restEndsAt: last ? undefined : now + restAfter(ex, ex.sets.length, restSeconds(ex.exId)) * 1000 }
 }
 
 export const undoSet = (s: SessionLog, i: number): SessionLog =>
-  setEx({ ...s, restEndsAt: undefined }, i, (e) => ({ ...e, sets: e.sets.slice(0, -1), rating: undefined, next: undefined, why: undefined }))
+  setEx({ ...s, restEndsAt: undefined }, i, (e) => {
+    const sets = e.sets.slice(0, -1)
+    if (e.test && sets.length > e.test.at) return { ...e, sets } // the test set still stands
+    return { ...e, sets, rating: undefined, next: undefined, why: undefined, ...(e.test ? { test: { ...e.test, left: undefined, ...(sets.length < e.test.at ? { felt: undefined } : {}) } } : {}) }
+  })
 
 export interface RateCtx { loadable: number[]; level: Level }
 
 /** Rate an exercise Easy, Ideal or Hard and work out the next target. Safe to repeat: it always starts from this session's target. */
 export function rateExercise(s: SessionLog, i: number, rating: Rating, ctx: RateCtx): { session: SessionLog; result: NextResult } {
   const ex = s.exercises[i]
-  const done: DoneSet[] = ex.sets.map((x) => ({ reps: x.reps, kg: x.kg }))
-  const result = nextTarget({
-    prev: ex.target, sets: done, rating, range: ex.range, region: getExercise(ex.exId).region, loadable: ctx.loadable,
+  // steps before a test and the optional push set are never judged
+  const counted = ex.sets.filter((_, k) => !['ramp', 'push'].includes(ex.plan[k]?.kind ?? 'work'))
+  const base = ex.base
+  // a lighter day alone is judged against what was asked that day, and counts for the real weight
+  const done: DoneSet[] = (counted.length ? counted : ex.sets).map((x) => ({ reps: x.reps, kg: base ? Math.max(base.kg, x.kg) : x.kg }))
+  let result = nextTarget({
+    prev: base ? { kg: base.kg, reps: ex.target.reps } : ex.target, sets: done, rating, range: ex.range, region: getExercise(ex.exId).region, loadable: ctx.loadable,
     everySession: ctx.level === 'new', topSetOnly: ctx.level === 'advanced' && ex.plan[0]?.kind === 'top',
   })
+  if (ex.push && (rating === 'hard' || done.some((x) => x.reps < ex.target.reps)))
+    result = { target: ex.push.from, change: 'same', why: 'That jump was a bit much today, and that is fine. We go back to your set weight and try again in 2 weeks.' }
   return { session: setEx(s, i, (e) => ({ ...e, rating, next: result.target, why: result.why })), result }
 }
 
@@ -135,6 +161,6 @@ export function sessionStats(s: SessionLog, now = Date.now()): { sets: number; v
     sets: sets.length,
     volumeKg: Math.round(sets.reduce((n, x) => n + x.reps * x.kg, 0)),
     minutes: Math.max(1, Math.round((end - s.startedAt - (s.pausedMs ?? 0) - (s.pausedAt && !s.finishedAt ? now - s.pausedAt : 0)) / 60000)),
-    raised: s.exercises.filter((e) => e.next && e.plan[0] && e.next.kg > e.plan[0].kg).length,
+    raised: s.exercises.filter((e) => e.next?.offer).length,
   }
 }

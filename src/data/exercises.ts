@@ -11,6 +11,8 @@ export type Pattern =
   | 'vPull' | 'hPull' | 'biceps' | 'triceps' | 'core' | 'traps'
 export type Region = 'upper' | 'lower' | 'core'
 
+/** Who helps if a set goes wrong: someone to spot, safety bars in the rack, or nothing needed. */
+export type Spot = 'spotter' | 'safety' | 'none'
 export interface Exercise {
   id: string
   name: string
@@ -29,6 +31,7 @@ export interface Exercise {
   startPct: number
   steps: string[]
   tips: string[]
+  spot: Spot
   /** the user's own exercise from an imported plan (not in the library) */
   custom?: boolean
 }
@@ -36,10 +39,14 @@ export interface Exercise {
 const LOWER: Pattern[] = ['squat', 'hinge', 'lunge', 'glute', 'legCurl', 'legExt', 'calf']
 const regionOf = (p: Pattern): Region => (p === 'core' ? 'core' : LOWER.includes(p) ? 'lower' : 'upper')
 
+const SPOTTER = new Set(['bench-press', 'incline-bench-press', 'db-bench-press', 'incline-db-press', 'overhead-press', 'db-shoulder-press', 'kb-press', 'skull-crusher'])
+const SAFETY = new Set(['back-squat'])
+const spotFor = (id: string): Spot => (SPOTTER.has(id) ? 'spotter' : SAFETY.has(id) ? 'safety' : 'none')
+
 interface Opts { big?: boolean; simple?: boolean; avoid?: Injury[]; start?: number; sec?: Muscle[] }
 const x = (id: string, name: string, pattern: Pattern, equipment: Equipment, primary: Muscle[], o: Opts, steps: string[], tips: string[]): Exercise => ({
   id, name, pattern, equipment, region: regionOf(pattern), primary, secondary: o.sec ?? [],
-  big: !!o.big, simple: !!o.simple, avoid: o.avoid ?? [], startPct: o.start ?? 0, steps, tips,
+  big: !!o.big, simple: !!o.simple, avoid: o.avoid ?? [], startPct: o.start ?? 0, steps, tips, spot: spotFor(id),
 })
 
 export const EXERCISES: Exercise[] = [
@@ -394,7 +401,7 @@ export const customExercises = () => custom
 /** A saved workout can mention an own exercise whose plan was removed later: still show it by name. */
 const stub = (id: string): Exercise => {
   const words = id.slice(4).replace(/-/g, ' ').trim() || 'exercise'
-  return { id, name: words[0].toUpperCase() + words.slice(1), pattern: 'core', equipment: 'bodyweight', region: 'upper', primary: [], secondary: [], big: false, simple: true, avoid: [], startPct: 0, steps: [], tips: [], custom: true }
+  return { id, name: words[0].toUpperCase() + words.slice(1), pattern: 'core', equipment: 'bodyweight', region: 'upper', primary: [], secondary: [], big: false, simple: true, avoid: [], startPct: 0, steps: [], tips: [], spot: 'none', custom: true }
 }
 /** Moves that are held for time. Their "reps" are seconds. */
 const HOLD_IDS = new Set(['plank', 'side-plank', 'weighted-plank'])

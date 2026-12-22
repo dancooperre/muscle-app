@@ -7,21 +7,21 @@ const base: NextArgs = { prev: { kg: 60, reps: 6 }, sets: [], rating: 'ideal', r
 const sets = (kg: number, ...reps: number[]) => reps.map((r) => ({ kg, reps: r }))
 
 describe('progression', () => {
-  it('Easy at the top of the range raises the weight (upper +2.5 kg) and resets reps', () => {
+  it('Easy at the top of the range offers more weight (upper +2.5 kg, reps from the bottom) and keeps the weight until they say yes', () => {
     const r = nextTarget({ ...base, prev: { kg: 60, reps: 9 }, sets: sets(60, 10, 10, 10), rating: 'easy' })
-    expect(r.change).toBe('weight')
-    expect(r.target).toEqual({ kg: 62.5, reps: 6 })
+    expect(r.change).toBe('offer')
+    expect(r.target).toEqual({ kg: 60, reps: 10, offer: { kg: 62.5, reps: 6 } })
   })
-  it('Ideal at the top also adds weight', () => {
-    expect(nextTarget({ ...base, sets: sets(60, 10, 10, 10), rating: 'ideal' }).target.kg).toBe(62.5)
+  it('Ideal at the top also offers weight', () => {
+    expect(nextTarget({ ...base, sets: sets(60, 10, 10, 10), rating: 'ideal' }).target.offer?.kg).toBe(62.5)
   })
-  it('lower body adds 5 kg', () => {
-    expect(nextTarget({ ...base, region: 'lower', sets: sets(60, 10, 10, 10), rating: 'easy' }).target.kg).toBe(65)
+  it('lower body offers 5 kg', () => {
+    expect(nextTarget({ ...base, region: 'lower', sets: sets(60, 10, 10, 10), rating: 'easy' }).target.offer?.kg).toBe(65)
   })
   it('Hard never adds weight, even at the top', () => {
     const r = nextTarget({ ...base, sets: sets(60, 10, 10, 10), rating: 'hard' })
     expect(r.change).toBe('same')
-    expect(r.target.kg).toBe(60)
+    expect(r.target).toEqual({ kg: 60, reps: 6 })
   })
   it('adds one rep when every set hit the target but not the top', () => {
     const r = nextTarget({ ...base, sets: sets(60, 6, 7, 6), rating: 'ideal' })
@@ -40,44 +40,44 @@ describe('progression', () => {
     expect(nextTarget({ ...base, prev: { kg: 60, reps: 10 }, sets: sets(60, 10, 10, 9), rating: 'ideal' }).target.reps).toBeLessThanOrEqual(10)
   })
   it('uses the weight you actually lifted', () => {
-    expect(nextTarget({ ...base, sets: sets(55, 10, 10, 10), rating: 'easy' }).target.kg).toBe(57.5)
+    expect(nextTarget({ ...base, sets: sets(55, 10, 10, 10), rating: 'easy' }).target).toMatchObject({ kg: 55, offer: { kg: 57.5 } })
   })
   it('every new target weight can be loaded with the plates you own', () => {
     for (const kg of loadable.filter((w) => w < 150)) {
       for (const region of ['upper', 'lower'] as const) {
         const r = nextTarget({ ...base, region, prev: { kg, reps: 10 }, sets: sets(kg, 10, 10, 10), rating: 'easy' })
-        expect(isLoadable(loadable, r.target.kg), `${kg} -> ${r.target.kg}`).toBe(true)
-        expect(r.target.kg).toBeGreaterThan(kg)
+        expect(isLoadable(loadable, r.target.offer!.kg), `${kg} -> ${r.target.offer!.kg}`).toBe(true)
+        expect(r.target.offer!.kg).toBeGreaterThan(kg)
       }
     }
   })
   it('without a 1.25 plate the jump rounds to what you own but still goes up', () => {
     const l = barbellLoadable([2.5, 5, 10], 20)
     const r = nextTarget({ ...base, loadable: l, prev: { kg: 60, reps: 10 }, sets: sets(60, 10, 10, 10), rating: 'easy' })
-    expect(r.target.kg).toBe(65) // 62.5 is not loadable; nearest tie goes down to 60, so it steps to the next one up
-    expect(isLoadable(l, r.target.kg)).toBe(true)
+    expect(r.target.offer!.kg).toBe(65) // 62.5 is not loadable; nearest tie goes down to 60, so it steps to the next one up
+    expect(isLoadable(l, r.target.offer!.kg)).toBe(true)
   })
   it('dumbbell users move to the next dumbbell they own', () => {
     const r = nextTarget({ ...base, loadable: [6, 8, 10, 14, 20], prev: { kg: 10, reps: 12 }, range: [8, 12], sets: sets(10, 12, 12, 12), rating: 'easy' })
-    expect(r.target).toEqual({ kg: 14, reps: 8 })
+    expect(r.target).toEqual({ kg: 10, reps: 12, offer: { kg: 14, reps: 8 } })
   })
   it('at the heaviest weight you own it says so and keeps the weight', () => {
     const r = nextTarget({ ...base, loadable: [20, 22.5], prev: { kg: 22.5, reps: 10 }, sets: sets(22.5, 10, 10, 10), rating: 'easy' })
     expect(r.target.kg).toBe(22.5)
     expect(r.why).toMatch(/no heavier weight/)
   })
-  it('new lifters add weight every session while it moves well', () => {
+  it('new lifters are offered weight every session while it moves well', () => {
     const r = nextTarget({ ...base, everySession: true, sets: sets(60, 6, 6, 6), rating: 'ideal' })
-    expect(r.change).toBe('weight')
-    expect(r.target).toEqual({ kg: 62.5, reps: 6 })
+    expect(r.change).toBe('offer')
+    expect(r.target.offer).toEqual({ kg: 62.5, reps: 6 })
   })
   it('new lifters who miss a target keep the weight', () => {
     expect(nextTarget({ ...base, everySession: true, sets: sets(60, 6, 5, 6), rating: 'ideal' }).change).toBe('same')
   })
   it('advanced: only the heavy top set decides', () => {
     const mixed = [{ kg: 60, reps: 10 }, { kg: 54, reps: 6 }, { kg: 54, reps: 6 }]
-    expect(nextTarget({ ...base, topSetOnly: true, sets: mixed, rating: 'easy' }).change).toBe('weight')
-    expect(nextTarget({ ...base, sets: mixed, rating: 'easy' }).change).not.toBe('weight')
+    expect(nextTarget({ ...base, topSetOnly: true, sets: mixed, rating: 'easy' }).change).toBe('offer')
+    expect(nextTarget({ ...base, sets: mixed, rating: 'easy' }).change).not.toBe('offer')
   })
   it('no sets logged changes nothing', () => expect(nextTarget(base).change).toBe('same'))
   it('bumpWeight always moves up at least one step', () => {

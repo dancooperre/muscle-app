@@ -73,6 +73,7 @@ function cleanLog(l: Obj): Obj {
   return out
 }
 
+const isSpot = (v: unknown) => v === 'spotter' || v === 'safety' || v === 'neither'
 const PARTS = ['warmup', 'workout', 'cooldown']
 const KINDS = ['straight', 'circuit', 'timed']
 const fin = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
@@ -96,9 +97,20 @@ function cleanSession(x: Obj): Obj {
   if ('hist' in x) out.hist = Array.isArray(x.hist) ? x.hist.filter((h) => isObj(h) && typeof h.id === 'string' && ['done', 'skipped', 'later'].includes(h.act as string)) : []
   if ('start' in x) {
     const st = x.start
-    if (isObj(st) && typeof st.choice === 'string' && st.choice in START_LABEL) out.start = { choice: st.choice, light: st.light === true, missing: (strings(st.missing) ?? []).filter(isGearId) }
+    if (isObj(st) && typeof st.choice === 'string' && st.choice in START_LABEL) out.start = { choice: st.choice, light: st.light === true, missing: (strings(st.missing) ?? []).filter(isGearId), ...(isSpot(st.spot) ? { spot: st.spot } : {}) }
     else delete out.start
   }
+  // parts of an exercise added later: drop only the part that makes no sense
+  if (Array.isArray(x.exercises)) out.exercises = (x.exercises as Obj[]).map((e) => {
+    const y = { ...e }
+    const t = e.test, target = (v: unknown) => isObj(v) && fin(v.kg) && fin(v.reps)
+    if ('test' in e && !(isObj(t) && fin(t.at) && fin(t.reps) && fin(t.rir) && target(t.was) && Array.isArray(e.plan) && !!e.plan[t.at])) delete y.test
+    if ('base' in e && !target(e.base)) delete y.base
+    if ('push' in e && !(isObj(e.push) && target(e.push.from))) delete y.push
+    if ('sugg' in e && !(isObj(e.sugg) && fin(e.sugg.n) && fin(e.sugg.from))) delete y.sugg
+    if ('max' in e && !(isObj(e.max) && fin(e.max.now))) delete y.max
+    return y
+  })
   const c = x.clock
   if ('clock' in x && !(isObj(c) && ['rest', 'move', 'work'].includes(c.kind as string) && fin(c.endsAt) && fin(c.total) && (c.pausedLeft === undefined || fin(c.pausedLeft)))) delete out.clock
   for (const k of ['pausedAt', 'pausedMs', 'restEndsAt', 'finishedAt']) if (k in x && !fin(x[k])) delete out[k]
@@ -129,7 +141,7 @@ export function sanitizeState(raw: unknown): Obj {
     if (!isObj(pr)) delete s.prefs
     else {
       const cols = strings(pr.cols)?.filter((c) => ['weight', 'rest', 'move', 'work', 'speed', 'tempo', 'effort', 'notes'].includes(c))
-      s.prefs = { voice: pr.voice !== false, beep: pr.beep !== false, startTime: typeof pr.startTime === 'string' && /^\d{1,2}:\d{2}$/.test(pr.startTime) ? pr.startTime : '18:00', cols: cols ?? ['weight', 'rest'], ...(typeof pr.startChoice === 'string' && pr.startChoice in START_LABEL ? { startChoice: pr.startChoice } : {}), ...(typeof pr.keepLight === 'boolean' ? { keepLight: pr.keepLight } : {}) }
+      s.prefs = { voice: pr.voice !== false, beep: pr.beep !== false, startTime: typeof pr.startTime === 'string' && /^\d{1,2}:\d{2}$/.test(pr.startTime) ? pr.startTime : '18:00', cols: cols ?? ['weight', 'rest'], ...(typeof pr.startChoice === 'string' && pr.startChoice in START_LABEL ? { startChoice: pr.startChoice } : {}), ...(typeof pr.keepLight === 'boolean' ? { keepLight: pr.keepLight } : {}), ...(isSpot(pr.spot) ? { spot: pr.spot } : {}) }
     }
   }
   // the person's own exercises, and the plan built from them
@@ -137,9 +149,17 @@ export function sanitizeState(raw: unknown): Obj {
   s.ownExercises = Object.fromEntries(Object.entries(own).map(([k, e]) => {
     const x = e as Obj
     const eq = ['barbell', 'dumbbells', 'machines', 'cables', 'bands', 'kettlebells', 'pullup', 'bodyweight'].includes(x.equipment as string) ? x.equipment : 'bodyweight'
-    return [k, { id: k, name: String(x.name).slice(0, 60), pattern: 'core', equipment: eq, region: 'upper', primary: [], secondary: [], big: false, simple: true, avoid: [], startPct: 0, steps: [], tips: [], custom: true }]
+    return [k, { id: k, name: String(x.name).slice(0, 60), pattern: 'core', equipment: eq, region: 'upper', primary: [], secondary: [], big: false, simple: true, avoid: [], startPct: 0, steps: [], tips: [], spot: 'none', custom: true }]
   }))
   s.gearAsked = Object.fromEntries(Object.entries(isObj(raw.gearAsked) ? raw.gearAsked : {}).filter(([k, v]) => v === true && /^(kettlebells|dumbbells):\d{1,4}(\.\d+)?$/.test(k)).slice(0, 100))
+  const recs = (v: unknown, clean: (x: Obj) => Obj | undefined): Obj => Object.fromEntries(Object.entries(plain(v, isObj)).map(([k, x]) => [k, clean(x as Obj)]).filter(([, x]) => x))
+  s.maxes = recs(raw.maxes, (x) => {
+    const kg = num(x.kg, 0.1, 1500), reps = num(x.reps, 1, 1000)
+    return ymd(x.at) && (kg !== undefined || reps !== undefined) ? { at: x.at, ...(kg !== undefined ? { kg } : {}), ...(reps !== undefined ? { reps } : {}), ...(ymd(x.tested) ? { tested: x.tested } : {}) } : undefined
+  })
+  s.pushes = recs(raw.pushes, (x) => ({ ...(ymd(x.last) ? { last: x.last } : {}), ...(ymd(x.quiet) ? { quiet: x.quiet } : {}) }))
+  s.setsPref = plain(raw.setsPref, (v) => Number.isInteger(v) && (v as number) >= 1 && (v as number) <= 20)
+  if ('strength' in raw) { if (isObj(raw.strength)) s.strength = ymd(raw.strength.since) ? { since: raw.strength.since } : {}; else delete s.strength }
   const cp = sanitizeCustomPlan(raw.customPlan, (id) => hasExercise(id))
   if (cp) s.customPlan = cp
   else delete s.customPlan

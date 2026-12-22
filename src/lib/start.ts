@@ -4,6 +4,7 @@ import { COOL_CARDIO, EASY_CARDIO } from '../data/warmups'
 import { layoutTimes, changeSets, type Block, type Item, type Layout, type Part } from './blocks'
 import { nearest, nextBelow } from './loading'
 import type { ExerciseLog, SessionLog } from './session'
+import type { SpotAnswer } from './spot'
 
 /** "What are you doing today?" It only ever changes today. */
 export type StartChoice = 'full' | 'noWarm' | 'noCool' | 'main'
@@ -16,7 +17,7 @@ export interface StartOptions {
   missing: GearId[]
 }
 /** Saved with the workout, so a skipped part is never read as unfinished. */
-export type StartInfo = StartOptions
+export interface StartInfo extends StartOptions { /** who could help today */ spot?: SpotAnswer }
 
 export const hasPart = (l: Layout, p: Part): boolean => l.blocks.some((b) => b.part === p)
 const isLight = (b: Block) => b.items.length > 0 && b.items.every((i) => i.type === 'light')

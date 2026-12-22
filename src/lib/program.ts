@@ -58,7 +58,9 @@ export interface GenProfile {
   gentle?: boolean
 }
 
-export interface PlannedSet { reps: number; kg: number; kind: 'work' | 'top' | 'back'; rir?: number }
+/** How many sets we suggest and why. `from` is what it was before. */
+export interface SetSuggestion { n: number; from: number; why: string }
+export interface PlannedSet { reps: number; kg: number; /** ramp = a light or medium step before a test, push = the optional last set with a spotter. Neither one is judged. */ kind: 'work' | 'top' | 'back' | 'ramp' | 'test' | 'push'; rir?: number }
 export interface PlannedExercise {
   exId: string; range: [number, number]; sets: PlannedSet[]; target: Target; first: boolean
   /** from an imported plan: the weight was left blank and is asked at the first set */
@@ -69,6 +71,8 @@ export interface PlannedExercise {
   alts?: string[]
   /** a lighter day ("15–20% lighter than Mon"): never changes the saved target for the heavy day */
   lighter?: boolean
+  /** what their last workouts suggest for the number of sets */
+  sugg?: SetSuggestion
   /** the plan's weight is for equipment the person has not ticked: ask once if they have it */
   need?: { kg: number; eq: 'kettlebells' | 'dumbbells' }
 }

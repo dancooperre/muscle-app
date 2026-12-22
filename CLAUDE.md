@@ -55,7 +55,7 @@ Levels (the app works for all of them):
 Days a week overrides the split when they clash. Users can change level any time. Suggest moving up a level when progress stalls for 3 weeks.
 Rep ranges: big lifts 6 to 10, other lifts 8 to 12, 3 sets each.
 After each exercise the user rates it Easy, Ideal or Hard.
-Progression: add reps until every set hits the top of the range with Easy or Ideal, then add weight (upper body +2.5 kg, lower body +5 kg) and go back to the bottom of the range. Hard means keep the same weight.
+Progression: add reps until every set hits the top of the range with Easy or Ideal, then offer more weight (upper body +2.5 kg, lower body +5 kg) and go back to the bottom of the range once the user says yes. The app never raises a weight by itself: the start screen asks "Push week: try 140 lb?" (Step 2E, src/lib/coach.ts). Hard means keep the same weight and offer nothing.
 Round every weight to what the user owns (plates, dumbbells).
 Skip exercises that hit a sore spot the user listed.
 Every 5th week is a deload: same exercises, 2 sets, about 60% of normal volume.
@@ -117,7 +117,7 @@ Build:
 
 Done when:
 - [ ] Closing the tab mid-workout and reopening loses nothing.
-- [ ] Rating Easy at the top of the range raises the next target weight.
+- [ ] Rating Easy at the top of the range earns a heavier weight, offered at the next workout (Step 2E).
 - [ ] Every target weight can be loaded with the user's own plates.
 - [ ] Progression and rounding tests pass.
 

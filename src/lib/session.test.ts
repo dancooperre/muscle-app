@@ -59,12 +59,12 @@ describe('rating', () => {
     for (let i = 0; i < s.exercises[0].plan.length; i++) s = logSet(s, 0, { reps: 10, kg: 60 }, i)
     return s
   }
-  it('Easy at the top of the range raises the next target weight', () => {
+  it('Easy at the top of the range earns the next weight, offered next time', () => {
     const { session, result } = rateExercise(topOfRange(), 0, 'easy', ctx('bench-press'))
-    expect(result.target.kg).toBe(62.5)
-    expect(session.exercises[0].next).toEqual({ kg: 62.5, reps: 6 })
+    expect(result.target.offer?.kg).toBe(62.5)
+    expect(session.exercises[0].next).toEqual({ kg: 60, reps: 10, offer: { kg: 62.5, reps: 6 } })
     expect(session.exercises[0].rating).toBe('easy')
-    expect(isLoadable(ctx('bench-press').loadable, result.target.kg)).toBe(true)
+    expect(isLoadable(ctx('bench-press').loadable, result.target.offer!.kg)).toBe(true)
   })
   it('Hard keeps the weight', () => expect(rateExercise(topOfRange(), 0, 'hard', ctx('bench-press')).result.target.kg).toBe(60))
   it('re-rating gives the same answer as rating once (no double jumps)', () => {
@@ -107,7 +107,7 @@ import { sessionStats } from './session'
 describe('sessionStats', () => {
   it('adds up sets, volume and minutes', () => {
     const s = { date: '2025-01-06', focus: 'Upper', deload: false, startedAt: 0, finishedAt: 30 * 60000, exercises: [
-      { exId: 'a', range: [8, 12], target: { kg: 20, reps: 8 }, plan: [{ kg: 20, reps: 8 }], first: false, sets: [{ reps: 10, kg: 20, at: 1 }, { reps: 8, kg: 20, at: 2 }], next: { kg: 22.5, reps: 8 } },
+      { exId: 'a', range: [8, 12], target: { kg: 20, reps: 8 }, plan: [{ kg: 20, reps: 8 }], first: false, sets: [{ reps: 10, kg: 20, at: 1 }, { reps: 8, kg: 20, at: 2 }], next: { kg: 20, reps: 12, offer: { kg: 22.5, reps: 8 } } },
     ] } as never
     const r = sessionStats(s)
     expect(r).toEqual({ sets: 2, volumeKg: 360, minutes: 30, raised: 1 })

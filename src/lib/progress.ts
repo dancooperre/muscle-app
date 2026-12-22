@@ -1,7 +1,8 @@
 import { nearest, nextAbove } from './loading'
 
 export type Rating = 'easy' | 'ideal' | 'hard'
-export interface Target { kg: number; reps: number }
+/** `offer`: a heavier weight they have earned. It is offered on the start screen and never applied by itself. */
+export interface Target { kg: number; reps: number; offer?: { kg: number; reps: number } }
 export interface DoneSet { reps: number; kg: number }
 
 export const UPPER_STEP_KG = 2.5
@@ -20,7 +21,7 @@ export interface NextArgs {
   /** Advanced: judge the heavy top set only; back-off sets are lighter */
   topSetOnly?: boolean
 }
-export interface NextResult { target: Target; change: 'weight' | 'reps' | 'same'; why: string }
+export interface NextResult { target: Target; change: 'offer' | 'reps' | 'same'; why: string }
 
 /** Add the step for the muscle group, round to what the user owns, and always move up at least one loadable step. */
 export function bumpWeight(kg: number, region: NextArgs['region'], loadable: number[]): number {
@@ -32,7 +33,8 @@ export function bumpWeight(kg: number, region: NextArgs['region'], loadable: num
 
 /**
  * Progression: add reps until every set hits the top of the range with Easy or Ideal,
- * then add weight (upper +2.5 kg, lower +5 kg) and go back to the bottom. Hard keeps the weight.
+ * then offer more weight (upper +2.5 kg, lower +5 kg, back to the bottom of the range). The weight itself
+ * stays where it is until the person says yes. Hard keeps the weight and offers nothing.
  */
 export function nextTarget(a: NextArgs): NextResult {
   const [bottom, top] = a.range
@@ -50,10 +52,10 @@ export function nextTarget(a: NextArgs): NextResult {
     const kg = bumpWeight(used, a.region, a.loadable)
     if (kg > used + 1e-6) {
       return {
-        target: { kg, reps: hitTop ? bottom : a.prev.reps }, change: 'weight',
+        target: { kg: used, reps: hitTop ? top : Math.min(a.prev.reps + 1, top), offer: { kg, reps: hitTop ? bottom : a.prev.reps } }, change: 'offer',
         why: hitTop
-          ? `Every set hit ${top} reps and you rated it ${a.rating === 'easy' ? 'Easy' : 'Ideal'}, so the weight goes up and reps go back to ${bottom}.`
-          : `Every set hit its target and you rated it ${a.rating === 'easy' ? 'Easy' : 'Ideal'}. When you are new, we add weight every session while it moves well.`,
+          ? `Every set hit ${top} reps and you rated it ${a.rating === 'easy' ? 'Easy' : 'Ideal'}, so you have earned more weight. We offer it next time, and you choose.`
+          : `Every set hit its target and you rated it ${a.rating === 'easy' ? 'Easy' : 'Ideal'}. When you are new, we offer a little more weight every session while it moves well.`,
       }
     }
     return { target: { kg: used, reps: top }, change: 'same', why: 'You are at the top of the range but there is no heavier weight in the plates or dumbbells you own. Add plates to go up.' }

@@ -2,6 +2,7 @@ import type { ActivityLog } from './week'
 import { rateExercise, type ExerciseLog, type RateCtx, type SessionLog, type SetLog } from './session'
 import type { Target } from './progress'
 import { hasExercise } from '../data/exercises'
+import { answerLeft } from './strength'
 
 /**
  * Fixing a workout after it is done. The plan (what was asked) is never touched: only what was
@@ -24,7 +25,11 @@ function fixSets(sets: SetLog[], e: ExerciseLog, f: SetFix, now: number): SetLog
 /** The target to carry on from: the rated result, or what was really used when it was not rated. */
 export function targetAfter(e: ExerciseLog): Target | undefined {
   if (e.lighter || !e.sets.length) return undefined
-  return e.next ?? { kg: e.sets[0].kg, reps: e.target.reps }
+  if (e.next) return e.next
+  if (e.test) return e.test.was
+  if (e.base) return e.base
+  if (e.push && e.sets.some((x) => x.reps < e.target.reps)) return e.push.from
+  return { kg: e.sets[0].kg, reps: e.target.reps }
 }
 
 export function fixWorkout(s: SessionLog, i: number, f: SetFix, ctx: RateCtx, now: number): SessionLog {
@@ -32,6 +37,7 @@ export function fixWorkout(s: SessionLog, i: number, f: SetFix, ctx: RateCtx, no
   if (!e) return s
   const sets = fixSets(e.sets, e, f, now)
   const next: SessionLog = { ...s, exercises: s.exercises.map((x, k) => (k === i ? { ...x, sets, next: undefined, why: undefined } : x)) }
+  if (e.test) return e.test.left !== undefined ? answerLeft(next, i, e.test.left, ctx) : next
   return e.rating && sets.length ? rateExercise(next, i, e.rating, ctx).session : next
 }
 

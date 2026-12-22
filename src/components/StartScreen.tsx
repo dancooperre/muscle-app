@@ -3,14 +3,19 @@ import { createPortal } from 'react-dom'
 import { getExercise, repUnit } from '../data/exercises'
 import { GEAR_NAME, type GearId } from '../data/gear'
 import { fmtMinutes, type Layout } from '../lib/blocks'
+import { acceptPush, applyPushSet, pastWith, pushOffers, pushSetFor, undoPush, type PushMemory } from '../lib/coach'
 import { nextAbove, nextBelow, noLoadLabel } from '../lib/loading'
 import type { Prefs } from '../lib/prefs'
-import type { SessionLog } from '../lib/session'
+import type { GenProfile } from '../lib/program'
+import type { Target } from '../lib/progress'
+import type { ExerciseLog, SessionLog } from '../lib/session'
+import { SPOT_LABEL, aloneSwap, barsTip, effortText, isBarbellPress, needsSpot, spotExercise, spotOf, swapFirst, type SpotAnswer } from '../lib/spot'
 import {
   START_LABEL, acceptWeights, applyStart, choicesFor, editSets, editStart, gearInUse, hasLightSets, lightDefault, skipsWarmup, totalSeconds, type StartChoice, type StartInfo,
 } from '../lib/start'
+import { buildTest, isGentle, isHeavyPick, pickTests, testWeekOn, type MaxEst, type StrengthState, type TestCtx } from '../lib/strength'
 import type { Units } from '../lib/types'
-import { showWeight, weightUnit } from '../lib/units'
+import { fmtMax, fmtWeight, showWeight, weightUnit } from '../lib/units'
 import { Badge, Button, Chip, Why } from './ui'
 import Icon from './Icon'
 
@@ -29,39 +34,109 @@ function Num({ label, name, text, onDown, onUp }: { label: string; name: string;
   )
 }
 
+export interface CoachProps {
+  gp: GenProfile
+  age: number
+  date: string
+  /** a deload week or a Spent day: nothing gets heavier, nothing is tested */
+  easyDay: boolean
+  history: Record<string, SessionLog>
+  progress: Record<string, Target>
+  pushes: Record<string, PushMemory>
+  maxes: Record<string, MaxEst>
+  strength?: StrengthState
+  /** the exercise as the app would plan it today, for a swap */
+  logFor: (exId: string, from: ExerciseLog) => ExerciseLog
+}
 interface Props {
   session: SessionLog
   layout: Layout
   prefs: Prefs
   units: Units
+  coach: CoachProps
   loadable: (exId: string) => number[]
   onPrefs: (p: Partial<Prefs>) => void
+  onStay: (exId: string) => void
   onCancel: () => void
-  /** `changed` lists the exercises whose weight or reps the person set themselves */
-  onStart: (s: SessionLog, l: Layout, changed: string[]) => void
+  /** `picks` holds the weights and reps the person set themselves, by exercise */
+  onStart: (s: SessionLog, l: Layout, picks: Record<string, ExerciseLog>) => void
 }
 
-/** One short screen before every workout: which parts today, then today's weights. "Looks good" accepts it all. */
-export default function StartScreen({ session, layout, prefs, units, loadable, onPrefs, onCancel, onStart }: Props) {
-  const [s, setS] = useState(session)
+/** One short screen before every workout: which parts, who can spot, then today's weights. "Looks good" accepts it all. */
+export default function StartScreen({ session, layout, prefs, units, coach, loadable, onPrefs, onStay, onCancel, onStart }: Props) {
+  const { gp, age, date, easyDay } = coach
+  const asksSpot = useMemo(() => needsSpot(session), [session])
+  const swapFor = (e: ExerciseLog, all: ExerciseLog[]) => (isBarbellPress(e.exId) ? aloneSwap(e, gp, all.map((x) => x.exId), loadable) : undefined)
+
+  /** Put every exercise in the shape this answer asks for. A swapped lift goes back to the barbell first. */
+  const withSpot = (list: ExerciseLog[], orig: Record<number, ExerciseLog>, spot: SpotAnswer | undefined): { list: ExerciseLog[]; orig: Record<number, ExerciseLog> } => {
+    const kept: Record<number, ExerciseLog> = {}
+    const plain = list.map((e, i) => orig[i] ?? undoPush(e, loadable(e.exId)))
+    const out = plain.map((e, i) => {
+      const alt = spot === 'neither' && swapFirst(gp.level) && e.source !== 'plan' ? swapFor(e, plain) : undefined
+      if (alt) { kept[i] = e; return coach.logFor(alt, e) }
+      return spotExercise(e, spot, loadable(e.exId))
+    })
+    return { list: out, orig: kept }
+  }
+
+  const [spot, setSpot] = useState<SpotAnswer | undefined>(asksSpot ? prefs.spot : undefined)
+  const [state, setState] = useState(() => { const r = withSpot(session.exercises, {}, asksSpot ? prefs.spot : undefined); return { s: { ...session, exercises: r.list }, orig: r.orig } })
   const [l, setL] = useState(layout)
+  const { s, orig } = state
+  const setS = (f: (s: SessionLog) => SessionLog) => setState((x) => ({ ...x, s: f(x.s) }))
+  const setEx = (i: number, f: (e: ExerciseLog) => ExerciseLog) => setS((x) => ({ ...x, exercises: x.exercises.map((e, k) => (k === i ? f(e) : e)) }))
+
   const choices = useMemo(() => choicesFor(l), [l])
   const [choice, setChoice] = useState<StartChoice>(() => (prefs.startChoice && choices.includes(prefs.startChoice) ? prefs.startChoice : 'full'))
   const [light, setLight] = useState(() => prefs.keepLight ?? lightDefault(layout, session))
   const [missing, setMissing] = useState<GearId[]>([])
   const [asking, setAsking] = useState(false)
+  const [needAnswer, setNeedAnswer] = useState(false)
+  const [noTest, setNoTest] = useState(false)
+  const [trueMax, setTrueMax] = useState(false)
+  const [pushSets, setPushSets] = useState<string[]>([])
   const top = useRef<HTMLHeadingElement>(null)
+  const spotRef = useRef<HTMLElement>(null)
   useEffect(() => { top.current?.focus() }, [])
-  const opts = (c: StartChoice): StartInfo => ({ choice: c, light: skipsWarmup(c) && light && hasLightSets(l), missing })
-  const gear = gearInUse(l, choice)
-  const total = totalSeconds(l, s, opts(choice))
 
-  const start = () => {
-    const o = { ...opts(choice), missing: missing.filter((m) => gear.some((g) => g.id === m)) }
-    onPrefs({ startChoice: choice, ...(skipsWarmup(choice) && hasLightSets(l) ? { keepLight: light } : {}) })
-    onStart({ ...acceptWeights(s), start: o }, applyStart(l, o), s.exercises.filter((e, i) => e.target.kg !== session.exercises[i].target.kg || e.target.reps !== session.exercises[i].target.reps).map((e) => e.exId))
+  const tctx: TestCtx = { strength: coach.strength, maxes: coach.maxes, level: gp.level, age, injuries: gp.injuries, date, easyDay, loadable }
+  const gentle = isGentle(tctx)
+  const canTests = pickTests(s, spot, tctx)
+  const tests = noTest ? [] : canTests
+  const helped = spot === 'spotter' || spot === 'safety'
+  const offers = pushOffers({ ...s, exercises: s.exercises.map((e) => undoPush(e, loadable(e.exId))) }, { progress: coach.progress, pushes: coach.pushes, level: gp.level, date, easyDay }).filter((i) => !tests.includes(i))
+  const pushSetOf = (e: ExerciseLog) => pushSetFor(e, { spot, level: gp.level, age, injuries: gp.injuries, easyDay, past: pastWith(e.exId, coach.history, date), loadable: loadable(e.exId) })
+
+  // what really runs: tests and push sets are only added at the end, so the numbers below stay easy to change
+  const ready: SessionLog = { ...s, exercises: s.exercises.map((e, i) => {
+    if (tests.includes(i)) return buildTest(e, tctx, trueMax && helped)
+    const p = pushSets.includes(e.exId) ? pushSetOf(e) : undefined
+    return p ? applyPushSet(e, p) : e
+  }) }
+
+  const opts = (c: StartChoice): StartInfo => ({ choice: c, light: skipsWarmup(c) && light && hasLightSets(l), missing, ...(asksSpot && spot ? { spot } : {}) })
+  const gear = gearInUse(l, choice)
+  const total = totalSeconds(l, ready, opts(choice))
+  const tip = barsTip(s, spot, gp.gear ?? [])
+
+  const pickSpot = (a: SpotAnswer) => {
+    setSpot(a); setNeedAnswer(false); setPushSets([])
+    setState((x) => { const r = withSpot(x.s.exercises, x.orig, a); return { s: { ...x.s, exercises: r.list }, orig: r.orig } })
   }
-  const sets = (i: number, d: 1 | -1) => { const r = editSets(s, l, i, d); setS(r.session); setL(r.layout) }
+  const takeSwap = (i: number, to: string) => setState((x) => ({ orig: { ...x.orig, [i]: x.s.exercises[i] }, s: { ...x.s, exercises: x.s.exercises.map((e, k) => (k === i ? coach.logFor(to, e) : e)) } }))
+  const keepBar = (i: number) => setState((x) => {
+    const o = { ...x.orig }, was = o[i]
+    delete o[i]
+    return { orig: o, s: { ...x.s, exercises: x.s.exercises.map((e, k) => (k === i && was ? spotExercise(was, 'neither', loadable(was.exId)) : e)) } }
+  })
+  const start = () => {
+    if (asksSpot && !spot) { setNeedAnswer(true); spotRef.current?.scrollIntoView({ block: 'center' }); return }
+    const o = { ...opts(choice), missing: missing.filter((m) => gear.some((g) => g.id === m)) }
+    onPrefs({ startChoice: choice, ...(skipsWarmup(choice) && hasLightSets(l) ? { keepLight: light } : {}), ...(asksSpot && spot ? { spot } : {}) })
+    onStart({ ...acceptWeights(ready), start: o }, applyStart(l, o), Object.fromEntries(s.exercises.filter((e) => e.edited).map((e) => [e.exId, e])))
+  }
+  const sets = (i: number, d: 1 | -1) => { const r = editSets(s, l, i, d); setS(() => r.session); setL(r.layout) }
 
   return createPortal(
     <div className="fixed inset-0 z-[90] flex flex-col bg-bg text-text" role="dialog" aria-modal="true" aria-label="Before you start">
@@ -75,7 +150,7 @@ export default function StartScreen({ session, layout, prefs, units, loadable, o
             <h1 ref={top} tabIndex={-1} className="text-2xl font-extrabold outline-none">What are you doing today?</h1>
             <div className="mt-3 grid grid-cols-2 gap-2" role="group" aria-label="What are you doing today?">
               {choices.map((c) => (
-                <Chip key={c} on={choice === c} onClick={() => setChoice(c)} className="px-3! py-2 text-left">{START_LABEL[c]}<span className="block text-xs font-normal text-muted">{fmtMinutes(totalSeconds(l, s, opts(c)))}</span></Chip>
+                <Chip key={c} on={choice === c} onClick={() => setChoice(c)} className="px-3! py-2 text-left">{START_LABEL[c]}<span className="block text-xs font-normal text-muted">{fmtMinutes(totalSeconds(l, ready, opts(c)))}</span></Chip>
               ))}
             </div>
             {skipsWarmup(choice) && hasLightSets(l) && (
@@ -102,6 +177,35 @@ export default function StartScreen({ session, layout, prefs, units, loadable, o
             )}
           </section>
         )}
+
+        {asksSpot && (
+          <section ref={spotRef}>
+            <h2 className="text-xl font-extrabold">Do you have a spotter or safety bars?</h2>
+            <div className="mt-3 grid grid-cols-3 gap-2" role="group" aria-label="Do you have a spotter or safety bars?">
+              {(Object.keys(SPOT_LABEL) as SpotAnswer[]).map((a) => <Chip key={a} on={spot === a} onClick={() => pickSpot(a)} className="px-1!">{SPOT_LABEL[a]}</Chip>)}
+            </div>
+            {needAnswer && <p role="alert" className="mt-2 text-sm font-semibold text-danger">Tap one first, so your weights are safe today.</p>}
+            {spot === 'neither' && <p role="status" className="mt-2 text-sm">That's okay. We'll go a little lighter so you don't have to fail.</p>}
+            {tip && <p className="mt-2 text-sm text-muted">{tip}</p>}
+            <Why>A spotter or safety bars catch the weight if you can't finish. Without them, heavy barbell lifts go about 5% lighter today. Your saved weights stay the same.</Why>
+          </section>
+        )}
+
+        {canTests.length > 0 && (
+          <section className="rounded-2xl border border-accent/60 bg-accent/10 p-3">
+            <h2 className="font-bold">{testWeekOn(tctx) ? 'Find your strength week' : 'Find your strength'}</h2>
+            <p className="mt-1 text-sm">{testWeekOn(tctx) ? 'This week we learn what you can lift, so every weight after this fits you.' : 'This lift has not been tested yet.'} Today: <b>{canTests.map((i) => getExercise(s.exercises[i].exId).name).join(', ')}</b>.</p>
+            <p className="mt-1 text-sm text-muted">{gentle ? 'No max test for you. Just 8 to 10 clean reps with 2 to 3 left.' : 'Work up in steps, then one test set. Stop when the next rep would not be clean.'}</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <Chip on={!noTest} onClick={() => setNoTest(false)}>Test today</Chip>
+              <Chip on={noTest} onClick={() => setNoTest(true)}>Not today</Chip>
+              {!noTest && gp.level === 'advanced' && !gentle && helped && canTests.some((i) => getExercise(s.exercises[i].exId).big) && (
+                <Chip on={trueMax} onClick={() => setTrueMax(!trueMax)}>Use a 1 to 3 rep max</Chip>
+              )}
+            </div>
+          </section>
+        )}
+
         <section>
           <h2 className="text-2xl font-extrabold">Today's weights</h2>
           <p className="mt-1 text-sm text-muted">Change anything you like. Your number always wins.</p>
@@ -109,20 +213,60 @@ export default function StartScreen({ session, layout, prefs, units, loadable, o
             {s.exercises.map((e, i) => {
               const ex = getExercise(e.exId), list = loadable(e.exId), hold = repUnit(e.exId) === 'sec', step = hold ? 5 : 1
               const up = nextAbove(list, e.target.kg), down = nextBelow(list, e.target.kg)
-              const guess = e.first && !e.edited && e.source !== 'plan' && e.target.kg > 0
+              const testing = tests.includes(i) ? ready.exercises[i] : undefined
+              const guess = e.first && !e.edited && e.source !== 'plan' && e.target.kg > 0 && !testing
               const noLoad = noLoadLabel(ex.equipment, e.target.kg)
-              const edit = (n: { kg?: number; reps?: number }) => setS(editStart(s, i, n, list))
+              const edit = (n: { kg?: number; reps?: number }) => setS((x) => editStart(x, i, n, list))
+              const offer = offers.includes(i) ? coach.progress[e.exId]?.offer : undefined
+              const extra = testing ? undefined : pushSetOf(e)
+              const max = coach.maxes[e.exId]
+              const effort = spotOf(e.exId) !== 'none' ? effortText(e.exId, spot) : undefined
+              const alt = spot === 'neither' && !orig[i] ? swapFor(e, s.exercises) : undefined
+              const hint = e.sugg && e.sugg.n !== e.sugg.from ? e.sugg : undefined
               return (
                 <li key={`${i}-${e.exId}`} className="rounded-2xl border border-line bg-surface p-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2"><p className="min-w-0 font-bold">{ex.name}</p>{guess && <Badge>Our guess</Badge>}</div>
+                  <div className="flex flex-wrap items-center justify-between gap-2"><p className="min-w-0 font-bold">{ex.name}</p>{guess && <Badge>Our guess</Badge>}{testing && <Badge tone="accent">Test today</Badge>}{e.push && <Badge tone="accent">Push week</Badge>}</div>
                   {guess && <p className="text-xs text-muted">Our guess. Change it if you know better.</p>}
                   {e.ask && <p className="text-xs font-semibold text-accent">Your plan left this blank. Set your normal {e.ask.reps}-rep weight.</p>}
                   {e.lighter && <p className="text-xs text-muted">A lighter day in your plan.</p>}
-                  <div className="mt-2 grid gap-2 min-[360px]:grid-cols-3 min-[360px]:gap-1">
-                    <Num name={ex.name} label="sets" text={String(e.plan.length)} onDown={e.plan.length > 1 ? () => sets(i, -1) : undefined} onUp={e.plan.length < 20 ? () => sets(i, 1) : undefined} />
-                    <Num name={ex.name} label={hold ? 'seconds' : 'reps'} text={String(e.target.reps)} onDown={e.target.reps > step ? () => edit({ reps: e.target.reps - step }) : undefined} onUp={e.target.reps < (hold ? 600 : 100) ? () => edit({ reps: e.target.reps + step }) : undefined} />
-                    <Num name={ex.name} label={noLoad ? 'weight' : weightUnit(units)} text={noLoad ? 'none' : String(showWeight(e.target.kg, units))} onDown={down !== undefined ? () => edit({ kg: down }) : undefined} onUp={up !== undefined ? () => edit({ kg: up }) : undefined} />
-                  </div>
+                  {e.base && <p className="text-xs text-muted">About 5% lighter because you train alone today. Your saved weight stays {fmtWeight(e.base.kg, units)}.</p>}
+                  {orig[i] && (
+                    <div className="mt-2 rounded-xl bg-surface2 p-2 text-sm">
+                      <p>Instead of {getExercise(orig[i].exId).name}, because {ex.equipment === 'dumbbells' ? 'dumbbells are easy to put down' : 'a machine is safe'} when you train alone.</p>
+                      <Button size="sm" variant="secondary" className="mt-2" onClick={() => keepBar(i)}>Keep the barbell, lighter</Button>
+                    </div>
+                  )}
+                  {alt && <Button size="sm" variant="ghost" icon="swap" className="mt-1" onClick={() => takeSwap(i, alt)}>Use {getExercise(alt).name} instead</Button>}
+                  {offer && !e.push && (
+                    <div className="mt-2 rounded-xl border border-accent/60 bg-accent/10 p-2 text-sm" role="group" aria-label={`Push week for ${ex.name}`}>
+                      <p className="font-semibold">Push week: try {fmtWeight(offer.kg, units)}? You hit every rep at {fmtWeight(e.target.kg, units)}.</p>
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        <Button size="sm" onClick={() => setEx(i, (x) => acceptPush(x, offer, list))}>Let's go</Button>
+                        <Button size="sm" variant="secondary" onClick={() => onStay(e.exId)}>Stay at {showWeight(e.target.kg, units)}</Button>
+                      </div>
+                    </div>
+                  )}
+                  {e.push && <Button size="sm" variant="ghost" icon="undo" onClick={() => setEx(i, (x) => undoPush(x, list))}>Back to {fmtWeight(e.push.from.kg, units)}</Button>}
+                  {testing?.test ? (
+                    <p className="mt-2 rounded-xl bg-surface2 p-2 text-sm">{testing.plan.filter((p) => p.kind === 'ramp').map((p, k) => `${k ? 'medium' : 'light'} ${p.reps} × ${fmtWeight(p.kg, units)}`).join(', then ')}, then a test set of {testing.test.reps === 8 ? '8 to 10' : `up to ${testing.test.reps}`} clean reps at about <b>{fmtWeight(testing.target.kg, units)}</b>.</p>
+                  ) : (
+                    <div className="mt-2 grid gap-2 min-[360px]:grid-cols-3 min-[360px]:gap-1">
+                      <Num name={ex.name} label="sets" text={String(e.plan.length)} onDown={e.plan.length > 1 ? () => sets(i, -1) : undefined} onUp={e.plan.length < 20 ? () => sets(i, 1) : undefined} />
+                      <Num name={ex.name} label={hold ? 'seconds' : 'reps'} text={String(e.target.reps)} onDown={e.target.reps > step ? () => edit({ reps: e.target.reps - step }) : undefined} onUp={e.target.reps < (hold ? 600 : 100) ? () => edit({ reps: e.target.reps + step }) : undefined} />
+                      <Num name={ex.name} label={noLoad ? 'weight' : weightUnit(units)} text={noLoad ? 'none' : String(showWeight(e.target.kg, units))} onDown={down !== undefined ? () => edit({ kg: down }) : undefined} onUp={up !== undefined ? () => edit({ kg: up }) : undefined} />
+                    </div>
+                  )}
+                  {!testing && e.edited && isHeavyPick(e.target.kg, max) && <p role="status" className="mt-2 text-sm font-semibold">That is above 85% of your estimated max ({fmtMax(max!.kg!, units)}). Fine if you feel strong.</p>}
+                  {effort && !testing && <p className="mt-2 text-sm">{effort}</p>}
+                  {extra && (
+                    <Chip on={pushSets.includes(e.exId)} className="mt-2 w-full px-3! py-2 text-left" onClick={() => setPushSets(pushSets.includes(e.exId) ? pushSets.filter((x) => x !== e.exId) : [...pushSets, e.exId])}>
+                      {pushSets.includes(e.exId) ? 'Push set added' : 'Add a push set'}<span className="block text-xs font-normal text-muted">Last set: {extra.heavier ? `${fmtWeight(extra.kg, units)}, as many clean reps as you can` : 'same weight, a few extra clean reps'}, with your spotter.</span>
+                    </Chip>
+                  )}
+                  {hint && !testing && e.plan.length !== hint.n && <Button size="sm" variant="ghost" className="mt-1" onClick={() => sets(i, hint.n > e.plan.length ? 1 : -1)}>Use the suggestion: {hint.n} sets</Button>}
+                  {hint && !testing && <Why>{hint.why}</Why>}
+                  {max?.kg !== undefined && !testing && <Why label={`Estimated max: ${fmtMax(max.kg, units)}`}>The most you could likely lift once, worked out from your best clean sets and the reps you had left. It is an estimate, so you never have to try it.</Why>}
+                  {max?.kg === undefined && max?.reps !== undefined && !testing && <p className="mt-1 text-xs text-muted">Your best: {max.reps} clean reps.</p>}
                 </li>
               )
             })}

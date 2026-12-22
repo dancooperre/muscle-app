@@ -9,12 +9,14 @@ import StartScreen from '../components/StartScreen'
 import FixWorkout from '../components/FixWorkout'
 import ActivityLogCard from '../components/ActivityLogCard'
 import SpentButton from '../components/SpentButton'
+import { answerFelt, answerLeft, applyMax, testWeekOn } from '../lib/strength'
+import { inTwoWeeks, pastWith, rememberSets, suggestSets, withSuggestion } from '../lib/coach'
 import { fixWorkout, isLatest, targetAfter, unratedTargets, withLiftLogs, type SetFix } from '../lib/fix'
 import { cardioGear, normalizeGear } from '../lib/equipment'
 import type { Equipment } from '../lib/types'
 import InstallCard from '../components/InstallCard'
 import { unlockAudio } from '../lib/audio'
-import { fitToMinutes, layoutOf, tableMode, type Layout, type LayoutCtx } from '../lib/blocks'
+import { ASSUMED_SET_SECONDS, plannedSeconds, fitToMinutes, layoutOf, tableMode, type Layout, type LayoutCtx } from '../lib/blocks'
 import { activeTimes } from '../lib/timeset'
 import { gearKey } from '../lib/plandraft'
 import { customDayFor, mergeDays, toSession } from '../lib/plandraft'
@@ -26,8 +28,9 @@ import ExerciseCard from '../components/ExerciseCard'
 import RestTimer from '../components/RestTimer'
 import { weekArgs } from '../lib/weekargs'
 import { addDays, parseYmd, planWeek, weekKey, ymd } from '../lib/week'
-import { canSwap, generateSession, isDeloadWeek, joinSessions, nextSwap, plan, programWeek, shrinkSets, type GenProfile } from '../lib/program'
-import { finishSession, isExerciseDone, isStarted, logSet, rateExercise, restSeconds, sessionProgress, sessionStats, startSession, swapExercise, undoSet, type SessionLog } from '../lib/session'
+import { canSwap, generateSession, isDeloadWeek, joinSessions, nextSwap, plan, programWeek, shrinkSets, type GenProfile, type PlannedExercise } from '../lib/program'
+import { toLog, finishSession, isExerciseDone, isStarted, logSet, rateExercise, restSeconds, sessionProgress, sessionStats, startSession, swapExercise, undoSet, type ExerciseLog, type SessionLog } from '../lib/session'
+import type { Rating } from '../lib/progress'
 import { loadableFor, type Loadout } from '../lib/loading'
 import type { Focus } from '../lib/plan'
 import { getExercise } from '../data/exercises'
@@ -37,7 +40,7 @@ import { fmtWeight } from '../lib/units'
 
 export default function Workout() {
   const s = useStore()
-  const { profile, units, sessions, progress, swaps, moves, logs, putSession, updateSession, dropDraft, setProgress, setSwap, moveWorkout, undoMove, ensureStart, prefs, setPrefs, timeOverride, customPlan, gearAsked, markGearAsked, setAnswer, setGear } = s
+  const { profile, units, sessions, progress, swaps, moves, logs, putSession, updateSession, dropDraft, setProgress, setSwap, moveWorkout, undoMove, ensureStart, prefs, setPrefs, timeOverride, customPlan, gearAsked, markGearAsked, setAnswer, setGear, maxes, setMax, pushes, setPush, setsPref, setSetsPref, strength, setStrength } = s
   const today = useMemo(() => new Date(), [])
   const todayStr = ymd(today)
   const key = weekKey(today)
@@ -112,23 +115,65 @@ export default function Workout() {
   const startKg = (id: string) => plan(getExercise(id), gp, { focus: 'Full body', deload: false, progress: {}, loadout }).target.kg
   const custom = cday ? toSession(cday, { loadout, progress, deload, startKg, refKg, asked: (eq, kg) => !!gearAsked[gearKey(eq, kg)] }, date) : undefined
 
+  /** Sets from their last 3 workouts. Quiet on deload, light and Spent days. */
+  const easyDay = deload || !!day.shrunk || !!day.spent
+  const suggested = (list: PlannedExercise[]): PlannedExercise[] => {
+    if (easyDay || day.light) return list
+    const room = (extra: number) => list.reduce((n, x) => n + plannedSeconds(x), 0) + extra <= times.workout * 60
+    return list.map((x) => {
+      const one = ASSUMED_SET_SECONDS + restSeconds(x.exId)
+      const n0 = x.sets.length
+      const pref = x.source === 'plan' ? undefined : setsPref[x.exId]
+      const n = pref === undefined || (pref > n0 && !room((pref - n0) * one)) ? n0 : pref
+      return withSuggestion(x, suggestSets(x.exId, n, pastWith(x.exId, history, date), { loadable: loadableOf(x.exId), easyDay, fits: room((n - n0 + 1) * one) }))
+    })
+  }
   const build = () => {
     const make = (focus: Focus, sessionIndex: number) => generateSession(gp, { focus, sessionIndex, deload, swaps, progress, loadout })
     const planned = parts.length ? joinSessions(parts.map((m) => make(m.focus, m.index))) : make(day.focus as Focus, sameBefore)
     const shrunk = day.shrunk ? shrinkSets(planned, 'shrunk') : day.light ? shrinkSets(planned, 'light') : planned
-    return fitToMinutes(shrunk, times.workout)
+    return suggested(fitToMinutes(shrunk, times.workout))
   }
   // the day as a table: the saved draft if there is one, otherwise built fresh
-  const view: SessionLog = stored ?? (custom ? { ...custom.session, startedAt: Date.now() } : { ...startSession(date, day.focus, build(), deload, Date.now()), started: false })
+  const view: SessionLog = stored ?? (custom ? { ...custom.session, exercises: suggested(custom.planned).map((x, i) => ({ ...custom.session.exercises[i], ...(x.sugg ? { sugg: x.sugg } : {}) })), startedAt: Date.now() } : { ...startSession(date, day.focus, build(), deload, Date.now()), started: false })
   const lctx: LayoutCtx = { gear: cardioGear(p), warmupMins: times.warmup, cooldownMins: times.cooldown }
   const layout: Layout = layoutOf(view, lctx)
   const preview = session ? [] : view.exercises
-  const begin = (x: SessionLog, l: Layout, changed: string[]) => {
+  const begin = (x: SessionLog, l: Layout, picks: Record<string, ExerciseLog>) => {
     unlockAudio()
     putSession({ ...x, layout: l, started: true, gymOn: starting === 'gym', startedAt: Date.now() })
     // a weight they set themselves is their set weight from now on (a deload or lighter day never changes it)
-    if (!deload) for (const e of x.exercises) if (changed.includes(e.exId) && !e.lighter) setProgress(e.exId, e.target)
+    // and a weight they picked under a lighter "alone" target does not lower the real one either
+    if (!deload) for (const e of Object.values(picks)) if (!e.lighter && !e.push && !(e.base && e.target.kg < e.base.kg)) setProgress(e.exId, { kg: e.target.kg, reps: e.target.reps })
+    for (const e of x.exercises) {
+      if (e.push) setPush(e.exId, { ...pushes[e.exId], last: date })
+      const n = easyDay || day.light ? undefined : rememberSets(e, pastWith(e.exId, history, date)[0])
+      if (n) setSetsPref(e.exId, n)
+    }
     setStarting(undefined)
+  }
+  /** After a rating, a test answer or a fix: remember the next target and the estimated max. */
+  const learned = (next: SessionLog, i: number, latest = true) => {
+    const { session: s2, max } = applyMax(next, i, maxes[next.exercises[i].exId], date)
+    updateSession(date, () => s2)
+    if (max && latest) setMax(next.exercises[i].exId, max)
+  }
+  const rate = (i: number, r: Rating) => {
+    if (!session) return
+    const e = session.exercises[i]
+    const { session: next, result } = rateExercise(session, i, r, { loadable: loadableOf(e.exId), level: p.level })
+    learned(next, i)
+    if (!session.deload && !e.lighter) setProgress(e.exId, result.target)
+    // a jump that was too much waits 2 weeks before we offer it again
+    if (e.push) setPush(e.exId, { last: date, ...(result.target.kg === e.push.from.kg ? { quiet: inTwoWeeks(date) } : {}) })
+  }
+  const felt = (i: number, r: Rating) => { if (session) updateSession(date, (x) => answerFelt(x, i, r, loadableOf(x.exercises[i].exId))) }
+  const left = (i: number, n: number) => {
+    if (!session) return
+    const next = answerLeft(session, i, n, { loadable: loadableOf(session.exercises[i].exId), level: p.level })
+    learned(next, i)
+    const t = next.exercises[i].next
+    if (t && !session.deload) setProgress(next.exercises[i].exId, t)
   }
   const finish = () => {
     if (!session) return
@@ -140,9 +185,10 @@ export default function Workout() {
     const cur = sessions[date]
     const id = cur.exercises[i].exId
     const next = fixWorkout(cur, i, f, { loadable: loadableOf(id), level: p.level }, Date.now())
-    updateSession(date, () => next)
+    const latest = isLatest(sessions, date, id)
+    learned(next, i, latest)
     const t = targetAfter(next.exercises[i])
-    if (t && !next.deload && isLatest(sessions, date, id)) setProgress(id, t)
+    if (t && !next.deload && latest) setProgress(id, t)
   }
   const editDay = (f: (x: SessionLog, l: Layout) => { session: SessionLog; layout: Layout }) => { const r = f(view, layout); putSession({ ...r.session, layout: r.layout }) }
   const logNext = (i: number) => updateSession(date, (x) => { const e = x.exercises[i]; const pl = e.plan[Math.min(e.sets.length, e.plan.length - 1)]; return logSet(x, i, { reps: pl.reps, kg: pl.kg }, Date.now()) })
@@ -192,10 +238,10 @@ export default function Workout() {
       {showGym && session && (
         <GymMode session={session} layout={layoutOf(session, lctx)} units={units} prefs={prefs} loadable={loadableOf} allSessions={history}
           change={(f) => updateSession(date, f)}
-          onRate={(i, r) => { const e = session.exercises[i]; const { session: next, result } = rateExercise(session, i, r, { loadable: loadableOf(e.exId), level: p.level }); updateSession(date, () => next); if (!session.deload && !e.lighter) setProgress(e.exId, result.target) }}
+          onRate={rate}
           onSwap={swap} canSwap={(i) => canSwap(session.exercises, i, gp)}
           onClose={() => updateSession(date, (x) => ({ ...x, gymOn: false }))}
-          onFinish={finish} onFix={fix} />
+          onFinish={finish} onFix={fix} onFelt={felt} onLeft={left} level={p.level} />
       )}
 
       {strip(date)}
@@ -211,7 +257,24 @@ export default function Workout() {
       <TimeBanner />
       {!session && Object.keys(sessions).length === 0 && <InstallCard />}
 
-      {starting && <StartScreen session={view} layout={layout} prefs={prefs} units={units} loadable={loadableOf} onPrefs={setPrefs} onCancel={() => setStarting(undefined)} onStart={begin} />}
+      {starting && <StartScreen session={view} layout={layout} prefs={prefs} units={units} loadable={loadableOf} onPrefs={setPrefs} onCancel={() => setStarting(undefined)} onStart={begin}
+        onStay={(id) => setPush(id, { ...pushes[id], quiet: inTwoWeeks(date) })}
+        coach={{ gp, age: p.age, date, easyDay, history, progress, pushes, maxes, strength, logFor: (id, from) => ({ ...toLog(plan(getExercise(id), gp, { focus: day.focus as Focus, deload, progress, loadout }), from.swappedFrom ?? from.exId), ...(from.alts ? { alts: from.alts } : {}), ...(from.home ? { home: from.home } : {}) }) }} />}
+
+      {!session && !day.doneBy && !customPlan && !easyDay && (!strength ? Object.keys(sessions).length > 0 && (
+        <Card tone="hero">
+          <h2 className="font-bold">Find your starting strength?</h2>
+          <p className="mt-1 text-sm text-muted">For one week we test your lifts with a few careful sets, so every weight after this fits you.</p>
+          <div className="mt-3 flex gap-2"><Button size="sm" onClick={() => setStrength({ since: todayStr })}>Yes, this week</Button><Button size="sm" variant="secondary" onClick={() => setStrength({})}>No thanks</Button></div>
+          <Why>You can start it any time later in Settings, under Training.</Why>
+        </Card>
+      ) : testWeekOn({ strength, date }) && (
+        <Card tone="hero">
+          <h2 className="font-bold">Find your strength week</h2>
+          <p className="mt-1 text-sm text-muted">This week we learn what you can lift, so every weight after this fits you. The start screen shows today's tests.</p>
+          <Button size="sm" variant="ghost" className="mt-1" onClick={() => setStrength({})}>Skip it</Button>
+        </Card>
+      ))}
 
       {!session && day.doneBy && (
         <Card tone="hero">
@@ -278,7 +341,7 @@ export default function Workout() {
             <Stat label="Sets" value={stats.sets} />
             <Stat label="Time" value={stats.minutes} unit="min" />
           </div>
-          <p className="mt-3 text-sm text-muted">Total lifted: {fmtWeight(stats.volumeKg, units)}.{stats.raised > 0 ? ` ${stats.raised} ${stats.raised === 1 ? 'exercise goes' : 'exercises go'} up in weight next time.` : ' Keep the weights next time and add reps.'} Eat your protein today.</p>
+          <p className="mt-3 text-sm text-muted">Total lifted: {fmtWeight(stats.volumeKg, units)}.{stats.raised > 0 ? ` ${stats.raised} ${stats.raised === 1 ? 'exercise has' : 'exercises have'} earned more weight. We offer it next time.` : ' Keep the weights next time and add reps.'} Eat your protein today.</p>
           <LinkButton to="/plan" block className="mt-3">Back to my plan</LinkButton>
         </Card>
       )}
@@ -290,11 +353,7 @@ export default function Workout() {
           locked={!!session.finishedAt} active={i === activeIdx} index={i}
           onLog={(reps, kg) => updateSession(date, (x) => logSet(x, i, { reps, kg }, Date.now()))}
           onUndo={() => updateSession(date, (x) => undoSet(x, i))}
-          onRate={(r) => {
-            const { session: next, result } = rateExercise(session, i, r, { loadable: loadableOf(e.exId), level: p.level })
-            updateSession(date, () => next)
-            if (!session.deload && !e.lighter) setProgress(e.exId, result.target)
-          }}
+          onRate={(r) => rate(i, r)} onFelt={(r) => felt(i, r)} onLeft={(n) => left(i, n)} spot={session.start?.spot} max={maxes[e.exId]}
           onSwap={session.finishedAt ? undefined : canSwap(session.exercises, i, gp) ? () => swap(i) : undefined}
           note={noteOf(i)}
           onGear={e.need ? (yes) => answerGear(i, yes) : undefined}

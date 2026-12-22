@@ -11,6 +11,9 @@ import type { TimeOverride } from './lib/timeset'
 import { DEFAULT_PREFS, type Prefs } from './lib/prefs'
 import { registerCustomExercises, type Exercise } from './data/exercises'
 import { equipmentFrom } from './lib/equipment'
+import type { MaxEst, StrengthState } from './lib/strength'
+import type { PushMemory } from './lib/coach'
+import { ymd } from './lib/week'
 import type { CustomPlan } from './lib/plandraft'
 
 interface State {
@@ -40,6 +43,18 @@ interface State {
   ownExercises: Record<string, Exercise>
   /** equipment questions already answered ("kettlebells:15.9"), so each is asked once */
   gearAsked: Record<string, boolean>
+  /** estimated max per exercise (best clean reps for bodyweight moves) */
+  maxes: Record<string, MaxEst>
+  /** when each exercise last went up, and how long "Stay" keeps it quiet */
+  pushes: Record<string, PushMemory>
+  /** the number of sets to start from, once it differs from the plan */
+  setsPref: Record<string, number>
+  /** "Find your strength". Missing = never asked. */
+  strength?: StrengthState
+  setMax: (exId: string, m: MaxEst) => void
+  setPush: (exId: string, m: PushMemory) => void
+  setSetsPref: (exId: string, n: number | undefined) => void
+  setStrength: (s: StrengthState) => void
   markGearAsked: (key: string) => void
   setCustomPlan: (p: CustomPlan | undefined, own?: Exercise[]) => void
   setTimeOverride: (o: TimeOverride | undefined) => void
@@ -86,6 +101,10 @@ const initial = {
   customPlan: undefined as CustomPlan | undefined,
   ownExercises: {} as Record<string, Exercise>,
   gearAsked: {} as Record<string, boolean>,
+  maxes: {} as Record<string, MaxEst>,
+  pushes: {} as Record<string, PushMemory>,
+  setsPref: {} as Record<string, number>,
+  strength: undefined as StrengthState | undefined,
 }
 
 // zustand persist writes to localStorage synchronously on every state change.
@@ -101,7 +120,12 @@ export const useStore = create<State>()(
       markGearAsked: (key) => set((s) => ({ gearAsked: { ...s.gearAsked, [key]: true } })),
       setCustomPlan: (customPlan, own = []) => set((s) => ({ customPlan, ownExercises: { ...s.ownExercises, ...Object.fromEntries(own.map((e) => [e.id, e])) } })),
       setPrefs: (p) => set((s) => ({ prefs: { ...s.prefs, ...p } })),
-      finish: () => set((s) => ({ done: true, step: 0, programStart: s.programStart ?? weekKey(new Date()) })),
+      setMax: (exId, m) => set((s) => ({ maxes: { ...s.maxes, [exId]: m } })),
+      setPush: (exId, m) => set((s) => ({ pushes: { ...s.pushes, [exId]: m } })),
+      setSetsPref: (exId, n) => set((s) => { const setsPref = { ...s.setsPref }; if (n) setsPref[exId] = n; else delete setsPref[exId]; return { setsPref } }),
+      setStrength: (strength) => set({ strength }),
+      // someone new starts with a week of finding out what they can lift
+      finish: () => set((s) => ({ done: true, step: 0, ...(!s.done && !s.strength && Object.keys(s.sessions).length === 0 ? { strength: { since: ymd(new Date()) } } : {}), programStart: s.programStart ?? weekKey(new Date()) })),
       setUnits: (units) => set({ units, unitsSet: true }),
       setConnection: (t, r) =>
         set((s) => {

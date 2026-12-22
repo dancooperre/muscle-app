@@ -170,6 +170,6 @@ export const ownEquipment = (raw: string): Equipment => tidyName(raw).equip ?? '
 export function makeOwnExercise(raw: string): Exercise {
   return {
     id: ownId(raw), name: ownName(raw), pattern: 'core', equipment: ownEquipment(raw), region: 'upper', primary: [], secondary: [],
-    big: false, simple: true, avoid: [], startPct: 0, steps: [], tips: [], custom: true,
+    big: false, simple: true, avoid: [], startPct: 0, steps: [], tips: [], spot: 'none', custom: true,
   }
 }

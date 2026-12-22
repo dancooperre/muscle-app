@@ -1,7 +1,8 @@
 import { getExercise } from '../data/exercises'
 import { nearest as nearestKg } from './loading'
 import { circuitRest, moveAfter, restOf, type Block, type Layout, type Part } from './blocks'
-import { logSet, undoSet, type SessionLog } from './session'
+import { logSet, restAfter, undoSet, type SessionLog } from './session'
+import { cancelTest } from './strength'
 
 export interface Clock {
   kind: 'rest' | 'move' | 'work'
@@ -60,7 +61,7 @@ export function buildSteps(l: Layout, s: SessionLog): Step[] {
         if (it.type === 'lift' && s.exercises[it.ex]) {
           const n = s.exercises[it.ex].plan.length
           const ex = getExercise(s.exercises[it.ex].exId)
-          for (let r = 1; r <= n; r++) push({ blockId: b.id, part: b.part, kind: 'set', ex: it.ex, item: k, round: r, of: n, circuit: false, name: ex.name, cues: ex.tips.slice(0, 2), after: { kind: 'rest', sec: restOf(it, b, s) } })
+          for (let r = 1; r <= n; r++) push({ blockId: b.id, part: b.part, kind: 'set', ex: it.ex, item: k, round: r, of: n, circuit: false, name: ex.name, cues: ex.tips.slice(0, 2), after: { kind: 'rest', sec: restAfter(s.exercises[it.ex], r - 1, restOf(it, b, s)) } })
         } else if (it.type === 'light' && s.exercises[it.ex]) {
           push({ blockId: b.id, part: b.part, kind: 'light', ex: it.ex, item: k, round: 1, of: 1, circuit: false, name: `${nameOf(s, it.ex)}, light set`, pct: it.pct, reps: it.reps, cues: ['Easy and smooth', 'This set does not count'], after: { kind: 'rest', sec: restOf(it, b, s) } })
         }
@@ -142,6 +143,7 @@ export function gymDone(s: SessionLog, steps: Step[], step: Step, set: { reps: n
 }
 
 export function gymSkip(s: SessionLog, step: Step): SessionLog {
+  if (step.kind === 'set' && step.ex !== undefined && s.exercises[step.ex]?.test?.left === undefined) s = cancelTest(s, step.ex)
   return withHist({ ...s, steps: { ...s.steps, [step.id]: 'skipped' }, clock: undefined, restEndsAt: undefined }, step.id, 'skipped')
 }
 
@@ -215,7 +217,7 @@ export function pendingRating(s: SessionLog, l: Layout): number | undefined {
     const idx = b.items.filter((it) => it.type === 'lift').map((it) => (it as { ex: number }).ex)
     const ready = b.kind === 'circuit' ? idx.every(finished) : true
     if (!ready) continue
-    for (const i of idx) if (finished(i) && !s.exercises[i].rating && !(s.ratingSkipped ?? []).includes(i)) return i
+    for (const i of idx) if (finished(i) && !s.exercises[i].rating && !s.exercises[i].test && !(s.ratingSkipped ?? []).includes(i)) return i
   }
   return undefined
 }
@@ -225,7 +227,7 @@ export function newRecords(s: SessionLog, all: Record<string, SessionLog>): stri
   const out: string[] = []
   for (const e of s.exercises) {
     if (!e.sets.length) continue
-    const today = Math.max(...e.sets.map((x) => x.kg))
+    const today = Math.max(0, ...e.sets.filter((_, k) => e.plan[k]?.kind !== 'ramp').map((x) => x.kg))
     let prior = -1
     for (const other of Object.values(all)) {
       if (other.date === s.date || other.started === false) continue
@@ -248,4 +250,4 @@ export function stepStart(s: SessionLog, step: Step, loadable: number[]): { kg: 
   return { kg: plan?.kg ?? 0, reps: plan?.reps ?? 8 }
 }
 /** Changes when the exercise behind a step is swapped, so the screen starts again from the new plan. */
-export const stepKey = (s: SessionLog, step: Step): string => `${step.id}:${step.ex !== undefined ? s.exercises[step.ex]?.exId ?? '' : ''}`
+export const stepKey = (s: SessionLog, step: Step): string => `${step.id}:${step.ex !== undefined ? s.exercises[step.ex]?.exId ?? '' : ''}:${step.ex !== undefined ? s.exercises[step.ex]?.test?.felt ?? '' : ''}`

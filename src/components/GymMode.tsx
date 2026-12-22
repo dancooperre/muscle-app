@@ -10,10 +10,14 @@ import { nextAbove, nextBelow, noLoadLabel } from '../lib/loading'
 import type { Rating } from '../lib/progress'
 import type { Prefs } from '../lib/prefs'
 import { sessionStats, type SessionLog } from '../lib/session'
-import type { SetFix } from '../lib/fix'
+import { targetAfter, type SetFix } from '../lib/fix'
 import FixWorkout from './FixWorkout'
-import type { Units } from '../lib/types'
-import { fmtWeight, showWeight, weightUnit } from '../lib/units'
+import TestPrompt from './TestPrompt'
+import { testQuestion } from '../lib/strength'
+import { setNote } from '../lib/coach'
+import { effortText } from '../lib/spot'
+import type { Level, Units } from '../lib/types'
+import { fmtMax, fmtWeight, showWeight, weightUnit } from '../lib/units'
 import { beep, buzz, speak, unlockAudio } from '../lib/audio'
 import { useWakeLock } from '../lib/useWakeLock'
 import { Button, ProgressBar, cx } from './ui'
@@ -39,12 +43,16 @@ interface Props {
   onClose: () => void
   onFinish: () => void
   onFix: (i: number, f: SetFix) => void
+  onFelt: (i: number, r: Rating) => void
+  onLeft: (i: number, n: number) => void
+  level: Level
 }
 
-export default function GymMode({ session, layout, units, prefs, loadable, allSessions, change, onRate, onSwap, canSwap: swapOk, onClose, onFinish, onFix }: Props) {
+export default function GymMode({ session, layout, units, prefs, loadable, allSessions, change, onRate, onSwap, canSwap: swapOk, onClose, onFinish, onFix, onFelt, onLeft, level }: Props) {
   const steps = useMemo(() => buildSteps(layout, session), [layout, session])
   const left = useMemo(() => pending(session, steps), [session, steps])
   const cur = left[0]
+  const question = session.finishedAt ? undefined : testQuestion(session)
   const rateIdx = pendingRating(session, layout)
   const paused = !!session.pausedAt
   const [now, setNow] = useState(() => Date.now())
@@ -99,7 +107,7 @@ export default function GymMode({ session, layout, units, prefs, loadable, allSe
   }, [clock, prefs.voice, upcoming])
 
   const stats = session.finishedAt ? sessionStats(session) : undefined
-  const done = !!session.finishedAt || (!cur && rateIdx === undefined)
+  const done = !!session.finishedAt || (!cur && rateIdx === undefined && !question)
   const total = steps.length
   const doneCount = total - left.length
 
@@ -161,27 +169,41 @@ export default function GymMode({ session, layout, units, prefs, loadable, allSe
             <p className="mt-1 text-sm">{records.map((id) => getExercise(id).name).join(', ')}</p>
           </div>
         )}
+        {level !== 'new' && lifted.some((e) => e.max && e.max.now > (e.max.was ?? 0) + 0.2) && (
+          <div className="rounded-2xl border border-accent/60 bg-accent/10 p-3">
+            <p className="font-bold text-accent">{lifted.some((e) => e.max?.was && e.max.now > e.max.was + 0.2) ? 'New record: estimated max' : 'Your estimated max'}</p>
+            {lifted.filter((e) => e.max && e.max.now > (e.max.was ?? 0) + 0.2).map((e) => <p key={e.exId} className="mt-1 text-sm">{getExercise(e.exId).name}: <b>{fmtMax(e.max!.now, units)}</b>{e.max!.was ? ` (was ${fmtMax(e.max!.was, units)})` : ''}</p>)}
+          </div>
+        )}
         <div>
           <p className="mb-2 font-bold">Next time</p>
           <ul className="divide-y divide-line rounded-2xl border border-line bg-surface">
             {lifted.map((e) => {
               const ex = getExercise(e.exId)
-              const t = e.next ?? e.target
+              const t = targetAfter(e) ?? e.target
               return (
                 <li key={e.exId} className="flex items-center justify-between gap-3 px-3 py-2.5 text-sm">
                   <span className="min-w-0 truncate font-semibold">{ex.name}</span>
-                  <span className="shrink-0 tabular-nums text-muted">{t.reps}{repUnit(ex.id) === 'sec' ? ' sec' : ''} × {noLoadLabel(ex.equipment, t.kg) ?? fmtWeight(t.kg, units)}</span>
+                  <span className="shrink-0 tabular-nums text-muted">{t.reps}{repUnit(ex.id) === 'sec' ? ' sec' : ''} × {noLoadLabel(ex.equipment, t.kg) ?? fmtWeight(t.kg, units)}{t.offer && <span className="block text-right text-xs text-accent">{fmtWeight(t.offer.kg, units)} earned</span>}</span>
                 </li>
               )
             })}
           </ul>
-          <p className="mt-2 text-xs text-muted">Weights go up when every set hits the top of the rep range and you rate it Easy or Ideal. Eat your protein today.</p>
+          <p className="mt-2 text-xs text-muted">Hit the top of the rep range on every set and rate it Easy or Ideal, and we offer you more weight next time. Eat your protein today.</p>
         </div>
         <FixWorkout session={session} units={units} loadable={loadable} onFix={onFix} />
       </>,
       session.finishedAt ? <Button size="lg" block onClick={onClose}>Back to my plan</Button> : <Button size="lg" block icon="check" onClick={onFinish}>Finish workout</Button>,
     )
   }
+
+  // ------------------------------------------------------------------ strength test questions
+  if (question) return shell(
+    <>
+      <TestPrompt exId={session.exercises[question.i].exId} ask={question.ask} onFelt={(r) => onFelt(question.i, r)} onLeft={(n) => onLeft(question.i, n)} />
+      {resting && <ClockStrip kind={clock!.kind} sec={secLeft} total={clock!.total} paused={paused} />}
+    </>,
+  )
 
   // ------------------------------------------------------------------ rating
   if (rateIdx !== undefined) {
@@ -249,6 +271,8 @@ function StepScreen({ step, session, steps, layout, units, loadable, resting, ti
   const [kg, setKg] = useState(startKg)
   const [reps, setReps] = useState(startReps)
   const up = nextAbove(list, kg), down = nextBelow(list, kg)
+  const what = log && step.kind === 'set' ? setNote(log, log.sets.length) : undefined
+  const effort = log && step.kind === 'set' && (!what || what.label === 'Top set' || what.label === 'Back-off set') ? effortText(log.exId, session.start?.spot) : undefined
   const nextText = (s: Step) => `${s.name}${s.of > 1 ? ` · ${s.circuit ? 'round' : 'set'} ${s.round}` : ''}`
 
   const phase: 'rest' | 'move' | 'work' = resting ? clock!.kind as 'rest' | 'move' : 'work'
@@ -281,6 +305,9 @@ function StepScreen({ step, session, steps, layout, units, loadable, resting, ti
         {step.of > 1 && step.kind !== 'timed' && <p className="mt-1 text-xl font-bold tabular-nums">{step.circuit ? 'Round' : 'Set'} {step.round} of {step.of}</p>}
         {step.kind === 'light' && <p className="mt-1 text-sm text-muted">Light set. It does not count toward your workout.</p>}
       </div>
+
+      {what && <p className="rounded-2xl border border-accent/60 bg-accent/10 p-3 text-base"><b>{what.label}.</b> {what.text}</p>}
+      {effort && <p className="text-base font-semibold">{effort}</p>}
 
       {step.kind === 'timed' && (
         <>

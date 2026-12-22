@@ -4,9 +4,13 @@ import { nextAbove, nextBelow, platesPerSide, barKg, nearest, noLoadLabel } from
 import { isExerciseDone, type ExerciseLog } from '../lib/session'
 import type { Rating } from '../lib/progress'
 import type { Equipment, Level, Units } from '../lib/types'
-import { fmtWeight, readWeight, showPlate, showWeight, weightUnit } from '../lib/units'
+import { fmtMax, fmtWeight, readWeight, showPlate, showWeight, weightUnit } from '../lib/units'
 import { Badge, Button, Card, Why, cx } from './ui'
 import Icon from './Icon'
+import TestPrompt from './TestPrompt'
+import { setNote } from '../lib/coach'
+import { effortText, type SpotAnswer } from '../lib/spot'
+import type { MaxEst } from '../lib/strength'
 
 interface Props {
   log: ExerciseLog
@@ -18,6 +22,10 @@ interface Props {
   onLog: (reps: number, kg: number) => void
   onUndo: () => void
   onRate: (r: Rating) => void
+  onFelt?: (r: Rating) => void
+  onLeft?: (n: number) => void
+  spot?: SpotAnswer
+  max?: MaxEst
   onSwap?: () => void
   /** The exercise to do next: shown open. Others are collapsed to one line. */
   active?: boolean
@@ -75,18 +83,20 @@ function SetEntry({ startKg, startReps, loadable, units, onLog, locked, label, u
   )
 }
 
-export default function ExerciseCard({ log, units, level, loadable, platesKg, locked, onLog, onUndo, onRate, onSwap, active = false, index = 0, note, onGear }: Props) {
+export default function ExerciseCard({ log, units, level, loadable, platesKg, locked, onLog, onUndo, onRate, onSwap, active = false, index = 0, note, onGear, onFelt, onLeft, spot, max }: Props) {
   const [openState, setOpen] = useState<boolean | undefined>(undefined)
   const ex = getExercise(log.exId)
   const done = isExerciseDone(log)
   const cur = log.sets.length
+  const ask = log.test && !locked ? (log.test.felt === undefined && cur === log.test.at ? 'felt' as const : log.test.left === undefined && cur > log.test.at ? 'left' as const : undefined) : undefined
+  const effort = effortText(log.exId, spot)
   const eq: Equipment = ex.equipment
   const advanced = log.plan.some((s) => s.kind === 'top')
   const bar = barKg(units)
   const first = log.plan[0]
   const per = eq === 'barbell' ? platesPerSide(first.kg, platesKg, bar) : null
   const unit = weightUnit(units)
-  const open = openState ?? (active || (done && !log.rating))
+  const open = openState ?? (active || !!ask || (done && !log.rating))
   const ru = repUnit(log.exId)
   const summary = `${log.plan.length} sets · ${first.reps} ${ru} ${noLoadLabel(eq, first.kg) ?? `@ ${fmtWeight(first.kg, units)}`}`
 
@@ -122,6 +132,9 @@ export default function ExerciseCard({ log, units, level, loadable, platesKg, lo
           <div className="mt-2 flex gap-2"><Button size="sm" onClick={() => onGear(true)}>Yes, I have one</Button><Button size="sm" variant="secondary" onClick={() => onGear(false)}>No</Button></div>
         </div>
       )}
+      {effort && !log.test && <p className="mt-2 text-sm font-semibold">{effort}</p>}
+      {log.base && <p className="text-sm text-muted">About 5% lighter because you train alone today. Your saved weight stays {fmtWeight(log.base.kg, units)}.</p>}
+      {max?.kg !== undefined && <Why label={`Estimated max: ${fmtMax(max.kg, units)}`}>The most you could likely lift once, worked out from your best clean sets and the reps you had left. It is an estimate, so you never have to try it.</Why>}
       {note && <p className="mt-2 rounded-2xl bg-surface2 p-3 text-sm"><span className="font-semibold">Your note: </span>{note}</p>}
       <Why>
         {log.source === 'plan'
@@ -142,9 +155,11 @@ export default function ExerciseCard({ log, units, level, loadable, platesKg, lo
         {log.plan.map((p, i) => {
           const s = log.sets[i]
           if (s) return <li key={i} className="flex min-h-9 items-center gap-2 text-sm text-accent"><Icon name="check" size={16} strokeWidth={3} />Set {i + 1}: {s.reps}{ru === 'sec' ? ' sec' : ''} × {noLoadLabel(eq, s.kg) ?? fmtWeight(s.kg, units)}</li>
+          if (i === cur && !locked && ask) return null
           if (i === cur && !locked) return (
             <li key={i}>
-              <SetEntry key={`${log.exId}-${i}`} label={`Set ${i + 1} of ${log.plan.length}${p.kind === 'top' ? ' (top set)' : p.kind === 'back' ? ' (back-off)' : ''}`}
+              {setNote(log, i) && <p className="mb-2 text-sm">{setNote(log, i)!.text}</p>}
+              <SetEntry key={`${log.exId}-${i}-${p.kg}`} label={`Set ${i + 1} of ${log.plan.length}${setNote(log, i) ? ` (${setNote(log, i)!.label.toLowerCase()})` : ''}`}
                 startKg={p.kg} startReps={p.reps} loadable={loadable} units={units} locked={locked} onLog={onLog} unit={ru} />
             </li>
           )
@@ -154,7 +169,9 @@ export default function ExerciseCard({ log, units, level, loadable, platesKg, lo
 
       {cur > 0 && !locked && <Button variant="ghost" size="sm" icon="undo" className="mt-1" onClick={onUndo}>Undo last set</Button>}
 
-      {done && (
+      {ask && onFelt && onLeft && <TestPrompt small exId={log.exId} ask={ask} onFelt={onFelt} onLeft={onLeft} />}
+
+      {done && !log.test && (
         <div className="mt-3">
           <p className="text-sm font-semibold">How did that feel?</p>
           <div className="mt-2 grid grid-cols-3 gap-2" role="group" aria-label={`Rate ${ex.name}`}>
@@ -170,7 +187,7 @@ export default function ExerciseCard({ log, units, level, loadable, platesKg, lo
       </>}
       {log.next && log.why && (
         <p role="status" className="mt-3 rounded-2xl bg-surface2 p-3 text-sm">
-          <b>Next time: {log.next.reps} {ru} @ {noLoadLabel(eq, log.next.kg) ?? fmtWeight(log.next.kg, units)}.</b>
+          <b>Next time: {log.next.reps} {ru} @ {noLoadLabel(eq, log.next.kg) ?? fmtWeight(log.next.kg, units)}.</b>{log.next.offer ? ` You earned ${fmtWeight(log.next.offer.kg, units)}.` : ''}
           <span className="mt-1 block text-muted">{log.why}</span>
         </p>
       )}

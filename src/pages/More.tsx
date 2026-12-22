@@ -14,6 +14,8 @@ import type { Goal, Level } from '../lib/types'
 import { loadChoice, saveChoice, type ThemeChoice } from '../lib/theme'
 import ReminderSettings from '../components/ReminderSettings'
 import TimeSettings from '../components/TimeSettings'
+import { testWeekOn } from '../lib/strength'
+import { ymd } from '../lib/week'
 import DataCard from '../components/DataCard'
 
 const GOALS: Goal[] = ['hard', 'lean', 'cut']
@@ -21,7 +23,8 @@ const LEVELS: Level[] = ['new', 'beginner', 'intermediate', 'advanced']
 
 export default function More() {
   const nav = useNavigate()
-  const { profile: p, units, unitsSet, setUnits, reset, connections, setAnswer, prefs, setPrefs, customPlan } = useStore()
+  const { profile: p, units, unitsSet, setUnits, reset, connections, setAnswer, prefs, setPrefs, customPlan, strength, setStrength } = useStore()
+  const testing = testWeekOn({ strength, date: ymd(new Date()) })
   const equipStep = steps.find((x) => x.id === 'equipment')!
   const [confirm, setConfirm] = useState(false)
   const [theme, setTheme] = useState<ThemeChoice>(loadChoice)
@@ -94,6 +97,13 @@ export default function More() {
           {p.level && <p className="mt-2 text-xs text-muted">{LEVEL_INFO[p.level].note}</p>}
           <div className="mt-3 border-t border-line"><Row title="Equipment you have access to" value={describe(equipStep, p, units, unitsSet)} onClick={() => nav('/quiz?edit=equipment')} /></div>
           <p className="mb-1 text-xs text-muted">Bodyweight moves are always in your plan. Pick none to build everything from bodyweight.</p>
+          {!customPlan && p.weightKg && (
+            <div className="mt-3 border-t border-line pt-3">
+              <p className="text-sm font-semibold">Find your strength week</p>
+              <p className="mt-1 text-xs text-muted">One week of careful test sets, so your weights fit you. {testing ? 'It is on this week.' : 'Good after a long break too.'}</p>
+              <Button size="sm" variant="secondary" className="mt-2" onClick={() => setStrength(testing ? {} : { since: ymd(new Date()) })}>{testing ? 'Turn it off' : 'Run it this week'}</Button>
+            </div>
+          )}
           <LinkButton to="/answers" variant="secondary" block icon="edit" className="mt-4">{p.weightKg ? 'Edit all my answers' : 'Open answers'}</LinkButton>
           {!p.weightKg && <LinkButton to="/quiz" block className="mt-2">Start quiz</LinkButton>}
         </Card>

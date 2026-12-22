@@ -4,6 +4,8 @@ import { lbToKg } from './units'
 export interface Loadout { units: Units; platesKg: number[]; dumbbellsKg: number[]; kettlebellsKg?: number[] }
 
 const EPS = 1e-6
+/** Saved weights can be a few grams off after rounding, so anything this close is the same weight. */
+export const SAME_KG = 0.01
 const r3 = (n: number) => Math.round(n * 1000) / 1000
 /** Most gyms have a 20 kg bar (45 lb in the US). */
 export const barKg = (u: Units) => (u === 'imperial' ? r3(lbToKg(45)) : 20)
@@ -65,8 +67,8 @@ export function nearest(list: number[], target: number): number {
   return best
 }
 /** The smallest loadable weight above w, or undefined when w is the heaviest. */
-export const nextAbove = (list: number[], w: number): number | undefined => list.find((x) => x > w + EPS)
-export const nextBelow = (list: number[], w: number): number | undefined => [...list].reverse().find((x) => x < w - EPS)
+export const nextAbove = (list: number[], w: number): number | undefined => list.find((x) => x > w + SAME_KG)
+export const nextBelow = (list: number[], w: number): number | undefined => [...list].reverse().find((x) => x < w - SAME_KG)
 export const isLoadable = (list: number[], w: number) => list.some((x) => Math.abs(x - w) < 0.01)
 
 /** What to show instead of "0 kg" for moves with no added weight: bodyweight, or a band. */
