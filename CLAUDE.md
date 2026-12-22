@@ -468,7 +468,7 @@ Done when:
 Dan's ask: the Workout tab is a checklist. The app recommends a workout, then a second and a third, and the person can change everything.
 
 As built:
-- "Pick your workout": Best fit for today (Recommended), Same muscles with other exercises (2nd pick), Short on time with 4 exercises (3rd pick). `recommend` in src/lib/picker.ts. With the person's own plan, that plan is always first and keeps its own order.
+- "Pick your workout": Best fit for today (Recommended), Same muscles with other exercises (2nd pick), Short on time with 4 exercises (3rd pick). `recommend` in src/lib/picker.ts. Below them, "Other: Create your own workout" starts today with an empty list (`pick: 'own'`). With the person's own plan, that plan is always first and keeps its own order.
 - "Today's exercises": tick or untick, grouped by rotation. Unticked ones stay under "Not today". Change shows the three best replacements for the same muscle. A replacement for the same muscle is remembered, the way Swap is.
 - Search by name, nickname, muscle, part of a muscle or equipment, or see all exercises by muscle with the best three marked. Exercises that need missing equipment or can bother a sore spot are last and say so, but can be added. During a workout exercises can be added, not removed.
 - Rotations (src/lib/rotation.ts): the biggest lift leads. Two heavy leg lifts, two barbell lifts and the same part of a muscle are kept apart when possible. src/data/parts.ts names the part each exercise works (long head, upper chest, side shoulders). A strength test is done first on its own with full rest.

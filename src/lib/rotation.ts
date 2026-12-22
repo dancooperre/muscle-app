@@ -1,7 +1,7 @@
 import { getExercise } from '../data/exercises'
 import { partOf } from '../data/parts'
 import {
-  DEFAULT_MOVE, DEFAULT_REST, LIGHT_REST, blockSeconds, moveAfter, circuitRest, orderCircuit, resizePlan, unlink, type Block, type Item, type Layout,
+  DEFAULT_MOVE, DEFAULT_REST, LIGHT_REST, blockSeconds, defaultLayout, moveAfter, circuitRest, orderCircuit, resizePlan, unlink, type Block, type Item, type Layout, type LayoutCtx,
 } from './blocks'
 import type { PlannedExercise } from './program'
 import { logSet, restAfter, restSeconds, startSession, swapExercise, type ExerciseLog, type SessionLog } from './session'
@@ -209,6 +209,12 @@ export function tickOn(s: SessionLog, l: Layout, log: ExerciseLog, o: { rotate: 
     if (o.rotate) ({ session, layout } = makeRotations(session, splitRotations(session, layout)))
   }
   return { session, layout: mendLight(session, layout, !!o.light) }
+}
+
+/** For a workout that started empty: a warm-up and cool-down for the muscles that are in it now. */
+export function freshEnds({ session, layout }: Day, c: LayoutCtx): Day {
+  const ends = defaultLayout(session, c).blocks, part = (p: Block['part']) => ends.filter((b) => b.part === p && b.id !== 'w-light')
+  return { session, layout: mendLight(session, { blocks: [...part('warmup'), ...layout.blocks.filter((b) => b.part === 'workout'), ...part('cooldown')] }, true) }
 }
 
 /** Trade one exercise for another before any of its sets is logged. It keeps its place and its number of sets. */

@@ -8,7 +8,7 @@ import { loadableFor, type Loadout } from './loading'
 import type { Focus } from './plan'
 import { MUSCLE_TABS, caution, findExercises, focusOfGroups, insteadOf, ranked, recommend } from './picker'
 import { generateSession, plan, usable, type GenProfile } from './program'
-import { bestFew, clash, fitRotations, groupSizes, groupUp, hasRotations, lastLogged, logInList, makeRotations, rotatedSeconds, rotationCount, runningOrder, splitRotations, testsFirst, tickOff, tickOn, trade } from './rotation'
+import { bestFew, clash, fitRotations, freshEnds, groupSizes, groupUp, hasRotations, lastLogged, logInList, makeRotations, rotatedSeconds, rotationCount, runningOrder, splitRotations, testsFirst, tickOff, tickOn, trade } from './rotation'
 import { sanitizeState } from './sanitize'
 import { startSession, toLog, type SessionLog } from './session'
 import type { Level } from './types'
@@ -34,6 +34,23 @@ const sound = (d: { session: SessionLog; layout: Layout }) => {
   expect(new Set(d.layout.blocks.map((b) => b.id)).size).toBe(d.layout.blocks.length)
 }
 const FOCI: Focus[] = ['Full body', 'Upper', 'Lower', 'Push', 'Pull', 'Legs'], LEVELS: Level[] = ['new', 'beginner', 'intermediate', 'advanced']
+
+describe('a workout they create themselves', () => {
+  const c = { gear: [], warmupMins: 10, cooldownMins: 5 }
+  it('grows from an empty list, with a warm-up and rotations that fit what is in it', () => {
+    let d = day([], 10)
+    expect(names(d)).toEqual([])
+    for (const id of ['barbell-curl', 'bench-press', 'lat-pulldown', 'back-squat', 'lateral-raise']) { d = freshEnds(tickOn(d.session, d.layout, toLog(one(id)), { rotate: true, light: true }), c); sound(d) }
+    expect(d.session.exercises).toHaveLength(5)
+    expect(names(d).every((b) => b.length >= 2)).toBe(true)
+    expect(d.layout.blocks.filter((b) => b.id === 'w-light')).toHaveLength(1)
+    expect(d.layout.blocks.some((b) => b.part === 'cooldown')).toBe(true)
+  })
+  it('an empty one is kept when the app closes', () => {
+    const s = sanitizeState({ sessions: { '2026-12-21': { ...day([]).session, pick: 'own' } } }) as { sessions: Record<string, SessionLog> }
+    expect(s.sessions['2026-12-21']).toMatchObject({ pick: 'own', exercises: [] })
+  })
+})
 
 describe('rotations', () => {
   it('puts 3 or 4 exercises in each', () => {

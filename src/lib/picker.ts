@@ -11,7 +11,7 @@ import type { PickId } from './session'
 
 // ---- three workouts to choose from ---------------------------------------------------------------------
 export interface Recommendation { id: PickId; title: string; why: string; planned: PlannedExercise[] }
-export const PICK_LABEL: Record<PickId, string> = { first: 'Recommended', second: '2nd pick', third: '3rd pick' }
+export const PICK_LABEL: Record<PickId, string> = { first: 'Recommended', second: '2nd pick', third: '3rd pick', own: 'Other' }
 
 export interface RecommendCtx {
   gp: GenProfile

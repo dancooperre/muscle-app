@@ -47,7 +47,8 @@ export interface ExerciseLog {
   home?: HomeLine
 }
 /** The first, second or third recommended workout of the day. */
-export type PickId = 'first' | 'second' | 'third'
+/** 'own' is a workout they put together themselves, starting from an empty list */
+export type PickId = 'first' | 'second' | 'third' | 'own'
 export interface HomeLine { exId: string; range: [number, number]; target: Target; plan: PlannedSet[]; first: boolean; ask?: { reps: number }; lighter?: boolean; need?: { kg: number; eq: 'kettlebells' | 'dumbbells' } }
 /** One workout. Saved to the phone after every single set. */
 export interface SessionLog {

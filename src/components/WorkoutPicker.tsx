@@ -18,16 +18,19 @@ const partText = (e: Exercise) => cap(partOf(e) ?? 'your own exercise')
 
 /** The three recommended workouts. One tap uses one. */
 export function WorkoutPicks({ list, pick, onPick, onUndo }: { list: Recommendation[]; pick: PickId; onPick: (id: PickId) => void; onUndo?: () => void }) {
-  const now = list.find((r) => r.id === pick) ?? list[0]
+  const now = pick === 'own' ? undefined : list.find((r) => r.id === pick) ?? list[0]
+  const circle = (on: boolean) => <span aria-hidden className={cx('flex size-6 shrink-0 items-center justify-center rounded-full border-2', on ? 'border-accent bg-accent text-accent-ink' : 'border-muted')}>{on && <Icon name="check" size={14} strokeWidth={3} />}</span>
+  const box = (on: boolean) => cx('flex min-h-14 w-full items-center gap-3 rounded-2xl border p-3 text-left transition active:scale-[.99]', on ? 'border-accent bg-accent/15' : 'border-line bg-surface2')
+  const make = () => { onPick('own'); setTimeout(() => document.getElementById('checklist')?.scrollIntoView({ block: 'start' }), 50) }
   return (
     <Card help="picks">
       <h2 className="text-lg font-bold">Pick your workout</h2>
       <div className="mt-3 space-y-2" role="group" aria-label="Recommended workouts">
         {list.map((r) => {
-          const on = r.id === now.id
+          const on = r.id === now?.id
           return (
-            <button key={r.id} aria-pressed={on} onClick={() => !on && onPick(r.id)} className={cx('flex min-h-14 w-full items-center gap-3 rounded-2xl border p-3 text-left transition active:scale-[.99]', on ? 'border-accent bg-accent/15' : 'border-line bg-surface2')}>
-              <span aria-hidden className={cx('flex size-6 shrink-0 items-center justify-center rounded-full border-2', on ? 'border-accent bg-accent text-accent-ink' : 'border-muted')}>{on && <Icon name="check" size={14} strokeWidth={3} />}</span>
+            <button key={r.id} aria-pressed={on} onClick={() => !on && onPick(r.id)} className={box(on)}>
+              {circle(on)}
               <span className="min-w-0 flex-1">
                 <span className="flex flex-wrap items-center gap-x-2 gap-y-1"><span className="min-w-0 break-words font-bold">{r.title}</span><span className={cx('rounded-full px-2 py-0.5 text-xs font-semibold', r.id === 'first' ? 'bg-accent text-accent-ink' : 'bg-surface text-muted')}>{PICK_LABEL[r.id]}</span></span>
                 <span className="mt-0.5 block text-sm text-muted">{r.planned.length} exercises: {r.planned.slice(0, 3).map((x) => getExercise(x.exId).name).join(', ')}{r.planned.length > 3 ? ' and more' : ''}</span>
@@ -35,9 +38,14 @@ export function WorkoutPicks({ list, pick, onPick, onUndo }: { list: Recommendat
             </button>
           )
         })}
+        <button aria-pressed={pick === 'own'} onClick={() => pick !== 'own' && make()} className={box(pick === 'own')}>
+          {circle(pick === 'own')}
+          <span className="min-w-0 flex-1"><span className="block text-sm text-muted">{PICK_LABEL.own}</span><span className="block font-bold">Create your own workout</span><span className="mt-0.5 block text-sm text-muted">Start with an empty list and add what you want.</span></span>
+        </button>
       </div>
       {onUndo && <Button variant="ghost" size="sm" icon="undo" className="mt-1" onClick={onUndo}>Undo</Button>}
-      <Why>{now.why} Change anything below. It is only a suggestion.</Why>
+      {now ? <Why>{now.why} Change anything below. It is only a suggestion.</Why>
+        : <p className="mt-3 text-sm text-muted">This one is for today. Want it every week? <Link to="/mine" className="font-semibold text-accent underline">Build your own plan</Link></p>}
     </Card>
   )
 }
@@ -127,9 +135,9 @@ export function WorkoutChecklist({ session, layout, units, gp, loadout, own, onT
       <p className="sr-only" role="status" aria-live="polite">{said}</p>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
         <h2 className="text-lg font-bold">Today's exercises</h2>
-        <p className="text-sm text-muted">{used.length} exercises · about {fmtMinutes(t.partSec.workout)}</p>
+        <p className="text-sm text-muted">{used.length ? `${used.length} ${used.length === 1 ? 'exercise' : 'exercises'} · about ${fmtMinutes(t.partSec.workout)}` : 'Nothing here yet. Tap an exercise to add it.'}</p>
       </div>
-      <div className="mt-3"><ExerciseFinder ref={box} gp={gp} loadout={loadout} used={used} first={tabOf(used[0])} replacing={swapAt >= 0 ? getExercise(replacing!).name : undefined} onCancel={() => setReplacing(undefined)} onChoose={choose} canRemove={used.length > 1} /></div>
+      <div className="mt-3"><ExerciseFinder ref={box} gp={gp} loadout={loadout} used={used} open={session.pick === 'own'} first={used[0] ? tabOf(used[0]) : undefined} replacing={swapAt >= 0 ? getExercise(replacing!).name : undefined} onCancel={() => setReplacing(undefined)} onChoose={choose} canRemove={used.length > 1} /></div>
 
       <div className="mt-3 space-y-3">
         {blocks.map((b) => {
@@ -170,6 +178,8 @@ interface FinderProps {
   used: string[]
   /** the muscle that is open when they browse */
   first?: string
+  /** show the muscles right away */
+  open?: boolean
   replacing?: string
   onCancel?: () => void
   onChoose: (exId: string) => void
@@ -179,9 +189,9 @@ interface FinderProps {
 }
 const FEW = 6
 /** The search bar, and every exercise by muscle with the best three marked. */
-export function ExerciseFinder({ gp, loadout, used, first, replacing, onCancel, onChoose, canRemove, ref }: FinderProps) {
+export function ExerciseFinder({ gp, loadout, used, first, open, replacing, onCancel, onChoose, canRemove, ref }: FinderProps) {
   const [q, setQ] = useState('')
-  const [tab, setTab] = useState<string | undefined>()
+  const [tab, setTab] = useState<string | undefined>(open ? first ?? 'chest' : undefined)
   const [all, setAll] = useState(false)
   const found = useMemo(() => findExercises(q, gp, loadout), [q, gp, loadout])
   const browse = useMemo(() => (tab ? ranked(tab, gp, loadout) : []), [tab, gp, loadout])

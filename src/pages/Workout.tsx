@@ -7,7 +7,7 @@ import GymMode from '../components/GymMode'
 import { TimeBanner } from '../components/TimeBanner'
 import { ExerciseFinder, WorkoutChecklist, WorkoutPicks } from '../components/WorkoutPicker'
 import { focusOfGroups, recommend, type Recommendation } from '../lib/picker'
-import { fitRotations, hasRotations, lastLogged, logInList, makeRotations, restNow, rotatedSeconds, runningOrder, splitRotations, tickOff, tickOn, trade } from '../lib/rotation'
+import { fitRotations, hasRotations, lastLogged, logInList, makeRotations, restNow, rotatedSeconds, runningOrder, splitRotations, tickOff, freshEnds, tickOn, trade } from '../lib/rotation'
 import { groupsOfDay } from '../lib/week'
 import StartScreen from '../components/StartScreen'
 import FixWorkout from '../components/FixWorkout'
@@ -223,6 +223,7 @@ export default function Workout() {
     const t = targetAfter(next.exercises[i])
     if (t && !next.deload && latest) setProgress(id, t)
   }
+  const making = view.pick === 'own' && !session
   const editDay = (f: (x: SessionLog, l: Layout) => { session: SessionLog; layout: Layout }) => { setBefore(undefined); const r = f(view, layout); putSession({ ...r.session, layout: r.layout }) }
   /** An exercise the way the app would plan it today. */
   const planOne = (id: string): PlannedExercise => {
@@ -232,10 +233,14 @@ export default function Workout() {
   const choosePick = (id: PickId) => {
     setBefore(stored)
     const rec = recs.find((x) => x.id === id)
-    if (id === 'first' || !rec) dropDraft(date)
+    if (id === 'own') putSession(drafted([], 'own'))
+    else if (id === 'first' || !rec) dropDraft(date)
     else putSession(drafted(rec.planned, id))
   }
-  const tickExercise = (id: string) => editDay((x, l) => tickOn(x, l, x.off?.find((e) => e.exId === id) ?? toLog(planOne(id)), { rotate, light: !cday }))
+  const tickExercise = (id: string) => editDay((x, l) => {
+    const r = tickOn(x, l, x.off?.find((e) => e.exId === id) ?? toLog(planOne(id)), { rotate, light: !cday })
+    return making ? freshEnds(r, lctx) : r
+  })
   const tradeExercise = (i: number, id: string) => {
     const cur = view.exercises[i], from = cur.swappedFrom ?? cur.exId
     editDay((x, l) => trade(x, l, i, planOne(id)))
@@ -284,7 +289,7 @@ export default function Workout() {
   const restFor = session && lastLogged(session)
 
   return (
-    <Screen title={`${day.label ?? `${day.focus} workout`}${day.light ? ' (light)' : ''}`} kicker={`${when} · ${greet(p.name)}`}
+    <Screen title={making ? 'Your own workout' : `${day.label ?? `${day.focus} workout`}${day.light ? ' (light)' : ''}`} kicker={`${when} · ${greet(p.name)}`}
       subtitle={deload ? `Deload week ${weekNo}` : `Week ${weekNo}`}>
       {session && <RestTimer
         endsAt={session.restEndsAt}
@@ -351,18 +356,19 @@ export default function Workout() {
               <Stat label="Exercises" value={preview.length} />
               <Stat label="Sets" value={preview.reduce((n, e) => n + e.plan.length, 0)} />
             </div>
-            <Button size="lg" block className="mt-4" icon="bolt" data-help="gym" onClick={() => { unlockAudio(); setStarting('gym') }}>Start gym mode</Button>
-            <Button variant="secondary" block className="mt-2" onClick={() => setStarting('list')}>Start in list view</Button>
+            {preview.length === 0 && <p className="mt-3 text-sm">Add at least one exercise below, then start.</p>}
+            <Button size="lg" block disabled={preview.length === 0} className="mt-4" icon="bolt" data-help="gym" onClick={() => { unlockAudio(); setStarting('gym') }}>Start gym mode</Button>
+            <Button variant="secondary" block disabled={preview.length === 0} className="mt-2" onClick={() => setStarting('list')}>Start in list view</Button>
             {stored && <Button variant="ghost" block size="sm" className="mt-1" onClick={() => dropDraft(date)}>Reset my changes</Button>}
-            <Why>Built from your level ({p.level}), your equipment, your sore spots, and your times: {times.warmup} min warm-up, {times.workout} min workout, {times.cooldown} min cool-down. Smaller exercises drop first if time is short, and the big lifts stay.{hasRotations(layout) ? ' Exercises for different muscles rotate, so one muscle rests while the next one works.' : ''} Rep ranges: 6-10 on big lifts, 8-12 on the rest.</Why>
+            <Why>{making ? 'You choose the exercises. We fill in sets, reps and weights from your level and your equipment, and you can change those too. ' : ''}Built from your level ({p.level}), your equipment, your sore spots, and your times: {times.warmup} min warm-up, {times.workout} min workout, {times.cooldown} min cool-down. Smaller exercises drop first if time is short, and the big lifts stay.{hasRotations(layout) ? ' Exercises for different muscles rotate, so one muscle rests while the next one works.' : ''} Rep ranges: 6-10 on big lifts, 8-12 on the rest.</Why>
           </Card>
           {date === todayStr && <DayCheckCard workout />}
-          <WorkoutChecklist key={`${date}-${stored?.pick ?? 'first'}`} session={view} layout={layout} units={units} gp={gp} loadout={loadout} own={!!cday}
-            onTick={tickExercise} onUntick={(i) => editDay((x, l) => tickOff(x, l, i))} onTrade={tradeExercise} onRotate={setRotate} />
-          <div data-help="table">
+          <div id="checklist" className="scroll-mt-4"><WorkoutChecklist key={`${date}-${stored?.pick ?? 'first'}`} session={view} layout={layout} units={units} gp={gp} loadout={loadout} own={!!cday}
+            onTick={tickExercise} onUntick={(i) => editDay((x, l) => tickOff(x, l, i))} onTrade={tradeExercise} onRotate={setRotate} /></div>
+          {preview.length > 0 && <div data-help="table">
             <Button variant="secondary" block aria-expanded={details} icon={details ? 'up' : 'down'} onClick={() => setDetails(!details)}>Sets, rest and times</Button>
             {details && <div className="mt-3"><DayTable session={view} layout={layout} prefs={prefs} units={units} live={false} locked={false} onEdit={editDay} onPrefs={setPrefs} onLogNext={logNext} /></div>}
-          </div>
+          </div>}
           {date === todayStr && (liftOpen
             ? <ActivityLogCard days={wk.days} lifting onSaved={() => setLiftOpen(false)} />
             : <div className="grid gap-2"><Button variant="ghost" size="sm" onClick={() => setLiftOpen(true)}>I already lifted today</Button><SpentButton /></div>)}
