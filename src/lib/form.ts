@@ -52,6 +52,7 @@ export const MEASURE: Record<Quantity, (f: Frame, k: Side, size: number) => numb
   elbowLift: (f, k, size) => (f.p[J.shoulder + k].y - f.p[J.elbow + k].y) / size, // 0 is an elbow as high as the shoulder
   elbowLifts: (f, _k, size) => (f.p[11].y + f.p[12].y - f.p[13].y - f.p[14].y) / 2 / size,
   elbowsApart: (f, _k, size) => Math.abs(f.p[11].y - f.p[13].y - f.p[12].y + f.p[14].y) / size,
+  hang: (f, k, size) => (f.p[J.shoulder + k].y - f.p[J.wrist + k].y) / size, // how far the shoulders hang below the hands
   // low in a split squat the front thigh is always the flatter one, also when the follower mixes up the legs
   frontThigh: (f, _k, size) => Math.min(MEASURE.thigh(f, 0, size), MEASURE.thigh(f, 1, size)),
   hipTilt: (f) => (f.p[23].y - f.p[24].y) / Math.max(1e-6, dist(f.p[23], f.p[24])),
@@ -59,7 +60,7 @@ export const MEASURE: Record<Quantity, (f: Frame, k: Side, size: number) => numb
 /** The points a plan has to see: only the closest side of the body from the side, both from the front. */
 const sees = (f: Frame, plan: FormPlan, view: View, k: Side) => plan.need.every((j) => (view === 'front' ? Math.min(f.p[J[j]].v, f.p[J[j] + 1].v) : f.p[J[j] + k].v) >= SURE)
 const near = (f: Frame[], plan: FormPlan): Side => { const sum = (k: number) => f.reduce((a, x) => a + plan.need.reduce((b, j) => b + x.p[J[j] + k].v, 0), 0); return sum(0) >= sum(1) ? 0 : 1 }
-const lying = (f: Frame, k: Side) => { const a = MEASURE.lean(f, k, 1); return a > 50 && a < 130 }
+const lying = (f: Frame, k: Side) => { const a = MEASURE.lean(f, k, 1); return a > 50 && a < 140 }
 
 /** Is the body in the picture, from the right side and in the right place to start? */
 export function ready(f: Frame | undefined, plan: FormPlan, view: View): 'yes' | 'unseen' | 'down' | View {

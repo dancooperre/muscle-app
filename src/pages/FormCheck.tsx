@@ -29,7 +29,7 @@ export default function FormCheck() {
 
 const REPS = 3, LONGEST = 60 // seconds
 const NO_CAMERA = { denied: 'The camera is turned off for this app. You can allow it in your browser settings, or pick a video you already have.', none: 'No camera was found. You can pick a video you already have.', failed: 'The camera did not start. Another app may be using it.' }
-const HELP = { unseen: 'Step back until I can see your whole body.', side: 'Turn sideways to the phone.', front: 'Face the phone.', down: 'Get into the push-up position.' }
+const HELP = { unseen: 'Step back until I can see your whole body.', side: 'Turn sideways to the phone.', front: 'Face the phone.' }
 interface Still { t: number; pic: string }
 interface Taken { result: Checked; still?: { pic: string; frame: Frame; ring: number }; before?: string }
 
@@ -169,7 +169,7 @@ function Film({ plan, view, setup, friend, say, beeps, onEnd, onStop }: FilmProp
         if (c) { if (c.width !== v.videoWidth) { c.width = v.videoWidth; c.height = v.videoHeight } c.getContext('2d')?.clearRect(0, 0, c.width, c.height); draw(c, f) }
         if (mode === 'find') {
           const r = ready(f, plan, view)
-          if (r !== 'yes') { since = undefined; return tell(HELP[r], now) }
+          if (r !== 'yes') { since = undefined; return tell(r === 'down' ? plan.lying ?? HELP.unseen : HELP[r], now) }
           since ??= now
           if (now - since > 800) { mode = 'count'; begin = now + 3000; setLine('I see you. Get ready.'); say('I see you. Get ready.') }
         } else if (mode === 'count') {
