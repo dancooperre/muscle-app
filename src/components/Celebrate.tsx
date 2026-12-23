@@ -39,7 +39,7 @@ function Party({ top, others, b, onClose }: { top: Badge; others: Badge[]; b: Re
     return () => { document.removeEventListener('keydown', key); back?.focus?.() }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const months = top.kind === 'time' ? Number(top.id.split(':')[1]) : 0, start = startDate(b.source)
-  const best = top.kind === 'best' ? firstBest(liftHistory(b.source.sessions, b.source.logs)) : undefined
+  const best = top.kind === 'best' ? firstBest(liftHistory(b.source.sessions, b.source.logs, b.source.typedMax)) : undefined
   // sharing is for adults, and only sends the words they see here
   const canShare = !isMinor(profile) && top.size === 'big' && typeof navigator.share === 'function'
   const share = () => navigator.share({ text: `${top.name}. ${top.text}` }).then(() => setShared(true)).catch(() => undefined)

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { artFor, artUrl, nickFor } from '../data/badgeart'
 import { getExercise } from '../data/exercises'
 import { earned, story, timeTrack, workoutDates, workoutTrack, type Badge, type Track } from '../lib/milestones'
+import { gainBadges } from '../lib/gains'
 import { ymd } from '../lib/week'
 import { fmtWeight } from '../lib/units'
 import { useStore } from '../store'
@@ -9,11 +10,11 @@ import { cx } from './ui'
 
 /** Badges earned and how close the next ones are, the same everywhere. */
 export function useBadges() {
-  const { sessions, logs, weights, planner } = useStore()
+  const { sessions, logs, weights, planner, typedMax } = useStore()
   return useMemo(() => {
-    const s = { sessions, logs, weights, planner }, today = ymd(new Date()), total = workoutDates(s).length
-    return { source: s, today, total, list: earned(s, today), workouts: workoutTrack(total), time: timeTrack(s, today) }
-  }, [sessions, logs, weights, planner])
+    const s = { sessions, logs, weights, planner, typedMax }, today = ymd(new Date()), total = workoutDates(s).length
+    return { source: s, today, total, list: earned(s, today), gains: gainBadges(s, today), workouts: workoutTrack(total), time: timeTrack(s, today) }
+  }, [sessions, logs, weights, planner, typedMax])
 }
 
 const PIC = { small: 'size-12', medium: 'size-14', big: 'size-20' }

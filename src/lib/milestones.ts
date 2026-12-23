@@ -1,3 +1,4 @@
+import { gainBadges } from './gains'
 import { getExercise } from '../data/exercises'
 import { liftHistory, type Best } from './records'
 import type { SessionLog } from './session'
@@ -8,7 +9,7 @@ import { addDays, parseYmd, weekdayIndex, ymd, type ActivityLog } from './week'
  * Body weight is never a milestone. Both ladders are worked out by a rule, so there is always a next one.
  */
 export type Size = 'small' | 'medium' | 'big'
-export interface Badge { id: string; kind: 'workouts' | 'time' | 'best'; name: string; text: string; size: Size; date: string }
+export interface Badge { id: string; kind: 'workouts' | 'time' | 'best' | 'gain' | 'steady'; name: string; text: string; size: Size; date: string }
 
 // ---- the two ladders ----------------------------------------------------------------------------
 const FIRST = [1, 10, 25, 50, 100, 250, 500, 750, 1000]
@@ -45,7 +46,7 @@ export const timeName = (m: Mark) => (m.months === 1 ? '1 month' : m.months < 12
 export const timeText = (m: Mark) => (m.months === 1 ? 'One month in. You are building something.' : m.months < 12 ? 'Half a year of training. See how far you came.' : `Congrats, you made it to the end of your ${ordinal(m.months / 12)} year.${METAL[m.months / 12] ? ` This is the ${METAL[m.months / 12]} badge.` : ''}`)
 
 // ---- what one person did --------------------------------------------------------------------------
-export interface Source { sessions: Record<string, SessionLog>; logs: ActivityLog[]; weights: Record<string, number>; planner: { since?: string } }
+export interface Source { sessions: Record<string, SessionLog>; logs: ActivityLog[]; weights: Record<string, number>; planner: { since?: string }; /** maxes they typed themselves */ typedMax?: readonly { exId: string; date: string; kg: number; reps: number }[] }
 /** The days with a finished workout or a logged lift, oldest first. */
 export function workoutDates(s: Pick<Source, 'sessions' | 'logs'>): string[] {
   return [...new Set([...Object.values(s.sessions).filter((x) => x.finishedAt && x.exercises.some((e) => e.sets.length)).map((x) => x.date), ...s.logs.filter((l) => l.lift).map((l) => l.date)])].sort()
@@ -84,10 +85,11 @@ function timeBadges(start: string, dates: string[], today: string): Badge[] {
 
 /** Everything earned so far, oldest first. */
 export function earned(s: Source, today: string): Badge[] {
-  const dates = workoutDates(s).filter((d) => d <= today), start = startDate(s), best = firstBest(liftHistory(s.sessions, s.logs))
+  const dates = workoutDates(s).filter((d) => d <= today), start = startDate(s), best = firstBest(liftHistory(s.sessions, s.logs, s.typedMax))
   return [
     ...countsUpTo(dates.length).map((n): Badge => ({ id: `workouts:${n}`, kind: 'workouts', name: countName(n), text: countText(n), size: countSize(n), date: dates[n - 1] })),
     ...(best ? [{ id: 'best', kind: 'best', name: 'First personal best', text: `You beat your old best on ${getExercise(best.exId).name}.`, size: 'small', date: best.date } satisfies Badge] : []),
+    ...gainBadges(s, today).flatMap(({ date, how: _, left: __, ...b }): Badge[] => (date ? [{ ...b, date }] : [])),
     ...(start ? timeBadges(start, dates, today) : []),
   ].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
 }

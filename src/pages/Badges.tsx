@@ -1,5 +1,5 @@
 import Road, { NextUp } from '../components/Road'
-import { TrackBar, useBadges } from '../components/badges'
+import { Medal, TrackBar, useBadges } from '../components/badges'
 import { Card, LinkButton, Screen, SectionTitle, Why } from '../components/ui'
 import { startDate } from '../lib/milestones'
 import { sections } from '../lib/timeline'
@@ -19,6 +19,14 @@ export default function Badges() {
         <div className="space-y-6"><TrackBar track={b.workouts} title="Next workout badge" />{b.time && <TrackBar track={b.time} title="Next time badge" />}</div>
         <Why>We count the days you train, so your total never goes down. Rest days and weeks off take nothing away. A year counts when it has at least 12 workouts.</Why>
       </Card>
+      {start && <div>
+        <SectionTitle>Badges for gains</SectionTitle>
+        <Card help="gains" className="py-2!">
+          <ul className="divide-y divide-line">{[...b.gains.filter((x) => !x.date), ...b.gains.filter((x) => x.date).reverse()].map((x) => (
+            <li key={x.id} className="flex items-center gap-3 py-3"><Medal badge={x} locked={!x.date} className="size-16" /><p className="min-w-0 flex-1"><span className="block font-bold leading-tight">{x.name}</span><span className="block text-sm text-muted">{x.date ? x.text : x.how}</span>{(x.date || x.left) && <span className="block text-sm font-semibold text-accent">{x.date ? `Earned ${when(x.date)}` : x.left}</span>}</p></li>
+          ))}</ul>
+        </Card>
+      </div>}
       {b.list.length > 0 && <LinkButton to="/story" block icon="trophy">See my whole story</LinkButton>}
       {!now && done && <Card><p className="text-sm">Your first badge comes with your first workout.</p><LinkButton to="/workout" size="sm" className="mt-3">Go to my workout</LinkButton></Card>}
       {now && <div>
