@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import { ExtraList, FoodList } from '../components/SeasonExtras'
-import { SeasonAsk } from '../components/SeasonCard'
+import SeasonCard from '../components/SeasonCard'
 import ResultSheet from '../components/ResultSheet'
 import MealIdeas from '../components/MealIdeas'
 import { SeasonFields, SportFields, pickOf, type Draft } from '../components/SportPicker'
@@ -13,7 +13,7 @@ import { openGoals } from '../lib/goals'
 import { GOAL_LABEL, weeklyGainRange } from '../lib/nutrition'
 import { bestPlan } from '../lib/plans'
 import { behindOf, showResult, standing, testsFor } from '../lib/results'
-import { PHASE, WHY, seasonDue } from '../lib/season'
+import { PHASE, WHY } from '../lib/season'
 import { isMinor } from '../lib/shakes'
 import { sportText } from '../lib/sportplan'
 import { shortDate } from '../lib/timeset'
@@ -71,8 +71,7 @@ export default function FullPlanPage() {
     <Screen kicker={edit ? 'This would be your plan' : 'Your full plan'} title={text ? `${GOAL_LABEL[q.goal]}, for ${text.charAt(0).toLowerCase()}${text.slice(1)}` : GOAL_LABEL[q.goal]} subtitle={!edit && fullPlan ? `Since ${day(fullPlan.since)}${hide ? '' : `, when you weighed ${fmtWeight(fullPlan.kg, units)}`}` : undefined} action={back}>
       {edit && <Card tone="hero"><p className="text-sm">Look it over. Nothing changes until you say yes, and your workout days stay the same.</p><div className="mt-3 flex flex-wrap gap-2"><Button onClick={use}>Use this plan</Button><Button variant="secondary" onClick={() => { setSee(false); top() }}>Change something</Button></div></Card>}
       {!edit && undo && <Card tone="hero"><p role="status" className="font-bold">Your workouts and food follow this now.</p><div className="mt-3 flex flex-wrap gap-2"><LinkButton to="/plan" size="sm" variant="primary">See today</LinkButton><Button size="sm" variant="ghost" icon="undo" onClick={() => { setTuning(undo.tuning, undo.profile); setFullPlan(undo.full); setUndo(undefined); setGoal(undo.profile.goal); setPlays(!!undo.profile.sport); setDraft(undo.profile.sport ?? {}); setEdit(!undo.full); top() }}>Undo</Button></div></Card>}
-      {!edit && q.sport && seasonDue(q.sport, today) && <SeasonAsk pick={q.sport} today={today} />}
-      {!edit && q.sport && !q.sport.season && <Card tone="hero"><p className="text-sm">Tell us if you are in season, and this plan fits it.</p><Button size="sm" className="mt-3" onClick={() => { setDraft(q.sport ?? {}); setPlays(true); setEdit(true); top() }}>Tell us</Button></Card>}
+      {!edit && <SeasonCard />}
 
       <div className="space-y-3">
         <SectionTitle>The weeks ahead</SectionTitle>

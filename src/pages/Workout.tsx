@@ -36,6 +36,7 @@ import type { GearId } from '../data/gear'
 import WeekStrip from '../components/WeekStrip'
 import Icon from '../components/Icon'
 import ExerciseCard from '../components/ExerciseCard'
+import SeasonCard from '../components/SeasonCard'
 import RestTimer from '../components/RestTimer'
 import { weekArgs } from '../lib/weekargs'
 import { addDays, parseYmd, planWeek, weekKey, ymd } from '../lib/week'
@@ -101,6 +102,7 @@ export default function Workout() {
     const cardio = rest.cardio ? cardioSession(rest.cardio, { gentle: p.goal === 'cut' && isHeavyBeginner(p), week: weekNo, gear: cardioGear(p) }) : undefined
     return (
       <Screen title={cardio ? cardio.title : 'Rest day'} kicker={`${rest.date === todayStr ? 'Today' : `${rest.name} ${rest.date.slice(5)}`} · ${greet(p.name)}`} subtitle={deload ? `Deload week ${weekNo}` : `Week ${weekNo}`}>
+        <SeasonCard />
         {strip(rest.date)}
         <Card>
           <p className="font-semibold">{cardio ? `${cardio.mins} min: ${cardio.options.join(', ')}` : 'No workout planned'}</p>
@@ -332,6 +334,7 @@ export default function Workout() {
   return (
     <Screen title={making ? 'Your own workout' : `${day.label ?? `${day.focus} workout`}${day.light ? ' (light)' : ''}`} kicker={`${when} · ${greet(p.name)}`}
       subtitle={deload ? `Deload week ${weekNo}` : `Week ${weekNo}`}>
+      {!making && !(session && isStarted(session)) && <SeasonCard />}
       {session && <RestTimer
         endsAt={session.restEndsAt}
         total={restFor === undefined ? 90 : restNow(session, layoutOf(session, lctx), restFor)}

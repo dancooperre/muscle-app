@@ -36,6 +36,9 @@ export const preWeek = (s: Pick2, today: string): number => (s?.turn && phaseOf(
 /** The day they gave is here. Nothing switches before they say so. */
 export const seasonDue = (s: Pick2, today: string): boolean => !!s?.season && !!s.turn && s.turn <= today
 
+/** One tap on the switch. The old date was about the other season, so it goes. `back` is the date they had before, if it is still ahead. */
+export const switchSeason = (pick: SportPick, season: Season, back: string | undefined, today: string): SportPick => ({ ...pick, season, turn: back && back > today ? back : undefined })
+
 type P = Partial<Profile>
 /** More: one more set on the big lifts. Less: 2 sets of fewer exercises. Only for workouts they asked to have built for their sport. */
 export type Volume = 'more' | 'less'

@@ -266,6 +266,7 @@ export default function Plan() {
   return (
     <Screen title={greet(p.name)} kicker={dateLine} subtitle={`Week ${weekNo}${deload ? ' · deload' : ''} · ${split.name}`}
       action={<LinkButton to="/more" variant="secondary" size="sm" aria-label="Settings" icon="more">{''}</LinkButton>}>
+      <SeasonCard />
       {/* what they put first comes first, then anything that needs an answer */}
       {part(first)}
       <ReminderBanner p={p} />
@@ -273,7 +274,6 @@ export default function Plan() {
       <BirthdayCard />
       <WelcomeBack />
       <TimeBanner compact />
-      <SeasonCard />
 
       {needsCheckin && (
         <Card tone={isSunday ? 'hero' : 'default'}>

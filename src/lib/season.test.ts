@@ -3,7 +3,7 @@ import { TESTS, testOf } from '../data/tests'
 import { SPORTS } from '../data/sports'
 import { blocksFor, cleanFull, liftText, sizeGoal, weightOn, workWeek, type WorkSource } from './fullplan'
 import { addResult, aimFor, behindOf, cleanResults, compared, dropResult, example, readResult, standing } from './results'
-import { extrasFor, foodFor, phaseOf, plusDays, preWeek, seasonDue, volumeFor, type Phase } from './season'
+import { extrasFor, foodFor, phaseOf, plusDays, preWeek, seasonDue, switchSeason, volumeFor, type Phase } from './season'
 import { cleanSport } from './sportplan'
 import type { Profile } from './types'
 
@@ -34,6 +34,11 @@ describe('seasons', () => {
       expect(ids).toContain('run'); expect(ids).toContain('rest')
       if (age < 18) expect(foodFor(q, phase, true).join(' ')).not.toMatch(/\d+ g\b|kcal|calorie/)
     }
+  })
+  it('switches in one tap, and tapping back brings a coming date back', () => {
+    const turn = plusDays(today, 60), was = { ...sport, turn }, now = switchSeason(was, 'in', undefined, today)
+    expect(now).toEqual({ ...sport, season: 'in', turn: undefined }); expect(volumeFor({ ...p, sport: now }, today)).toBe('less')
+    expect(switchSeason(now, 'off', turn, today)).toEqual(was); expect(switchSeason(now, 'off', today, today).turn).toBeUndefined()
   })
   it('keeps only a real season and day', () => {
     expect(cleanSport({ ...sport, turn: '2027-08-20' })).toEqual({ ...sport, turn: '2027-08-20' })
