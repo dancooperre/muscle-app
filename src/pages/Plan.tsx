@@ -22,6 +22,7 @@ import { fmtWeight } from '../lib/units'
 import { greet } from '../lib/name'
 import { planIcs } from '../lib/reminders'
 import { googleClientId } from '../lib/google'
+import { AutoSync } from '../components/AutoCalendar'
 import { useWeekSync } from '../lib/useWeekSync'
 import { downloadIcs } from '../lib/ics'
 import { isStarted } from '../lib/session'
@@ -310,9 +311,10 @@ export default function Plan() {
 /** The week in Google Calendar when it is connected, or as a calendar file with an alert for every reminder they chose. */
 function WeekFile({ p, days }: { p: Profile; days: DayPlan[] }) {
   const { input, full } = useSchedule(p), cal = useWeekSync(p), dates = days.map((d) => d.date)
+  if (cal.google && cal.auto) return <AutoSync p={p} />
   if (cal.google) return (
     <>
-      <Button variant="secondary" block icon="calendar" className="mt-2" disabled={cal.working} onClick={() => void cal.sync(days)}>{cal.working ? 'One moment' : cal.has(dates) ? 'Update my Google Calendar' : 'Add this week to my Google Calendar'}</Button>
+      <Button variant="secondary" block icon="calendar" className="mt-2" disabled={cal.working} onClick={() => void cal.sync(days)}>{cal.working ? 'One moment' : cal.has(dates) ? 'Update this week in my Google Calendar' : 'Add this week to my Google Calendar'}</Button>
       <p role="status" className="mt-1 text-sm text-muted">{cal.msg}</p>
     </>
   )

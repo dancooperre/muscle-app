@@ -8,6 +8,8 @@ import { addDays } from './week'
 
 /** Kept for this visit only, never saved: when they are busy in the next week. */
 let known: Span[] | undefined
+/** One at a time, so two screens never add the same workout twice. */
+let queue: Promise<unknown> = Promise.resolve()
 
 /** Their calendar: really connected for Google (when the app has a client ID), a calendar file for everyone else. */
 export function useCalendar(p: Partial<Profile>) {
@@ -35,11 +37,13 @@ export function useCalendar(p: Partial<Profile>) {
    */
   const add = async (events: PlannedEvent[], dates: string[] = []) => {
     if (!google) { downloadIcs('muscle-app-workouts.ics', buildIcs(events.map((e) => e.event))); setMsg('Calendar file downloaded. Open it to add the alerts to your calendar.'); return true }
-    return !!(await run(async () => {
+    const mine = queue.then(() => run(async () => {
       await syncEvents(dates, events, () => useStore.getState().planner.slots, (date, slot) => setPlanner((x) => ({ slots: { ...x.slots, [date]: slot } })))
-      setMsg(events.length === 1 ? 'Added to your Google Calendar.' : `${events.length} workouts added to your Google Calendar.`)
+      setMsg(!events.length ? 'Your Google Calendar is up to date.' : events.length === 1 ? 'Added to your Google Calendar.' : `${events.length} workouts added to your Google Calendar.`)
       return true
     }))
+    queue = mine
+    return !!(await mine)
   }
   return { google, wants: p.calendar !== 'none' && p.calendar !== undefined, /** they said yes to adding every week by itself */ auto: !!planner.autoCal, busy, working, msg, check, add }
 }

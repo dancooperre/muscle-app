@@ -176,25 +176,60 @@ test("what's new is shown once after an update", async ({ page }) => {
   await expect(card).toHaveCount(0)
 })
 
-test('one yes, and the Sunday plan goes in Google Calendar', async ({ page }) => {
-  const added: string[] = []
+/** The test tool's own scripts count as a tap in Chromium. Real phones have none when the app has just opened. */
+const noTapYet = (page: Page) => page.addInitScript(() => Object.defineProperty(navigator, 'userActivation', { value: { isActive: false } }))
+
+test('one yes, and the week goes in Google Calendar without a button', async ({ page }) => {
+  const calls: string[] = []; let n = 0
+  await noTapYet(page)
   // a pretend Google: nothing leaves this computer
-  await page.route('https://accounts.google.com/gsi/client', (r) => r.fulfill({ contentType: 'text/javascript', body: "window.google={accounts:{oauth2:{initTokenClient:(c)=>({requestAccessToken(){c.callback({access_token:'t'})}})}}}" }))
+  await page.route('https://accounts.google.com/gsi/client', (r) => r.fulfill({ contentType: 'text/javascript', body: "window.signins=0;window.google={accounts:{oauth2:{initTokenClient:(c)=>({requestAccessToken(){window.signins++;window.deny?c.error_callback({type:'popup_closed'}):c.callback({access_token:'t'})}})}}}" }))
   await page.route('https://www.googleapis.com/**', (r) => {
-    if (r.request().url().endsWith('/events')) added.push(r.request().postDataJSON().summary)
-    return r.fulfill({ json: { id: `e${added.length}` } })
+    const m = r.request().method(), u = r.request().url()
+    if (!u.endsWith('freeBusy') && m !== 'GET') calls.push(m)
+    return m === 'DELETE' ? r.fulfill({ status: 204 }) : r.fulfill({ json: m === 'GET' ? { items: [] } : { id: u.split('/events/')[1] ?? `e${++n}` } })
   })
-  await open(page, '/checkin', { profile: { ...person, calendar: 'google' } })
-  await page.getByLabel('Add my workouts to my Google Calendar every Sunday').check()
+  const quiet = page.getByText('Your workouts are saved to your Google Calendar.')
+  await open(page, '/more', { profile: { ...person, calendar: 'google' } })
+  // the yes itself saves this week and next week
+  await page.getByLabel('Save my workouts to my Google Calendar every week').check()
+  await expect(page.getByText('8 workouts added to your Google Calendar.')).toBeVisible()
+  await expect(page.getByRole('button', { name: /Only add this week/ })).toHaveCount(0)
   await fits(page)
+  expect(calls).toEqual(Array(8).fill('POST'))
+  // looking at the plan adds nothing twice and shows no button
+  await page.goto('/#/plan')
+  await expect(quiet).toBeVisible()
+  await expect(page.getByRole('button', { name: /(Add|Update).* my (Google )?Calendar/i })).toHaveCount(0)
+  await page.waitForTimeout(500)
+  expect(calls).toHaveLength(8)
+  // opened again later: signed out and the usual time changed, so the next tap moves all 8
+  await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('muscle-app')!); s.state.prefs = { ...s.state.prefs, startTime: '19:00' }; localStorage.setItem('muscle-app', JSON.stringify(s)) })
+  await page.reload()
+  await expect(page.getByText('Your next tap here saves it')).toBeVisible()
+  await page.waitForTimeout(500)
+  expect(calls).toHaveLength(8)
+  await page.getByRole('button', { name: 'Next week' }).click()
+  await expect(quiet).toBeVisible()
+  expect(calls.slice(8)).toEqual(Array(8).fill('PATCH'))
+  expect(await page.evaluate(() => (window as any).signins)).toBe(1)
+  // the Sunday plan too, once
+  await page.goto('/#/checkin')
   await page.getByRole('button', { name: 'Use this plan for next week' }).click()
   await expect(page).toHaveURL(/plan/)
-  expect(added).toHaveLength(4)
-  expect((await saved(page)).planner.autoCal).toBe(true)
-  // and from Settings, without looking for next week: this week is new, next week is only updated
-  await page.goto('/#/more')
-  await page.getByRole('button', { name: /workouts (to|in) Google Calendar/ }).click()
-  await expect(page.getByText('8 workouts added to your Google Calendar.')).toBeVisible()
-  expect(added).toHaveLength(8)
-  await fits(page)
+  await expect(quiet).toBeVisible()
+  await page.waitForTimeout(500)
+  expect(calls.slice(16)).toEqual(Array(4).fill('PATCH'))
+})
+
+test('a closed Google sign-in asks once, then waits', async ({ page }) => {
+  await noTapYet(page)
+  await page.route('https://accounts.google.com/gsi/client', (r) => r.fulfill({ contentType: 'text/javascript', body: "window.signins=0;window.google={accounts:{oauth2:{initTokenClient:(c)=>({requestAccessToken(){window.signins++;c.error_callback({type:'popup_closed'})}})}}}" }))
+  await open(page, '/plan', { profile: { ...person, calendar: 'google' }, planner: { times: {}, slots: {}, asked: {}, autoCal: true } })
+  await expect(page.getByText('Your next tap here saves it')).toBeVisible()
+  await page.getByRole('button', { name: 'Next week' }).click()
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible()
+  await page.getByRole('button', { name: 'This week' }).click()
+  await page.waitForTimeout(300)
+  expect(await page.evaluate(() => (window as any).signins)).toBe(1)
 })

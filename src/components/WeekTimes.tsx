@@ -25,7 +25,7 @@ export default function WeekTimes({ p, days, full, disabled, onAccept }: { p: Pr
     // the plan is always saved, also when the calendar does not answer
     const ok = !cal.auto || byHand || (await cal.add(work.map((d) => ({ date: d.date, ...slots[d.date], event: eventOf(d) })), days.map((d) => d.date)))
     onAccept(slots)
-    if (!ok) toast('Your week is saved, but not in Google Calendar yet. On Plan, open Next week and tap the calendar button.')
+    if (!ok) toast('Your week is saved, but not in Google Calendar yet. Tap Try again on Plan, under your week.')
     else if (cal.auto && cal.google) toast(`Your week is saved, and ${work.length} ${work.length === 1 ? 'workout is' : 'workouts are'} in your Google Calendar.`)
   }
   return (

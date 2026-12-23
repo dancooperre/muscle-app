@@ -24,7 +24,7 @@ import UpdateCard from '../components/UpdateApp'
 import { sportText } from '../lib/sportplan'
 import Testing from '../components/Testing'
 import DataCard from '../components/DataCard'
-import AutoCalendar, { CalendarNow } from '../components/AutoCalendar'
+import AutoCalendar, { CalendarSetting } from '../components/AutoCalendar'
 
 const LEVELS: Level[] = ['new', 'beginner', 'intermediate', 'advanced']
 
@@ -161,7 +161,7 @@ export default function More() {
             </div>
           ))}
         </Card>
-        <div className="mt-2"><AutoCalendar p={p} />{isComplete(p) && <CalendarNow p={p} />}</div>
+        <div className="mt-2">{isComplete(p) ? <CalendarSetting p={p} /> : <AutoCalendar p={p} />}</div>
         {Object.values(connections).some((c) => c && c.method === 'ics-file') && (
           <Button variant="secondary" block icon="download" className="mt-2" onClick={() => downloadIcs('muscle-app-test.ics', buildIcs([testEvent()]))}>Download a test calendar file</Button>
         )}

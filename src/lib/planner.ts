@@ -130,7 +130,7 @@ export function cleanPlanner(raw: unknown): PlannerState {
   if (Array.isArray(t.on)) times.on = KINDS.filter((k) => (t.on as unknown[]).includes(k)) as ReminderKind[]
   const slots = Object.fromEntries(Object.entries(obj(r.slots)).flatMap(([d, v]) => {
     const x = obj(v)
-    return isDate(d) && isTime(x.start) ? [[d, { start: x.start, ...(typeof x.mins === 'number' && x.mins >= 15 && x.mins <= 240 ? { mins: x.mins } : {}), ...(typeof x.eventId === 'string' ? { eventId: x.eventId.slice(0, 200) } : {}) }]] : []
+    return isDate(d) && isTime(x.start) ? [[d, { start: x.start, ...(typeof x.mins === 'number' && x.mins >= 15 && x.mins <= 240 ? { mins: x.mins } : {}), ...(typeof x.eventId === 'string' ? { eventId: x.eventId.slice(0, 200) } : {}), ...(typeof x.synced === 'string' ? { synced: x.synced.slice(0, 300) } : {}), ...(x.usual === true ? { usual: true as const } : {}) }]] : []
   }))
   return {
     times, slots, asked: cleanAsked(r.asked),

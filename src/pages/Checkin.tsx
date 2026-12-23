@@ -63,7 +63,7 @@ export default function Checkin() {
     const kcal = thisWeek ? weeks[key]?.kcalAdjust ?? weeklyKcalAdjust(logsInWeek(logs, weekKey(addDays(today, -7)))).kcal : adj.kcal
     if (pick.usual) setAnswer('availableDays', pick.available) // first, because new usual days clear the days off picked before
     saveWeek(key, { kcalAdjust: kcal, acceptedAt: Date.now(), rest })
-    if (Object.keys(slots).length) store.setPlanner((x) => ({ slots: { ...x.slots, ...Object.fromEntries(Object.entries(slots).map(([d, v]) => [d, { ...v, ...(x.slots[d]?.eventId ? { eventId: x.slots[d].eventId } : {}) }])) } }))
+    if (Object.keys(slots).length) store.setPlanner((x) => ({ slots: { ...x.slots, ...Object.fromEntries(Object.entries(slots).map(([d, v]) => [d, { ...v, ...(x.slots[d]?.eventId ? { eventId: x.slots[d].eventId, synced: x.slots[d].synced } : {}) }])) } }))
     if (asksTime && tsel !== 'usual') setTimeOverride(nextWeekOverride(suggested, today))
     nav('/plan')
   }
@@ -114,7 +114,7 @@ function UseThisWeek({ p, days, disabled, onAccept }: { p: Profile; days: () => 
   const accept = async () => {
     const ok = !(cal.auto && cal.google) || (await cal.sync(days()))
     onAccept()
-    if (!ok) toast('Your days are saved, but Google Calendar is not updated yet. Tap the calendar button on Plan to try again.')
+    if (!ok) toast('Your days are saved, but Google Calendar is not updated yet. Tap Try again on Plan, under your week.')
   }
   return <Button size="lg" block disabled={disabled || cal.working} onClick={() => void accept()}>{cal.working ? 'One moment' : 'Use this week'}</Button>
 }

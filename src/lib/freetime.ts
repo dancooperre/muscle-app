@@ -3,7 +3,7 @@ import { parseYmd } from './week'
 /** Busy times and free gaps, in milliseconds. */
 export interface Span { start: number; end: number }
 /** When a workout starts that day, and for how long. `mins` is only there when it is shorter than normal. */
-export interface DaySlot { start: string; mins?: number; /** the event we made in their Google Calendar */ eventId?: string }
+export interface DaySlot { start: string; mins?: number; /** the event we made in their Google Calendar */ eventId?: string; /** what we last saved there, see eventKey */ synced?: string; /** the time is their usual one, so it follows when that changes */ usual?: true }
 
 const MIN = 60_000
 export const isTime = (t: unknown): t is string => typeof t === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(t)

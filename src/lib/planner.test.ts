@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { EMPTY_FOOD, toggleMeal, type FoodState, type Meal } from './food'
 import { atTime, findSlot, fitLength, freeSpans, proposeWeek, slotSpan, clashes, type SlotAsk } from './freetime'
-import { busyFrom, connectGoogle, syncEvents, type PlannedEvent } from './google'
+import { busyFrom, connectGoogle, eventKey, syncEvents, type PlannedEvent } from './google'
 import { cleanPlanner, EMPTY_PLANNER, missedFood, missedWorkout, moveSlots, withMoves, type CatchSource } from './planner'
 import { weekDays } from './daytarget'
 import { pushBody } from './pushsync'
-import { buildSchedule, canInstallForPush, dueNow, effectiveMethods, iosVersion, isQuiet, mealTimes, planIcs, reminderChannels, type ScheduleInput } from './reminders'
+import { buildSchedule, canInstallForPush, dueNow, effectiveMethods, iosVersion, isQuiet, mealTimes, planIcs, reminderChannels, startOf, type ScheduleInput } from './reminders'
 import { sanitizeState } from './sanitize'
 import type { Profile } from './types'
 
@@ -178,14 +178,14 @@ describe('set-up per phone', () => {
 describe('the week in Google Calendar', () => {
   afterEach(() => vi.unstubAllGlobals())
   const ev = (date: string): PlannedEvent => ({ date, start: '18:00', event: { uid: date, title: 'Upper workout', start: new Date(atTime(date, '18:00')), end: new Date(atTime(date, '19:00')) } })
-  const setup = async (fail?: (url: string, method: string) => number | undefined) => {
+  const setup = async (fail?: (url: string, method: string) => number | undefined, items: object[] = []) => {
     const calls: string[] = []; let n = 0
     vi.stubGlobal('window', { google: { accounts: { oauth2: { initTokenClient: (c: any) => ({ requestAccessToken: () => c.callback({ access_token: 't' }) }) } } } })
     vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
-      const m = init.method ?? 'GET', id = url.split('/events/')[1], bad = fail?.(url, m)
+      const m = init.method ?? (url.includes('/events?') ? 'LIST' : 'GET'), id = url.split('/events/')[1], bad = fail?.(url, m)
       if (!url.endsWith('freeBusy')) calls.push(id ? `${m} ${id}` : m)
       if (bad) return { ok: false, status: bad }
-      return { ok: true, status: m === 'DELETE' ? 204 : 200, json: async () => ({ id: id ?? `new${++n}` }) }
+      return { ok: true, status: m === 'DELETE' ? 204 : 200, json: async () => (m === 'LIST' ? { items } : { id: id ?? `new${++n}` }) }
     })
     await connectGoogle('client')
     return calls
@@ -195,14 +195,14 @@ describe('the week in Google Calendar', () => {
   it('adds new workouts, moves ours, and takes ours off days that became rest days', async () => {
     const calls = await setup()
     const slots = await run({ [MON]: { start: '07:00', eventId: 'a' }, [TUE]: { start: '07:00', eventId: 'b' }, '2026-12-22': { start: '07:00', eventId: 'old' } }, [MON, TUE, WED], [ev(MON), ev(WED)])
-    expect(calls).toEqual(['DELETE b', 'PATCH a', 'POST'])
-    expect(slots).toEqual({ [MON]: { start: '18:00', eventId: 'a' }, [TUE]: { start: '07:00' }, [WED]: { start: '18:00', eventId: 'new1' }, '2026-12-22': { start: '07:00', eventId: 'old' } })
+    expect(calls).toEqual(['DELETE b', 'LIST', 'PATCH a', 'POST'])
+    expect(slots).toEqual({ [MON]: { start: '18:00', eventId: 'a', synced: eventKey(ev(MON).event) }, [TUE]: { start: '07:00' }, [WED]: { start: '18:00', eventId: 'new1', synced: eventKey(ev(WED).event) }, '2026-12-22': { start: '07:00', eventId: 'old' } })
   })
   it('saving the same week again adds nothing twice', async () => {
     const calls = await setup()
     const slots = await run({}, [MON, WED], [ev(MON), ev(WED)])
     await run(slots, [MON, WED], [ev(MON), ev(WED)])
-    expect(calls).toEqual(['POST', 'POST', 'PATCH new1', 'PATCH new2'])
+    expect(calls).toEqual(['LIST', 'POST', 'POST', 'PATCH new1', 'PATCH new2'])
   })
   it('is fine with events they deleted themselves', async () => {
     const calls = await setup((_, m) => (m === 'DELETE' || m === 'PATCH' ? 410 : undefined))
@@ -216,6 +216,18 @@ describe('the week in Google Calendar', () => {
     const slots: Record<string, any> = {}
     await expect(run(slots, [MON, WED], [ev(MON), ev(WED)])).rejects.toThrow('calendar_500')
     expect(slots[MON].eventId).toBe('new1')
+  })
+  it('finds workouts another phone added, instead of adding them twice', async () => {
+    const calls = await setup(undefined, [{ id: 'other', start: { dateTime: new Date(atTime(MON, '07:00')).toISOString() } }, { id: 'mine', start: { dateTime: new Date(atTime(WED, '07:00')).toISOString() } }])
+    const slots = await run({ [TUE]: { start: '07:00', eventId: 'mine' } }, [MON, WED], [ev(MON), ev(WED)])
+    expect(calls).toEqual(['LIST', 'PATCH other', 'POST']) // an event that belongs to another day here is not taken
+    expect(slots[MON].eventId).toBe('other')
+  })
+  it('a usual time keeps following the usual time', () => {
+    expect(startOf(MON, { [MON]: { start: '18:00', usual: true } }, '07:00')).toBe('07:00')
+    expect(startOf(MON, { [MON]: { start: '18:00' } }, '07:00')).toBe('18:00')
+    const slots = { [MON]: { start: '18:00', eventId: 'a', synced: 'k', usual: true } }
+    expect(cleanPlanner({ slots }).slots).toEqual(slots)
   })
   it('is off until they say yes', () => {
     expect(cleanPlanner({}).autoCal).toBeUndefined()

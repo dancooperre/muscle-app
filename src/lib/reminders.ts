@@ -132,7 +132,7 @@ export interface ScheduleInput {
   plain?: boolean
 }
 const PLAIN_MORNING = 'Hey {name}, today: {workout}. Eat good meals and drink enough.'
-export const startOf = (date: string, slots: Record<string, DaySlot>, start: string): string => slots[date]?.start ?? (isTime(start) ? start : '18:00')
+export const startOf = (date: string, slots: Record<string, DaySlot>, start: string): string => (slots[date]?.usual ? undefined : slots[date]?.start) ?? (isTime(start) ? start : '18:00')
 
 /** Every reminder for these days, oldest first. Nothing goes off in the quiet hours, except the bedtime they asked for. */
 export function buildSchedule(i: ScheduleInput): Reminder[] {

@@ -11,7 +11,8 @@ export default function WorkoutTime({ p, date }: { p: Profile; date: string }) {
   const { planner, setPlanner } = useStore()
   const { input, times, full } = useSchedule(p)
   const cal = useCalendar(p)
-  const slot: DaySlot = { ...planner.slots[date], start: startOf(date, input.slots, input.start) }
+  const { usual: _, ...own } = planner.slots[date] ?? {}
+  const slot: DaySlot = { ...own, start: startOf(date, input.slots, input.start) }
   const mins = Math.min(full, slot.mins ?? full)
   const save = (x: DaySlot) => setPlanner((s) => ({ slots: { ...s.slots, [date]: { ...x, ...(s.slots[date]?.eventId ? { eventId: s.slots[date].eventId } : {}) } } }))
   const clash = !!cal.busy && clashes(slotSpan(date, slot, full), cal.busy)
@@ -38,7 +39,7 @@ export default function WorkoutTime({ p, date }: { p: Profile; date: string }) {
       {cal.wants && (
         <div className="mt-3 grid gap-2">
           {cal.google && <Button size="sm" variant="secondary" disabled={cal.working} onClick={() => void cal.check()}>{cal.working ? 'One moment' : 'Check my Google Calendar'}</Button>}
-          {!clash && <Button size="sm" variant="secondary" icon="calendar" disabled={cal.working} onClick={() => void add({ start: slot.start, ...(slot.mins ? { mins: slot.mins } : {}) })}>{slot.eventId ? 'Update it in my calendar' : 'Add to my calendar'}</Button>}
+          {!clash && !(cal.google && cal.auto) && <Button size="sm" variant="secondary" icon="calendar" disabled={cal.working} onClick={() => void add({ start: slot.start, ...(slot.mins ? { mins: slot.mins } : {}) })}>{slot.eventId ? 'Update it in my calendar' : 'Add to my calendar'}</Button>}
         </div>
       )}
       <p role="status" className="text-sm text-muted">{cal.msg}</p>
