@@ -27,10 +27,11 @@ import Demo from './Demo'
 import { cardioClip } from '../data/demos'
 import FixWorkout from './FixWorkout'
 import TestPrompt from './TestPrompt'
-import { testQuestion } from '../lib/strength'
+import { isMain } from '../data/mainlifts'
+import { testQuestion, type TryAnswer } from '../lib/strength'
 import { setNote } from '../lib/coach'
 import { effortText } from '../lib/spot'
-import type { Level, Units } from '../lib/types'
+import type { Units } from '../lib/types'
 import { fmtMax, fmtWeight, showWeight, weightUnit } from '../lib/units'
 import { beep, buzz, speak, unlockAudio } from '../lib/audio'
 import { useWakeLock } from '../lib/useWakeLock'
@@ -59,8 +60,7 @@ interface Props {
   onFinish: () => void
   onFix: (i: number, f: SetFix) => void
   onFelt: (i: number, r: Rating) => void
-  onLeft: (i: number, n: number) => void
-  level: Level
+  onLeft: (i: number, n: number | TryAnswer) => void
   onPrefs: (p: Partial<Prefs>) => void
   /** a partner's weights from earlier workouts, by first name */
   partnerKgFor: (name: string) => Record<string, number>
@@ -71,7 +71,7 @@ interface Props {
   me: string
 }
 
-export default function GymMode({ session, layout, units, prefs, loadable, allSessions, change, onRate, onSwap, onLack, canSwap: swapOk, onClose, onFinish, onFix, onFelt, onLeft, level, onPrefs, partnerKgFor, onLeave, typed, me }: Props) {
+export default function GymMode({ session, layout, units, prefs, loadable, allSessions, change, onRate, onSwap, onLack, canSwap: swapOk, onClose, onFinish, onFix, onFelt, onLeft, onPrefs, partnerKgFor, onLeave, typed, me }: Props) {
   const steps = useMemo(() => buildSteps(layout, session), [layout, session])
   const left = useMemo(() => pending(session, steps), [session, steps])
   const cur = left[0]
@@ -211,6 +211,7 @@ export default function GymMode({ session, layout, units, prefs, loadable, allSe
     const s = stats ?? sessionStats(session)
     const records = bestsOf(session, allSessions, typed)
     const lifted = session.exercises.filter((e) => e.sets.length > 0)
+    const newMax = lifted.filter((e) => e.max && isMain(getExercise(e.exId)) && (e.test?.left !== undefined || e.max.now > (e.max.was ?? 0) + 0.2))
     return shell(
       <>
         <div className="flex items-center gap-2 text-accent"><Icon name="trophy" size={26} /><h1 className="text-2xl font-extrabold">Workout complete</h1></div>
@@ -225,10 +226,10 @@ export default function GymMode({ session, layout, units, prefs, loadable, allSe
             <ul className="mt-1 space-y-1 text-sm">{records.map((b) => <li key={b.exId}>{getExercise(b.exId).name}: <b>{liftText(b.exId, b.now, units)}</b>, before {liftText(b.exId, b.was, units)}</li>)}</ul>
           </div>
         )}
-        {level !== 'new' && lifted.some((e) => e.max && e.max.now > (e.max.was ?? 0) + 0.2) && (
+        {newMax.length > 0 && (
           <div className="rounded-2xl border border-accent/60 bg-accent/10 p-3">
-            <p className="font-bold text-accent">{lifted.some((e) => e.max?.was && e.max.now > e.max.was + 0.2) ? 'New record: estimated max' : 'Your estimated max'}</p>
-            {lifted.filter((e) => e.max && e.max.now > (e.max.was ?? 0) + 0.2).map((e) => <p key={e.exId} className="mt-1 text-sm">{getExercise(e.exId).name}: <b>{fmtMax(e.max!.now, units)}</b>{e.max!.was ? ` (was ${fmtMax(e.max!.was, units)})` : ''}</p>)}
+            <p className="font-bold text-accent">{newMax.some((e) => e.max!.was && e.max!.now > e.max!.was + 0.2) ? 'New max' : 'Your max'}</p>
+            {newMax.map((e) => <p key={e.exId} className="mt-1 text-sm">{getExercise(e.exId).name}: <b>{fmtMax(e.max!.now, units)}</b>{e.test?.reps === 1 ? '' : ', estimated from your sets'}{e.max!.was ? ` (was ${fmtMax(e.max!.was, units)})` : ''}</p>)}
           </div>
         )}
         <div>

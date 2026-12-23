@@ -107,9 +107,10 @@ const setEx = (s: SessionLog, i: number, f: (e: ExerciseLog) => ExerciseLog): Se
 
 /** Rest in seconds: longer after big lifts. */
 export const restSeconds = (exId: string) => (getExercise(exId).big ? 150 : 90)
-/** Rest after set `k`: at least 2 minutes before a test set, short after an easy step. */
+/** Rest after set `k`: 3 minutes before a try at a max, short after an easy step. */
 export function restAfter(e: ExerciseLog, k: number, normal: number): number {
-  if (e.plan[k + 1]?.kind === 'test') return Math.max(150, normal)
+  if (e.plan[k + 1]?.kind === 'test') return Math.max(e.plan[k + 1].reps === 1 ? 180 : 150, normal)
+  if (e.plan[k + 1]?.kind === 'ramp' && e.plan[k + 1].reps === 1) return 120
   if (e.plan[k]?.kind === 'ramp') return 60
   return normal
 }
@@ -136,6 +137,8 @@ export function nextSet(e: ExerciseLog): { reps: number; kg: number } | undefine
 export const undoSet = (s: SessionLog, i: number): SessionLog =>
   setEx({ ...s, restEndsAt: undefined }, i, (e) => {
     const sets = e.sets.slice(0, -1)
+    // taking back a try at a max: that one is open again, and later ones are gone
+    if (e.test?.reps === 1 && e.plan[sets.length]?.kind === 'test') return { ...e, sets, plan: e.plan.filter((p, k) => k <= sets.length || p.kind !== 'test'), rating: undefined, next: undefined, why: undefined, test: { ...e.test, at: sets.length, left: undefined } }
     if (e.test && sets.length > e.test.at) return { ...e, sets } // the test set still stands
     return { ...e, sets, rating: undefined, next: undefined, why: undefined, ...(e.test ? { test: { ...e.test, left: undefined, ...(sets.length < e.test.at ? { felt: undefined } : {}) } } : {}) }
   })

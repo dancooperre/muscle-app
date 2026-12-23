@@ -13,7 +13,7 @@ import StartScreen from '../components/StartScreen'
 import FixWorkout from '../components/FixWorkout'
 import ActivityLogCard from '../components/ActivityLogCard'
 import SpentButton from '../components/SpentButton'
-import { answerFelt, answerLeft, applyMax, testWeekOn } from '../lib/strength'
+import { answerFelt, answerLeft, answerTry, applyMax, testWeekOn, type TryAnswer } from '../lib/strength'
 import { inTwoWeeks, pastWith, rememberSets, suggestSets, withSuggestion } from '../lib/coach'
 import { fixWorkout, isLatest, targetAfter, unratedTargets, withLiftLogs, type SetFix } from '../lib/fix'
 import { cardioGear, normalizeGear } from '../lib/equipment'
@@ -223,9 +223,11 @@ export default function Workout() {
     if (e.push) setPush(e.exId, { last: date, ...(result.target.kg === e.push.from.kg ? { quiet: inTwoWeeks(date) } : {}) })
   }
   const felt = (i: number, r: Rating) => { if (session) updateSession(skey, (x) => answerFelt(x, i, r, loadableOf(x.exercises[i].exId))) }
-  const left = (i: number, n: number) => {
+  const left = (i: number, n: number | TryAnswer) => {
     if (!session) return
-    const next = answerLeft(session, i, n, { loadable: loadableOf(session.exercises[i].exId), level: p.level })
+    const c = { loadable: loadableOf(session.exercises[i].exId), level: p.level }
+    const next = typeof n === 'number' ? answerLeft(session, i, n, c) : answerTry(session, i, n, c)
+    if (next.exercises[i].test?.left === undefined) return updateSession(skey, () => next) // one more try
     learned(next, i)
     const t = next.exercises[i].next
     if (t && !session.deload) setProgress(next.exercises[i].exId, t)
@@ -339,7 +341,7 @@ export default function Workout() {
           onRate={rate}
           onSwap={swap} canSwap={(i) => canSwap(session.exercises, i, gp)} onLack={lack}
           onClose={() => updateSession(skey, (x) => ({ ...x, gymOn: false }))}
-          onFinish={finish} onFix={fix} onFelt={felt} onLeft={left} level={p.level} onPrefs={setPrefs} typed={s.typedMax} me={p.name ?? ''} partnerKgFor={(n) => savedKg(partners, n)}
+          onFinish={finish} onFix={fix} onFelt={felt} onLeft={left} onPrefs={setPrefs} typed={s.typedMax} me={p.name ?? ''} partnerKgFor={(n) => savedKg(partners, n)}
           onLeave={(id) => { savePartners(partnerWeights(session)); updateSession(skey, (x) => leaveCrew(x, id)) }} />
       )}
 
@@ -366,15 +368,15 @@ export default function Workout() {
 
       {!session && !day.doneBy && !customPlan && !easyDay && (!strength ? Object.keys(sessions).length > 0 && (
         <Card tone="hero">
-          <h2 className="font-bold">Find your starting strength?</h2>
-          <p className="mt-1 text-sm text-muted">For one week we test your lifts with a few careful sets, so every weight after this fits you.</p>
+          <h2 className="font-bold">Find your maxes?</h2>
+          <p className="mt-1 text-sm text-muted">A max is the heaviest weight you can lift once. This week you find it on your main lifts, and every weight after that fits you.</p>
           <div className="mt-3 flex gap-2"><Button size="sm" onClick={() => setStrength({ since: todayStr })}>Yes, this week</Button><Button size="sm" variant="secondary" onClick={() => setStrength({})}>No thanks</Button></div>
           <Why>You can start it any time later in Settings, under Training.</Why>
         </Card>
       ) : testWeekOn({ strength, date }) && (
         <Card tone="hero">
-          <h2 className="font-bold">Find your strength week</h2>
-          <p className="mt-1 text-sm text-muted">This week we learn what you can lift, so every weight after this fits you. The start screen shows today's tests.</p>
+          <h2 className="font-bold">Find your max week</h2>
+          <p className="mt-1 text-sm text-muted">A max is the heaviest weight you can lift once. The start screen shows which main lifts you can test today.</p>
           <Button size="sm" variant="ghost" className="mt-1" onClick={() => setStrength({})}>Skip it</Button>
         </Card>
       ))}

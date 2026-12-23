@@ -1,3 +1,6 @@
+import { countText, isMain } from '../data/mainlifts'
+import { askOf, type TryAnswer } from '../lib/strength'
+import MaxWhy from './MaxWhy'
 import { useState } from 'react'
 import { getExercise, repUnit } from '../data/exercises'
 import Demo from './Demo'
@@ -7,7 +10,7 @@ import { AimLine, BestCard } from './Best'
 import { isExerciseDone, nextSet, type ExerciseLog } from '../lib/session'
 import type { Rating } from '../lib/progress'
 import type { Equipment, Level, Units } from '../lib/types'
-import { fmtMax, fmtWeight, readWeight, showPlate, showWeight, weightUnit } from '../lib/units'
+import { fmtWeight, readWeight, showPlate, showWeight, weightUnit } from '../lib/units'
 import { Badge, Button, Card, Why, cx } from './ui'
 import Icon from './Icon'
 import TestPrompt from './TestPrompt'
@@ -26,7 +29,7 @@ interface Props {
   onUndo: () => void
   onRate: (r: Rating) => void
   onFelt?: (r: Rating) => void
-  onLeft?: (n: number) => void
+  onLeft?: (n: number | TryAnswer) => void
   spot?: SpotAnswer
   max?: MaxEst
   /** every set of this exercise before today */
@@ -97,7 +100,8 @@ export default function ExerciseCard({ log, units, level, loadable, platesKg, lo
   const ex = getExercise(log.exId)
   const done = isExerciseDone(log)
   const cur = log.sets.length
-  const ask = log.test && !locked ? (log.test.felt === undefined && cur === log.test.at ? 'felt' as const : log.test.left === undefined && cur > log.test.at ? 'left' as const : undefined) : undefined
+  const ask = log.test && !locked ? (log.test.felt === undefined && cur === log.test.at ? 'felt' as const : log.test.left === undefined && cur > log.test.at ? askOf(log.test) : undefined) : undefined
+  const count = countText(ex, units)
   const effort = effortText(log.exId, spot)
   const eq: Equipment = ex.equipment
   const advanced = log.plan.some((s) => s.kind === 'top')
@@ -148,7 +152,8 @@ export default function ExerciseCard({ log, units, level, loadable, platesKg, lo
       )}
       {effort && !log.test && <p className="mt-2 text-sm font-semibold">{effort}</p>}
       {log.base && <p className="text-sm text-muted">About 5% lighter because you train alone today. Your saved weight stays {fmtWeight(log.base.kg, units)}.</p>}
-      {max?.kg !== undefined && <Why label={`Estimated max: ${fmtMax(max.kg, units)}`}>The most you could likely lift once, worked out from your best clean sets and the reps you had left. It is an estimate, so you never have to try it.</Why>}
+      {isMain(ex) && max?.kg !== undefined && <MaxWhy max={max} kg={log.target.kg} reps={log.target.reps} testing={!!log.test} units={units} />}
+      {count && <p className="mt-1 text-sm text-muted">{count}</p>}
       {note && <p className="mt-2 rounded-2xl bg-surface2 p-3 text-sm"><span className="font-semibold">Your note: </span>{note}</p>}
       <Why>
         {log.source === 'plan'
@@ -156,7 +161,7 @@ export default function ExerciseCard({ log, units, level, loadable, platesKg, lo
           : log.first
           ? `First time with this exercise, so this is an estimate: about ${Math.round(ex.startPct * 100)}% of your body weight for your level, rounded to what you own. Change it if it is too heavy or light. Your ratings tune it from here.`
           : `Your target from last time: ${ex.big ? 'big lift' : 'accessory'}, reps first, then weight when every set hits ${log.range[1]} reps.`}
-        {' '}Rep range {log.range[0]}-{log.range[1]}: {ex.big ? 'heavier big lifts' : 'lighter accessory work'}.
+        {' '}Rep range {log.range[0]}-{log.range[1]}: {ex.big ? 'heavier big lifts' : 'lighter accessory work'}.{!isMain(ex) && !noLoadLabel(eq, first.kg) ? ' No max on this one: use the most weight you can do for these reps with clean form.' : ''}
       </Why>
 
       <details className="mt-1" open={level === 'new'}>

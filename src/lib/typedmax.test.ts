@@ -51,8 +51,20 @@ describe('typing in a max', () => {
     s.removeTyped(good.id)
     expect(useStore.getState()).toMatchObject({ typedMax: [], maxes: { 'bench-press': { kg: 90, at: '2026-01-01' } } })
   })
-  it('offers no holds or bands, and big lifts first', () => {
-    expect(MAX_LIFTS.some((e) => e.id === 'plank' || e.equipment === 'bands')).toBe(false)
+  it('a new max sets the weight for their reps, and deleting it brings the old one back', () => {
+    const s = useStore.getState(), old = { kg: 50, reps: 8 }, next = { kg: 75, reps: 6 }
+    s.setProgress('bench-press', old)
+    s.addTyped({ exId: 'bench-press', date: '2026-02-01', kg: 100, reps: 1, next })
+    expect(useStore.getState().maxes['bench-press']).toMatchObject({ kg: 100, real: true })
+    expect(useStore.getState().progress['bench-press']).toEqual(next)
+    s.addTyped({ exId: 'bench-press', date: '2026-01-01', kg: 60, reps: 1, next: { kg: 45, reps: 6 } })
+    expect(useStore.getState().progress['bench-press']).toEqual(next)
+    for (const t of useStore.getState().typedMax) s.removeTyped(t.id)
+    expect(useStore.getState().progress['bench-press']).toEqual(old)
+  })
+  it('offers only the main lifts and pull-ups, but keeps what they typed before', () => {
+    expect(MAX_LIFTS.some((e) => e.id === 'plank' || e.id === 'db-curl' || ['bands', 'cables'].includes(e.equipment))).toBe(false)
+    expect(cleanTyped([{ id: 'a', date: '2026-06-01', exId: 'db-curl', kg: 20, reps: 5 }])).toHaveLength(1)
     expect(getExercise(MAX_LIFTS[0].id).big).toBe(true)
   })
   it('asks again after 6 months, and not for a month after "not now"', () => {

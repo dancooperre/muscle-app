@@ -6,9 +6,11 @@ import { fixWorkout, targetAfter } from './fix'
 import { isLoadable, loadableFor, type Loadout } from './loading'
 import { generateSession, plan, type GenProfile } from './program'
 import { sanitizeState } from './sanitize'
-import { finishSession, logSet, rateExercise, startSession, toLog, type ExerciseLog, type SessionLog } from './session'
+import { finishSession, logSet, rateExercise, restAfter, undoSet, startSession, toLog, type ExerciseLog, type SessionLog } from './session'
 import { aloneSwap, barsTip, effortText, needsSpot, spotExercise, spotOf, swapFirst } from './spot'
-import { answerFelt, answerLeft, applyMax, buildTest, cancelTest, estimateMax, isGentle, isHeavyPick, learnMax, pickTests, startFromMax, testQuestion, testWeekOn, type TestCtx } from './strength'
+import { MAIN_LIFTS, countText } from '../data/mainlifts'
+import { liftHistory } from './records'
+import { answerFelt, answerTry, applyMax, buildTest, cancelTest, estimateMax, needsAdult, isHeavyPick, learnMax, pickTests, startFromMax, testQuestion, testWeekOn, waitsForHelp, type TestCtx } from './strength'
 import type { GearId } from '../data/gear'
 import type { Level } from './types'
 import { kgToLb, lbToKg } from './units'
@@ -121,7 +123,7 @@ describe('estimated max', () => {
   })
 })
 
-describe('week 1: find your starting strength', () => {
+describe('find your max', () => {
   const day = (p = gp()) => startSession(DATE, 'Upper', generateSession(p, { focus: 'Upper', loadout }), false, 0)
   it('runs for a week from the day it starts, and only when they said yes', () => {
     expect(testWeekOn({ strength: { since: '2026-12-21' }, date: '2026-12-27' })).toBe(true)
@@ -137,58 +139,94 @@ describe('week 1: find your starting strength', () => {
       if (s.exercises.filter((e) => getExercise(e.exId).big).length >= 2) expect(t.every((i) => getExercise(s.exercises[i].exId).big)).toBe(true)
     }
   })
-  it('never a heavy barbell press or squat test without help', () => {
+  it('never a barbell press or squat max without help, and says which ones wait', () => {
     const s: SessionLog = { ...day(), exercises: [ex('bench-press', 60), ex('back-squat', 80), ex('deadlift', 100), ex('db-bench-press', 20)] }
-    for (const spot of ['neither', undefined] as const) expect(pickTests(s, spot, tctx())).toEqual([2, 3])
-    expect(pickTests(s, 'safety', tctx())).toEqual([0, 1])
+    for (const spot of ['neither', undefined] as const) { expect(pickTests(s, spot, tctx())).toEqual([2, 3]); expect(waitsForHelp(s, spot, tctx())).toEqual([0, 1]) }
+    expect(pickTests(s, 'safety', tctx())).toEqual([0, 1]); expect(waitsForHelp(s, 'safety', tctx())).toEqual([])
   })
-  it('new lifters, under-18s and sore spots never get a max test', () => {
-    for (const who of [{ level: 'new' as Level }, { age: 17 }, { injuries: ['knee'] }]) {
-      const c = tctx(who)
-      expect(isGentle(c)).toBe(true)
-      const e = buildTest(ex('bench-press', 60), c, true)
-      expect(e.test).toMatchObject({ reps: 8, rir: 2, hard: false })
+  it('a max is 1 rep, for every age and level', () => {
+    for (const who of [{}, { level: 'new' as Level }, { age: 13 }, { age: 17 }, { age: 70 }, { level: 'advanced' as Level }]) {
+      const c = tctx(who), s = one(ex('bench-press', 60))
+      expect(pickTests(s, 'spotter', c)).toEqual([0])
+      expect(buildTest(s.exercises[0], c).test).toMatchObject({ reps: 1, rir: 0 })
     }
+    expect(needsAdult(17)).toBe(true); expect(needsAdult(18)).toBe(false)
   })
-  it('works up in steps to 5 clean reps on big lifts, and 8 on small ones', () => {
-    const big = buildTest(ex('bench-press', lb(135)), tctx())
-    expect(big.plan.map((p) => p.kind)).toEqual(['ramp', 'ramp', 'test', 'back'])
-    expect(big.test).toMatchObject({ reps: 5, rir: 0, hard: true, at: 2 })
-    expect(big.plan[0].kg).toBeLessThan(big.plan[1].kg); expect(big.plan[1].kg).toBeLessThan(big.plan[2].kg); expect(big.plan[3].kg).toBeLessThan(big.plan[2].kg)
-    for (const p of big.plan) expect(isLoadable(loadable('bench-press'), p.kg)).toBe(true)
-    expect(buildTest(ex('db-curl', lb(25), 8), tctx()).test).toMatchObject({ reps: 8, rir: 1 })
+  it('only main lifts have a max, and never one that hits a sore spot', () => {
+    for (const id of ['db-curl', 'lat-pulldown', 'seated-cable-row', 'band-row', 'pull-up', 'leg-extension']) expect(pickTests(one(ex(id, 40)), 'spotter', tctx()), id).toEqual([])
+    expect(pickTests(one(ex('back-squat', 80)), 'spotter', tctx({ injuries: ['knee'] }))).toEqual([])
+    for (const id of MAIN_LIFTS) { expect(getExercise(id).big, id).toBe(true); expect(['barbell', 'dumbbells', 'machines'], id).toContain(getExercise(id).equipment); expect(countText(getExercise(id), 'imperial'), id).toBeTruthy() }
   })
-  it('only Advanced can choose a 1 to 3 rep max', () => {
-    expect(buildTest(ex('bench-press', 80), tctx({ level: 'advanced' }), true).test!.reps).toBe(3)
-    expect(buildTest(ex('bench-press', 80), tctx({ level: 'intermediate' }), true).test!.reps).toBe(5)
+  it('for dumbbells it says to count one', () => {
+    expect(countText(getExercise('db-bench-press'), 'imperial')).toBe('Count one dumbbell. With 40 lb in each hand you lift 80 in total, but you write down 40 lb.')
+    expect(countText(getExercise('bench-press'), 'imperial')).toContain('plus all the plates')
   })
-  it('the medium step picks the test weight, and a 174 lb test gives 200 lb', () => {
-    const list = [45, 85, 95, 115, 135, 145, 150, 155, 165, 174, 185, 200].map(lb)
-    let s = one({ ...buildTest(ex('bench-press', lb(135)), tctx({ loadable: () => list })) })
-    s = logSet(s, 0, { reps: 8, kg: s.exercises[0].plan[0].kg }, 1)
-    expect(testQuestion(s)).toBeUndefined()
-    s = logSet(s, 0, { reps: 3, kg: s.exercises[0].plan[1].kg }, 2)
+  const list = Array.from({ length: 81 }, (_, k) => lb(45 + 5 * k)), ctx = { loadable: list, level: 'intermediate' as Level }
+  const atTry = () => {
+    let s = one(buildTest(ex('bench-press', lb(135)), tctx({ loadable: () => list, maxes: { 'bench-press': { kg: lb(200), at: '2026-01-01' } } })))
+    for (let k = 0; k < 3; k++) s = logSet(s, 0, { reps: s.exercises[0].plan[k].reps, kg: s.exercises[0].plan[k].kg }, k)
+    return s
+  }
+  const lift = (s: SessionLog) => { const e = s.exercises[0], p = e.plan[e.sets.length]; return logSet(s, 0, { reps: p.reps, kg: p.kg }, 9) }
+  it('warms up in 3 lighter sets, then tries one rep', () => {
+    const e = buildTest(ex('bench-press', lb(135)), tctx())
+    expect(e.plan.slice(0, 4).map((p) => p.kind)).toEqual(['ramp', 'ramp', 'ramp', 'test'])
+    for (let k = 1; k < 4; k++) expect(e.plan[k].kg).toBeGreaterThan(e.plan[k - 1].kg)
+    for (const p of e.plan) expect(isLoadable(loadable('bench-press'), p.kg)).toBe(true)
+    expect(restAfter(e, 2, 120)).toBe(180)
+  })
+  it('goes up a try at a time until they say that was it, then sets use a percentage', () => {
+    let s = atTry()
     expect(testQuestion(s)).toEqual({ i: 0, ask: 'felt' })
-    const before = s.exercises[0].plan[2].kg
-    expect(answerFelt(s, 0, 'easy', list).exercises[0].plan[2].kg).toBeGreaterThan(before)
-    expect(answerFelt(s, 0, 'hard', list).exercises[0].plan[2].kg).toBeLessThan(before)
-    s = answerFelt(s, 0, 'ideal', list)
-    s = logSet(s, 0, { reps: 5, kg: lb(174) }, 3)
-    expect(testQuestion(s)).toEqual({ i: 0, ask: 'left' })
-    s = answerLeft(s, 0, 0, { loadable: list, level: 'intermediate' })
+    expect(pounds(answerFelt(s, 0, 'easy', list).exercises[0].plan[3].kg)).toBeGreaterThan(190)
+    expect(pounds(answerFelt(s, 0, 'hard', list).exercises[0].plan[3].kg)).toBeLessThan(190)
+    s = lift(answerFelt(s, 0, 'ideal', list))
+    expect(testQuestion(s)).toEqual({ i: 0, ask: 'max' })
+    s = answerTry(s, 0, 'more', ctx)
     expect(testQuestion(s)).toBeUndefined()
-    expect(pounds(s.exercises[0].next!.kg)).toBe(150)
+    expect(pounds(s.exercises[0].plan[4].kg)).toBe(195)
+    s = answerTry(lift(s), 0, 'max', ctx)
+    expect(testQuestion(s)).toBeUndefined()
     const { max } = applyMax(s, 0, undefined, DATE)
-    expect(Math.round(kgToLb(max!.kg!))).toBe(200)
-    expect(max!.tested).toBe(DATE)
-    // logging the rest of the day's sets keeps the result, and fixing the test set changes it
-    s = logSet(s, 0, { reps: 6, kg: 60 }, 4)
+    expect(pounds(max!.kg!)).toBe(195); expect(max).toMatchObject({ real: true, tested: DATE })
+    expect(pounds(s.exercises[0].next!.kg)).toBe(145) // 75%, rounded down
+    expect(s.exercises[0].plan.filter((p) => p.kind === 'back').every((p) => pounds(p.kg) === 145 && p.reps === 6)).toBe(true)
+    s = lift(s)
     expect(s.exercises[0].next).toBeDefined()
-    const fixed = fixWorkout(finishSession(s, 9), 0, { set: 2, reps: 3 }, { loadable: list, level: 'intermediate' }, 10)
-    expect(fixed.exercises[0].next!.kg).toBeLessThan(s.exercises[0].next!.kg)
+    // fixing the winning try changes the max and the next weight
+    const fixed = fixWorkout(finishSession(s, 9), 0, { set: 4, kg: lb(180) }, ctx, 10)
+    expect(pounds(fixed.exercises[0].next!.kg)).toBe(135)
+  })
+  it('a missed rep does not count, the last clean one does', () => {
+    const resting = { ...lift(answerFelt(atTry(), 0, 'ideal', list)), clock: { kind: 'rest' as const, endsAt: 1000, total: 150 } }
+    let s = answerTry(resting, 0, 'more', ctx)
+    expect(s.clock).toMatchObject({ total: 180, endsAt: 31000 })
+    s = answerTry(lift(s), 0, 'miss', ctx)
+    expect(pounds(applyMax(s, 0, undefined, DATE).max!.kg!)).toBe(190)
+    const h = liftHistory({ [DATE]: { ...s, finishedAt: 9 } })
+    expect(pounds(h['bench-press'][0].kg)).toBe(190)
+    const first = answerTry(lift(answerFelt(atTry(), 0, 'ideal', list)), 0, 'miss', ctx)
+    expect(pounds(applyMax(first, 0, undefined, DATE).max!.kg!)).toBe(170)
+  })
+  it('stops after 5 tries, or at the heaviest weight they have', () => {
+    let s = answerFelt(atTry(), 0, 'ideal', list)
+    for (let k = 0; k < 8 && s.exercises[0].test!.left === undefined; k++) s = answerTry(lift(s), 0, 'more', ctx)
+    expect(s.exercises[0].plan.filter((p) => p.kind === 'test')).toHaveLength(5)
+    expect(s.exercises[0].test!.left).toBe(0)
+    const few = answerTry(lift(answerFelt(atTry(), 0, 'ideal', list)), 0, 'easy', { ...ctx, loadable: list.filter((w) => w <= lb(191)) })
+    expect(few.exercises[0].test!.left).toBe(0)
+  })
+  it('undo opens the try again, and skipping a second try asks about the first', () => {
+    const second = answerTry(lift(answerFelt(atTry(), 0, 'ideal', list)), 0, 'more', ctx)
+    const back = undoSet(second, 0)
+    expect(back.exercises[0].plan.filter((p) => p.kind === 'test')).toHaveLength(1)
+    expect(back.exercises[0].test).toMatchObject({ at: 3, felt: 'ideal' }); expect(testQuestion(back)).toBeUndefined()
+    const skipped = cancelTest(second, 0)
+    expect(testQuestion(skipped)).toEqual({ i: 0, ask: 'max' })
+    expect(pounds(applyMax(answerTry(skipped, 0, 'max', ctx), 0, undefined, DATE).max!.kg!)).toBe(190)
   })
   it('a tested lift is not tested again, and a missed one comes back later', () => {
-    const s: SessionLog = { ...day(), exercises: [ex('bench-press', 60), ex('barbell-row', 60)] }
+    const s: SessionLog = { ...day(), exercises: [ex('bench-press', 60), ex('deadlift', 60)] }
     expect(pickTests(s, 'spotter', tctx({ maxes: { 'bench-press': { kg: 90, at: DATE, tested: DATE } }, date: '2027-01-04' }))).toEqual([1])
   })
   it('skipping cancels the test and keeps the old target', () => {

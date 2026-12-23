@@ -64,7 +64,7 @@ export default function Tracker({ p, days }: { p: Profile; days: DayPlan[] }) {
       </div>
       {due && (
         <div className="mt-4 rounded-2xl bg-surface2 p-3">
-          <p className="font-bold">Half a year since your last strength check</p><p className="mt-1 text-sm">New maxes show how far you have come, and make your next weights fit better.</p>
+          <p className="font-bold">Half a year since your last maxes</p><p className="mt-1 text-sm">New maxes show how far you have come, and make your next weights fit better.</p>
           <div className="mt-3 flex flex-wrap gap-2"><Button size="sm" onClick={() => { setStrength({ since: today }); quiet() }}>Test in this week's workouts</Button><MaxButton label="Type them in" icon="edit" /><Button size="sm" variant="ghost" onClick={quiet}>Not now</Button></div>
         </div>
       )}

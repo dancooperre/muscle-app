@@ -30,7 +30,7 @@ import type { Daily } from './lib/trend'
 import type { CustomPlan } from './lib/plandraft'
 import { LATEST } from './data/updates'
 import type { Look } from './lib/look'
-import { dropTyped, learnTyped, okDay, type TypedMax } from './lib/typedmax'
+import { dropTarget, dropTyped, learnTyped, okDay, type TypedMax } from './lib/typedmax'
 import { NO_HELP, type HelpState } from './data/help'
 import { EMPTY_PLANNER, moveSlots, withMoves, type Move, type PlannerState } from './lib/planner'
 
@@ -254,9 +254,11 @@ export const useStore = create<State>()(
       addTyped: (t) => set((s) => {
         if (!okDay(t.date)) return s
         const x = { ...t, id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, was: s.maxes[t.exId] }, max = learnTyped(s.maxes[t.exId], x)
-        return { typedMax: [...s.typedMax, x], ...(max ? { maxes: { ...s.maxes, [t.exId]: max } } : {}) }
+        // an older day changes nothing they train with now
+        const next = max?.at === t.date && max !== x.was ? t.next : undefined, saved = { ...x, next, from: next && s.progress[t.exId] }
+        return { typedMax: [...s.typedMax, saved], ...(max ? { maxes: { ...s.maxes, [t.exId]: max } } : {}), ...(next ? { progress: { ...s.progress, [t.exId]: next } } : {}) }
       }),
-      removeTyped: (id) => set((s) => dropTyped(s.typedMax, s.maxes, id)),
+      removeTyped: (id) => set((s) => { const t = dropTarget(s.typedMax, s.progress, id); return { ...dropTyped(t.typedMax, s.maxes, id), progress: t.progress } }),
       setForm: (exId, n) => set((s) => ({ form: { ...s.form, [exId]: n } })),
       setLook: (l) => set((s) => ({ look: l ? { ...s.look, ...l } : {} })),
       setMax: (exId, m) => set((s) => ({ maxes: { ...s.maxes, [exId]: m } })),

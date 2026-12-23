@@ -1,4 +1,5 @@
 import { getExercise, isHold } from '../data/exercises'
+import { isMain } from '../data/mainlifts'
 import type { SessionLog } from './session'
 import { estimateMax } from './strength'
 import type { ActivityLog } from './week'
@@ -36,9 +37,9 @@ export function personalRecords(h: Record<string, Best[]>): Record1[] {
   })).sort((a, b) => Number(b.best.max > 0) - Number(a.best.max > 0) || b.times - a.times || (a.last < b.last ? 1 : -1))
 }
 
-/** What a strength chart shows: estimated max for loaded lifts, best reps or seconds for the rest. */
-export function chartKind(exId: string, list: Best[]): 'max' | 'reps' | 'sec' {
-  if (list.some((x) => x.max > 0)) return 'max'
+/** What a strength chart shows: the max for main lifts, the heaviest weight for other lifts, best reps or seconds for the rest. */
+export function chartKind(exId: string, list: Best[]): 'max' | 'kg' | 'reps' | 'sec' {
+  if (list.some((x) => x.max > 0)) return isMain(getExercise(exId)) ? 'max' : 'kg'
   return isHold(getExercise(exId)) ? 'sec' : 'reps'
 }
 

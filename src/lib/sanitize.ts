@@ -191,7 +191,7 @@ export function sanitizeState(raw: unknown): Obj {
   const recs = (v: unknown, clean: (x: Obj) => Obj | undefined): Obj => Object.fromEntries(Object.entries(plain(v, isObj)).map(([k, x]) => [k, clean(x as Obj)]).filter(([, x]) => x))
   s.maxes = recs(raw.maxes, (x) => {
     const kg = num(x.kg, 0.1, 1500), reps = num(x.reps, 1, 1000)
-    return ymd(x.at) && (kg !== undefined || reps !== undefined) ? { at: x.at, ...(kg !== undefined ? { kg } : {}), ...(reps !== undefined ? { reps } : {}), ...(ymd(x.tested) ? { tested: x.tested } : {}) } : undefined
+    return ymd(x.at) && (kg !== undefined || reps !== undefined) ? { at: x.at, ...(kg !== undefined ? { kg } : {}), ...(reps !== undefined ? { reps } : {}), ...(ymd(x.tested) ? { tested: x.tested } : {}), ...(x.real === true ? { real: true } : {}) } : undefined
   })
   s.pushes = recs(raw.pushes, (x) => ({ ...(ymd(x.last) ? { last: x.last } : {}), ...(ymd(x.quiet) ? { quiet: x.quiet } : {}) }))
   s.partners = Object.fromEntries(Object.entries(plain(raw.partners, isObj)).slice(0, 50).map(([k, m]) => [k.slice(0, 20), kgMap(m)]))

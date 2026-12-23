@@ -1,9 +1,10 @@
 import { getExercise, isHold } from '../data/exercises'
-import { nextAbove } from './loading'
+import { isMain, needsHelp } from '../data/mainlifts'
+import { SAME_KG, nextAbove } from './loading'
 import type { Rating, Target } from './progress'
 import type { PlannedSet } from './program'
 import type { ExerciseLog, SessionLog } from './session'
-import { floorLoad, spotOf, type SpotAnswer } from './spot'
+import { floorLoad, type SpotAnswer } from './spot'
 import type { Level } from './types'
 import { addDays, parseYmd, ymd } from './week'
 
@@ -14,7 +15,7 @@ export const pctFor = (reps: number): number => CHART[Math.min(CHART.length, Mat
 export const estimateMax = (kg: number, reps: number, left = 0): number => kg / pctFor(reps + left)
 
 /** What we know about one exercise. Bodyweight moves keep the best clean reps instead of a weight. */
-export interface MaxEst { kg?: number; reps?: number; at: string; /** last day it was tested on purpose */ tested?: string }
+export interface MaxEst { kg?: number; reps?: number; at: string; /** last day it was tested on purpose */ tested?: string; /** a real one-rep max, not worked out from more reps */ real?: boolean }
 export interface StrengthState { /** when the week started. Missing means they said no. */ since?: string }
 
 export interface TestInfo {
@@ -34,9 +35,13 @@ export interface TestInfo {
   left?: number
 }
 
-/** New lifters, under-18s and anyone with a sore spot never get a max test. */
-export const isGentle = (w: { level: Level; age: number; injuries: string[] }) => w.level === 'new' || w.age < 18 || w.injuries.length > 0
+/** Everyone can find a max, at every age and level. Under 18 a trained adult has to be next to them (NSCA youth statement, 2009). */
+export const needsAdult = (age: number): boolean => age < 18
 export const MAX_HARD_TESTS = 2
+/** Seconds of rest before a try. */
+export const TRY_REST = 180
+/** Tries at one max in a workout. */
+export const MAX_TRIES = 5
 /** Lifts that did not come up in week 1 are tested the next time they do, for a few weeks. */
 const TEST_DAYS = 28
 
@@ -58,61 +63,67 @@ export function testWeekOn(c: Pick<TestCtx, 'strength' | 'date'>): boolean {
 }
 const inWindow = (c: TestCtx) => !!c.strength?.since && c.date >= c.strength.since && c.date < ymd(addDays(parseYmd(c.strength.since), TEST_DAYS))
 
-/** Can this exercise be tested today? Never a heavy barbell press or squat without help. */
-export function canTest(e: ExerciseLog, spot: SpotAnswer | undefined, c: TestCtx): boolean {
+/** A main lift that is due for a max, whoever is there to help. */
+function dueForMax(e: ExerciseLog, c: TestCtx): boolean {
   const ex = getExercise(e.exId)
-  if (!inWindow(c) || c.easyDay || e.source === 'plan' || e.lighter || e.push || ex.custom || isHold(ex)) return false
+  if (!inWindow(c) || c.easyDay || e.source === 'plan' || e.lighter || e.push || ex.custom || !isMain(ex)) return false
+  if (ex.avoid.some((a) => c.injuries.includes(a))) return false // not on a sore spot
   if (e.target.kg <= 0 || c.loadable(e.exId).filter((w) => w > 0).length < 3) return false
   const t = c.maxes[e.exId]?.tested
   if (t && t >= c.strength!.since!) return false
-  return !(ex.equipment === 'barbell' && spotOf(e.exId) !== 'none' && (spot === undefined || spot === 'neither'))
+  return true
 }
+const alone = (spot: SpotAnswer | undefined) => spot === undefined || spot === 'neither'
+/** Can they find a max on this one today? Never a barbell press or squat without help. */
+export const canTest = (e: ExerciseLog, spot: SpotAnswer | undefined, c: TestCtx): boolean => dueForMax(e, c) && !(needsHelp(e.exId) && alone(spot))
+/** Main lifts that would get a max today if someone could spot them. */
+export const waitsForHelp = (s: SessionLog, spot: SpotAnswer | undefined, c: TestCtx): number[] => s.exercises.flatMap((e, i) => (dueForMax(e, c) && !canTest(e, spot, c) ? [i] : []))
 
-/** Which exercises get a test today: big lifts first, and at most 2 hard ones. */
+/** Which lifts get a max today: at most 2, in the order of the workout. */
 export function pickTests(s: SessionLog, spot: SpotAnswer | undefined, c: TestCtx): number[] {
-  const can = s.exercises.map((_, i) => i).filter((i) => canTest(s.exercises[i], spot, c))
-  if (isGentle(c)) return can
-  const big = (i: number) => (getExercise(s.exercises[i].exId).big ? 0 : 1)
-  return [...can].sort((a, b) => big(a) - big(b) || a - b).slice(0, MAX_HARD_TESTS).sort((a, b) => a - b)
+  return s.exercises.map((_, i) => i).filter((i) => canTest(s.exercises[i], spot, c)).slice(0, MAX_HARD_TESTS)
 }
 
 const near = (list: number[], kg: number) => floorLoad(list.filter((w) => w > 0), kg)
-/** Work up in steps: light, medium, the test set, then the rest of the day's sets a little lighter. */
-export function buildTest(e: ExerciseLog, c: TestCtx, trueMax = false): ExerciseLog {
-  const ex = getExercise(e.exId), list = c.loadable(e.exId), gentle = isGentle(c)
-  const max3 = trueMax && c.level === 'advanced' && !gentle && ex.big
-  const reps = max3 ? 3 : !gentle && ex.big ? 5 : 8
-  const rir = gentle ? 2 : ex.big ? 0 : 1
+const above = (list: number[], kg: number, want: number) => { const w = near(list, want); return w > kg + SAME_KG ? w : nextAbove(list, kg) ?? kg }
+/** Work up in lighter sets, then one rep at a time. The rest of the day's sets use a percentage of the max. */
+export function buildTest(e: ExerciseLog, c: TestCtx): ExerciseLog {
+  const list = c.loadable(e.exId)
   // a normal working weight leaves about 3 reps, so that tells us where to aim
   const guess = c.maxes[e.exId]?.kg ?? estimateMax(e.target.kg, e.range[0], 3)
-  const kg = near(list, guess * pctFor(reps + rir))
-  const ramp: PlannedSet[] = [{ reps: 8, kg: near(list, kg * 0.5), kind: 'ramp' }, { reps: ex.big ? 3 : 5, kg: near(list, kg * 0.8), kind: 'ramp' }]
-  const plan: PlannedSet[] = [...ramp, { reps, kg, kind: 'test', rir }, ...afterTest(e, list, kg)]
-  return { ...e, plan, target: { kg, reps }, test: { reps, rir, hard: !gentle, at: ramp.length, was: e.test?.was ?? e.base ?? { kg: e.target.kg, reps: e.target.reps } } }
+  const step = (reps: number, pct: number): PlannedSet => ({ reps, kg: near(list, guess * pct), kind: 'ramp' })
+  const ramp = [step(8, 0.5), step(3, 0.7), step(1, 0.85)]
+  const kg = above(list, ramp[2].kg, guess * 0.95)
+  const plan: PlannedSet[] = [...ramp, { reps: 1, kg, kind: 'test', rir: 0 }, ...afterTest(e, list, guess, c.level)]
+  return { ...e, plan, target: { kg, reps: 1 }, test: { reps: 1, rir: 0, hard: true, at: ramp.length, was: e.test?.was ?? e.base ?? { kg: e.target.kg, reps: e.target.reps } } }
 }
-const afterTest = (e: ExerciseLog, list: number[], kg: number): PlannedSet[] =>
-  Array.from({ length: Math.max(1, e.plan.length - 2) }, () => ({ reps: e.range[0], kg: near(list, kg * 0.85), kind: 'back' as const }))
+const afterTest = (e: ExerciseLog, list: number[], max: number, level: Level): PlannedSet[] =>
+  Array.from({ length: Math.max(1, e.plan.length - 2) }, () => ({ reps: e.range[0], kg: startFromMax(max, true, level, list), kind: 'back' as const }))
 
 const patch = (s: SessionLog, i: number, f: (e: ExerciseLog) => ExerciseLog): SessionLog => ({ ...s, exercises: s.exercises.map((e, k) => (k === i ? f(e) : e)) })
 
-/** A question to answer right now: how the medium step felt, or how many reps were left after the test. */
-export function testQuestion(s: SessionLog): { i: number; ask: 'felt' | 'left' } | undefined {
+/** `max`: did they lift it? `left` is the question of tests from before December 23, 2026, which asked for more reps. */
+export type TestAsk = 'felt' | 'left' | 'max'
+export const askOf = (t: TestInfo): TestAsk => (t.reps === 1 ? 'max' : 'left')
+/** A question to answer right now: how the last lighter set felt, or how the try went. */
+export function testQuestion(s: SessionLog): { i: number; ask: TestAsk } | undefined {
   for (let i = 0; i < s.exercises.length; i++) {
     const e = s.exercises[i], t = e.test
     if (!t) continue
     if (t.felt === undefined && e.sets.length === t.at) return { i, ask: 'felt' }
-    if (t.left === undefined && e.sets.length > t.at) return { i, ask: 'left' }
+    if (t.left === undefined && e.sets.length > t.at) return { i, ask: askOf(t) }
   }
   return undefined
 }
-/** Easy goes about 10% up, Hard about 10% down. Always something they can load. */
+/** Easy goes about 5 to 10% up, Hard about 10% down. Always something they can load, and above the last lighter set. */
 export function answerFelt(s: SessionLog, i: number, felt: Rating, loadable: number[]): SessionLog {
   return patch(s, i, (e) => {
     if (!e.test) return e
     const was = e.plan[e.test.at].kg
     const up = Math.max(near(loadable, was * 1.1), nextAbove(loadable, was) ?? was)
-    const kg = felt === 'easy' ? up : felt === 'hard' ? near(loadable, was * 0.9) : was
-    const back = near(loadable, kg * 0.85)
+    const one = e.test.reps === 1, last = e.plan[e.test.at - 1]?.kg ?? 0
+    const kg = one ? (felt === 'easy' ? above(loadable, was, was * 1.05) : felt === 'hard' ? above(loadable, last, was * 0.93) : was) : felt === 'easy' ? up : felt === 'hard' ? near(loadable, was * 0.9) : was
+    const back = one ? e.plan[e.test.at + 1]?.kg ?? kg : near(loadable, kg * 0.85)
     return { ...e, target: { ...e.target, kg }, plan: e.plan.map((p, k) => (k === e.test!.at ? { ...p, kg } : k > e.test!.at ? { ...p, kg: back } : p)), test: { ...e.test, felt } }
   })
 }
@@ -120,6 +131,24 @@ export function answerFelt(s: SessionLog, i: number, felt: Rating, loadable: num
 export function startFromMax(maxKg: number, big: boolean, level: Level, loadable: number[]): number {
   const pct = big ? (level === 'new' ? 0.7 : 0.75) : level === 'new' ? 0.65 : 0.7
   return near(loadable, maxKg * pct)
+}
+/** How a try went: plenty left, a little left, that was it, or not a clean rep. */
+export type TryAnswer = 'easy' | 'more' | 'max' | 'miss'
+/** After a try at a max: one more with a bit more weight, or the max is known and the other sets follow from it. */
+export function answerTry(s: SessionLog, i: number, a: TryAnswer, c: { loadable: number[]; level: Level }): SessionLog {
+  const e = s.exercises[i], t = e?.test, set = t && e.sets[t.at]
+  if (!t || !set) return s
+  const tries = e.plan.filter((p) => p.kind === 'test').length
+  const next = above(c.loadable, set.kg, set.kg * (a === 'easy' ? 1.1 : 1.05))
+  if ((a === 'easy' || a === 'more') && tries < MAX_TRIES && next > set.kg + SAME_KG && e.sets.length === t.at + 1) {
+    // the rest that already runs was for a lighter set, so it gets longer
+    const more = s.clock?.kind === 'rest' ? Math.max(0, TRY_REST - s.clock.total) : 0, c0 = s.clock
+    const rested: SessionLog = more && c0 ? { ...s, clock: { ...c0, total: c0.total + more, endsAt: c0.endsAt + more * 1000, ...(c0.pausedLeft !== undefined ? { pausedLeft: c0.pausedLeft + more * 1000 } : {}) } } : s
+    return patch(rested, i, (x) => ({ ...x, target: { kg: next, reps: 1 }, plan: [...x.plan.slice(0, t.at + 1), { reps: 1, kg: next, kind: 'test', rir: 0 }, ...x.plan.slice(t.at + 1)], test: { ...t, at: t.at + 1 } }))
+  }
+  // a missed rep does not count: the heaviest clean one before it does
+  const clean = a === 'miss' ? patch(s, i, (x) => ({ ...x, sets: x.sets.map((q, k) => (k === t.at ? { ...q, reps: 0 } : q)), test: { ...t, at: Math.max(0, t.at - 1) } })) : s
+  return answerLeft(clean, i, 0, c)
 }
 /** The test is done: work out the estimated max and next week's weight. */
 export function answerLeft(s: SessionLog, i: number, left: number, c: { loadable: number[]; level: Level }): SessionLog {
@@ -131,7 +160,8 @@ export function answerLeft(s: SessionLog, i: number, left: number, c: { loadable
     const kg = startFromMax(max, ex.big, c.level, c.loadable)
     return {
       ...e, test: { ...e.test, left }, rating: left >= 3 ? 'easy' : 'ideal', next: { kg, reps: e.range[0] },
-      why: `Your test set of ${set.reps} clean reps gives an estimated max. We start you at about ${Math.round((kg / max) * 100)}% of it, so there is room to build.`,
+      ...(e.test.reps === 1 ? { plan: e.plan.map((p, k) => (k >= e.sets.length && p.kind === 'back' ? { ...p, kg } : p)) } : {}),
+      why: `${e.test.reps === 1 ? 'You found your max.' : `Your test set of ${set.reps} clean reps gives an estimated max.`} For sets of ${e.range[0]} to ${e.range[1]} reps we start you at about ${Math.round((kg / max) * 100)}% of it, so there is room to build.`,
     }
   })
 }
@@ -139,6 +169,8 @@ export function answerLeft(s: SessionLog, i: number, left: number, c: { loadable
 export function cancelTest(s: SessionLog, i: number): SessionLog {
   const e = s.exercises[i]
   if (!e?.test || e.test.left !== undefined) return s
+  // skipping a second or later try goes back to how the one before it went
+  if (e.plan[e.test.at - 1]?.kind === 'test') return patch(s, i, (x) => ({ ...x, plan: x.plan.filter((_, k) => k !== e.test!.at), test: { ...e.test!, at: e.test!.at - 1 } }))
   const was = e.test.was
   return patch(s, i, (x) => ({ ...x, test: undefined, target: was, plan: x.plan.map((p, k) => (k < x.sets.length || p.kind === 'ramp' ? p : { reps: was.reps, kg: was.kg, kind: 'work' as const })) }))
 }
@@ -154,7 +186,7 @@ export function learnMax(prev: MaxEst | undefined, e: ExerciseLog, date: string)
   if (ex.custom || isHold(ex) || !e.sets.length) return prev
   if (e.test?.left !== undefined) {
     const t = e.sets[e.test.at]
-    return t ? { kg: estimateMax(t.kg, t.reps, e.test.left), at: date, tested: date } : prev
+    return t ? { kg: estimateMax(t.kg, t.reps, e.test.left), at: date, tested: date, ...(e.test.reps === 1 && t.reps === 1 ? { real: true } : {}) } : prev
   }
   if (e.test) return prev
   const sets = e.sets.filter((_, k) => e.plan[k]?.kind !== 'ramp')
@@ -169,8 +201,8 @@ export function learnMax(prev: MaxEst | undefined, e: ExerciseLog, date: string)
   const good = loaded.filter((x) => x.reps <= 10)
   if (!good.length || !e.rating) return prev
   const est = Math.max(...good.map((x) => estimateMax(x.kg, x.reps, LEFT[e.rating!])))
-  if (prev?.kg === undefined || est > prev.kg + 1e-6) return { ...prev, kg: est, at: date }
-  if (e.rating === 'hard' && !e.base && !e.lighter && est < prev.kg * 0.95) return { ...prev, kg: (prev.kg + est) / 2, at: date }
+  if (prev?.kg === undefined || est > prev.kg + 1e-6) return { ...prev, kg: est, at: date, real: undefined }
+  if (e.rating === 'hard' && !e.base && !e.lighter && est < prev.kg * 0.95) return { ...prev, kg: (prev.kg + est) / 2, at: date, real: undefined }
   return prev
 }
 /** Update the estimate after a rating, a test or a fix. Repeating it always starts from the value before this workout. */

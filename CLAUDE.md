@@ -33,6 +33,7 @@ Full approved overview: https://claude.ai/artifact/7jGz7BwcpYPxbt8KNTUwnW
 - Coupon codes (Dan, December 23, 2026): `/code` is only the place for them. Nothing is checked, saved or sent until payments exist, and no code is ever written in this repo.
 - After every Save the app goes on (Dan, December 23, 2026): the box closes, `toast` (src/lib/toast.ts) says what was saved, and the next thing they should do is ready. After the last one the screen closes. Never leave the same form open as if nothing happened. `BodyInput` does this for weights and measurements.
 - Changing any answer updates everything at once (Dan, December 22, 2026). Work things out from the profile where you can. Anything saved that depends on an answer (prepared workouts, moves, days off, saved weights, the shake in the builder, the shopping list) is put right in `ripple` in src/lib/ripple.ts, which every change of the profile goes through (`changed` in src/store.ts). Started workouts, logs and records never change. After an edit, Your answers says what changed (`whatChanged`).
+- Maxes (Dan, December 23, 2026): a max is ONE clean rep at the heaviest weight, for everyone, at every age and level. It replaces the 5-rep tests below. Only the main lifts have one (`MAIN_LIFTS` in src/data/mainlifts.ts: add an id for more), and their sets use a percentage of it. Extra exercises (cables, bands, curls) have no max: the most weight they can do for the reps. Dumbbells count one hand, a barbell counts bar and plates, a machine counts the weight set on it, and the screen says so (`countText`). The flow keeps it safe, not a ban: 3 lighter sets, one rep at a time with 3 minutes of rest, at most 5 tries and 2 lifts a workout, stop when form breaks, a spotter or safety bars for barbell presses and squats, never on a sore spot or an easy day. Under 18 it asks every time if a trained adult is next to them. People new to a lift are told to learn it for 2 or 3 workouts first, but can say yes. Code: `buildTest` and `answerTry` in src/lib/strength.ts, src/components/TestPrompt.tsx, MaxWhy.tsx and `MaxSheet` in QuickAdd.tsx. Sources are on Credits.
 - Badges (Dan, December 22, 2026): src/lib/milestones.ts. Workouts are counted as a total, at most one a day, and never as a streak. Landmarks 1, 10, 25, 50, 100, 250, 500, 750, 1,000, then every 500 and later every 1,000, worked out by a rule so they never run out. Time: 1 month, 6 months, then every year with at least 12 workouts. 100, 500, every 1,000 and years 1, 5, 10, 15 and so on are the big ones: bigger dots on the bar, a bigger badge and more confetti. Badges for gains (Dan, December 22, 2026): src/lib/gains.ts. New bests as a total, 50% stronger, double and triple against their own start (best of the first 3 times, after 4 weeks), 3 or 5 bests in one day, breaking through after 6 weeks stuck, and steady weeks with 2 workouts as a total. Their pictures come from tools/badges-more.py too. Never a badge for body weight, for training more days or for a certain weight. Under 18: badges only, no sharing. Rewards (vouchers from year 1, gifts at 15 and 20 years) wait for accounts and payments. Do not promise them in the app.
 - "Do another workout" (Dan, December 22, 2026): src/lib/another.ts. One workout a day is the default. At the bottom of a finished workout people can add another one for muscles that did not work yet, smaller each time. Most in one day: 1 under 14, 2 for teens and the New level, 3 for Beginner, 5 above that. Extra workouts are saved as "2026-12-22#2" in store.sessions with `no: 2`, never change the week, and never count as missed. After an extra workout on the same weekday 3 weeks in a row, the Sunday check-in asks "Do you want me to add a second workout on Tuesday?" Added only on yes (`planner.doubles`), and a no is kept for 12 weeks.
 - "I don't have it" (Dan, December 22, 2026): src/lib/missing.ts and src/components/MissingSheet.tsx. It is on every exercise that needs equipment and has no sets yet: in the checklist (Change), on the exercise card and in gym mode. It asks what is missing, then "choose an exercise, or should I recommend one?", and goes on until they have what it needs. The missing thing comes off their equipment, other exercises today that needed it are replaced too, and their own plan uses the new exercise from then on. Swap stays for a machine that is only taken.
@@ -424,21 +425,13 @@ Needs Step 2D. Keep the manual "Done" mode, all saved data and the current quiz 
 
 **First week: find your starting strength**
 - Week 1 is a "Find your strength" week for new users. Everyone else gets the offer once after the update, and it can be skipped or run again from Settings. Say why: "This week we learn what you can lift, so every weight after this fits you."
-- Test each lift the first time it comes up that week. No more than 2 hard tests in one workout. Do the rest of that day's sets as normal, a little lighter. A lift that is not tested in week 1 gets tested the next time it comes up.
-- Work up in steps: a light set, a medium set, then the test set. Give 2 to 3 minutes of rest before the test set. Ask how the medium set felt to pick the test weight.
-
-| Who | Big lifts | Smaller lifts, machines and dumbbells |
-| --- | --- | --- |
-| New, under 18, or a sore spot | No max test. 8 to 10 clean reps, stop with 2 to 3 left | Same |
-| Beginner and Intermediate | The heaviest weight they can do for about 5 clean reps, stop when the next rep would not be clean | 8 to 10 clean reps, stop with about 1 left |
-| Advanced | 5-rep test, or choose a true 1 to 3 rep max with a spotter or safety bars | 8 to 10 clean reps, stop with about 1 left |
-
+- Each main lift is tested the first time it comes up that week, or the next time after it. No more than 2 in one workout. The rest of that day's sets are at a percentage of the new max.
+- Changed on December 23, 2026 (see "Maxes" in the rules): one clean rep for everyone. 8 reps at about 50%, 3 at 70%, 1 at 85%, then one rep at a time with 3 minutes of rest. "Yes, easily" goes up 10%, "with a little left" 5%, and a missed rep never counts.
 - No spotter and no safety bars: test with dumbbells or a machine instead of a heavy barbell press or squat. Never test a true max alone.
 - Work out the estimated max from the test: divide the weight by 0.87 for 5 reps, 0.80 for 8 and 0.75 for 10 (NSCA training load chart), and use the reps in between the same way. Count the reps they had left. Call it "estimated max". Bodyweight exercises save best clean reps instead, with no percentages.
 - From week 2, starting weights come from the estimated max, rounded down to what they can load: big lifts start at 70% to 75% and build to 80%, smaller lifts 65% to 75%. Keep the rep ranges: big lifts 6 to 10, others 8 to 12. New lifters start at the low end.
 - If they set their own weight on the start list, theirs wins. Point it out once if it is above 85% of the estimated max.
 - Update the estimate from later good sets of 10 reps or fewer, so nobody needs another test week. Show it on the exercise with a "Why this?" note.
-- Only Beginner level and above see "New record" for an estimated max.
 
 **Steady weeks and push weeks**
 - Most weeks the weight stays at the user's set weight, and only the reps build up.
@@ -464,8 +457,8 @@ Needs Step 2D. Keep the manual "Done" mode, all saved data and the current quiz 
 
 Done when:
 - [x] Week 1 has no more than 2 hard tests per workout, and never a heavy barbell test without a spotter or safety bars.
-- [x] A 5-rep test at 174 lb gives an estimated max of 200 lb, and week 2 starts at 140 to 150 lb, rounded down to loadable weights.
-- [x] New lifters, under-18s and sore spots never get a max test.
+- [x] A set of 5 at 174 lb gives an estimated max of 200 lb, and week 2 starts at 140 to 150 lb, rounded down to loadable weights.
+- [x] A max is 1 rep for every age and level, only on main lifts, and never on a sore spot.
 - [x] An earned increase is offered, not forced. "Stay" keeps the weight for 2 weeks.
 - [x] No spotter and no safety bars: an Advanced lifter is offered a dumbbell press, and keeping the barbell lowers it by about 5% to a loadable weight. The saved barbell target stays the same.
 - [x] A push set is only offered with a spotter, and never to the New level or under 18. Only Advanced can go up to 5% heavier in more than one step.
@@ -822,7 +815,7 @@ As built: src/lib/measure.ts (cups, spoons, ounces and back; the weights of a cu
 - A "Weigh in" button within reach, with a date. Never a date in the future. The Sunday check-in and a reminder ask people who forgot.
 - "Add a new max" any time, with its date, and every 6 months an offer to test again. The spotter, beginner and under-18 rules of Step 2E stay.
 
-As built: src/lib/typedmax.ts and src/components/QuickAdd.tsx (`WeighButton`, `MaxButton`). No weigh-in, waist or max is ever saved for a day in the future (`okDay`, also checked in the store). Typed sets are in `store.typedMax`: they count for records, charts and the estimated max, never as a workout, and deleting one brings back the estimate from before it. Under 18, New and sore spots type sets of 5 or more. `maxDue` offers new maxes 6 months after the last one.
+As built: src/lib/typedmax.ts and src/components/QuickAdd.tsx (`WeighButton`, `MaxButton`). No weigh-in, waist or max is ever saved for a day in the future (`okDay`, also checked in the store). Typed sets are in `store.typedMax`: they count for records, charts and the estimated max, never as a workout, and deleting one brings back the estimate from before it. Since December 23, 2026 a typed max is 1 rep, for everyone, and sets the working weight (`next`, taken back when it is deleted). `maxDue` offers new maxes 6 months after the last one.
 
 **9C. Tracker first, better looking progress**
 - The first thing people see is their tracker. New look for badges (approved art only) and for the progress bar.

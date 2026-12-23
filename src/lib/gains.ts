@@ -1,3 +1,4 @@
+import { isMain } from '../data/mainlifts'
 import { getExercise, isHold } from '../data/exercises'
 import { liftHistory, type Best } from './records'
 import { countSize, workoutDates, type Badge, type Size, type Source } from './milestones'
@@ -23,7 +24,7 @@ export const STEADY_NEEDS = 2
 const span = (a: string, b: string) => Math.round((parseYmd(b).getTime() - parseYmd(a).getTime()) / 864e5)
 const beatsBest = (b: Best, top: Best) => b.kg > top.kg + 0.01 || (Math.abs(b.kg - top.kg) <= 0.01 && b.reps > top.reps)
 /** One number for how strong a day was: the estimated max, or reps or seconds for moves without a weight. */
-const power = (exId: string, list: Best[]) => (list.some((b) => b.max > 0) ? { of: (b: Best) => b.max, what: 'Your estimated max', low: 0.1 } : { of: (b: Best) => (b.kg > 0 ? 0 : b.reps), what: isHold(getExercise(exId)) ? 'Your longest hold' : 'Your most reps', low: 5 })
+const power = (exId: string, list: Best[]) => (list.some((b) => b.max > 0) ? { of: (b: Best) => b.max, what: isMain(getExercise(exId)) ? 'Your max' : 'Your strength', low: 0.1 } : { of: (b: Best) => (b.kg > 0 ? 0 : b.reps), what: isHold(getExercise(exId)) ? 'Your longest hold' : 'Your most reps', low: 5 })
 
 interface NewBest { date: string; exId: string; /** how often they had done it before */ times: number; /** days and times since the last best */ stuckDays: number; stuckTimes: number }
 export function newBests(h: Record<string, Best[]>): NewBest[] {

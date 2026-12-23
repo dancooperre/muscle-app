@@ -124,8 +124,8 @@ export default function More() {
           <p className="mb-1 text-xs text-muted">Bodyweight moves are always in your plan. Pick none to build everything from bodyweight.</p>
           {!customPlan && p.weightKg && (
             <div className="mt-3 border-t border-line pt-3">
-              <p className="text-sm font-semibold">Find your strength week</p>
-              <p className="mt-1 text-xs text-muted">One week of careful test sets, so your weights fit you. {testing ? 'It is on this week.' : 'Good after a long break too.'}</p>
+              <p className="text-sm font-semibold">Find your max week</p>
+              <p className="mt-1 text-xs text-muted">Find the most you can lift once on your main lifts, so your weights fit you. {testing ? 'It is on this week.' : 'Good after a long break too.'}</p>
               <Button size="sm" variant="secondary" className="mt-2" onClick={() => setStrength(testing ? {} : { since: ymd(new Date()) })}>{testing ? 'Turn it off' : 'Run it this week'}</Button>
             </div>
           )}

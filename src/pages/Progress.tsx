@@ -152,7 +152,7 @@ function Mine({ p }: { p: Profile }) {
 
 const bestText = (exId: string, b: Best, units: Units) => {
   const kind = chartKind(exId, [b])
-  return kind === 'max' ? `${fmtWeight(b.kg, units)} × ${b.reps}` : `${b.reps} ${kind === 'sec' ? 'sec' : 'reps'}${b.kg > 0 ? ` with ${fmtWeight(b.kg, units)}` : ''}`
+  return kind === 'max' || kind === 'kg' ? `${fmtWeight(b.kg, units)} × ${b.reps}` : `${b.reps} ${kind === 'sec' ? 'sec' : 'reps'}${b.kg > 0 ? ` with ${fmtWeight(b.kg, units)}` : ''}`
 }
 
 const PLACE = {
@@ -207,20 +207,21 @@ function Strength({ sessions, logs, typed, units }: { typed: TypedMax[]; session
   const loaded = records.find((r) => getExercise(r.exId).big && r.best.max > 0 && history[r.exId].length > 1)
   const id = pick && history[pick] ? pick : loaded?.exId ?? records[0].exId
   const list = history[id], kind = chartKind(id, list)
-  const val = (b: Best) => (kind === 'max' ? (units === 'metric' ? b.max : kgToLb(b.max)) : b.reps)
+  const show = (kg: number) => (units === 'metric' ? kg : kgToLb(kg))
+  const val = (b: Best) => (kind === 'max' || kind === 'kg' ? show(kind === 'max' ? b.max : b.kg) : b.reps)
   const points = list.filter((b) => kind !== 'max' || b.max > 0).map((b) => ({ t: parseYmd(b.date).getTime(), date: b.date, line: val(b) }))
   const best = records.find((r) => r.exId === id)!.best
-  const name = kind === 'max' ? 'Estimated max' : kind === 'sec' ? 'Best hold' : 'Best set'
+  const name = kind === 'max' ? 'Max' : kind === 'kg' ? 'Heaviest set' : kind === 'sec' ? 'Best hold' : 'Best set'
   return (
     <>
       <Card>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 className="font-bold">Strength</h2><MaxButton exId={id} /></div>
         <select aria-label="Exercise" className={inputCls} value={id} onChange={(e) => setPick(e.target.value)}>{records.map((r) => <option key={r.exId} value={r.exId}>{getExercise(r.exId).name}</option>)}</select>
-        <p className="mt-3 text-sm">Best: <b>{bestText(id, best, units)}</b> on {shortDate(best.date)}{kind === 'max' ? `. Estimated max ${fmtMax(Math.max(...list.map((b) => b.max)), units)}.` : '.'}</p>
-        {points.length > 1 ? <div className="mt-2"><TrendChart points={points} unit={kind === 'max' ? weightUnit(units) : kind} lineName={name} height={190} label={`${name} for ${getExercise(id).name}, ${points.length} workouts`} /></div>
+        <p className="mt-3 text-sm">Best: <b>{bestText(id, best, units)}</b> on {shortDate(best.date)}{kind === 'max' ? `. Max about ${fmtMax(Math.max(...list.map((b) => b.max)), units)}.` : '.'}</p>
+        {points.length > 1 ? <div className="mt-2"><TrendChart points={points} unit={kind === 'max' || kind === 'kg' ? weightUnit(units) : kind} lineName={name} height={190} label={`${name} for ${getExercise(id).name}, ${points.length} workouts`} /></div>
           : <p className="mt-2 text-sm text-muted">Do this one again and a chart appears here.</p>}
         <LiftPath exId={id} units={units} />
-        {kind === 'max' && <Why>The most you could probably lift once, worked out from your best set of the day. You never have to test it.</Why>}
+        {kind === 'max' && <Why>The most you could probably lift once, worked out from your best set of the day. A set of one rep is your real max.</Why>}
       </Card>
       <div>
         <SectionTitle>Personal records</SectionTitle>

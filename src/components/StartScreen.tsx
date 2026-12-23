@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { Link } from 'react-router-dom'
 import { getExercise, repUnit } from '../data/exercises'
+import { countText, isMain } from '../data/mainlifts'
 import { GEAR_NAME, type GearId } from '../data/gear'
 import { fmtMinutes, type Layout } from '../lib/blocks'
 import { acceptPush, applyPushSet, pastWith, pushOffers, pushSetFor, undoPush, type PushMemory } from '../lib/coach'
@@ -15,11 +17,12 @@ import { SPOT_LABEL, aloneSwap, barsTip, effortText, isBarbellPress, needsSpot, 
 import {
   START_LABEL, acceptWeights, applyStart, choicesFor, editSets, editStart, gearInUse, hasLightSets, lightDefault, skipsWarmup, totalSeconds, type StartChoice, type StartInfo,
 } from '../lib/start'
-import { buildTest, isGentle, isHeavyPick, pickTests, testWeekOn, type MaxEst, type StrengthState, type TestCtx } from '../lib/strength'
+import { buildTest, isHeavyPick, needsAdult, pickTests, waitsForHelp, type MaxEst, type StrengthState, type TestCtx } from '../lib/strength'
 import type { Units } from '../lib/types'
 import { fmtMax, fmtWeight, showWeight, weightUnit } from '../lib/units'
 import { Badge, Button, Chip, Why } from './ui'
 import Icon from './Icon'
+import MaxWhy from './MaxWhy'
 
 const btn = 'flex size-11 shrink-0 items-center justify-center rounded-xl border border-line bg-surface2 transition active:scale-95 disabled:opacity-30'
 /** One number with plus and minus, narrow enough for three on a phone. */
@@ -99,8 +102,7 @@ export default function StartScreen({ session, layout, prefs, units, coach, me, 
   const [missing, setMissing] = useState<GearId[]>([])
   const [asking, setAsking] = useState(false)
   const [needAnswer, setNeedAnswer] = useState(false)
-  const [noTest, setNoTest] = useState(false)
-  const [trueMax, setTrueMax] = useState(false)
+  const [testPick, setTestPick] = useState<boolean>()
   // always starts at "Just me": nobody should be counted on as a spotter by accident
   const [count, setCount] = useState(1)
   const [names, setNames] = useState<string[]>(() => Array.from({ length: MAX_CREW - 1 }, (_, i) => prefs.crew?.[i] ?? ''))
@@ -110,10 +112,12 @@ export default function StartScreen({ session, layout, prefs, units, coach, me, 
   useEffect(() => { top.current?.focus() }, [])
 
   const tctx: TestCtx = { strength: coach.strength, maxes: coach.maxes, level: gp.level, age, injuries: gp.injuries, date, easyDay, loadable }
-  const gentle = isGentle(tctx)
   const canTests = pickTests(s, spot, tctx)
-  const tests = noTest ? [] : canTests
-  const helped = spot === 'spotter' || spot === 'safety'
+  const adult = needsAdult(age), needHelp = waitsForHelp(s, spot, tctx)
+  // brand new to a lift: learn the move first, then find the max. They can still say yes today.
+  const newToIt = gp.level === 'new' && canTests.some((i) => !pastWith(s.exercises[i].exId, coach.history, date).length)
+  const testing1 = testPick ?? !(adult || newToIt)
+  const tests = testing1 ? canTests : []
   const offers = pushOffers({ ...s, exercises: s.exercises.map((e) => undoPush(e, loadable(e.exId))) }, { progress: coach.progress, pushes: coach.pushes, level: gp.level, date, easyDay }).filter((i) => !tests.includes(i))
   const pushSetOf = (e: ExerciseLog) => pushSetFor(e, { spot, level: gp.level, age, injuries: gp.injuries, easyDay, past: pastWith(e.exId, coach.history, date), loadable: loadable(e.exId) })
 
@@ -122,7 +126,7 @@ export default function StartScreen({ session, layout, prefs, units, coach, me, 
   const pressDay = s.exercises.some((e) => spotOf(e.exId) === 'spotter') || Object.values(orig).some((e) => spotOf(e.exId) === 'spotter')
   const askGroup = group && pressDay
   const ready: SessionLog = { ...s, crew: group ? newCrew(me, names.slice(0, count - 1), askGroup && spot === 'spotter', partners) : undefined, exercises: s.exercises.map((e, i) => {
-    if (tests.includes(i)) return buildTest(e, tctx, trueMax && helped)
+    if (tests.includes(i)) return buildTest(e, tctx)
     const p = pushSets.includes(e.exId) ? pushSetOf(e) : undefined
     return p ? applyPushSet(e, p) : e
   }) }
@@ -229,18 +233,20 @@ export default function StartScreen({ session, layout, prefs, units, coach, me, 
           </section>
         )}
 
-        {canTests.length > 0 && (
+        {(canTests.length > 0 || needHelp.length > 0) && (
           <section className="rounded-2xl border border-accent/60 bg-accent/10 p-3">
-            <h2 className="font-bold">{testWeekOn(tctx) ? 'Find your strength week' : 'Find your strength'}</h2>
-            <p className="mt-1 text-sm">{testWeekOn(tctx) ? 'This week we learn what you can lift, so every weight after this fits you.' : 'This lift has not been tested yet.'} Today: <b>{canTests.map((i) => getExercise(s.exercises[i].exId).name).join(', ')}</b>.</p>
-            <p className="mt-1 text-sm text-muted">{gentle ? 'No max test for you. Just 8 to 10 clean reps with 2 to 3 left.' : 'Work up in steps, then one test set. Stop when the next rep would not be clean.'}{hasRotations(l) && tests.length > 0 ? ' It comes first, on its own and with full rest. Then the rest of the workout rotates.' : ''}</p>
-            <div className="mt-2 flex flex-wrap gap-2">
-              <Chip on={!noTest} onClick={() => setNoTest(false)}>Test today</Chip>
-              <Chip on={noTest} onClick={() => setNoTest(true)}>Not today</Chip>
-              {!noTest && gp.level === 'advanced' && !gentle && helped && canTests.some((i) => getExercise(s.exercises[i].exId).big) && (
-                <Chip on={trueMax} onClick={() => setTrueMax(!trueMax)}>Use a 1 to 3 rep max</Chip>
-              )}
-            </div>
+            <h2 className="font-bold">Find your max</h2>
+            <p className="mt-1 text-sm">Your max is the heaviest weight you can lift <b>once</b> with clean form.{canTests.length > 0 && <> Today: <b>{canTests.map((i) => getExercise(s.exercises[i].exId).name).join(', ')}</b>.</>}</p>
+            {canTests.length > 0 && <>
+              <p className="mt-1 text-sm">3 lighter sets first, then one rep at a time with 3 minutes of rest. Stop when your form breaks.{hasRotations(l) && tests.length > 0 ? ' It comes first, then the rest of the workout rotates.' : ''}</p>
+              <p className="mt-2 text-sm font-semibold">{adult ? 'Is a coach, trainer or other adult who knows lifting next to you?' : newToIt ? 'New to this lift? Do it 2 or 3 workouts first, so the move is solid. Then test it.' : 'Test today?'}</p>
+              <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Find your max today">
+                <Chip on={testing1} onClick={() => setTestPick(true)}>{adult ? 'Yes, test today' : 'Test today'}</Chip>
+                <Chip on={!testing1} onClick={() => setTestPick(false)}>Not today</Chip>
+              </div>
+            </>}
+            {needHelp.length > 0 && <p className="mt-2 text-sm">{needHelp.map((i) => getExercise(s.exercises[i].exId).name).join(', ')}: a max needs a spotter or safety bars. Nobody there? Use dumbbells or a machine, or test it another day.</p>}
+            <Why>Sets at a percentage of your max fit you better than a guess. Studies find it works at least as well for strength as picking a weight by feel or by reps, and that a one-rep max is a reliable test for beginners and older people too. For kids and teens it is safe when they know the move and a trained adult is next to them. <Link className="font-semibold text-accent underline" to="/credits">Sources</Link></Why>
           </section>
         )}
 
@@ -265,6 +271,7 @@ export default function StartScreen({ session, layout, prefs, units, coach, me, 
                 <li key={`${i}-${e.exId}`} className="rounded-2xl border border-line bg-surface p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2"><p className="min-w-0 font-bold">{ex.name}</p>{guess && <Badge>Our guess</Badge>}{testing && <Badge tone="accent">Test today</Badge>}{e.push && <Badge tone="accent">Push week</Badge>}</div>
                   {guess && <p className="text-xs text-muted">Our guess. Change it if you know better.</p>}
+                  {testing && <p className="mt-1 text-sm font-semibold">{countText(ex, units)}</p>}
                   {e.ask && <p className="text-xs font-semibold text-accent">Your plan left this blank. Set your normal {e.ask.reps}-rep weight.</p>}
                   {e.lighter && <p className="text-xs text-muted">A lighter day in your plan.</p>}
                   {e.base && <p className="text-xs text-muted">About 5% lighter because nobody is spotting you today. Your saved weight stays {fmtWeight(e.base.kg, units)}.</p>}
@@ -286,7 +293,7 @@ export default function StartScreen({ session, layout, prefs, units, coach, me, 
                   )}
                   {e.push && <Button size="sm" variant="ghost" icon="undo" onClick={() => setEx(i, (x) => undoPush(x, list))}>Back to {fmtWeight(e.push.from.kg, units)}</Button>}
                   {testing?.test ? (
-                    <p className="mt-2 rounded-xl bg-surface2 p-2 text-sm">{testing.plan.filter((p) => p.kind === 'ramp').map((p, k) => `${k ? 'medium' : 'light'} ${p.reps} × ${fmtWeight(p.kg, units)}`).join(', then ')}, then a test set of {testing.test.reps === 8 ? '8 to 10' : `up to ${testing.test.reps}`} clean reps at about <b>{fmtWeight(testing.target.kg, units)}</b>.</p>
+                    <p className="mt-2 rounded-xl bg-surface2 p-2 text-sm">Warm up with {testing.plan.filter((p) => p.kind === 'ramp').map((p) => `${p.reps} × ${fmtWeight(p.kg, units)}`).join(', then ')}. Then try <b>1 rep at {fmtWeight(testing.target.kg, units)}</b> and go up from there. After that, {testing.plan.filter((p) => p.kind === 'back').length === 1 ? 'a normal set' : `${testing.plan.filter((p) => p.kind === 'back').length} normal sets`} at a percentage of your max.</p>
                   ) : (
                     <div className="mt-2 grid gap-2 min-[360px]:grid-cols-3 min-[360px]:gap-1">
                       <Num name={ex.name} label="sets" text={String(e.plan.length)} onDown={e.plan.length > 1 ? () => sets(i, -1) : undefined} onUp={e.plan.length < 20 ? () => sets(i, 1) : undefined} />
@@ -294,7 +301,7 @@ export default function StartScreen({ session, layout, prefs, units, coach, me, 
                       <Num name={ex.name} label={noLoad ? 'weight' : weightUnit(units)} text={noLoad ? 'none' : String(showWeight(e.target.kg, units))} onDown={down !== undefined ? () => edit({ kg: down }) : undefined} onUp={up !== undefined ? () => edit({ kg: up }) : undefined} />
                     </div>
                   )}
-                  {!testing && e.edited && isHeavyPick(e.target.kg, max) && <p role="status" className="mt-2 text-sm font-semibold">That is above 85% of your estimated max ({fmtMax(max!.kg!, units)}). Fine if you feel strong.</p>}
+                  {!testing && isMain(ex) && e.edited && isHeavyPick(e.target.kg, max) && <p role="status" className="mt-2 text-sm font-semibold">That is above 85% of your max ({fmtMax(max!.kg!, units)}). Fine if you feel strong.</p>}
                   {effort && !testing && <p className="mt-2 text-sm">{effort}</p>}
                   {extra && (
                     <Chip on={pushSets.includes(e.exId)} className="mt-2 w-full px-3! py-2 text-left" onClick={() => setPushSets(pushSets.includes(e.exId) ? pushSets.filter((x) => x !== e.exId) : [...pushSets, e.exId])}>
@@ -303,13 +310,13 @@ export default function StartScreen({ session, layout, prefs, units, coach, me, 
                   )}
                   {hint && !testing && e.plan.length !== hint.n && <Button size="sm" variant="ghost" className="mt-1" onClick={() => sets(i, hint.n > e.plan.length ? 1 : -1)}>Use the suggestion: {hint.n} sets</Button>}
                   {hint && !testing && <Why>{hint.why}</Why>}
-                  {max?.kg !== undefined && !testing && <Why label={`Estimated max: ${fmtMax(max.kg, units)}`}>The most you could likely lift once, worked out from your best clean sets and the reps you had left. It is an estimate, so you never have to try it.</Why>}
+                  {isMain(ex) && max?.kg !== undefined && <MaxWhy max={max} kg={e.target.kg} reps={e.target.reps} testing={!!testing} units={units} />}
                   {max?.kg === undefined && max?.reps !== undefined && !testing && <p className="mt-1 text-xs text-muted">Your best: {max.reps} clean reps.</p>}
                 </li>
               )
             })}
           </ul>
-          <Why>We start from the weight you last chose or used, or an estimate from your body weight and level the first time. Only weights you can load with your own equipment are shown.</Why>
+          <Why>We start from the weight you last chose or used, or an estimate from your body weight and level the first time. Only weights you can load with your own equipment are shown. Main lifts can have a max, and then your weight is a percentage of it. Extra exercises have no max: use the most weight you can do for the reps.</Why>
         </section>
       </div>
       <div className="border-t border-line bg-surface px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3"><div className="mx-auto max-w-xl"><Button size="lg" block icon="bolt" onClick={start}>Looks good, start</Button></div></div>
