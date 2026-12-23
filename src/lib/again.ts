@@ -5,7 +5,7 @@ import { byId, entryFor, suits } from './foods'
 import { withAmount } from './howmuch'
 import { drankShake, usualOf } from './myshakes'
 import { recipeFood } from './recipe'
-import { capPowder, personalise, withoutPowder } from './shakes'
+import { capPowder, personalise, powderToday } from './shakes'
 import { teenLook } from './teenscan'
 import type { Profile, Units } from './types'
 
@@ -18,7 +18,7 @@ export function againFoods(f: FoodState, p: Profile): Food[] {
 export const shakeToday = (x: FavShake, p: Profile): Amounts => capPowder(personalise(usualOf(x), p).amounts, p)
 export function drinkAgain(f: FoodState, date: string, x: FavShake, p: Profile): FoodState {
   const a = shakeToday(x, p)
-  return drankShake(addEntry(f, date, shakeEntry(x.name, p.age < 18 && hadPowder(f, date) ? withoutPowder(a, p) : a)), x.id, a)
+  return drankShake(addEntry(f, date, shakeEntry(x.name, powderToday(a, p, hadPowder(f, date)))), x.id, a)
 }
 /** Put a food on the day. Under 18 only the words are kept, with no numbers. */
 export function eatFood(f: FoodState, date: string, food: Food, grams: number, p: Pick<Profile, 'age'>, units: Units): FoodState {

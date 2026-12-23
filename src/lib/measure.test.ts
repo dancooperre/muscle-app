@@ -20,7 +20,7 @@ describe('typing an amount', () => {
     expect(a.oats).toBe(52)
     expect(cleanAmounts(setExact({}, 'honey', 8, {}))).toEqual({ honey: 8 })
     expect(setExact({}, 'whey', 9, {}).whey).toBe(4)
-    expect(setExact({}, 'whey', 3, { age: 16, teenPowder: true }).whey).toBe(1)
+    expect(setExact({}, 'whey', 3, { age: 16, teenPowder: true }).whey).toBe(2)
     expect(setExact({}, 'creatine', 20, {}).creatine).toBe(5)
   })
 })

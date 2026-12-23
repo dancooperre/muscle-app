@@ -66,7 +66,7 @@ export function judge(text: string, p: Partial<Profile>, products: Food[] = []):
   if (ALCOHOL.test(name) && !(p.age !== undefined && p.age >= AGES.alcohol)) return { kind: 'no', why: 'We leave alcohol out. It also slows muscle building after training.' }
   if (RAW_EGG.test(name) && !/pasteuri[sz]ed|carton|powder/i.test(name)) return { kind: 'no', why: 'Raw egg in a shake can make you sick. Eat your eggs cooked, or type "pasteurized egg whites" from a carton.' }
   if (POWDER.test(name) && !powderOk(p)) return { kind: 'no', why: `${ASK_PARENT} ${same}` }
-  if (young && POWDER.test(name)) { const x = ours(name) ?? INGREDIENTS.whey; if (canHave(x, p)) return { kind: 'have', ing: x }; return { kind: 'no', why: 'Use the protein powder in our list, one scoop a day.' } }
+  if (young && POWDER.test(name)) { const x = ours(name) ?? INGREDIENTS.whey; if (canHave(x, p)) return { kind: 'have', ing: x }; return { kind: 'no', why: 'Use the protein powder in our list, so your scoops are counted right.' } }
   if ((!oldEnough(p.age, 'creatine') && SUPPLEMENT.test(name)) || (!oldEnough(p.age, 'caffeine') && CAFFEINE.test(name))) return { kind: 'no', why: 'This one is for older people, so we did not add it. You grow and build muscle well on food, training and sleep.' }
   const own = ours(name)
   const bad = own ? blockedBy(own.name, p, own.has) : []

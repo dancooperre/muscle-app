@@ -16,7 +16,7 @@ import { addEntry, eatPlanned, hadPowder, removeEntry, shakeEntry, toggleMeal } 
 import { teenIdeas } from '../lib/foods'
 import { onTarget } from '../lib/fuel'
 import { greet } from '../lib/name'
-import { withoutPowder } from '../lib/shakes'
+import { powderToday } from '../lib/shakes'
 import type { Profile } from '../lib/types'
 import { addDays, parseYmd, ymd } from '../lib/week'
 import { useEat } from '../lib/useEat'
@@ -37,7 +37,7 @@ function EatToday({ p }: { p: Profile }) {
   const cut = (p.goal === 'cut' || p.goal === 'same') && !minor
   const shakes = day.log.filter((x) => x.kind === 'shake')
   const others = day.log.filter((x) => x.kind !== 'shake')
-  const drink = () => setFood((f) => addEntry(f, date, shakeEntry(shake.name, minor && hadPowder(f, date) ? withoutPowder(shake.amounts, p) : shake.amounts)))
+  const drink = () => setFood((f) => addEntry(f, date, shakeEntry(shake.name, powderToday(shake.amounts, p, hadPowder(f, date)))))
   const left = food.shopping.filter((x) => !x.done).length
   return (
     <Screen title="Eat" kicker={greet(p.name)}>

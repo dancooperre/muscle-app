@@ -15,19 +15,23 @@ export function totals(a: Amounts): Macros {
 // ---- who can have what -----------------------------------------------------------------------
 type Eater = Partial<Pick<Profile, 'dairyFree' | 'dislikes' | 'age' | 'appetite' | 'budget' | 'goal' | 'level' | 'teenPowder' | 'allergies' | 'allergyOther'>>
 export const isMinor = (p: Eater): boolean => p.age !== undefined && p.age < 18
-/** Plain protein powder: from 14 anyone can have it, under 14 a parent says it is OK first. Under 18 it is one scoop a day. */
+/** Plain protein powder: from 14 anyone can have it, under 14 a parent says it is OK first. */
 export const needsParent = (p: Eater): boolean => isMinor(p) && p.age! < AGES.proteinPowder
 /** Under 18, and they use protein powder. Only then our own shakes have it in them: food first. */
 export const teenPowderOn = (p: Eater): boolean => isMinor(p) && p.teenPowder === true
 export const powderOk = (p: Eater): boolean => !needsParent(p) || teenPowderOn(p)
-export const isPowder = (x: Ingredient): boolean => x.teenMax !== undefined
+/** Scoops a day: 2 from 14 to 17, 1 under 14 (Dan, December 23, 2026). Adults have no limit but the size of the glass. */
+export const powderCap = (p: Eater): number => (!isMinor(p) ? Infinity : needsParent(p) ? 1 : 2)
+/** The limit and why it is there, in plain words. */
+export const capText = (p: Eater): string => `${needsParent(p) ? 'One scoop' : 'Two scoops'} a day is the most at your age, so most of your protein comes from food.`
+export const isPowder = (x: Ingredient): boolean => x.powder === true
 export const powderIn = (a: Amounts): number => list(a).reduce((n, [x, v]) => n + (isPowder(x) ? v : 0), 0)
 /** Protein powder first, then milk, then the rest: the order to add, show and buy things in. */
 const rank = (x: Ingredient) => (isPowder(x) ? 0 : x.group === 'base' ? 1 : 2)
 export const byNeed = (x: Ingredient, y: Ingredient): number => rank(x) - rank(y)
 export const inOrder = (a: Amounts): Amounts => Object.fromEntries(Object.entries(a).filter(([id]) => INGREDIENTS[id]).sort(([x], [y]) => byNeed(INGREDIENTS[x], INGREDIENTS[y])))
 /** The most of this ingredient this person can put in one glass. */
-export const maxFor = (x: Ingredient, p: Eater): number => (isMinor(p) && isPowder(x) ? x.teenMax! : x.max)
+export const maxFor = (x: Ingredient, p: Eater): number => (isPowder(x) ? Math.min(x.max, powderCap(p)) : x.max)
 const wordsOf = (dislikes = ''): string[] => dislikes.toLowerCase().split(/[,;\n]|\band\b/).map((x) => x.trim()).filter((x) => x.length > 2)
 const stem = (w: string) => w.replace(/(ies)$/, 'y').replace(/(es|s)$/, '')
 export const dislikesAny = (dislikes: string | undefined, words: string[]): boolean => wordsOf(dislikes).some((d) => words.some((w) => stem(w) === stem(d)))
@@ -79,10 +83,10 @@ export function swapIngredient(a: Amounts, from: string, to: string): Amounts {
 }
 /** Powder for someone under 18 becomes dry milk powder, tofu without dairy, or hemp hearts without either. */
 const youngSwap = (p: Eater) => { const all = [{ id: 'milk-powder', per: 35 }, { id: 'silken-tofu', per: 150 }, { id: 'hemp-hearts', per: 30 }]; return all.find((y) => canHave(INGREDIENTS[y.id], p)) ?? all[1] }
-/** Under 18: never more than one scoop of powder in all. The first powder keeps it. */
-export function capPowder(a: Amounts, p: Eater): Amounts {
-  if (!isMinor(p) || powderIn(a) <= 0) return a
-  let left = 1
+/** Under 18: never more powder in all than the scoops they have left today. The first powder keeps them. */
+export function capPowder(a: Amounts, p: Eater, most = powderCap(p)): Amounts {
+  if (powderIn(a) <= most) return a
+  let left = Math.max(0, most)
   return Object.fromEntries(Object.entries(a).flatMap(([id, n]) => {
     const x = INGREDIENTS[id]
     if (!x || !isPowder(x)) return [[id, n]]
@@ -91,8 +95,13 @@ export function capPowder(a: Amounts, p: Eater): Amounts {
     return v > 0 ? [[id, v]] : []
   }))
 }
-/** One scoop a day: a second shake on the same day gets real food instead. */
+/** The same shake with real food instead of the powder. */
 export const withoutPowder = (a: Amounts, p: Eater): Amounts => (powderIn(a) > 0 ? personalise(a, { ...p, teenPowder: false }).amounts : a)
+/** This shake after `had` scoops today: whole when it fits, less powder when some is left, and real food when none is. */
+export const powderToday = (a: Amounts, p: Eater, had: number): Amounts => {
+  const left = powderCap(p) - had
+  return powderIn(a) <= left ? a : left > 0 ? capPowder(a, p, left) : withoutPowder(a, p)
+}
 /** The recipe with everything they cannot have or dislike swapped, or left out when nothing fits. */
 export function personalise(a: Amounts, p: Eater): { amounts: Amounts; changed: string[] } {
   let out = { ...a }
@@ -108,7 +117,7 @@ export function personalise(a: Amounts, p: Eater): { amounts: Amounts; changed: 
     const to = swapOptions(x.id, p).find((y) => weOffer(y, p))
     if (to) { out = swapIngredient(out, x.id, to.id); changed.push(`${to.name.split(',')[0]} instead of ${x.name.toLowerCase()}`) } else { delete out[x.id]; changed.push(`No ${x.name.toLowerCase()}`) }
   }
-  if (isMinor(p) && powderIn(out) > 1) changed.push('One scoop of powder, the most for a day at your age')
+  if (powderIn(out) > powderCap(p)) changed.push(`${powderCap(p) === 1 ? 'One scoop' : 'Two scoops'} of powder, the most for a day at your age`)
   return { amounts: inOrder(capPowder(out, p)), changed }
 }
 
@@ -127,7 +136,7 @@ function suggest(p: Eater, week: number, stage?: ShakeStage): { id: string; why:
 }
 function pick(p: Eater, week: number): { id: string; why: string } {
   if (noMilk(p)) return { id: 'dairy-free', why: 'You asked for dairy-free food, so this one has soy milk and no dairy.' }
-  if (teenPowderOn(p)) return { id: 'starter', why: 'Protein powder and milk first, then a banana and peanut butter. One scoop a day is the most at your age.' }
+  if (teenPowderOn(p)) return { id: 'starter', why: 'Protein powder and milk first, then a banana and peanut butter. ' + capText(p) }
   if (isMinor(p)) return { id: 'budget', why: 'Real food builds muscle, so your shake starts with milk, oats and peanut butter. No powder needed.' }
   if (p.goal === 'same') return { id: 'lean', why: 'High in protein for its calories, which is what builds muscle while your weight stays the same.' }
   if (p.goal === 'cut') return { id: 'lean', why: 'High in protein for its calories, which protects your muscle while you lose fat.' }

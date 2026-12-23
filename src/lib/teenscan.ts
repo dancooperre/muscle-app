@@ -1,6 +1,7 @@
 import type { Food } from '../data/foods'
 import { ALLERGENS, blockedBy, fromTags, listed } from './allergens'
 import { hasLiquor, isPowderName, warnFor } from './ownfood'
+import { capText } from './shakes'
 import type { Profile } from './types'
 
 /**
@@ -20,7 +21,7 @@ export function teenLook(f: Food, p: Partial<Profile>): TeenLook {
     ...(!sweet && kcal >= 100 ? ['energy'] : []),
     ...(f.whole && ['fruit', 'veg', 'beans'].includes(f.cat) ? ['vitamins and fiber'] : (f.per.fiber ?? 0) * one >= 3 ? ['fiber'] : []),
   ]
-  if (isPowderName(f.name)) return { good, text: 'One scoop a day is the most at your age. Milk, yogurt, eggs and other food give you protein too.' }
+  if (isPowderName(f.name)) return { good, text: capText(p) }
   const text = good.includes('protein') ? 'Protein helps your muscles grow and recover after training.'
     : good.includes('energy') ? 'It gives you energy to train and grow. Add milk, yogurt, eggs, meat or beans for the protein.'
       : good.length ? 'A good one to have next to your meals.' : 'Fine to enjoy. For training and growing, have a real meal or a snack with protein too.'

@@ -20,7 +20,7 @@ export function scanToShake(f: Food, p: Partial<Profile>): ScanAdd {
   if (/\bcreatine\b/i.test(f.name) && !POWDER.test(f.name)) return { ing: INGREDIENTS.creatine, ours: false }
   const powder = POWDER.test(f.name), id = powder ? guessIngredient(f) : sameAs(f), x = id ? INGREDIENTS[id] : undefined
   if (x && canHave(x, p) && exactFor(x.id, f)) return { ing: x, ours: true }
-  // the limit of one scoop a day only works for the powders in our list
-  if (powder && isMinor(p)) return { no: 'Use the protein powder in our list, one scoop a day.' }
+  // the limit of scoops a day only works for the powders in our list
+  if (powder && isMinor(p)) return { no: 'Use the protein powder in our list, so your scoops are counted right.' }
   return { ing: fromFood(f), ours: false }
 }

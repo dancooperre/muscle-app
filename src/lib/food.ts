@@ -14,7 +14,7 @@ import { cleanRecipe, type Recipe } from './recipe'
 
 /** What someone ate on one day. Ticking meals is the default, logging is optional. */
 export interface Eaten { kcal: number; protein: number; fiber?: number; /** servings of fruit and vegetables */ produce?: number; /** when a meal was ticked */ at?: number; /** what it was, when they logged the meal instead of ticking it */ what?: string }
-export interface FoodEntry extends Eaten { id: string; name: string; kind: 'shake' | 'food' | 'drink' | 'quick' | 'recipe'; at: number; /** which food, and how many grams, so it can be logged again */ food?: string; grams?: number; /** a shake with protein powder in it */ powder?: true }
+export interface FoodEntry extends Eaten { id: string; name: string; kind: 'shake' | 'food' | 'drink' | 'quick' | 'recipe'; at: number; /** which food, and how many grams, so it can be logged again */ food?: string; grams?: number; /** a shake with protein powder in it */ powder?: true | number }
 export interface FoodDay { /** ticked meals, with what each one stood for at the time */ meals: Record<string, Eaten>; log: FoodEntry[] }
 export interface ShopItem { id: string; name: string; amount?: number; unit?: AmountUnit; done?: boolean }
 /** A shake with a name. `last` holds what they really put in the last times, the newest first. */
@@ -59,8 +59,8 @@ export const EMPTY_FOOD: FoodState = { days: {}, favs: [], shopping: [], product
 export const dayOf = (f: FoodState, date: string): FoodDay => f.days[date] ?? { meals: {}, log: [] }
 const withDay = (f: FoodState, date: string, g: (d: FoodDay) => FoodDay): FoodState => ({ ...f, days: { ...f.days, [date]: g(dayOf(f, date)) } })
 
-/** Did they already have protein powder this day? Under 18 one scoop a day is the most. */
-export const hadPowder = (f: FoodState, date: string): boolean => dayOf(f, date).log.some((x) => x.powder)
+/** Scoops of protein powder they had this day. Older logs only say that there was some, which was one scoop. */
+export const hadPowder = (f: FoodState, date: string): number => dayOf(f, date).log.reduce((n, x) => n + Number(x.powder ?? 0), 0)
 
 // ---- the meal checklist ----------------------------------------------------------------------
 export interface Meal extends Required<Omit<Eaten, 'at' | 'what'>> { id: string; name: string }
@@ -106,7 +106,7 @@ export const addEntry = (f: FoodState, date: string, e: Omit<FoodEntry, 'id' | '
 export const removeEntry = (f: FoodState, date: string, id: string): FoodState => withDay(f, date, (d) => ({ ...d, log: d.log.filter((x) => x.id !== id) }))
 export function shakeEntry(name: string, a: Amounts, servings = 1): Omit<FoodEntry, 'id' | 'at'> {
   const t = totals(a)
-  return { name: servings > 1 ? `${name} × ${servings}` : name, kind: 'shake', kcal: Math.round(t.kcal * servings), protein: Math.round(t.protein * servings), fiber: t.fiber * servings, produce: t.fruit * servings, ...(powderIn(a) > 0 ? { powder: true as const } : {}) }
+  return { name: servings > 1 ? `${name} × ${servings}` : name, kind: 'shake', kcal: Math.round(t.kcal * servings), protein: Math.round(t.protein * servings), fiber: t.fiber * servings, produce: t.fruit * servings, ...(powderIn(a) > 0 ? { powder: powderIn(a) * servings } : {}) }
 }
 
 /** Log it and remember the portion for next time. */
@@ -197,7 +197,7 @@ const KINDS = ['shake', 'food', 'drink', 'quick', 'recipe'] as const
 const UNITS = ['ml', 'g', 'tbsp', 'tsp', 'scoop', 'piece']
 const cleanEntry = (x: Obj): FoodEntry | undefined => {
   const e = cleanEaten(x), name = text(x.name), id = text(x.id, 40)
-  return e && name && id && KINDS.includes(x.kind as never) ? { ...e, id, name, kind: x.kind as FoodEntry['kind'], at: n(x.at, 1e14) ?? 0, ...(x.powder === true ? { powder: true as const } : {}), ...(text(x.food) ? { food: x.food as string } : {}), ...(n(x.grams, 10000) ? { grams: x.grams as number } : {}) } : undefined
+  return e && name && id && KINDS.includes(x.kind as never) ? { ...e, id, name, kind: x.kind as FoodEntry['kind'], at: n(x.at, 1e14) ?? 0, ...(x.powder === true || n(x.powder, 100) ? { powder: x.powder as true | number } : {}), ...(text(x.food) ? { food: x.food as string } : {}), ...(n(x.grams, 10000) ? { grams: x.grams as number } : {}) } : undefined
 }
 /** Keep every valid day and drop only what would break the screen. */
 export function cleanFood(v: unknown): FoodState {

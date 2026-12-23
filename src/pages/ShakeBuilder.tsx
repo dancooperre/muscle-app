@@ -19,7 +19,7 @@ import { toast } from '../lib/toast'
 import { scanToShake } from '../lib/scanadd'
 import { withUsual } from '../lib/ownfood'
 import { addEntry, addShopping, hadPowder, newId, removeEntry, saveOwn, shakeEntry, shakeShopping, type FavShake } from '../lib/food'
-import { byNeed, canHave, capPowder, fillGap, inOrder, isPowder, maxFor, orderShakes, personalise, powderIn, setAmount, setExact, swapIngredient, swapOptions, teenPowderOn, totals, typedMax, withoutPowder, type Filled } from '../lib/shakes'
+import { byNeed, canHave, capPowder, capText, fillGap, inOrder, isPowder, maxFor, orderShakes, personalise, powderCap, powderIn, powderToday, setAmount, setExact, swapIngredient, swapOptions, teenPowderOn, totals, typedMax, type Filled } from '../lib/shakes'
 import type { Profile } from '../lib/types'
 import { fmtAmount } from '../lib/units'
 import { useEat } from '../lib/useEat'
@@ -34,7 +34,7 @@ const ADDONS = ['creatine', 'cocoa', 'berries']
 const ADD_AMOUNT: Record<string, number> = { creatine: 5, cocoa: 1, berries: 75 }
 
 /** Shown once, when someone under 18 puts powder in a shake. */
-const POWDER_NOTE = 'One scoop a day is the most at your age. See a doctor first if you have kidney disease, a milk allergy or an eating disorder. What to look for is on the Eat tab.'
+const POWDER_NOTE = 'See a doctor first if you have kidney disease, a milk allergy or an eating disorder. What to look for is on the Eat tab.'
 function Builder({ p }: { p: Profile }) {
   const { units, food, setFood, setAnswer } = useStore()
   const eat = useEat(p)
@@ -74,16 +74,16 @@ function Builder({ p }: { p: Profile }) {
     if ('no' in r) return setSaid({ text: r.no })
     const { ing } = r, have = a[ing.id] !== undefined
     if (r.ours) setFood((s) => setProduct(s, ing.id, f)); else if (ing.id !== 'creatine') setFood((s) => saveOwn(s, ing))
-    if (minor && isPowder(ing) && !have && powderIn(a) > 0) return setSaid({ text: 'There is a scoop of protein powder in this shake already, and one a day is the most at your age.' })
+    if (isPowder(ing) && !have && powderIn(a) >= powderCap(p)) return setSaid({ text: `This shake has all the protein powder it can have. ${capText(p)}` })
     if (!have) put(ing)
     setSaid({ text: `${have ? 'Already in your shake' : 'Added'}: ${ing.name}. ${r.ours ? `Your shakes ${hide ? 'use' : 'count the numbers of'} ${f.name} from now on. ` : ''}Set how much you use above.`, ...(r.ours ? { back: ing.id } : {}) })
   }
-  const more = [...food.mine, ...INGREDIENT_LIST].filter((x) => !ADDONS.includes(x.id) && !(a[x.id] !== undefined) && canHave(x, p) && !(minor && isPowder(x) && powderIn(a) > 0)).sort(byNeed)
+  const more = [...food.mine, ...INGREDIENT_LIST].filter((x) => !ADDONS.includes(x.id) && !(a[x.id] !== undefined) && canHave(x, p) && !(isPowder(x) && powderIn(a) >= powderCap(p))).sort(byNeed)
   const lib = useLibrary(), nav = useNavigate()
   const extra = (lib?.shakes ?? []).filter((x) => shakeFits(x, p) && !food.hidden.includes(x.id)).sort((x, y) => Number(food.likes.includes(y.id)) - Number(food.likes.includes(x.id)) || Number(!!y.pic) - Number(!!x.pic))
   const recipe = lib?.shakes.find((x) => x.id === params.get('r') && shakeFits(x, p))
   const shakes = eat.day.log.filter((x) => x.kind === 'shake')
-  const second = minor && powderIn(a) > 0 && hadPowder(food, eat.date)
+  const had = hadPowder(food, eat.date), today = powderToday(a, p, had), less = powderIn(a) - powderIn(today)
   return (
     <Screen title="Shake builder" subtitle={name} action={<LinkButton to="/eat" size="sm" icon="back">Eat</LinkButton>}>
       <Tip ids={['shake']} />
@@ -118,7 +118,8 @@ function Builder({ p }: { p: Profile }) {
         <Button variant="ghost" size="sm" icon="plus" aria-expanded={adding} className="mt-2" onClick={() => setAdding(!adding)}>Add an ingredient</Button>
         {adding && <div className="mt-1 flex flex-wrap gap-2">{more.map((x) => <Button key={x.id} size="sm" variant="secondary" onClick={() => put(x)}>{x.name}</Button>)}</div>}
         <Button variant="ghost" size="sm" icon="barcode" onClick={() => { setSaid(undefined); setScan(true) }}>Scan an ingredient</Button>
-        {scoop && powderIn(a) > 0 && <div role="status" className="rise my-2 rounded-2xl border border-accent/60 bg-accent/10 p-3 text-sm"><p>{POWDER_NOTE}</p><Button size="sm" variant="secondary" className="mt-2" onClick={() => setScoop(false)}>Got it</Button></div>}
+        {!scoop && minor && powderIn(a) >= powderCap(p) && <p className="mt-2 text-sm text-muted">{capText(p)}</p>}
+        {scoop && powderIn(a) > 0 && <div role="status" className="rise my-2 rounded-2xl border border-accent/60 bg-accent/10 p-3 text-sm"><p>{capText(p)} {POWDER_NOTE}</p><Button size="sm" variant="secondary" className="mt-2" onClick={() => setScoop(false)}>Got it</Button></div>}
         {said && <div role="status" className="rise my-2 rounded-2xl border border-accent/60 bg-accent/10 p-3 text-sm"><p className="font-semibold">{said.text}</p>{said.back && <Button size="sm" variant="secondary" className="mt-2" onClick={() => { setFood((f) => dropExact(f, said.back!)); setSaid(undefined) }}>Use the usual numbers instead</Button>}</div>}
         <OwnIngredient p={p} hide={hide} inShake={(id) => a[id] !== undefined} onAdd={put} onDrop={(id) => { if (a[id] !== undefined) { const next = { ...a }; delete next[id]; save(next) } }} />
         <p className="mb-2 mt-4 text-sm font-semibold">Extras</p>
@@ -131,7 +132,7 @@ function Builder({ p }: { p: Profile }) {
       {!atTop && msg && <p role="status" className="rounded-2xl border border-accent/60 bg-accent/10 p-3 text-sm font-semibold">{msg}</p>}
       <div className="grid gap-2">
         {!hide && (gap >= 100 ? <Button variant="secondary" block onClick={fill}>Fill my gap: {gap.toLocaleString()} kcal left today</Button> : <p className="text-sm text-muted">You have reached your calories for today. No gap to fill.</p>)}
-        <Button block icon="check" disabled={t.kcal <= 0} onClick={() => { setFood((f) => { const g = addEntry(f, eat.date, shakeEntry(name, second ? withoutPowder(a, p) : a)); return fav ? drankShake(g, fav.id, a) : g }); setAtTop(false); setMsg(undefined); setDrank(second ? 'Logged without the powder. One scoop a day is the most at your age, so use real food in this one.' : servings > 1 ? 'Logged one. Tap again for the next one.' : '') }}>I drank this{shakes.length ? ` (${shakes.length} today)` : ''}</Button>
+        <Button block icon="check" disabled={t.kcal <= 0} onClick={() => { setFood((f) => { const g = addEntry(f, eat.date, shakeEntry(name, today)); return fav ? drankShake(g, fav.id, a) : g }); setAtTop(false); setMsg(undefined); setDrank(less > 0 ? `Logged with ${powderIn(today) > 0 ? 'less' : 'no'} powder, because you had ${had} ${had === 1 ? 'scoop' : 'scoops'} today. ${capText(p)}` : servings > 1 ? 'Logged one. Tap again for the next one.' : '') }}>I drank this{shakes.length ? ` (${shakes.length} today)` : ''}</Button>
         {drank !== undefined && <DrankCard shakes={shakes} had={eat.had} target={eat.target} hide={hide} note={drank || undefined} onUndo={() => { const x = shakes[shakes.length - 1]; setFood((f) => { const g = removeEntry(f, eat.date, x.id), was = f.favs.find((y) => y.name === x.name); return was ? undrank(g, was.id) : g }); if (shakes.length < 2) setDrank(undefined) }} onAnother={() => { setDrank(undefined); document.getElementById('all-shakes')?.scrollIntoView({ behavior: 'smooth' }) }} />}
         {fav && own && !naming && (
           <Card className="border-accent/60!"><h2 className="font-bold">You changed {fav.name}</h2><p className="mt-1 text-sm">Just for today is fine too. Do it 3 times, and we fill it in for you.</p>

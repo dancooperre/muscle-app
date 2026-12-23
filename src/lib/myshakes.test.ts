@@ -34,7 +34,7 @@ describe('a shake with a name', () => {
     expect(f.favs[0].last).toHaveLength(5); expect(now()).toEqual(mix)
     expect(undrank(drankShake(f, 'fav-1', more), 'fav-1').favs[0].last!.every((a) => sameShake(a, mix))).toBe(true)
   })
-  it('is one tap on the Eat tab, and keeps to one scoop a day under 18', () => {
+  it('is one tap on the Eat tab, and keeps to the powder limit under 18', () => {
     const x: FavShake = { id: 'fav-1', name: 'Mine', amounts: { ...mix, whey: 2 } }, f = drinkAgain({ ...EMPTY_FOOD, favs: [x] }, D, x, P)
     expect(dayOf(f, D).log[0]).toMatchObject({ name: 'Mine', kind: 'shake' }); expect(f.favs[0].last).toHaveLength(1)
     expect(shakeToday(x, { ...P, age: 15 }).whey ?? 0).toBe(0)

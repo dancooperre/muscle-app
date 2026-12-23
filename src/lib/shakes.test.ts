@@ -3,7 +3,7 @@ import { INGREDIENTS, SHAKES, shakeById } from '../data/shakes'
 import { dayTarget } from './daytarget'
 import { EMPTY_FOOD, addEntry, addShopping, cleanFood, dayOf, eaten, mealsFor, removeEntry, shakeEntry, shakeShopping, shopText, toggleMeal } from './food'
 import { sanitizeState } from './sanitize'
-import { GAP_WITHIN, canHave, capPowder, fillGap, maxFor, orderShakes, personalise, powderIn, recommend, swapIngredient, swapOptions, teenPowderOn, totals, withoutPowder } from './shakes'
+import { GAP_WITHIN, canHave, capPowder, fillGap, maxFor, orderShakes, personalise, powderIn, recommend, swapIngredient, swapOptions, teenPowderOn, totals, withoutPowder, powderCap, powderToday } from './shakes'
 import type { Profile } from './types'
 
 const p = { name: 'Sam', sex: 'male', age: 30, heightCm: 180, weightKg: 80, goal: 'hard', level: 'intermediate', focus: 'both', daysPerWeek: 4, meals: 4, dislikes: '', dairyFree: false, appetite: 'normal', budget: 'medium', equipment: ['barbell'], injuries: [] } as unknown as Profile
@@ -42,17 +42,22 @@ describe('fits the person', () => {
       expect(totals(r.amounts).protein).toBeGreaterThan(20)
     }
   })
-  it('ages 14 to 17 can have one scoop of plain powder, and never creatine', () => {
+  it('ages 14 to 17 can have two scoops of plain powder a day, and never creatine', () => {
     for (const age of [14, 17]) for (const dairyFree of [true, false]) for (const s of SHAKES) {
       const q = { ...p, age, dairyFree, teenPowder: true }, r = personalise({ ...s.amounts, creatine: 5 }, q)
-      expect(powderIn(r.amounts), `${s.id} ${age}`).toBeLessThanOrEqual(1)
+      expect(powderIn(r.amounts), `${s.id} ${age}`).toBeLessThanOrEqual(2)
       expect(r.amounts.creatine).toBeUndefined()
       expect(powderIn(withoutPowder(r.amounts, q))).toBe(0)
     }
-    expect(personalise(of('hard'), { ...p, age: 15, teenPowder: true }).amounts.whey).toBe(1)
-    expect(powderIn(capPowder({ whey: 0.5, casein: 1, 'pea-protein': 1 }, { age: 16 }))).toBe(1)
+    expect(personalise(of('hard'), { ...p, age: 15, teenPowder: true }).amounts.whey).toBe(2)
+    expect(powderIn(capPowder({ whey: 0.5, casein: 1, 'pea-protein': 1 }, { age: 16 }))).toBe(2)
+    expect([13, 14, 17, 18].map((age) => powderCap({ age }))).toEqual([1, 2, 2, Infinity])
+    // counted over the whole day: 2 in one shake, or 1 and 1, and then real food
+    const t = { ...p, age: 16, teenPowder: true }
+    expect(powderToday({ whey: 2 }, t, 0).whey).toBe(2); expect(powderToday({ whey: 1 }, t, 1).whey).toBe(1); expect(powderToday({ whey: 2 }, t, 1).whey).toBe(1)
+    expect(powderIn(powderToday({ whey: 1 }, t, 2))).toBe(0); expect(powderToday({ whey: 4 }, { age: 30 }, 6)).toEqual({ whey: 4 })
     expect(capPowder({ whey: 2 }, { age: 18 })).toEqual({ whey: 2 })
-    for (const id of ['whey', 'casein', 'pea-protein']) expect(INGREDIENTS[id].protein * maxFor(INGREDIENTS[id], { age: 16 })).toBeLessThanOrEqual(25)
+    for (const id of ['whey', 'casein', 'pea-protein']) expect(INGREDIENTS[id].protein * maxFor(INGREDIENTS[id], { age: 16 })).toBeLessThanOrEqual(50)
   })
   it('from 14 powder can be added without a parent, under 14 only after their OK, and the first shake is real food', () => {
     for (const id of ['whey', 'casein', 'pea-protein']) {
@@ -68,7 +73,7 @@ describe('fits the person', () => {
     for (const q of [p, { ...p, dairyFree: true }, { ...p, age: 16, teenPowder: true }, { ...p, age: 15, teenPowder: true, dairyFree: true }]) {
       expect(powderIn(personalise(of(recommend(q).id), q).amounts), JSON.stringify(q)).toBeGreaterThan(0)
       for (const s of SHAKES) {
-        const a = personalise(s.amounts, q).amounts, groups = Object.keys(a).map((id) => (INGREDIENTS[id].teenMax ? 0 : INGREDIENTS[id].group === 'base' ? 1 : 2))
+        const a = personalise(s.amounts, q).amounts, groups = Object.keys(a).map((id) => (INGREDIENTS[id].powder ? 0 : INGREDIENTS[id].group === 'base' ? 1 : 2))
         expect(groups, s.id).toEqual([...groups].sort())
         expect(shakeShopping(a, 7).map((x) => x.name)).toEqual(Object.keys(a).map((id) => INGREDIENTS[id].name))
       }

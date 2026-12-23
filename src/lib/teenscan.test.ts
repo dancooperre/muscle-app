@@ -20,7 +20,7 @@ describe('scanning under 18', () => {
     expect(teenLook(food('Something', { cat: 'alcohol' }), teen).stop).toBeTruthy()
     expect(hasLiquor('Red wine')).toBe(true)
   })
-  it('allows whey from 14, and under 14 after a parent said OK', () => { const l = teenLook(food('Whey protein powder'), { age: 14 }); expect(l.stop).toBeUndefined(); expect(l.text).toContain('One scoop'); expect(teenLook(food('Whey protein powder'), { age: 13 }).stop).toContain('parent'); expect(teenLook(food('Whey protein powder'), { age: 13, teenPowder: true }).stop).toBeUndefined() })
+  it('allows whey from 14, and under 14 after a parent said OK', () => { const l = teenLook(food('Whey protein powder'), { age: 14 }); expect(l.stop).toBeUndefined(); expect(l.text).toContain('Two scoops'); expect(teenLook(food('Whey protein powder'), { age: 13 }).stop).toContain('parent'); expect(teenLook(food('Whey protein powder'), { age: 13, teenPowder: true }).stop).toBeUndefined() })
   it('puts their own allergy first, and never offers that food', () => { const l = teenLook(food('Snack bar', { has: ['en:peanuts'] }), { age: 15, allergies: ['peanut'] }); expect(l.stop).toMatch(/peanuts/); expect(l.good).toEqual([]) })
   it('names the allergens on the label', () => { expect(labelAllergens({ has: ['en:milk', 'en:soybeans'] })).toEqual(expect.arrayContaining(['milk', 'soy'])); expect(labelAllergens({})).toEqual([]) })
 })

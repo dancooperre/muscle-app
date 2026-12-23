@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useStore } from '../store'
-import { needsParent, teenPowderOn } from '../lib/shakes'
+import { capText, needsParent, teenPowderOn } from '../lib/shakes'
 import { safeFor, safeLines } from '../lib/allergens'
 import type { Profile } from '../lib/types'
 import { Button, Card, Why } from './ui'
@@ -14,7 +14,7 @@ const Check = ({ on, onChange, children }: { on: boolean; onChange: (v: boolean)
   <label className="flex min-h-11 items-start gap-3 py-2 text-sm"><input type="checkbox" className="size-6 shrink-0 accent-[var(--color-accent)]" checked={on} onChange={(e) => onChange(e.target.checked)} /><span>{children}</span></label>
 )
 
-/** Under 18: food first, one scoop a day, never advertised. Only under 14 a parent has to say it is OK. */
+/** Under 18: food first, a limit of scoops a day, never advertised. Only under 14 a parent has to say it is OK. */
 export default function TeenPowder({ p }: { p: Profile }) {
   const setAnswer = useStore((s) => s.setAnswer)
   const [open, setOpen] = useState(false)
@@ -26,8 +26,8 @@ export default function TeenPowder({ p }: { p: Profile }) {
   const list = <ul className="mt-1 space-y-1 text-sm">{[...safeLines(CHOOSE, p).length < CHOOSE.length ? ['A plain powder without the foods you are allergic to. Read the whole label.'] : [], ...safeLines(CHOOSE, p)].map((t) => <li key={t} className="flex gap-2"><span aria-hidden className="text-accent">•</span>{t}</li>)}</ul>
   if (on) return (
     <Card>
-      <h2 className="font-bold">Protein powder: one scoop a day</h2>
-      <p className="mt-1 text-sm text-muted">It counts toward your protein goal and does not raise it. It does not replace a meal.</p>
+      <h2 className="font-bold">Protein powder: {young ? 'one scoop' : 'up to 2 scoops'} a day</h2>
+      <p className="mt-1 text-sm text-muted">It counts toward your protein goal and does not raise it. {capText(p)}</p>
       {doctor}
       <p className="mt-3 text-sm font-semibold">What to look for</p>
       {list}
@@ -39,7 +39,7 @@ export default function TeenPowder({ p }: { p: Profile }) {
   return (
     <Card>
       <h2 className="font-bold">Food comes first</h2>
-      <p className="mt-1 text-sm">{safeFor('Milk, Greek yogurt, eggs', p) ? 'Milk, Greek yogurt, eggs and chicken do' : 'Normal food does'} the same job, and you do not need a powder to build muscle. If you already use one, one scoop a day is the most.</p>
+      <p className="mt-1 text-sm">{safeFor('Milk, Greek yogurt, eggs', p) ? 'Milk, Greek yogurt, eggs and chicken do' : 'Normal food does'} the same job, and you do not need a powder to build muscle. If you already use one: {capText(p)[0].toLowerCase() + capText(p).slice(1)}</p>
       {doctor}
       <div className="mt-2 divide-y divide-line">
         <Check on={well} onChange={setWell}>None of these is true for me, or my doctor said it is OK.</Check>

@@ -266,14 +266,19 @@ test('from 14 protein powder goes into a shake with one tap, under 14 a parent s
   await open(page, '/shake', { profile: { ...person, age: 15 } })
   await page.getByRole('button', { name: 'Add an ingredient' }).click()
   await page.getByRole('button', { name: 'Whey protein', exact: true }).click()
-  await expect(page.getByText('One scoop a day is the most at your age. See a doctor first')).toBeVisible()
+  await expect(page.getByText('Two scoops a day is the most at your age')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Remove Whey protein' })).toBeVisible()
   await fits(page)
   const s = await saved(page)
   expect(s.food.shake.amounts.whey).toBe(1); expect(s.food.favs).toHaveLength(0)
+  for (const n of [1, 2]) { await page.getByRole('button', { name: /^I drank this/ }).click(); await expect(page.getByRole('button', { name: `I drank this (${n} today)` })).toBeVisible() }
+  await expect(page.getByText(/Logged with (less|no) powder/)).toHaveCount(0) // two shakes with one scoop each are fine
   await page.getByRole('button', { name: /^I drank this/ }).click()
+  await expect(page.getByText('Logged with no powder, because you had 2 scoops today.')).toBeVisible()
+  const day = Object.values((await saved(page)).food.days)[0] as { log: { powder?: number }[] }
+  expect(day.log.map((x) => x.powder ?? 0)).toEqual([1, 1, 0])
   await page.goto('/#/eat')
-  await expect(page.getByRole('heading', { name: 'Protein powder: one scoop a day' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Protein powder: up to 2 scoops a day' })).toBeVisible()
 })
 test('under 14 the parent step stays for protein powder', async ({ page }) => {
   await open(page, '/eat', { profile: { ...person, age: 13 } })
