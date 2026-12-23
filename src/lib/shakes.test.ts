@@ -35,14 +35,14 @@ describe('fits the person', () => {
       for (const s of SHAKES) for (const id of Object.keys(personalise(s.amounts, q).amounts)) expect(INGREDIENTS[id].dairy, `${s.id} ${id}`).toBeFalsy()
     }
   })
-  it('under 18 never gets protein powder or creatine', () => {
+  it('our own shakes have no protein powder under 18 until they use it, and never creatine', () => {
     for (const dairyFree of [true, false]) for (const s of SHAKES) {
       const q = { ...p, age: 16, dairyFree }, r = personalise({ ...s.amounts, creatine: 5 }, q)
-      for (const id of Object.keys(r.amounts)) { expect(INGREDIENTS[id].adult, id).toBeFalsy(); for (const o of swapOptions(id, q)) expect(o.adult).toBeFalsy() }
+      for (const id of Object.keys(r.amounts)) { expect(INGREDIENTS[id].adult, id).toBeFalsy(); for (const o of swapOptions(id, q)) expect(o.id).not.toBe('creatine') }
       expect(totals(r.amounts).protein).toBeGreaterThan(20)
     }
   })
-  it('ages 14 to 17 can switch on one scoop of plain powder, and never creatine', () => {
+  it('ages 14 to 17 can have one scoop of plain powder, and never creatine', () => {
     for (const age of [14, 17]) for (const dairyFree of [true, false]) for (const s of SHAKES) {
       const q = { ...p, age, dairyFree, teenPowder: true }, r = personalise({ ...s.amounts, creatine: 5 }, q)
       expect(powderIn(r.amounts), `${s.id} ${age}`).toBeLessThanOrEqual(1)
@@ -54,9 +54,14 @@ describe('fits the person', () => {
     expect(capPowder({ whey: 2 }, { age: 18 })).toEqual({ whey: 2 })
     for (const id of ['whey', 'casein', 'pea-protein']) expect(INGREDIENTS[id].protein * maxFor(INGREDIENTS[id], { age: 16 })).toBeLessThanOrEqual(25)
   })
-  it('the switch means nothing under 14, and without it the first shake is real food', () => {
-    expect(powderIn(personalise(of('hard'), { ...p, age: 13, teenPowder: true }).amounts)).toBe(0)
-    expect(teenPowderOn({ age: 13, teenPowder: true })).toBe(false); expect(teenPowderOn({ age: 18, teenPowder: true })).toBe(false)
+  it('from 14 powder can be added without a parent, under 14 only after their OK, and the first shake is real food', () => {
+    for (const id of ['whey', 'casein', 'pea-protein']) {
+      for (const age of [14, 15, 17, 18]) expect(canHave(INGREDIENTS[id], { age }), `${id} ${age}`).toBe(true)
+      expect(canHave(INGREDIENTS[id], { age: 13 })).toBe(false); expect(canHave(INGREDIENTS[id], { age: 13, teenPowder: true })).toBe(true)
+    }
+    expect(powderIn(personalise(of('hard'), { ...p, age: 13, teenPowder: true }).amounts)).toBe(1)
+    for (const age of [13, 14, 17]) expect(canHave(INGREDIENTS.creatine, { age, teenPowder: true })).toBe(false)
+    expect(teenPowderOn({ age: 18, teenPowder: true })).toBe(false)
     expect(powderIn(of(recommend({ ...p, age: 16 }).id))).toBe(0)
   })
   it('protein powder and milk come first for everyone who can have powder, on screen and in the shopping list', () => {

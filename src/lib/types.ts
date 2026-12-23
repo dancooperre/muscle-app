@@ -61,7 +61,7 @@ export interface Profile {
   appetite: 'small' | 'normal' | 'big'
   meals: number
   budget: 'low' | 'medium' | 'high'
-  /** ages 14 to 17: they already use protein powder, and a parent said it is OK. Means nothing at any other age. */
+  /** under 18: they use protein powder. Under 14 a parent said it is OK first. */
   teenPowder: boolean
   dairyFree: boolean
   dislikes: string

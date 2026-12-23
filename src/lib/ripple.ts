@@ -10,7 +10,7 @@ import { hasLoad, programWeek, usable } from './program'
 import type { Target } from './progress'
 import type { PlannerState } from './planner'
 import type { SessionLog } from './session'
-import { canHave, isMinor, personalise, recommend, swapIngredient, swapOptions } from './shakes'
+import { isMinor, personalise, powderIn, recommend, swapIngredient, swapOptions, teenPowderOn, weOffer } from './shakes'
 import { PHASE, phaseOf } from './season'
 import { sportText, sportWork } from './sportplan'
 import { targetsFor } from './tuning'
@@ -52,8 +52,8 @@ function ownStillFits(s: SessionLog, p: P, units: Units): boolean {
 function freshShopping(list: ShopItem[], before: P, after: P): ShopItem[] {
   return list.map((it) => {
     const x = it.done ? undefined : INGREDIENT_LIST.find((y) => y.name.toLowerCase() === it.name.toLowerCase())
-    if (!x || canHave(x, after) || !canHave(x, before)) return it
-    const to = swapOptions(x.id, after)[0]
+    if (!x || weOffer(x, after) || !weOffer(x, before)) return it
+    const to = swapOptions(x.id, after).find((y) => weOffer(y, after))
     if (!to) return it
     const per = Object.values(swapIngredient({ [x.id]: 1 }, x.id, to.id))[0]
     return { ...it, name: to.name, unit: to.unit, ...(it.amount ? { amount: x.unit === to.unit ? it.amount : Math.round(it.amount * per) } : {}) }
@@ -72,7 +72,9 @@ function freshFood(s: Saved, before: P, after: P, today: string): FoodState {
   if (!f.shake) return f
   const key = weekKey(parseYmd(today)), week = programWeek(s.programStart ?? key, key), stage = s.tuning?.stage?.id
   const was = recommend(before, week, stage).id, now = recommend(after, week, stage).id
-  if (was !== now && f.shake.from === was) {
+  // they just put powder in this shake, and that is how we know they use it: it stays the shake they are making
+  const adding = !teenPowderOn(before) && teenPowderOn(after) && powderIn(f.shake.amounts) > 0
+  if (was !== now && f.shake.from === was && !adding) {
     // they were on the shake we picked, so they get the new pick. Their own version of the old one is kept as a favourite.
     const mine = !sameAmounts(f.shake.amounts, personalise(shakeById(was)!.amounts, before).amounts)
     const name = `My ${SHAKES.find((x) => x.id === was)!.name}`

@@ -19,7 +19,7 @@ export default function Checks() {
     <Screen title="Rules and checks" subtitle="The law and health rules this app follows." action={<LinkButton to="/credits" size="sm" icon="back">Credits</LinkButton>}>
       <Card>
         <h2 className="font-bold">Ages</h2>
-        <ul className="mt-1 divide-y divide-line text-sm">{[['Creatine', AGES.creatine], ['Protein powder, with a parent’s OK', AGES.proteinPowder], ['Protein powder', 18], ['Caffeine in shakes', AGES.caffeine], ['Alcohol in the food list', AGES.alcohol]].map(([what, age]) => <li key={what} className="flex justify-between gap-3 py-2"><span>{what}</span><b className="shrink-0">{age} and older</b></li>)}</ul>
+        <ul className="mt-1 divide-y divide-line text-sm">{[['Creatine', AGES.creatine], [`Protein powder (younger with a parent’s OK, one scoop a day under 18)`, AGES.proteinPowder], ['Caffeine in shakes', AGES.caffeine], ['Alcohol in the food list', AGES.alcohol]].map(([what, age]) => <li key={what} className="flex justify-between gap-3 py-2"><span>{what}</span><b className="shrink-0">{age} and older</b></li>)}</ul>
         <p className="mt-2 text-sm">{STOPPED.length ? <>Never suggested: <b>{STOPPED.join(', ')}</b>.</> : 'No ingredient is stopped right now.'}</p>
         <p className="mt-2 text-sm text-muted">These rules were last checked on {day(REVIEWED)}.</p>
       </Card>

@@ -227,7 +227,7 @@ test('a shake gets a name, and one tap has it again', async ({ page }) => {
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page.getByRole('group', { name: 'Your shakes' }).getByRole('button', { name: 'Morning shake' })).toHaveAttribute('aria-pressed', 'true')
   await fits(page)
-  await page.goto('./#/eat')
+  await page.goto('/#/eat')
   await page.getByRole('button', { name: 'Add Morning shake again' }).click()
   await expect(page.getByRole('checkbox', { name: /Shake: Morning shake/ })).toHaveAttribute('aria-checked', 'true')
   await fits(page)
@@ -260,6 +260,29 @@ test('a barcode in a chosen photo is read, and the food is found', async ({ page
   await expect(page.getByRole('dialog', { name: 'Oat bites' })).toBeVisible({ timeout: 20000 })
   expect(asked).toHaveLength(1)
   expect(asked[0]).toContain('/3017620422003?')
+})
+
+test('from 14 protein powder goes into a shake with one tap, under 14 a parent says OK first', async ({ page }) => {
+  await open(page, '/shake', { profile: { ...person, age: 15 } })
+  await page.getByRole('button', { name: 'Add an ingredient' }).click()
+  await page.getByRole('button', { name: 'Whey protein', exact: true }).click()
+  await expect(page.getByText('One scoop a day is the most at your age. See a doctor first')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Remove Whey protein' })).toBeVisible()
+  await fits(page)
+  const s = await saved(page)
+  expect(s.food.shake.amounts.whey).toBe(1); expect(s.food.favs).toHaveLength(0)
+  await page.getByRole('button', { name: /^I drank this/ }).click()
+  await page.goto('/#/eat')
+  await expect(page.getByRole('heading', { name: 'Protein powder: one scoop a day' })).toBeVisible()
+})
+test('under 14 the parent step stays for protein powder', async ({ page }) => {
+  await open(page, '/eat', { profile: { ...person, age: 13 } })
+  await page.getByRole('button', { name: 'I use protein powder' }).click()
+  await expect(page.getByRole('button', { name: 'Turn it on' })).toBeDisabled()
+  await page.getByLabel('None of these is true for me').check()
+  await page.getByLabel('My parent or guardian says it is OK.').check()
+  await page.getByRole('button', { name: 'Turn it on' }).click()
+  await expect(page.getByRole('heading', { name: 'Protein powder: one scoop a day' })).toBeVisible()
 })
 
 test('a form check reads the video on the phone and sends nothing', async ({ page, browserName }) => {

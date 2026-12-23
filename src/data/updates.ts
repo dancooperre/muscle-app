@@ -4,6 +4,7 @@
  */
 export interface Update { n: number; name: string; /** YYYY-MM-DD */ date: string; lines: string[] }
 export const UPDATES: Update[] = [
+  { n: 68, name: 'Your Scoop', date: '2026-12-23', lines: ['From 14 you can add protein powder to a shake, with no switch to turn on.', 'Under 18 it is one scoop a day. Under 14, a parent says it is OK first.'] },
   { n: 67, name: 'Barcode Photos', date: '2026-12-23', lines: ['A picture of a barcode is read now, also when it is small, crooked or next to a QR code.', 'The live camera got a second reader for barcodes your phone misses.'] },
   { n: 66, name: 'Name Your Shake', date: '2026-12-23', lines: ['Made your own shake? Give it a name. Next time one tap fills in everything you put in.', 'Change it the same way 3 times, and it starts with your new amounts by itself.', 'Scanned foods and powders can be counted in servings, such as 2 servings.'] },
   { n: 65, name: 'Snap It, Save It', date: '2026-12-23', lines: ['Barcode not found? Take a picture of the nutrition facts. Your phone fills in the numbers.', 'Any food you logged once is under Eat it again on the Eat tab. One tap adds it.', 'Scan the same barcode again and your saved food opens right away, also with no internet.'] },

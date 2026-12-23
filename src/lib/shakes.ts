@@ -15,10 +15,11 @@ export function totals(a: Amounts): Macros {
 // ---- who can have what -----------------------------------------------------------------------
 type Eater = Partial<Pick<Profile, 'dairyFree' | 'dislikes' | 'age' | 'appetite' | 'budget' | 'goal' | 'level' | 'teenPowder' | 'allergies' | 'allergyOther'>>
 export const isMinor = (p: Eater): boolean => p.age !== undefined && p.age < 18
-/** Plain protein powder is off under 18. From 14 a teen can switch it on: one scoop a day, inside the protein goal. */
-export const TEEN_POWDER_AGE = AGES.proteinPowder
-export const canAskPowder = (p: Eater): boolean => isMinor(p) && p.age! >= TEEN_POWDER_AGE
-export const teenPowderOn = (p: Eater): boolean => canAskPowder(p) && p.teenPowder === true
+/** Plain protein powder: from 14 anyone can have it, under 14 a parent says it is OK first. Under 18 it is one scoop a day. */
+export const needsParent = (p: Eater): boolean => isMinor(p) && p.age! < AGES.proteinPowder
+/** Under 18, and they use protein powder. Only then our own shakes have it in them: food first. */
+export const teenPowderOn = (p: Eater): boolean => isMinor(p) && p.teenPowder === true
+export const powderOk = (p: Eater): boolean => !needsParent(p) || teenPowderOn(p)
 export const isPowder = (x: Ingredient): boolean => x.teenMax !== undefined
 export const powderIn = (a: Amounts): number => list(a).reduce((n, [x, v]) => n + (isPowder(x) ? v : 0), 0)
 /** Protein powder first, then milk, then the rest: the order to add, show and buy things in. */
@@ -30,8 +31,10 @@ export const maxFor = (x: Ingredient, p: Eater): number => (isMinor(p) && isPowd
 const wordsOf = (dislikes = ''): string[] => dislikes.toLowerCase().split(/[,;\n]|\band\b/).map((x) => x.trim()).filter((x) => x.length > 2)
 const stem = (w: string) => w.replace(/(ies)$/, 'y').replace(/(es|s)$/, '')
 export const dislikesAny = (dislikes: string | undefined, words: string[]): boolean => wordsOf(dislikes).some((d) => words.some((w) => stem(w) === stem(d)))
-/** False when they cannot have it (an allergy, dairy, powders under 18) or said they dislike it. */
-export const canHave = (x: Ingredient, p: Eater): boolean => !(p.dairyFree && x.dairy) && !(x.adult && (isPowder(x) ? isMinor(p) && !teenPowderOn(p) : !oldEnough(p.age, 'creatine'))) && !dislikesAny(p.dislikes, x.words) && safeFor(x.name, p, x.has)
+/** False when they cannot have it (an allergy, dairy, their age) or said they dislike it. */
+export const canHave = (x: Ingredient, p: Eater): boolean => !(p.dairyFree && x.dairy) && !(x.adult && (isPowder(x) ? !powderOk(p) : !oldEnough(p.age, 'creatine'))) && !dislikesAny(p.dislikes, x.words) && safeFor(x.name, p, x.has)
+/** May we put it in a shake for them? Powder under 18 only once they use it. They can always add it themselves. */
+export const weOffer = (x: Ingredient, p: Eater): boolean => canHave(x, p) && !(isPowder(x) && isMinor(p) && !teenPowderOn(p))
 
 const snap = (x: Ingredient, n: number) => Math.min(x.max, Math.max(0, Math.round(n / x.step) * x.step))
 export const setAmount = (a: Amounts, id: string, n: number): Amounts => { const x = INGREDIENTS[id]; return x && Number.isFinite(n) ? { ...a, [id]: snap(x, n) } : a }
@@ -95,14 +98,14 @@ export function personalise(a: Amounts, p: Eater): { amounts: Amounts; changed: 
   let out = { ...a }
   const changed: string[] = []
   for (const [x, n] of list(a)) {
-    if (canHave(x, p)) continue
+    if (weOffer(x, p)) continue
     if (x.adult && x.group === 'protein' && isMinor(p)) {
       const y = youngSwap(p), z = INGREDIENTS[y.id]
       delete out[x.id]
       if (canHave(z, p)) { out[y.id] = snap(z, (out[y.id] ?? 0) + n * y.per); changed.push(`${z.name} instead of ${x.name.toLowerCase()}`) } else changed.push(`No ${x.name.toLowerCase()}`)
       continue
     }
-    const to = swapOptions(x.id, p)[0]
+    const to = swapOptions(x.id, p).find((y) => weOffer(y, p))
     if (to) { out = swapIngredient(out, x.id, to.id); changed.push(`${to.name.split(',')[0]} instead of ${x.name.toLowerCase()}`) } else { delete out[x.id]; changed.push(`No ${x.name.toLowerCase()}`) }
   }
   if (isMinor(p) && powderIn(out) > 1) changed.push('One scoop of powder, the most for a day at your age')
@@ -167,7 +170,7 @@ export function stageRecipe(a: Amounts, stage: ShakeStage | undefined, p: Eater)
 }
 /** All shakes, the recommended one first, then the ones that fit without changes. */
 export function orderShakes(p: Eater, first: string) {
-  const fits = (id: string) => list(SHAKES.find((s) => s.id === id)!.amounts).every(([x]) => canHave(x, p))
+  const fits = (id: string) => list(SHAKES.find((s) => s.id === id)!.amounts).every(([x]) => weOffer(x, p))
   return [...SHAKES].sort((a, b) => Number(b.id === first) - Number(a.id === first) || Number(fits(b.id)) - Number(fits(a.id)))
 }
 

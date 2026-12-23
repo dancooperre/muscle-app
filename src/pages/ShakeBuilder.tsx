@@ -19,7 +19,7 @@ import { toast } from '../lib/toast'
 import { scanToShake } from '../lib/scanadd'
 import { withUsual } from '../lib/ownfood'
 import { addEntry, addShopping, hadPowder, newId, removeEntry, saveOwn, shakeEntry, shakeShopping, type FavShake } from '../lib/food'
-import { byNeed, canHave, capPowder, fillGap, inOrder, isPowder, maxFor, orderShakes, personalise, powderIn, setAmount, setExact, swapIngredient, swapOptions, totals, typedMax, withoutPowder, type Filled } from '../lib/shakes'
+import { byNeed, canHave, capPowder, fillGap, inOrder, isPowder, maxFor, orderShakes, personalise, powderIn, setAmount, setExact, swapIngredient, swapOptions, teenPowderOn, totals, typedMax, withoutPowder, type Filled } from '../lib/shakes'
 import type { Profile } from '../lib/types'
 import { fmtAmount } from '../lib/units'
 import { useEat } from '../lib/useEat'
@@ -33,8 +33,10 @@ export default function ShakeBuilder() {
 const ADDONS = ['creatine', 'cocoa', 'berries']
 const ADD_AMOUNT: Record<string, number> = { creatine: 5, cocoa: 1, berries: 75 }
 
+/** Shown once, when someone under 18 puts powder in a shake. */
+const POWDER_NOTE = 'One scoop a day is the most at your age. See a doctor first if you have kidney disease, a milk allergy or an eating disorder. What to look for is on the Eat tab.'
 function Builder({ p }: { p: Profile }) {
-  const { units, food, setFood } = useStore()
+  const { units, food, setFood, setAnswer } = useStore()
   const eat = useEat(p)
   const { shake, pick, gap, hide, minor } = eat
   const [params] = useSearchParams()
@@ -48,6 +50,7 @@ function Builder({ p }: { p: Profile }) {
   const [swapping, setSwapping] = useState<string>()
   const [drank, setDrank] = useState<string>() // a note after "I drank this". Undefined = not tapped.
   const [adding, setAdding] = useState(false), [scan, setScan] = useState(false), [said, setSaid] = useState<{ text: string; /** our ingredient that now counts their product */ back?: string }>()
+  const [scoop, setScoop] = useState(false)
   const [naming, setNaming] = useState(false), [later, setLater] = useState(false)
   const filled = (r: Filled) => (r.servings > 1 ? `That is a big gap, so split it: ${r.servings} shakes like this, ${Math.round(r.kcal).toLocaleString()} kcal in all.` : `This shake is now ${Math.round(r.kcal).toLocaleString()} kcal, for the ${gap.toLocaleString()} you have left.`)
   const [msg, setMsg] = useState<string | undefined>(() => (start ? filled(start) : undefined))
@@ -56,7 +59,7 @@ function Builder({ p }: { p: Profile }) {
   const fav = food.favs.find((x) => x.id === from)
   const name = fav?.name ?? orderShakes(p, pick.id).find((s) => s.id === from)?.name ?? 'My shake'
   // every change is kept, so leaving the page loses nothing
-  const save = (next: Amounts, source = from, n = 1) => { next = capPowder(next, p); setA(next); setFrom(source); setServings(n); setMsg(undefined); setAtTop(false); setFood((f) => ({ ...f, shake: { from: source, amounts: next, at: eat.date } })) }
+  const save = (next: Amounts, source = from, n = 1) => { next = capPowder(next, p); setA(next); setFrom(source); setServings(n); setMsg(undefined); setAtTop(false); setFood((f) => ({ ...f, shake: { from: source, amounts: next, at: eat.date } })); if (minor && !teenPowderOn(p) && powderIn(next) > 0) { setAnswer('teenPowder', true); setScoop(true) } }
   const load = (id: string, amounts: Amounts) => { const r = personalise(amounts, p); save(r.amounts, id); setNote(r.changed.join('. ') || undefined); setSwapping(undefined); window.scrollTo({ top: 0 }) }
   const open = (x: FavShake) => { load(x.id, usualOf(x)); setDrank(undefined); setLater(false); if (!sameShake(usualOf(x), x.amounts)) setNote((n) => [n, 'Set to what you usually put in'].filter(Boolean).join('. ')) }
   const keep = (n: string) => { setFood((f) => { const g = nameShake(f, `fav-${newId()}`, n, a, eat.date); setFrom(g.shake!.from); return g }); setNaming(false); setLater(false); toast(`${n} is saved. Tap its name next time.`) }
@@ -115,6 +118,7 @@ function Builder({ p }: { p: Profile }) {
         <Button variant="ghost" size="sm" icon="plus" aria-expanded={adding} className="mt-2" onClick={() => setAdding(!adding)}>Add an ingredient</Button>
         {adding && <div className="mt-1 flex flex-wrap gap-2">{more.map((x) => <Button key={x.id} size="sm" variant="secondary" onClick={() => put(x)}>{x.name}</Button>)}</div>}
         <Button variant="ghost" size="sm" icon="barcode" onClick={() => { setSaid(undefined); setScan(true) }}>Scan an ingredient</Button>
+        {scoop && powderIn(a) > 0 && <div role="status" className="rise my-2 rounded-2xl border border-accent/60 bg-accent/10 p-3 text-sm"><p>{POWDER_NOTE}</p><Button size="sm" variant="secondary" className="mt-2" onClick={() => setScoop(false)}>Got it</Button></div>}
         {said && <div role="status" className="rise my-2 rounded-2xl border border-accent/60 bg-accent/10 p-3 text-sm"><p className="font-semibold">{said.text}</p>{said.back && <Button size="sm" variant="secondary" className="mt-2" onClick={() => { setFood((f) => dropExact(f, said.back!)); setSaid(undefined) }}>Use the usual numbers instead</Button>}</div>}
         <OwnIngredient p={p} hide={hide} inShake={(id) => a[id] !== undefined} onAdd={put} onDrop={(id) => { if (a[id] !== undefined) { const next = { ...a }; delete next[id]; save(next) } }} />
         <p className="mb-2 mt-4 text-sm font-semibold">Extras</p>

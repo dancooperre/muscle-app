@@ -57,12 +57,12 @@ describe('a scanned product in a shake', () => {
   it('leaves out allergies, alcohol and what is not for their age', () => {
     expect(scanToShake(pack('Crunchy Peanut Butter'), { ...adult, allergies: ['peanut'] })).toHaveProperty('no')
     expect(scanToShake(pack('Irish cream liqueur'), adult)).toHaveProperty('no')
-    for (const n of ['Whey protein vanilla', 'Creatine monohydrate', 'Mass gainer', 'Energy drink with caffeine']) expect(scanToShake(pack(n, { per: { kcal: 380, protein: 75, carbs: 8, fat: 5 } }), teen), n).toHaveProperty('no')
+    for (const n of ['Creatine monohydrate', 'Mass gainer', 'Energy drink with caffeine']) expect(scanToShake(pack(n, { per: { kcal: 380, protein: 75, carbs: 8, fat: 5 } }), teen), n).toHaveProperty('no')
   })
-  it('keeps the one scoop limit for a teen who turned powder on', () => {
-    const on = { age: 15, teenPowder: true } as Parameters<typeof scanToShake>[1]
+  it('keeps the one scoop limit for teens', () => {
+    const on = { age: 15 } as Parameters<typeof scanToShake>[1]
     const whey = scanToShake(pack('Whey protein vanilla', { per: { kcal: 380, protein: 75, carbs: 8, fat: 5 } }), on)
-    if ('ing' in whey) expect(whey.ing.id).toBe('whey')
+    expect(whey).toMatchObject({ ing: { id: 'whey' } })
     expect(scanToShake(pack('Mass gainer'), on)).toHaveProperty('no')
   })
 })

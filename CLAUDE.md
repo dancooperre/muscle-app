@@ -91,8 +91,8 @@ Dan's biggest plan: the most calories of the four goals, high protein, lots of c
 - Protein is capped at 250 g. Carbs are what is left after protein and a quarter of the calories from fat, shown on My plan.
 - Target gain is the top of the normal range, 0.5% of body weight a week. The Sunday check offers "Build muscle and stay lean" when it runs faster for 2 weeks (Step 5).
 - Teens: real food first. Creatine, caffeine and every other supplement stay 18+.
-- Protein powder, ages 14 to 17 (Dan, December 22, 2026): off by default and never advertised. "I already use protein powder" on the Eat tab switches it on after a health note (see a doctor first with kidney disease, a milk allergy, or an eating disorder now or before) and a parent's OK. At most one scoop a day (up to 25 g protein), plain whey, milk or pea protein with a third-party seal. It counts toward the protein goal and never raises it. No shop links, and no claims that a powder builds muscle. Without the switch the first shake offered is real food. Under 14: no powder.
-- Everyone who can have powder: protein powder and milk are the first two ingredients, on screen and in the shopping list (`inOrder` in src/lib/shakes.ts). Code: `teenPowderOn` and `capPowder` in src/lib/shakes.ts, src/components/TeenPowder.tsx.
+- Protein powder under 18 (Dan, December 23, 2026: "Kids under 18 can have protein powder", with the parent note only for kids under 14): from 14 anyone can add it, with no switch and no parent step. Under 14 they turn it on first on the Eat tab, after a health note and a parent's OK. Under 18 it is at most one scoop a day (up to 25 g protein), plain whey, milk or pea protein with a third-party seal, and no mass gainers. Our own suggested shakes stay real food until they use powder (`weOffer`, `profile.teenPowder`): adding it to a shake or "I use protein powder" says so. The health note (kidney disease, a milk allergy, an eating disorder) shows once when they add it and stays on the Eat tab. It counts toward the protein goal and never raises it. No shop links, and no claims that a powder builds muscle. The age is `proteinPowder` in src/data/rules.json.
+- Everyone who can have powder: protein powder and milk are the first two ingredients, on screen and in the shopping list (`inOrder` in src/lib/shakes.ts). Code: `needsParent`, `powderOk`, `teenPowderOn` and `capPowder` in src/lib/shakes.ts, src/components/TeenPowder.tsx.
 - Under 14 there are no goal choices. Under 18 there is no fat-loss goal: a saved one becomes "Build muscle and stay lean".
 - **Before launch: a sports dietitian or pediatrician must review the teen version** (calories, the 2 g per kg on Max bulk together with powder, wording and the weekly check).
 
@@ -563,7 +563,7 @@ Build:
 - Ingredient swaps (dairy-free options), add-ons (creatine 5 g, cocoa, berries), save favourites, shopping list.
 - Eat page: daily targets, a quick meal checklist (tick off meals, no food-by-food logging), cheap high-calorie meal ideas and tips for small appetites.
 
-As built: under 18 the Eat tab shows no numbers, and no powders unless a teen switched one scoop on (see Max bulk).
+As built: under 18 the Eat tab shows no numbers, and our own shakes have no powder until they use it (see Max bulk).
 
 Done when:
 - [x] Dan's shake shows about 1,180 kcal and 82 g protein.

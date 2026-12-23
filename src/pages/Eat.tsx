@@ -16,7 +16,7 @@ import { addEntry, eatPlanned, hadPowder, removeEntry, shakeEntry, toggleMeal } 
 import { teenIdeas } from '../lib/foods'
 import { onTarget } from '../lib/fuel'
 import { greet } from '../lib/name'
-import { canAskPowder, withoutPowder } from '../lib/shakes'
+import { withoutPowder } from '../lib/shakes'
 import type { Profile } from '../lib/types'
 import { addDays, parseYmd, ymd } from '../lib/week'
 import { useEat } from '../lib/useEat'
@@ -118,7 +118,7 @@ function EatToday({ p }: { p: Profile }) {
       </Card>
 
       <AllergyInfo p={p} />
-      {canAskPowder(p) && <TeenPowder p={p} />}
+      {minor && <TeenPowder p={p} />}
 
       <div className="grid grid-cols-2 gap-2">
         <LinkButton to="/recipes" size="sm">My recipes</LinkButton>
