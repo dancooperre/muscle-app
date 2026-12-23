@@ -1,6 +1,6 @@
 # Build status
 
-Everything in CLAUDE.md, steps 1 to 9, is built and live. December 23, 2026, update 61. What runs by itself and what needs a person is in RUNNING.md.
+Everything in CLAUDE.md, steps 1 to 9, is built and live. December 23, 2026, update 62. What runs by itself and what needs a person is in RUNNING.md.
 
 ## Needs a decision or an account
 
