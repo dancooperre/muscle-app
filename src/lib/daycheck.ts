@@ -1,13 +1,14 @@
 import { changeSets, type Layout } from './blocks'
 import type { SessionLog } from './session'
 import type { Daily } from './trend'
+import { isTime } from './freetime'
 import { hoursText, nightOf, okHours } from './sleep'
 import { cleanDaily } from './tuning'
 
 export type Sleep = 'good' | 'okay' | 'bad'
 export type Sore = 'none' | 'some' | 'very'
 /** How they feel today. `full` = they want the whole workout anyway. */
-export interface DayCheck { /** hours slept, in halves */ hours?: number; sleep?: Sleep; sore?: Sore; full?: boolean }
+export interface DayCheck { /** when they went to bed the evening before and when they got up, "23:15" */ bed?: string; up?: string; /** hours slept, in halves */ hours?: number; sleep?: Sleep; sore?: Sore; full?: boolean }
 
 export const badReason = (c: DayCheck | undefined, age?: number): string | undefined => {
   const short = c?.hours !== undefined && ['short', 'tiny'].includes(nightOf(c.hours, age))
@@ -47,6 +48,6 @@ const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !
 export const cleanMeasures = (v: unknown): Measures => Object.fromEntries(PARTS.flatMap(({ id }) => { const d = isObj(v) ? cleanDaily(v[id], 10, 250) : {}; return Object.keys(d).length ? [[id, d]] : [] }))
 export function cleanChecks(v: unknown): Record<string, DayCheck> {
   return Object.fromEntries(Object.entries(isObj(v) ? v : {}).flatMap(([k, c]) => (/^\d{4}-\d{2}-\d{2}$/.test(k) && isObj(c) ? [[k, {
-    ...(okHours(c.hours) ? { hours: c.hours } : {}), ...(['good', 'okay', 'bad'].includes(c.sleep as string) ? { sleep: c.sleep as Sleep } : {}), ...(['none', 'some', 'very'].includes(c.sore as string) ? { sore: c.sore as Sore } : {}), ...(c.full === true ? { full: true } : {}),
+    ...(okHours(c.hours) ? { hours: c.hours } : {}), ...(isTime(c.bed) ? { bed: c.bed } : {}), ...(isTime(c.up) ? { up: c.up } : {}), ...(['good', 'okay', 'bad'].includes(c.sleep as string) ? { sleep: c.sleep as Sleep } : {}), ...(['none', 'some', 'very'].includes(c.sore as string) ? { sore: c.sore as Sore } : {}), ...(c.full === true ? { full: true } : {}),
   }]] : [])))
 }

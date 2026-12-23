@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { badReason, cleanChecks, isBadDay } from './daycheck'
 import { buildSchedule, kindsFor } from './reminders'
-import { bedtimeFor, dayAdvice, hhmm, hoursText, needFor, nightOf, pepFor, sleepWeek, tipFor } from './sleep'
+import { bedtimeFor, dayAdvice, hhmm, hoursBetween, hoursText, lastTimes, needFor, nightOf, pepFor, realTimes, sleepWeek, tipFor, withTimes } from './sleep'
 
 describe('hours of sleep', () => {
   it('knows what each age needs', () => {
@@ -45,5 +45,26 @@ describe('hours of sleep', () => {
     const make = (sleep: string) => buildSchedule({ days: [{ date: '2026-03-03', focus: 'Rest', kcal: 1, protein: 1 }], slots: {}, times: { on: ['bed'], sleep }, count: 'everything', start: '18:00', meals: 3 })
     expect(new Date(make('23:00')[0].at)).toEqual(new Date(2026, 2, 3, 22, 30))
     expect(new Date(make('00:15')[0].at)).toEqual(new Date(2026, 2, 3, 23, 45))
+  })
+})
+
+describe('the times they really kept', () => {
+  const nights = (bed: string[], up: string) => Object.fromEntries(bed.map((b, k) => [`2026-03-0${k + 1}`, withTimes(undefined, { bed: b, up })]))
+  it('works out the hours, also over midnight, and refuses what can not be right', () => {
+    expect(hoursBetween('23:15', '07:00')).toBe(7.5); expect(hoursBetween('01:00', '08:15')).toBe(7); expect(hoursBetween('22:00', '22:00')).toBeUndefined(); expect(hoursBetween('07:00', '23:59')).toBeUndefined()
+    expect(withTimes({ sore: 'some', hours: 4 }, { bed: '23:15' })).toMatchObject({ hours: 4, bed: '23:15' })
+    expect(withTimes({ sore: 'some', bed: '23:15' }, { up: '07:00' })).toMatchObject({ hours: 7.5, sore: 'some' })
+  })
+  it('averages bedtimes around midnight', () => expect(realTimes(nights(['23:30', '00:30', '00:00'], '07:00'), '2026-03-04', '07:00', 30)).toMatchObject({ bed: 0, up: 420, goal: 1365, late: 75, nights: 3 }))
+  it('gives a small step only when the nights are too short', () => {
+    const late = realTimes(nights(['01:30', '01:30', '01:30'], '07:00'), '2026-03-04', '07:00', 30)!
+    expect(late.tonight).toBe(60); expect(late.wake).toBeUndefined()
+    const good = realTimes(nights(['23:00', '23:00', '23:00'], '07:00'), '2026-03-04', '06:00', 30)!
+    expect(good.tonight).toBeUndefined(); expect(good.wake).toBe(420); expect(good.text).toMatch(/enough/)
+    expect(realTimes(nights(['23:00', '23:00'], '07:00'), '2026-03-04', '07:00', 30)).toBeUndefined()
+  })
+  it('offers the last night again, and a backup keeps only real times', () => {
+    expect(lastTimes(nights(['23:00', '23:30'], '07:00'), '2026-03-02')).toEqual({ bed: '23:00', up: '07:00' })
+    expect(cleanChecks({ '2026-03-02': { hours: 7, bed: '23:00', up: '7 in the morning' } })).toEqual({ '2026-03-02': { hours: 7, bed: '23:00' } })
   })
 })

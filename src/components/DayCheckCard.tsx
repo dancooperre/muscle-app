@@ -3,6 +3,7 @@ import { useStore } from '../store'
 import { badReason, isBadDay, type DayCheck, type Sleep, type Sore } from '../lib/daycheck'
 import { dayAdvice, needText, pepFor } from '../lib/sleep'
 import { ymd } from '../lib/week'
+import NightTimes from './NightTimes'
 import HoursPicker from './HoursPicker'
 import { Button, Card, Chip, Why } from './ui'
 
@@ -30,7 +31,8 @@ export default function DayCheckCard({ workout }: { workout: boolean }) {
       <div className="flex items-center justify-between gap-2"><h2 className="font-bold">How are you today?</h2>{!open && <Button size="sm" variant="ghost" onClick={() => setOpen(true)}>Change</Button>}</div>
       {open && (
         <>
-          <p className="mt-2 text-sm font-semibold" id="dc-hours">How many hours did you sleep?</p>
+          <NightTimes date={today} c={c} onChange={save} />
+          <p className="mt-3 text-sm font-semibold" id="dc-hours">{c?.bed && c.up ? 'About how much you slept. Fix it if you lay awake.' : 'Or just the hours you slept'}</p>
           <HoursPicker labelledBy="dc-hours" age={age} value={c?.hours} onChange={(hours) => save({ ...c, hours, full: undefined })} />
           <p className="mt-3 text-sm font-semibold" id="dc-sleep">How well did you sleep?</p>
           <div role="group" aria-labelledby="dc-sleep" className="mt-1 flex flex-wrap gap-2">{SLEEP.map((x) => <Chip key={x.v} on={c?.sleep === x.v} onClick={() => save({ ...c, sleep: x.v, full: undefined })}>{x.label}</Chip>)}</div>

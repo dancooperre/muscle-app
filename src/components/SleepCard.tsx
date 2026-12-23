@@ -1,13 +1,15 @@
 import { useState } from 'react'
 import { clock, minsOf } from '../lib/dayline'
-import { isBadDay } from '../lib/daycheck'
+import { isBadDay, type DayCheck } from '../lib/daycheck'
 import { isTime } from '../lib/freetime'
 import { DEFAULT_REMIND, kindsFor, normalizeMethods } from '../lib/reminders'
-import { bedtimeFor, hhmm, hoursText, needFor, needText, sleepWeek, tipFor } from '../lib/sleep'
+import { bedtimeFor, hhmm, hoursText, needFor, needText, sleepWeek, tipFor, realTimes } from '../lib/sleep'
 import { shortDate } from '../lib/timeset'
+import { toast } from '../lib/toast'
 import type { Profile } from '../lib/types'
 import { parseYmd, ymd } from '../lib/week'
 import { useStore } from '../store'
+import NightTimes from './NightTimes'
 import HoursPicker from './HoursPicker'
 import { Button, Card, inputCls, Why } from './ui'
 
@@ -22,9 +24,9 @@ export default function SleepCard({ p }: { p: Profile }) {
   const on = planner.times?.on ?? kindsFor(p.remindCount), reminded = on.includes('bed')
   const methods = normalizeMethods(p.remindMethods), off = !methods.length || methods.includes('off')
   const setTime = (t: Partial<typeof times>) => setPlanner((x) => ({ times: { ...x.times, ...t } }))
-  const save = (hours: number) => {
+  const real = realTimes(checks, today, times.wake, p.age)
+  const save = (next: DayCheck) => {
     if (!day) return
-    const next = { ...checks[day], hours }
     if (day === today && sessions[today]?.trimmed && isBadDay(checks[day], p.age) !== isBadDay(next, p.age)) dropDraft(today)
     setCheck(day, next)
   }
@@ -47,11 +49,18 @@ export default function SleepCard({ p }: { p: Profile }) {
       </div>
       <div aria-hidden className="mt-1 grid grid-cols-7 gap-1.5 text-center text-xs text-muted">{week.nights.map((x) => <span key={x.date}>{parseYmd(x.date).toLocaleDateString('en-US', { weekday: 'narrow' })}<span className="block font-semibold text-text">{x.hours ?? '·'}</span></span>)}</div>
       <p className="mt-2 text-xs text-muted">The dashed line is {need} hours. {day ? '' : 'Tap a day to fill it in or fix it.'}</p>
-      {day && <div className="mt-3 rounded-2xl bg-surface2 p-3"><p id="sleep-day" className="text-sm font-semibold">Hours slept, woke up on {shortDate(day)}</p><HoursPicker labelledBy="sleep-day" age={p.age} value={checks[day]?.hours} onChange={save} /></div>}
+      {day && <div className="mt-3 rounded-2xl bg-surface2 p-3"><p className="font-semibold">The night before {shortDate(day)}</p><NightTimes date={day} c={checks[day]} onChange={save} /><p id="sleep-day" className="mt-3 text-sm font-semibold">Hours slept</p><HoursPicker labelledBy="sleep-day" age={p.age} value={checks[day]?.hours} onChange={(hours) => save({ ...checks[day], hours })} />{checks[day]?.hours !== undefined && <Button size="sm" block className="mt-3" onClick={() => { setDay(undefined); toast('Night saved.') }}>Done</Button>}</div>}
 
       <h3 className="mt-5 font-semibold">Your bedtime</h3>
+      <dl className="mt-2 grid grid-cols-2 gap-2 text-sm">
+        <div className="rounded-2xl bg-surface2 p-3"><dt className="text-muted">Best for you</dt><dd className="text-lg font-extrabold">{clock(real?.goal ?? bed)}</dd></div>
+        <div className="rounded-2xl bg-surface2 p-3"><dt className="text-muted">What you really do</dt><dd className="text-lg font-extrabold">{real ? clock(real.bed) : 'Not known yet'}</dd></div>
+      </dl>
+      {real ? <><p className="mt-2 text-sm">In your last {real.nights} nights you got up around <b>{clock(real.up)}</b>. {real.text}</p>{real.tonight !== undefined && <p className="mt-2 text-sm">Try <b className="text-base">{clock(real.tonight)}</b> tonight.</p>}</>
+        : <p className="mt-2 text-sm text-muted">Fill in when you went to bed and got up for 3 nights. Then we compare it with what you need.</p>}
+      {real?.wake !== undefined && <Button size="sm" variant="secondary" className="mt-2" onClick={() => { setTime({ wake: hhmm(real.wake!) }); toast(`Wake time set to ${clock(real.wake!)}.`) }}>Use {clock(real.wake)} as my wake time</Button>}
       <label className="mt-2 block text-sm text-muted">I wake up at<input type="time" className={`${inputCls} mt-1`} value={times.wake} onChange={(e) => { if (isTime(e.target.value)) setTime({ wake: e.target.value }) }} /></label>
-      <p className="mt-3 text-sm">Be in bed by <b className="text-base">{clock(bed)}</b> to get enough sleep.</p>
+      <p className="mt-3 text-sm">To get up at {clock(minsOf(times.wake))} with enough sleep, be in bed by <b className="text-base">{clock(bed)}</b>.</p>
       <div className="mt-2 flex flex-wrap gap-2">
         {!mine && <Button size="sm" onClick={() => setTime({ sleep: hhmm(bed) })}>Make this my bedtime</Button>}
         <Button size="sm" variant="secondary" icon="bell" aria-pressed={reminded} onClick={() => setTime({ on: reminded ? on.filter((k) => k !== 'bed') : [...on, 'bed'] })}>{reminded ? 'Bedtime reminder is on' : 'Remind me 30 minutes before'}</Button>

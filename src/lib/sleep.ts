@@ -61,3 +61,39 @@ export function bedtimeFor(wake: string, age?: number): number {
   return ((Math.round(m / 15) * 15) % 1440 + 1440) % 1440
 }
 export const hhmm = (min: number): string => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`
+
+// ---- the times they really kept --------------------------------------------------------------------------
+const mins = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3))
+const wrap = (m: number) => ((m % 1440) + 1440) % 1440
+export const FALL_ASLEEP = 15
+/** Hours asleep between two times: time in bed less 15 minutes to fall asleep, in halves. Undefined when it can not be right. */
+export function hoursBetween(bed: string, up: string): number | undefined {
+  const h = Math.round((wrap(mins(up) - mins(bed)) - FALL_ASLEEP) / 30) / 2
+  return h > 0 && okHours(h) ? h : undefined
+}
+/** A new time in the check. Once both are known the hours follow from them. */
+export function withTimes(c: DayCheck | undefined, t: { bed?: string; up?: string }): DayCheck {
+  const next = { ...c, ...t, full: undefined }, h = next.bed && next.up ? hoursBetween(next.bed, next.up) : undefined
+  return h === undefined ? next : { ...next, hours: h }
+}
+/** The last night with both times, so a normal night is one tap. */
+export function lastTimes(checks: Record<string, DayCheck>, before: string): { bed: string; up: string } | undefined {
+  const d = Object.keys(checks).filter((k) => k < before && checks[k].bed && checks[k].up).sort().pop()
+  return d ? { bed: checks[d].bed!, up: checks[d].up! } : undefined
+}
+/** An average that understands midnight: 23:30 and 00:30 make 00:00. `from` is an hour nobody goes to bed or gets up around. */
+const averageTime = (list: string[], from: number) => wrap(Math.round(list.reduce((a, t) => a + wrap(mins(t) - from), 0) / list.length / 5) * 5 + from)
+export interface RealTimes { nights: number; bed: number; up: number; /** the bedtime that fits when they really get up */ goal: number; /** minutes later than that, below zero is earlier */ late: number; /** a small step for tonight, when it helps */ tonight?: number; /** they really get up at another time than the app thinks */ wake?: number; text: string }
+/** When they really went to bed and got up in the last 14 nights, next to what they need. Needs 3 nights. */
+export function realTimes(checks: Record<string, DayCheck>, today: string, wake: string, age?: number): RealTimes | undefined {
+  const l = lastNights(checks, today, 14).map((x) => checks[x.date]).filter((c): c is DayCheck & { bed: string; up: string } => !!c?.bed && !!c.up)
+  if (l.length < 3) return undefined
+  const bed = averageTime(l.map((c) => c.bed), 720), up = averageTime(l.map((c) => c.up), 1080), goal = bedtimeFor(hhmm(up), age)
+  const late = wrap(bed - goal + 720) - 720, known = l.flatMap((c) => (c.hours === undefined ? [] : [c.hours])), slept = known.length ? known.reduce((a, b) => a + b, 0) / known.length : 0
+  const enough = slept >= needFor(age).min, off = Math.abs(wrap(up - mins(wake) + 720) - 720) >= 30
+  const tonight = !enough && late > 10 ? wrap(bed - Math.min(30, Math.round(late / 5) * 5)) : undefined
+  const text = enough ? 'You get enough sleep with these times. Keep them, also on weekends.'
+    : tonight !== undefined ? `You go to bed about ${late >= 60 ? hoursText(Math.round(late / 30) / 2) : `${Math.round(late / 5) * 5} minutes`} later than your body needs. A small step is enough: a bit earlier every few nights.`
+      : 'You go to bed on time but sleep less than you need. A dark, cool room and no screen in bed can help.'
+  return { nights: l.length, bed, up, goal, late, ...(tonight === undefined ? {} : { tonight }), ...(off ? { wake: up } : {}), text }
+}
