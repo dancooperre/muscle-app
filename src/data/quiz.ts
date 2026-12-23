@@ -1,5 +1,6 @@
 import { ALLERGENS } from '../lib/allergens'
-import { goalsFor, tooLight } from '../lib/goals'
+import { closedWhy, goalsFor, GOALS, openGoals } from '../lib/goals'
+import { GOAL_LABEL } from '../lib/nutrition'
 import type { Goal, Profile } from '../lib/types'
 
 type P = Partial<Profile>
@@ -7,7 +8,7 @@ type P = Partial<Profile>
 export interface Option { value: string; label: string; hint?: string; when?: (p: P) => boolean }
 export const optionsFor = (options: Option[], p: P): Option[] => options.filter((o) => !o.when || o.when(p))
 
-interface Base { id: string; title: string; hint?: string; when?: (p: P) => boolean }
+interface Base { id: string; title: string; hint?: string; when?: (p: P) => boolean; /** what is not in the list for them, and why */ closed?: (p: P) => { label: string; why: string }[] }
 
 export type Step = Base & (
   | { kind: 'units' }
@@ -44,7 +45,8 @@ export const steps: Step[] = [
     { value: 'max', label: 'Max bulk', hint: 'The biggest plan for ages 14 to 17. Real food with lots of carbs and protein. +500 kcal a day.', when: (p) => teen(p) && fits('max')(p) },
     { value: 'lean', label: 'Build muscle and stay lean', hint: 'Gain muscle with little fat. +300 kcal a day.' },
     { value: 'same', label: 'Gain muscle, same weight', hint: 'Eat what you burn, with lots of protein, and lift 3 to 4 days. Watch your waist and your lifts, not the scale.', when: fits('same') },
-    { value: 'cut', label: 'Build muscle and lose fat', hint: 'Carry extra weight? Lift, walk and eat a modest deficit.', when: (p) => fits('cut')(p) && (p.goal === 'cut' || !tooLight(p)) }] },
+    { value: 'cut', label: 'Build muscle and lose fat', hint: 'Carry extra weight? Lift, walk and eat a modest deficit.', when: (p) => openGoals(p).includes('cut') }],
+    closed: (p) => GOALS.flatMap((g) => { const why = closedWhy(g, p); return why ? [{ label: GOAL_LABEL[g], why }] : [] }) },
   { id: 'level', kind: 'choice', key: 'level', title: 'How long have you trained?', options: [
     { value: 'new', label: 'New', hint: 'Under 3 months' },
     { value: 'beginner', label: 'Beginner', hint: '3 to 12 months' },

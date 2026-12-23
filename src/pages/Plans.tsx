@@ -55,7 +55,7 @@ export default function Plans() {
           {allPlans(p).map((x) => (
             <Card key={x.goal} tone={x.now ? 'hero' : 'default'}>
               <button className="flex min-h-11 w-full items-start gap-3 text-left" aria-expanded={open === x.goal} onClick={() => setOpen(open === x.goal ? undefined : x.goal)}>
-                <span className="min-w-0 flex-1"><span className="flex flex-wrap items-center gap-2"><span className="text-lg font-bold">{GOAL_LABEL[x.goal]}</span>{x.now && <Badge tone="accent">Your plan</Badge>}{x.best && <Badge>Our pick for you</Badge>}</span>
+                <span className="min-w-0 flex-1"><span className="flex flex-wrap items-center gap-2"><span className="text-lg font-bold">{GOAL_LABEL[x.goal]}</span>{x.now && <Badge tone="accent">Your plan</Badge>}{x.best && <Badge>Our pick for you</Badge>}{x.no && <Badge>Not open</Badge>}</span>
                   <span className="mt-0.5 block text-sm text-muted">{x.who}</span></span>
                 <Icon name={open === x.goal ? 'up' : 'down'} size={20} className="mt-1 shrink-0 text-muted" />
               </button>

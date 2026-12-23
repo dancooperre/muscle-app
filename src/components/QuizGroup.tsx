@@ -148,6 +148,7 @@ export default function QuizGroup({ screen, label, onDone }: { screen: QuizScree
                 {optionsFor(m.options, profile).map((o) => <Chip key={o.value} on={vals[m.id] === o.value} onClick={() => put(m.id, o.value)}>{o.label}</Chip>)}
               </div>
             ))}
+            {m.closed && m.closed(profile).map((x) => <details key={x.label} className="mt-2 rounded-2xl border border-dashed border-line px-4"><summary className="flex min-h-12 cursor-pointer items-center gap-2 py-2 text-sm text-muted"><Icon name="lock" size={16} className="shrink-0" /><span className="min-w-0 flex-1"><b>{x.label}</b>: not open. Why?</span></summary><p className="pb-3 text-sm">{x.why}</p></details>)}
             {m.kind === 'multi' && (
               <div className="space-y-2">
                 {m.options.map((o) => {

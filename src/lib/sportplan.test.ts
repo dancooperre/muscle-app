@@ -65,8 +65,10 @@ describe('how big players are', () => {
 describe('all plans', () => {
   it('lists every plan for the age, theirs first', () => {
     expect(allPlans(p).map((x) => x.goal)).toEqual(['lean', 'hard', 'max', 'same', 'cut'])
-    expect(allPlans({ ...p, age: 16 }).map((x) => x.goal)).not.toContain('cut')
-    expect(allPlans({ ...p, age: 13 }).map((x) => x.goal)).toEqual(['lean'])
+    // no plan ever disappears: one that is not open says why
+    for (const age of [13, 16, 30]) for (const weightKg of [50, 80, 130]) expect([...allPlans({ ...p, age, weightKg }).map((x) => x.goal)].sort()).toEqual(['cut', 'hard', 'lean', 'max', 'same'])
+    expect(allPlans({ ...p, age: 16 }).filter((x) => x.no).map((x) => x.goal)).toEqual(['same', 'cut'])
+    expect(allPlans({ ...p, age: 13 }).filter((x) => !x.no).map((x) => x.goal)).toEqual(['lean'])
   })
   it('recommends from the weight for their height, and never fat loss to a light person', () => {
     expect(bestPlan({ ...p, weightKg: 58 }).goal).toBe('hard')

@@ -7,7 +7,7 @@ import { buildIcs, downloadIcs, testEvent } from '../lib/ics'
 import { isOk } from '../lib/connect'
 import { cleanName } from '../lib/name'
 import { LEVEL_INFO } from '../lib/plan'
-import { goalsFor } from '../lib/goals'
+import { openGoals } from '../lib/goals'
 import { GOAL_LABEL } from '../lib/nutrition'
 import { steps } from '../data/quiz'
 import { SETTINGS, type SettingId } from '../data/tabs'
@@ -110,9 +110,10 @@ export default function More() {
           <p className="text-sm text-muted">{summary}</p>
           <p className="mb-2 mt-4 text-sm font-semibold">Goal</p>
           <div className="flex flex-wrap gap-2" role="group" aria-label="Goal">
-            {goalsFor(p.age).map((g) => <Chip key={g} on={p.goal === g} onClick={() => setAnswer('goal', g)}>{GOAL_LABEL[g]}</Chip>)}
+            {openGoals(p).map((g) => <Chip key={g} on={p.goal === g} onClick={() => setAnswer('goal', g)}>{GOAL_LABEL[g]}</Chip>)}
           </div>
           <p className="mt-2 text-xs text-muted">Changing your goal updates your calories, protein and weekly plan right away.</p>
+          <LinkButton to="/plans" size="sm" className="mt-2">See all plans</LinkButton>
           <p className="mb-2 mt-4 text-sm font-semibold">Training level</p>
           <div className="flex flex-wrap gap-2" role="group" aria-label="Training level">
             {LEVELS.map((l) => <Chip key={l} on={p.level === l} onClick={() => setAnswer('level', l)}>{LEVEL_INFO[l].label}</Chip>)}

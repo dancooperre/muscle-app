@@ -1,4 +1,4 @@
-import { goalsFor, tooLight } from './goals'
+import { closedWhy, GOALS } from './goals'
 import { sizeUp } from './sportplan'
 import type { Goal, Profile } from './types'
 
@@ -28,10 +28,10 @@ export function bestPlan(p: P): { goal: Goal; why: string } {
   if (bmi >= 27 && fresh) return { goal: 'same', why: 'You are new to lifting and have some weight to work with, so you can build muscle without gaining.' }
   return { goal: 'lean', why: 'Your weight is fine for your height, so slow and steady gains keep you lean.' }
 }
-export interface PlanRow extends PlanInfo { goal: Goal; best: boolean; now: boolean; /** why we do not offer it to them */ no?: string }
-/** Every plan for their age, the one they use first. */
+export interface PlanRow extends PlanInfo { goal: Goal; best: boolean; now: boolean; /** why it is not open to them */ no?: string }
+/** Every plan there is: theirs first, then the open ones. A plan that does not fit says why, and is never left out. */
 export function allPlans(p: P): PlanRow[] {
   const best = bestPlan(p).goal
-  return goalsFor(p.age).map((goal) => ({ goal, ...PLAN_INFO[goal], best: goal === best, now: goal === p.goal, ...(goal === 'cut' && goal !== p.goal && tooLight(p) ? { no: 'You already weigh less than what is healthy for your height, so losing weight is not a plan we offer you. If you feel you must lose weight, please talk to a doctor.' } : {}) }))
-    .sort((a, b) => Number(b.now) - Number(a.now))
+  return GOALS.map((goal): PlanRow => { const no = closedWhy(goal, p); return { goal, ...PLAN_INFO[goal], best: goal === best, now: goal === p.goal, ...(no ? { no } : {}) } })
+    .sort((a, b) => Number(b.now) - Number(a.now) || Number(!!a.no) - Number(!!b.no))
 }
