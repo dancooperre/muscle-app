@@ -18,8 +18,10 @@ export function useLibrary(): Library | undefined {
 }
 
 type AnyDish = Meal | LibShake
-const isMeal = (d: AnyDish): d is Meal => 'mins' in d
-function Picture({ d, className }: { d: AnyDish; className?: string }) {
+/** What a card needs. `say` is the line under the name of a shake. */
+type CardDish = Meal | (Pick<LibShake, 'id' | 'name' | 'kcal' | 'protein' | 'pic'> & { say?: string })
+const isMeal = (d: object): d is Meal => 'mins' in d
+function Picture({ d, className }: { d: CardDish; className?: string }) {
   // until there is a picture, a small band with an icon keeps the place
   const src = picOf(d), [bad, setBad] = useState(false)
   return src && !bad
@@ -28,7 +30,7 @@ function Picture({ d, className }: { d: AnyDish; className?: string }) {
 }
 
 /** A picture with the name. Tap it for the whole recipe, the star to keep it, the X to stop seeing it. */
-export function DishCard({ d, hide, onOpen, onHide }: { d: AnyDish; hide: boolean; onOpen: () => void; onHide?: () => void }) {
+export function DishCard({ d, hide, onOpen, onHide }: { d: CardDish; hide: boolean; onOpen: () => void; onHide?: () => void }) {
   const { food, setFood } = useStore()
   const liked = food.likes.includes(d.id)
   const corner = 'absolute top-1.5 flex size-11 items-center justify-center rounded-full bg-bg/80 backdrop-blur-sm transition active:scale-95'
@@ -37,7 +39,7 @@ export function DishCard({ d, hide, onOpen, onHide }: { d: AnyDish; hide: boolea
       <button onClick={onOpen} className="flex h-full w-full flex-col text-left transition active:opacity-80">
         <Picture d={d} />
         <span className="block p-3"><span className="block break-words font-semibold leading-snug">{d.name}</span>
-          <span className="mt-1 block text-sm text-muted">{isMeal(d) ? `${EFFORT[effortOf(d)].label}, ${d.mins} min` : hide ? 'Shake' : ''}{!hide && <span className="block">{d.kcal.toLocaleString()} kcal, {Math.round(d.protein)} g protein</span>}</span></span>
+          <span className="mt-1 block text-sm text-muted">{isMeal(d) ? `${EFFORT[effortOf(d)].label}, ${d.mins} min` : d.say ?? (hide ? 'Shake' : '')}{!hide && <span className="block">{d.kcal.toLocaleString()} kcal, {Math.round(d.protein)} g protein</span>}</span></span>
       </button>
       <button aria-pressed={liked} aria-label={`Favorite ${d.name}`} onClick={() => setFood((f) => toggleLike(f, d.id))} className={cx(corner, 'left-1.5', liked ? 'text-accent' : 'text-text')}><Icon name="star" size={22} className={liked ? 'fill-current' : ''} /></button>
       {onHide && <button aria-label={`Do not show ${d.name}`} onClick={() => { setFood((f) => toggleHidden(f, d.id)); onHide() }} className={cx(corner, 'right-1.5 text-text')}><Icon name="x" size={20} /></button>}

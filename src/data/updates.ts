@@ -4,6 +4,7 @@
  */
 export interface Update { n: number; name: string; /** YYYY-MM-DD */ date: string; lines: string[] }
 export const UPDATES: Update[] = [
+  { n: 74, name: 'Shakes in Meals', date: '2026-12-23', lines: ['Meals has a Shakes group, next to Snacks and Larger meals.', 'It has the shakes you named, all of ours and the shake recipes.', 'Star the ones you like. Search and Favorites find shakes too.'] },
   { n: 73, name: 'Drink It Again', date: '2026-12-23', lines: ['Your shakes and drinks now have their own list: Drink it again.', 'Food stays under Eat it again.'] },
   { n: 72, name: 'Sharper Eyes', date: '2026-12-23', lines: ['Pictures of nutrition facts are read much better, also sideways or upside down.', 'It is still free and stays on your phone. Always check the numbers before you save.'] },
   { n: 71, name: 'Two Lines', date: '2026-12-23', lines: ['Your weight chart now has two lines: every weigh-in joined up, and your 7-day average.', 'The average is the one to follow, because water moves your weight from day to day.'] },

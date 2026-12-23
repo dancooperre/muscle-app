@@ -4,7 +4,7 @@ import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { AllergyNote } from '../components/Allergy'
 import Icon from '../components/Icon'
 import { Badge, Button, Card, Chip, LinkButton, Screen, SectionTitle, Why } from '../components/ui'
-import { INGREDIENTS, INGREDIENT_LIST, SHAKES, type Amounts, type Ingredient } from '../data/shakes'
+import { INGREDIENTS, INGREDIENT_LIST, SHAKES, shakeById, type Amounts, type Ingredient } from '../data/shakes'
 import { DishCard, DishGrid, DishSheet, useLibrary } from '../components/Dish'
 import { shakeFits } from '../lib/library'
 import AmountRow from '../components/AmountRow'
@@ -43,10 +43,12 @@ function Builder({ p }: { p: Profile }) {
   const [start] = useState(() => (params.get('fill') ? fillGap(shake.amounts, gap) : undefined))
   // opened from the name of a shake: it starts with what they usually put in
   const [my] = useState(() => food.favs.find((x) => x.id === params.get('my')))
-  const [a, setA] = useState<Amounts>(() => start?.amounts ?? (my ? capPowder(personalise(usualOf(my), p).amounts, p) : shake.amounts))
+  // or from one of ours in Meals
+  const [mix] = useState(() => { const s = shakeById(params.get('mix') ?? ''); return s && { id: s.id, ...personalise(withUsual(s.amounts, food.mine, p), p) } })
+  const [a, setA] = useState<Amounts>(() => start?.amounts ?? (mix ? capPowder(mix.amounts, p) : my ? capPowder(personalise(usualOf(my), p).amounts, p) : shake.amounts))
   const [servings, setServings] = useState(start?.servings ?? 1)
-  const [from, setFrom] = useState(my?.id ?? shake.from)
-  const [note, setNote] = useState<string | undefined>(() => (my ? undefined : shake.changed.join('. ') || undefined))
+  const [from, setFrom] = useState(mix?.id ?? my?.id ?? shake.from)
+  const [note, setNote] = useState<string | undefined>(() => (my ? undefined : (mix ?? shake).changed.join('. ') || undefined))
   const [swapping, setSwapping] = useState<string>()
   const [drank, setDrank] = useState<string>() // a note after "I drank this". Undefined = not tapped.
   const [adding, setAdding] = useState(false), [scan, setScan] = useState(false), [said, setSaid] = useState<{ text: string; /** our ingredient that now counts their product */ back?: string }>()
@@ -85,7 +87,7 @@ function Builder({ p }: { p: Profile }) {
   const shakes = eat.day.log.filter((x) => x.kind === 'shake')
   const had = hadPowder(food, eat.date), today = powderToday(a, p, had), less = powderIn(a) - powderIn(today)
   return (
-    <Screen title="Shake builder" subtitle={name} action={<LinkButton to="/eat" size="sm" icon="back">Eat</LinkButton>}>
+    <Screen title="Shake builder" subtitle={name} action={params.get('back') ? <LinkButton to="/meals?size=shake" size="sm" icon="back">Meals</LinkButton> : <LinkButton to="/eat" size="sm" icon="back">Eat</LinkButton>}>
       <Tip ids={['shake']} />
       <Card tone="hero" className="sticky top-2 z-10 bg-surface!">
         {hide ? <p className="font-semibold">{t.protein >= 25 ? 'Good for protein and energy' : 'Good for energy'}</p> : (
