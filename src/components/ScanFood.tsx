@@ -13,7 +13,7 @@ import { closeCamera, openCamera, openReader } from '../lib/scanner'
 import { useStore } from '../store'
 
 const NO_CAMERA = { denied: 'The camera is turned off for this app. You can allow it in your browser settings, or type the number under the bars below.', none: 'No camera was found. Type the number under the bars below.', failed: 'The camera did not start. Another app may be using it. You can type the number under the bars below.' }
-const NOT_FOUND = { unknown: 'Open Food Facts does not have this one yet. Type the numbers from the label once, and it is saved for next time.', offline: 'No internet, so we could not look it up. You can type the numbers from the label.', busy: 'That was a lot of scans in one minute. Wait a moment and try again, or type the numbers from the label.' }
+const NOT_FOUND = { unknown: 'We could not find the numbers for this one.', offline: 'We could not look this one up. Your internet may be off.', busy: 'That was a lot of scans in one minute.' }
 
 interface Props { hide?: boolean; /** the food they scanned, already saved with their products */ onFood: (f: Food) => void; /** a recipe from the QR code of a friend */ onRecipe?: (r: Recipe) => void; said?: string }
 
@@ -24,7 +24,7 @@ export default function ScanFood({ hide, onFood, onRecipe, said }: Props) {
   const [on, setOn] = useState(false)
   const [note, setNote] = useState<string>()
   const [typed, setTyped] = useState('')
-  const [missing, setMissing] = useState<{ code: string; why: keyof typeof NOT_FOUND }>()
+  const [missing, setMissing] = useState<{ code: string; why: keyof typeof NOT_FOUND; name?: string }>()
   const [form, setForm] = useState<{ code?: string; label?: Label; name?: string }>()
   const [name, setName] = useState<string>()
   const products = useRef(food.products)
@@ -33,12 +33,12 @@ export default function ScanFood({ hide, onFood, onRecipe, said }: Props) {
     setMissing(undefined); setNote('Looking it up...')
     const r = await lookup(code, products.current)
     setNote(undefined)
-    if (r.ok === 'found') { setFood((f) => saveProduct(f, r.food)); onFood(r.food) } else setMissing({ code, why: r.ok })
+    if (r.ok === 'found') { setFood((f) => saveProduct(f, r.food)); onFood(r.food) } else setMissing({ code, why: r.ok, name: r.name })
   }
   const photo = (r: PhotoResult) => {
     setNote(undefined)
     if (r.kind === 'code') void find(r.code)
-    else if (r.kind === 'label') setForm({ code: missing?.code, label: r.label, name })
+    else if (r.kind === 'label') setForm({ code: missing?.code, label: r.label, name: missing?.name ?? name })
     else { setName(r.name); setNote('We read the name. Check it below, then tap Search.') }
   }
   const finder = useRef(find)
@@ -100,18 +100,20 @@ export default function ScanFood({ hide, onFood, onRecipe, said }: Props) {
       <p role="status" className="text-sm font-semibold empty:hidden">{note ?? said}</p>
       {missing && (
         <Card tone="hero">
-          <p className="font-semibold">Barcode {missing.code}</p><p className="mt-1 text-sm">{NOT_FOUND[missing.why]}</p>
-          <div className="mt-3 grid gap-2"><Button block onClick={() => setForm({ code: missing.code })}>Type in the label</Button>{missing.why !== 'unknown' && <Button block variant="secondary" onClick={() => void find(missing.code)}>Try again</Button>}</div>
+          <h2 className="break-words font-bold">{missing.name ?? `Barcode ${missing.code}`}</h2>
+          <p className="mb-3 mt-1 text-sm">{NOT_FOUND[missing.why]} Take a picture of the nutrition facts, and your phone fills in the numbers. You only do this once: next time it is saved.</p>
+          <PhotoRead facts onResult={photo} />
+          <div className="mt-2 grid gap-2"><Button block variant="ghost" onClick={() => setForm({ code: missing.code, name: missing.name })}>Type it in instead</Button>{missing.why !== 'unknown' && <Button block variant="secondary" onClick={() => void find(missing.code)}>Try again</Button>}</div>
         </Card>
       )}
-      <Card help="photo">
+      {!missing && <Card help="photo">
         <h2 className="font-bold">Or take a picture</h2>
         <p className="mb-3 mt-1 text-sm">Of the nutrition label, or of the front of the pack. Your phone reads the words itself, and the picture is never sent or saved.</p>
         <PhotoRead start={() => { setOn(false); setNote(undefined) }} onResult={photo} />
-      </Card>
+      </Card>}
       <Card>
         <h2 className="mb-3 font-bold">Search by name</h2>
-        <FindProduct key={name} first={name} hide={hide} onPick={(f) => { setFood((s) => saveProduct(s, f)); onFood(f) }} onType={(x) => setForm({ name: x })} />
+        <FindProduct key={name} first={name} hide={hide} onPick={(f) => { setFood((s) => saveProduct(s, f)); onFood(f) }} onType={(x) => setForm({ code: missing?.code, name: x })} />
       </Card>
       <Card>
         <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); if (code) { setTyped(''); void find(code) } }}>

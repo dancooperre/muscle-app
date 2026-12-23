@@ -4,6 +4,7 @@
  */
 export interface Update { n: number; name: string; /** YYYY-MM-DD */ date: string; lines: string[] }
 export const UPDATES: Update[] = [
+  { n: 65, name: 'Snap It, Save It', date: '2026-12-23', lines: ['Barcode not found? Take a picture of the nutrition facts. Your phone fills in the numbers.', 'Any food you logged once is under Eat it again on the Eat tab. One tap adds it.', 'Scan the same barcode again and your saved food opens right away, also with no internet.'] },
   { n: 64, name: 'Smoother Bands', date: '2026-12-23', lines: ['Resistance bands in the clips now bend smoothly, with no sharp corners.', 'In presses, pull-ups and pulldowns the elbows point forward or out, as they should.', '23 exercise clips are new. They load the next time you look at them.'] },
   { n: 63, name: 'Your Privacy', date: '2026-12-23', lines: ['New: a privacy policy in plain words, at the bottom of Settings.', 'It says what stays on your phone, and what the app does with Google Calendar.'] },
   { n: 62, name: 'Better Elbows', date: '2026-12-23', lines: ['Elbows bend the right way now in 16 exercise animations, such as presses and pull-ups.', 'Presses finish with almost straight arms.'] },

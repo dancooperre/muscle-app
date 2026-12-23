@@ -12,14 +12,14 @@ const num = (s: string): number => Number(s.replace(',', '.'))
 const digits = (t: string): string => t.replace(/(?<![A-Za-z])[Oo](?=\s?m?g\b)/g, '0').replace(/(?<![A-Za-z])[Il|](?=\s?m?g\b)/g, '1').replace(/(?<![A-Za-z\d])[Il|](?=\d)/g, '1').replace(/(\d)[Oo](?=\d|\s?m?g\b)/g, '$10').replace(/(\d)\s*[,.]\s*(\d)/g, '$1.$2').replace(/(?<![\d.])0(\d{1,2})(?=\s?m?g\b)/g, '0.$1')
 
 interface Got { sure?: number; /** a 9 at the end is often a g: "169" can be 16 g */ maybe: number[] }
-function after(line: string, unit: 'g' | 'mg'): Got | undefined {
+function after(line: string, unit: 'g' | 'mg', whole = false): Got | undefined {
   const less = /(?:less than|<)\s*(\d+(?:\.\d+)?)\s*g/i.exec(line)
   if (less) return { sure: num(less[1]) / 2, maybe: [] }
   const m = /(\d+(?:\.\d+)?)\s*(mg|g|q)?(?![\d%])(?!\s*%)/i.exec(line)
   if (!m) return undefined
   const v = num(m[1])
-  // a point between two digits is easily missed: "65 g" can be 6.5 g
-  if (m[2]) return { sure: v, maybe: unit === 'g' && /^\d{2,3}$/.test(m[1]) ? [v / 10] : [] }
+  // a point between two digits is easily missed: "65 g" can be 6.5 g. Labels in the US have no points here, so there "69 g" is a 6 with the g read twice
+  if (m[2]) return { sure: v, maybe: unit === 'g' && /^\d{2,3}$/.test(m[1]) ? (whole && /9$/.test(m[1]) ? [num(m[1].slice(0, -1)), v / 10] : [v / 10]) : [] }
   const cut = /^\d+(?:\.\d+)?9$/.test(m[1]) && unit === 'g' ? num(m[1].slice(0, -1)) : undefined
   return cut === undefined ? { maybe: [v] } : { maybe: [cut, v] }
 }
@@ -37,7 +37,7 @@ const ROWS: [keyof Nutri | 'added' | 'salt', RegExp, 'g' | 'mg'][] = [
 
 export function readLabel(raw: string): Label {
   const lines = raw.split(/\n+/).map((l) => digits(l.replace(/[|\\[\]{}]/g, (c) => (c === '|' ? '|' : ' ')).trim())).filter(Boolean), all = lines.join('\n')
-  const got: Partial<Record<keyof Nutri | 'added' | 'salt', Got>> = {}
+  const got: Partial<Record<keyof Nutri | 'added' | 'salt', Got>> = {}, us = /total\s*(?:sugars|carb)|daily\s*value|amount\s*per\s*serving/i.test(all)
   for (const l of lines) {
     const add = /(?:incl(?:udes?|\.)?\s*)?(\d+(?:\.\d+)?)\s*(g|q|9)?\s*(?:of\s*)?added\s*sug/i.exec(l)
     if (add) { if (!got.added) got.added = add[2] ? { sure: num(add[1]), maybe: [] } : /9$/.test(add[1]) && add[1].length > 1 ? { sure: num(add[1].slice(0, -1)), maybe: [] } : { sure: num(add[1]), maybe: [] }; continue }
@@ -45,7 +45,7 @@ export function readLabel(raw: string): Label {
     for (const [k, re, unit] of ROWS) {
       const m = re.exec(l)
       if (!m) continue
-      const v = after(l.slice(m.index + m[0].length), unit)
+      const v = after(l.slice(m.index + m[0].length), unit, us && k !== 'fat' && k !== 'sat')
       if (v && !got[k]) got[k] = v
       if (v) break
     }

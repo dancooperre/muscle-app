@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import type { Food } from '../data/foods'
 import { hasAllergy, listed } from '../lib/allergens'
-import { addEntry, addShopping, saveProduct } from '../lib/food'
+import { eatFood } from '../lib/again'
+import { addShopping, saveProduct } from '../lib/food'
 import { isLiquid } from '../lib/foods'
-import { withAmount } from '../lib/howmuch'
 import { labelAllergens, teenLook } from '../lib/teenscan'
 import { toast } from '../lib/toast'
 import type { Profile } from '../lib/types'
@@ -42,13 +42,13 @@ export default function TeenFood({ food: first, p, date, onClose }: { food: Food
       )}
       {!look.stop && (
         <div className="grid gap-2">
-          <Button block onClick={() => { setFood((x) => { const y = addEntry(x, date, { name: withAmount(f, grams, x.measures[f.id], units), kind: 'food', kcal: 0, protein: 0 }); return { ...y, usual: { ...y.usual, [f.id]: grams } } }); done(`${f.name} added to today.`) }}>I ate this</Button>
+          <Button block onClick={() => { setFood((x) => eatFood(x, date, f, grams, p, units)); done(`${f.name} added to today.`) }}>I ate this</Button>
           <Button block variant="secondary" onClick={() => { setFood((x) => addShopping(x, [{ name: f.name, amount: grams, unit: isLiquid(f) ? 'ml' : 'g' }])); done('On your shopping list.') }}>Shopping list</Button>
         </div>
       )}
       {!look.stop && state.products.some((x) => x.id === f.id) && <UseInShakes key={f.id} food={f} p={p} hide />}
       <Card>
-        <p className="text-sm"><span className="font-semibold">Is something wrong?</span> {f.off && !f.fixed ? 'Volunteers typed this product in, so it can have mistakes.' : 'You typed this one in.'}</p>
+        <p className="text-sm"><span className="font-semibold">Is something wrong?</span> {f.off && !f.fixed ? 'Volunteers typed this product in, so it can have mistakes.' : 'You added this one from the label.'}</p>
         <Button variant="secondary" size="sm" className="mt-3" icon="edit" onClick={() => setFixing(true)}>Fix the label</Button>
         {f.off && <OffCredit code={f.code} />}
       </Card>

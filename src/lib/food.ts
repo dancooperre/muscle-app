@@ -110,7 +110,12 @@ export function shakeEntry(name: string, a: Amounts, servings = 1): Omit<FoodEnt
 /** Log it and remember the portion for next time. */
 export function logFood(f: FoodState, date: string, e: Omit<FoodEntry, 'id' | 'at'>, now = Date.now()): FoodState {
   const g = addEntry(f, date, e, now)
-  return e.food && e.grams ? { ...g, usual: { ...g.usual, [e.food]: e.grams } } : g
+  return e.food && e.grams ? remember(g, e.food, e.grams) : g
+}
+/** The portion for next time. The food they had last goes to the end, so the order says what they eat now. */
+export function remember(f: FoodState, id: string, grams: number): FoodState {
+  const { [id]: _, ...rest } = f.usual
+  return { ...f, usual: { ...rest, [id]: grams } }
 }
 /** Put food on a day ahead. What it needs goes on the shopping list. */
 export function planFood(f: FoodState, dates: string[], e: Omit<FoodEntry, 'id' | 'at'>, shop: Omit<ShopItem, 'id' | 'done'>[] = []): FoodState {
@@ -128,9 +133,16 @@ export function eatPlanned(f: FoodState, date: string, id: string, now = Date.no
   const x = f.planned[date]?.find((y) => y.id === id)
   return x ? { ...unplan(f, date, id), days: withDay(f, date, (d) => ({ ...d, log: [...d.log, { ...x, at: now }] })).days } : f
 }
+const MOST = 400
+/** When the list is full, what was only looked at goes first, never something they eat. */
+const fit = (l: Food[], usual: Record<string, number>): Food[] => {
+  if (l.length <= MOST) return l
+  const k = l.findLastIndex((x, i) => i > 0 && !usual[x.id])
+  return k < 0 ? l.slice(0, MOST) : l.filter((_, i) => i !== k)
+}
 /** Newest first. The same barcode or id is replaced, not doubled. */
 export const saveProduct = (f: FoodState, x: Food): FoodState => ({
-  ...f, products: [x, ...f.products.filter((y) => y.id !== x.id)].slice(0, 400),
+  ...f, products: fit([x, ...f.products.filter((y) => y.id !== x.id)], f.usual),
   // corrected numbers also reach the shakes it is used in
   exact: Object.fromEntries(Object.entries(f.exact).map(([id, e]) => [id, e.food === x.id ? exactFor(id, x) ?? e : e])),
 })

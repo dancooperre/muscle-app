@@ -37,7 +37,7 @@ export const FIELDS = 'product_name,product_name_en,brands,categories_tags,nutri
 export const lookupUrl = (code: string): string => `https://world.openfoodfacts.org/api/v2/product/${code}?fields=${FIELDS}`
 export const LOOKUP_INIT: RequestInit = { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store' }
 
-export type Lookup = { ok: 'found'; food: Food } | { ok: 'unknown' | 'offline' | 'busy' }
+export type Lookup = { ok: 'found'; food: Food } | { ok: 'unknown' | 'offline' | 'busy'; /** they know the product, but not its numbers */ name?: string }
 const times: number[] = []
 /** One lookup for each scan, and never more than their limit of 15 a minute. */
 export async function lookup(code: string, saved: Food[], get: typeof fetch = fetch, now = Date.now()): Promise<Lookup> {
@@ -51,8 +51,8 @@ export async function lookup(code: string, saved: Food[], get: typeof fetch = fe
     if (r.status === 429) return old ? { ok: 'found', food: old } : { ok: 'busy' }
     if (r.status === 404) return { ok: 'unknown' }
     if (!r.ok) return old ? { ok: 'found', food: old } : { ok: 'offline' }
-    const food = fromOff(code, await r.json(), now)
-    return food ? { ok: 'found', food } : { ok: 'unknown' }
+    const body: unknown = await r.json(), food = fromOff(code, body, now), name = food ? undefined : nameOf(body)
+    return food ? { ok: 'found', food } : { ok: 'unknown', ...(name ? { name } : {}) }
   } catch { return old ? { ok: 'found', food: old } : { ok: 'offline' } }
 }
 export const forgetLookups = () => { times.length = 0 }
@@ -64,6 +64,13 @@ const CAT_OF: [RegExp, FoodCat][] = [
   [/meals|pizzas|soups|sandwiches/, 'meal'], [/fruits\b/, 'fruit'], [/vegetables\b/, 'veg'], [/meats|poultr|eggs|hams|sausages/, 'protein'], [/cereals|breads|pastas|rices|oats/, 'grain'],
 ]
 const PLAIN = /plain|natural|unsweetened|fresh|frozen-fruits|frozen-vegetables|whole-milks|semi-skimmed-milks|skimmed-milks/
+/** The name with the brand, also when the numbers are missing. */
+function nameOf(body: unknown): string | undefined {
+  const p = (body as { product?: Record<string, unknown> } | null)?.product
+  const name = [p?.product_name_en, p?.product_name].find((x): x is string => typeof x === 'string' && !!x.trim())?.trim()
+  const brand = typeof p?.brands === 'string' ? p.brands.split(',')[0].trim() : ''
+  return name && (brand && !name.toLowerCase().includes(brand.toLowerCase()) ? `${name}, ${brand}` : name).slice(0, 80)
+}
 /** Turn their answer into a food. Missing numbers stay missing. */
 export function fromOff(code: string, body: unknown, now = Date.now()): Food | undefined {
   const p = (body as { product?: Record<string, unknown> } | null)?.product
@@ -73,7 +80,7 @@ export function fromOff(code: string, body: unknown, now = Date.now()): Food | u
   const kj = g('energy-kj') ?? g('energy')
   const kcal = g('energy-kcal') ?? (kj === undefined ? undefined : Math.round(kj / 4.184))
   const tags = Array.isArray(p.categories_tags) ? p.categories_tags.filter((x) => typeof x === 'string').join(' ') : ''
-  const name = [p.product_name_en, p.product_name].find((x) => typeof x === 'string' && x.trim()) as string | undefined
+  const name = nameOf(body)
   const cat = CAT_OF.find(([r]) => r.test(tags))?.[1] ?? 'meal'
   const total = g('sugars'), added = g('added-sugars')
   const plainMilk = cat === 'dairy' && !!total && total <= 5.5 && !/flavou?red|chocolate|sweetened-(?!un)/.test(tags.replace(/unsweetened/g, ''))
@@ -81,11 +88,9 @@ export function fromOff(code: string, body: unknown, now = Date.now()): Food | u
   const sodium = g('sodium') ?? (g('salt') === undefined ? undefined : g('salt')! / 2.5)
   const per = cleanNutri({ kcal, protein: g('proteins'), carbs: g('carbohydrates'), fat: g('fat'), fiber: g('fiber'), sugar: added ?? (plainMilk || plainProduce ? 0 : total), sat: g('saturated-fat'), sodium: sodium === undefined ? undefined : Math.round(sodium * 1000) } satisfies Record<keyof Nutri, unknown>)
   if (!name || !per) return undefined
-  const brand = typeof p.brands === 'string' ? p.brands.split(',')[0].trim() : ''
   const serving = n(p.serving_quantity), pack = n(p.product_quantity)
-  const full = brand && !name.toLowerCase().includes(brand.toLowerCase()) ? `${name.trim()}, ${brand}` : name.trim()
   return {
-    id: `b${code}`, code, off: true, at: now, name: full.slice(0, 80), cat, kind: kindOf(name, tags.replace(/en:/g, '').replace(/-/g, ' ')), portion: serving ? servingWords(p.serving_size) ?? '1 serving' : cat === 'drink' ? '1 glass' : '100 g', grams: serving && serving <= 2000 ? serving : cat === 'drink' ? 250 : 100, per,
+    id: `b${code}`, code, off: true, at: now, name, cat, kind: kindOf(name, tags.replace(/en:/g, '').replace(/-/g, ' ')), portion: serving ? servingWords(p.serving_size) ?? '1 serving' : cat === 'drink' ? '1 glass' : '100 g', grams: serving && serving <= 2000 ? serving : cat === 'drink' ? 250 : 100, per,
     whole: ['fruit', 'veg', 'beans', 'nuts'].includes(cat) || /whole-?grain|wholemeal|whole-wheat|oat-flakes|rolled-oats/.test(tags), goodFat: cat === 'fish' || (cat === 'nuts' && !/salted/.test(tags)) || /olive-oils|vegetable-oils/.test(tags),
     has: [p.allergens_tags, p.traces_tags].flatMap((x) => (Array.isArray(x) ? x.filter((y): y is string => typeof y === 'string') : [])).slice(0, 40),
     milky: /milks\b/.test(tags), ...(pack && pack <= 1e5 ? { pack } : {}),

@@ -4,10 +4,10 @@ import { isFull, isLabel, namesOn, readLabel, together, type Label } from '../li
 import { Button } from './ui'
 
 export type PhotoResult = { kind: 'code'; code: string } | { kind: 'label'; label: Label } | { kind: 'name'; name: string }
-const TROUBLE = { empty: 'We could not read that one. Go closer, hold the phone flat above it, and use good light.', failed: 'The label reader could not be loaded. Check your internet and try again.', picture: 'This picture could not be opened. Try another one.' }
+const TROUBLE = { numbers: 'We could not find the numbers. Get the whole nutrition facts box in the picture, close up and in good light.', empty: 'We could not read that one. Go closer, hold the phone flat above it, and use good light.', failed: 'The label reader could not be loaded. Check your internet and try again.', picture: 'This picture could not be opened. Try another one.' }
 
 /** One photo of a pack. We look for a barcode first, then for the numbers on the label, then for the name on the front. */
-export default function PhotoRead({ onResult, start }: { onResult: (r: PhotoResult) => void; start?: () => void }) {
+export default function PhotoRead({ onResult, start, facts }: { onResult: (r: PhotoResult) => void; start?: () => void; /** only the nutrition facts count: a barcode on the same picture is passed over */ facts?: boolean }) {
   const [part, setPart] = useState<number>(), [wrong, setWrong] = useState<keyof typeof TROUBLE>()
   const camera = useRef<HTMLInputElement>(null), library = useRef<HTMLInputElement>(null), here = useRef(true)
   useEffect(() => { here.current = true; return () => { here.current = false; void import('../lib/ocr').then((m) => m.closeOcr()) } }, [])
@@ -20,7 +20,7 @@ export default function PhotoRead({ onResult, start }: { onResult: (r: PhotoResu
     try {
       try { img = await createImageBitmap(file, { imageOrientation: 'from-image' }) } catch { return end(undefined, 'picture') }
       const m = await import('../lib/ocr'), pic = m.toGrey(img)
-      const seen = await m.codeOn(pic), code = seen && seen.format !== 'qr_code' ? readCode(seen.text) : undefined
+      const seen = facts ? undefined : await m.codeOn(pic), code = seen && seen.format !== 'qr_code' ? readCode(seen.text) : undefined
       if (code) return end({ kind: 'code', code })
       const tell = (x: number) => { if (here.current) setPart(x) }
       const first = await m.readWords(pic, tell), reads = [readLabel(first.text)]
@@ -31,6 +31,7 @@ export default function PhotoRead({ onResult, start }: { onResult: (r: PhotoResu
       }
       const label = together(reads)
       if (isLabel(label)) return end({ kind: 'label', label })
+      if (facts) return end(undefined, 'numbers')
       const name = namesOn(first.words)
       end(name ? { kind: 'name', name } : undefined, 'empty')
     } catch { end(undefined, 'failed') } finally { img?.close() }
@@ -39,10 +40,10 @@ export default function PhotoRead({ onResult, start }: { onResult: (r: PhotoResu
   const busy = part !== undefined
   return (
     <div>
-      <input ref={camera} type="file" accept="image/*" capture="environment" className="hidden" aria-label="Take a picture" onChange={(e) => pick(e.target)} />
-      <input ref={library} type="file" accept="image/*" className="hidden" aria-label="Choose a picture" onChange={(e) => pick(e.target)} />
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-2">
-        <Button disabled={busy} onClick={() => camera.current?.click()}>{busy ? 'Reading...' : 'Take a picture'}</Button>
+      <input ref={camera} type="file" accept="image/*" capture="environment" className="hidden" aria-label={facts ? 'Picture of the nutrition facts' : 'Take a picture'} onChange={(e) => pick(e.target)} />
+      <input ref={library} type="file" accept="image/*" className="hidden" aria-label={facts ? 'Choose a picture of the nutrition facts' : 'Choose a picture'} onChange={(e) => pick(e.target)} />
+      <div className={facts ? 'grid gap-2' : 'grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-2'}>
+        <Button disabled={busy} onClick={() => camera.current?.click()}>{busy ? 'Reading...' : facts ? 'Take a picture of the nutrition facts' : 'Take a picture'}</Button>
         <Button variant="secondary" disabled={busy} onClick={() => library.current?.click()}>Choose a picture</Button>
       </div>
       <div role="status">

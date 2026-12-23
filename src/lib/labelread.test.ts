@@ -26,6 +26,9 @@ describe('reading a label from a photo', () => {
     const b = readLabel('Nutrition per 100g per30g\nEnergy 1620kJ/385kcal\nFat 65g 20g\nof which saturates 19g 06g\nCabohydrate 80g 24g\nof which sugars 52g 16g\nFibre 10g 03g\nProtein 74g 22g\nSalt 055g 017g')
     expect(b.n).toEqual(want)
   })
+  it('reads a g that was seen twice as whole grams on a label from the US', () => {
+    expect(readLabel('Calories 190\nTotal Fat 7g\nTotal Carbohydrate 22g\nTotal Sugars 69g\nProtein 10g').n.sugar).toBe(6)
+  })
   it('says so when the numbers do not add up, and leaves missing ones empty', () => {
     expect(readLabel('Calories 500\nTotal Fat 2.5g\nTotal Carbohydrate 3.5g\nProtein 4.5g').odd).toBe(true)
     expect(readLabel('Calories 190\nProtein 8g\nSodium 10mg').n).toEqual({ kcal: 190, protein: 8, sodium: 10 })

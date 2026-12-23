@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import type { Food, FoodCat, Nutri } from '../data/foods'
 import { addShopping, logFood, planFood, saveProduct } from '../lib/food'
 import { foodScore } from '../lib/foodScore'
+import type { Label } from '../lib/labelread'
 import { betterPicks, entryFor, isLiquid } from '../lib/foods'
 import type { Profile } from '../lib/types'
 import { addDays, parseYmd, ymd } from '../lib/week'
@@ -10,6 +11,7 @@ import { useStore } from '../store'
 import { FoodAllergy } from './Allergy'
 import { ScoreBadge, scoreWhy, Sheet } from './food'
 import HowMuch from './HowMuch'
+import PhotoRead from './PhotoRead'
 import UseInShakes from './UseInShakes'
 import { Button, Card, Chip, Field, inputCls } from './ui'
 
@@ -56,7 +58,7 @@ export default function FoodSheet({ food: first, p, date, planDay, hide, onClose
       </Card>
       {f.code && (
         <Card>
-          <p className="text-sm"><span className="font-semibold">Check the label.</span> {f.off && !f.fixed ? 'These numbers were typed in by volunteers and can be wrong.' : 'You typed these numbers in.'}</p>
+          <p className="text-sm"><span className="font-semibold">Check the label.</span> {f.off && !f.fixed ? 'These numbers were typed in by volunteers and can be wrong.' : 'These are your own numbers, from the label.'}</p>
           <Button variant="secondary" size="sm" className="mt-3" icon="edit" onClick={() => setFixing(true)}>Fix the numbers</Button>
           {f.off && <OffCredit code={f.code} />}
         </Card>
@@ -94,18 +96,25 @@ export function NumbersForm({ title, start, code, intro, numbers, onSave, onClos
   const [size, setSize] = useState(g ? String(Math.round(g)) : '')
   const [cat, setCat] = useState<FoodCat>(start?.cat ?? 'meal')
   const [v, setV] = useState<Partial<Record<keyof Nutri, string>>>(() => (numbers ? Object.fromEntries(Object.entries(numbers).map(([k, x]) => [k, String(Math.round(x * 10) / 10)])) : start ? Object.fromEntries(NUM.filter(([k]) => start.per[k] !== undefined).map(([k]) => [k, String(Math.round((start.per[k]! * g) / 10) / 10)])) : {}))
+  const [photo, setPhoto] = useState<Label>()
   const grams = read(size), kcal = read(v.kcal ?? ''), protein = read(v.protein ?? '')
   const wrong = !name.trim() ? 'Give it a name.' : !grams || grams > 5000 ? 'Type the serving size.' : kcal === undefined || protein === undefined ? 'Calories and protein are needed.' : (kcal / grams) * 100 > 950 || (protein / grams) * 100 > 100 ? 'Those numbers are too high for that serving size. Check the label.' : undefined
   const save = () => {
     if (wrong || !grams) return
     const per = Object.fromEntries(NUM.map(([k]) => [k, read(v[k] ?? '')]).filter(([, x]) => x !== undefined).map(([k, x]) => [k, ((x as number) / grams) * 100])) as unknown as Nutri
     const { staple: _, ...keep } = start ?? { id: '', name: '', cat, portion: '', grams: 0, per }
-    onSave({ ...keep, id: start?.id ?? (code ? `b${code}` : `m${Date.now().toString(36)}`), ...(code ? { code } : {}), name: name.trim(), cat, grams, portion: start?.grams === grams ? start.portion : '1 serving', per: { ...per, carbs: per.carbs ?? 0, fat: per.fat ?? 0 }, ...(['fruit', 'veg', 'beans', 'nuts'].includes(cat) ? { whole: true } : {}), ...(start ? { fixed: true } : {}) })
+    onSave({ ...keep, id: code ? `b${code}` : start?.id ?? `m${Date.now().toString(36)}`, ...(code ? { code } : {}), name: name.trim(), cat, grams, portion: photo?.per === '100' && photo.grams === grams ? '100 g' : start?.grams === grams ? start.portion : '1 serving', ...(photo?.has.length ? { has: photo.has } : {}), per: { ...per, carbs: per.carbs ?? 0, fat: per.fat ?? 0 }, ...(['fruit', 'veg', 'beans', 'nuts'].includes(cat) ? { whole: true } : {}), ...(start ? { fixed: true } : {}) })
   }
+  const fill = (l: Label) => { setPhoto(l); if (l.grams) setSize(String(Math.round(l.grams))); setV((o) => ({ ...o, ...Object.fromEntries(Object.entries(l.n).map(([k, x]) => [k, String(Math.round(x * 10) / 10)])) })) }
   return (
     <Sheet title={title} onClose={onClose}>
+      <Card>
+        <h2 className="mb-3 font-bold">{numbers || photo ? 'Not right? Take it again' : 'No need to type'}</h2>
+        <PhotoRead facts onResult={(r) => { if (r.kind === 'label') fill(r.label) }} />
+      </Card>
+      {photo && <p role="status" className="text-sm font-semibold">{photo.odd ? 'Some of these do not add up. Compare every number with the label.' : 'Filled in from your picture. Compare the numbers with the label.'}</p>}
       <p className="text-sm text-muted">{!numbers && 'Copy one serving from the label. '}Leave a line empty if the label doesn't say. {code && `Barcode ${code}.`}</p>
-      {intro && <p role="status" className="text-sm font-semibold">{intro}</p>}
+      {intro && !photo && <p role="status" className="text-sm font-semibold">{intro}</p>}
       <Card className="space-y-4">
         <Field label="Name"><input className={inputCls} maxLength={80} value={name} onChange={(e) => setName(e.target.value)} /></Field>
         <Field label="Serving size (g or ml)"><input className={inputCls} inputMode="decimal" value={size} onChange={(e) => setSize(e.target.value)} /></Field>

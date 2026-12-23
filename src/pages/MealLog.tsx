@@ -7,7 +7,8 @@ import PickFood from '../components/PickFood'
 import { ScanSheet } from '../components/ScanFood'
 import { Button, Card, Chip, Field, LinkButton, Screen, Segmented, Why, inputCls } from '../components/ui'
 import { aimText, minsOf, nowMins, standing } from '../lib/dayline'
-import { eaten, logMeal, newId } from '../lib/food'
+import { againFoods } from '../lib/again'
+import { eaten, logMeal, newId, remember } from '../lib/food'
 import { isTime } from '../lib/freetime'
 import { allWays, withAmount } from '../lib/howmuch'
 import { mealName, mealTotal, readMeal, type MealLine } from '../lib/mealtext'
@@ -45,6 +46,7 @@ function Log({ p }: { p: Profile }) {
   const near = meals.map((m, k) => ({ m, far: Math.abs(minsOf(usual[k]) - minsOf(time)) })).filter((x) => x.far <= 120 && free.includes(x.m)).sort((a, b) => a.far - b.far)[0]?.m.id ?? ''
   const at = slot !== undefined && (slot === '' || free.some((m) => m.id === slot)) ? slot : near, meal = meals.find((m) => m.id === at)
   const own = [...food.recipes.map(recipeFood), ...food.products]
+  const had = againFoods(food, p).filter((f) => f.plants === undefined) // recipes have their own row
   const total = mealTotal(lines), open = lines.filter((l) => !l.food).length
   // our estimate for this meal goes away when they log the real one
   const before = eaten(eat.day).kcal - (at ? eat.day.meals[at]?.kcal ?? 0 : 0), after = before + total.kcal
@@ -63,7 +65,7 @@ function Log({ p }: { p: Profile }) {
     // under 18 only the words are kept: the meal counts as a normal one and no numbers are shown
     const e = minor ? { kcal: meal?.kcal ?? 0, protein: meal?.protein ?? 0, fiber: meal?.fiber ?? 0, produce: meal?.produce ?? 0 } : total
     setFood((f) => {
-      const g = logMeal(f, date, at || undefined, { ...e, what }, stamp)
+      const g = lines.reduce((x, l) => (l.food ? remember(x, l.food.id, l.grams) : x), logMeal(f, date, at || undefined, { ...e, what }, stamp))
       return keep && !minor ? { ...g, recipes: [{ id: newId(), name: name.trim().slice(0, 60), serves: 1, items: lines.map((l) => itemFrom(l.food!, l.grams)) }, ...g.recipes].slice(0, 200) } : g
     })
     toast(`${meal?.name ?? 'Meal'} saved.${hide ? '' : ` ${total.kcal.toLocaleString()} kcal. ${day === 'today' ? standing(p.goal, after, eat.target.kcal) : ''}`}`.trim())
@@ -81,6 +83,7 @@ function Log({ p }: { p: Profile }) {
         </form>
         {!minor && !lines.length && food.recipes.length > 0 && <div className="mt-3 flex flex-wrap gap-2">{food.recipes.slice(0, 6).map((r) => <Chip key={r.id} on={false} onClick={() => { const f = recipeFood(r); setLines((l) => [...l, { text: r.name, food: f, grams: f.grams }]) }}>{r.name}</Chip>)}</div>}
         {!lines.length && <Button block variant="secondary" className="mt-3" icon="barcode" onClick={() => setScan(true)}>Scan a package</Button>}
+        {!lines.length && had.length > 0 && <div className="mt-4"><p className="mb-2 text-sm font-semibold">You had these before</p><div className="flex flex-wrap gap-2">{had.slice(0, 12).map((f) => <Chip key={f.id} on={false} onClick={() => put(-1, f)}>{f.name.replace(/,.*$/, '')}</Chip>)}</div></div>}
         {no && <p role="status" className="mt-3 text-sm font-semibold">{no}</p>}
       </Card>
 

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import { AllergyAsk, AllergyInfo } from '../components/Allergy'
 import { safeLines } from '../lib/allergens'
+import EatAgain from '../components/EatAgain'
 import DayLine from '../components/DayLine'
 import Icon from '../components/Icon'
 import FoodSheet from '../components/FoodSheet'
@@ -64,6 +65,8 @@ function EatToday({ p }: { p: Profile }) {
       <DayLine p={p} />
       <AllergyAsk p={p} />
       {!minor && <LinkButton to="/log" block icon="plus">Add one food or a drink</LinkButton>}
+
+      <EatAgain p={p} date={date} hide={hide} />
 
       {care && (
         <Card><h2 className="font-bold">You may not be eating enough</h2><p className="mt-1 text-sm">The last 3 days look very low. If you ate more than you ticked off, that is fine. If food has been hard lately, small meals and shakes can help, and a doctor or dietitian is a good person to talk to.</p><Button size="sm" variant="secondary" className="mt-3" onClick={() => seen('care')}>Okay</Button></Card>

@@ -91,7 +91,7 @@ function Quick({ p }: { p: Profile }) {
           <div>
             <SectionTitle action={<LinkButton to="/recipes" size="sm" variant="ghost">My recipes</LinkButton>}>My foods</SectionTitle>
             <Card className="py-2!">
-              {mine.length ? <ul className="divide-y divide-line">{mine.slice(0, 12).map(row)}</ul> : <p className="py-3 text-sm text-muted">Foods you scan, type in or save as a recipe show up here.</p>}
+              {mine.length ? <ul className="divide-y divide-line">{mine.map(row)}</ul> : <p className="py-3 text-sm text-muted">Foods you scan, type in or save as a recipe show up here.</p>}
               <Button variant="ghost" block size="sm" onClick={() => setForm(true)}>Type in a new food</Button>
             </Card>
           </div>
