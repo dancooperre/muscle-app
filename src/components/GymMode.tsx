@@ -3,7 +3,8 @@ import Tip from './Tip'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { getExercise, repUnit } from '../data/exercises'
-import type { Layout, Part } from '../lib/blocks'
+import { fmtMinutes, type Layout, type Part } from '../lib/blocks'
+import { keepGoing, leftSeconds } from '../lib/midway'
 import { crewOn, finishTurn, joinCrew, sayTurn, turnLater, undoTurn, type Turn } from '../lib/crew'
 import { LATE_MS, backAgain, loopDue, loopTick, ratingNow, startLoop, stopLoop, upNow, type Draft } from '../lib/loop'
 import GymClock, { mmss } from './GymClock'
@@ -58,6 +59,8 @@ interface Props {
   canSwap: (i: number) => boolean
   onClose: () => void
   onFinish: () => void
+  /** end early, or add time */
+  onChange: (what: 'end' | 'more') => void
   onFix: (i: number, f: SetFix) => void
   onFelt: (i: number, r: Rating) => void
   onLeft: (i: number, n: number | TryAnswer) => void
@@ -71,7 +74,7 @@ interface Props {
   me: string
 }
 
-export default function GymMode({ session, layout, units, prefs, loadable, allSessions, change, onRate, onSwap, onLack, canSwap: swapOk, onClose, onFinish, onFix, onFelt, onLeft, onPrefs, partnerKgFor, onLeave, typed, me }: Props) {
+export default function GymMode({ session, layout, units, prefs, loadable, allSessions, change, onRate, onSwap, onLack, canSwap: swapOk, onClose, onFinish, onChange, onFix, onFelt, onLeft, onPrefs, partnerKgFor, onLeave, typed, me }: Props) {
   const steps = useMemo(() => buildSteps(layout, session), [layout, session])
   const left = useMemo(() => pending(session, steps), [session, steps])
   const cur = left[0]
@@ -163,6 +166,7 @@ export default function GymMode({ session, layout, units, prefs, loadable, allSe
     if (prefs.voice) speak('New personal best!')
   }, [best, prefs.voice])
 
+  const secToGo = useMemo(() => leftSeconds(session, layout, steps), [session, layout, steps])
   const stats = session.finishedAt ? sessionStats(session) : undefined
   const done = !!session.finishedAt || (!cur && !turn && rateIdx === undefined && !question)
 
@@ -171,7 +175,12 @@ export default function GymMode({ session, layout, units, prefs, loadable, allSe
     <div className="border-b border-line bg-surface px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
       <div className="flex items-center justify-between gap-2">
         <button onClick={onClose} aria-label="Exit gym mode" className="flex min-h-11 items-center gap-1 rounded-xl px-2 text-sm font-semibold text-muted"><Icon name="back" size={18} />Exit</button>
-        <p className="text-sm tabular-nums text-muted">{doneCount} of {total} steps</p>
+        {session.finishedAt ? <p className="text-sm tabular-nums text-muted">{doneCount} of {total} steps</p> : (
+          <div className="flex gap-1.5">
+            {!done && <button className={headBtn} onClick={() => onChange('end')}>End early</button>}
+            <button className={headBtn} onClick={() => onChange('more')}>Add time</button>
+          </div>
+        )}
       </div>
       <ol className="mt-1 grid grid-cols-3 gap-1.5" aria-label="Workout parts">
         {(['warmup', 'workout', 'cooldown'] as Part[]).map((p) => {
@@ -187,6 +196,7 @@ export default function GymMode({ session, layout, units, prefs, loadable, allSe
         })}
       </ol>
       <div className="mt-2"><ProgressBar value={doneCount} max={Math.max(1, total)} label="Workout progress" /></div>
+      {!session.finishedAt && !done && <p className="mt-1.5 flex justify-between gap-2 text-xs tabular-nums text-muted"><span>{doneCount} of {total} steps</span><span>About {fmtMinutes(secToGo)} left</span></p>}
     </div>
   )
 
@@ -215,6 +225,7 @@ export default function GymMode({ session, layout, units, prefs, loadable, allSe
     return shell(
       <>
         <div className="flex items-center gap-2 text-accent"><Icon name="trophy" size={26} /><h1 className="text-2xl font-extrabold">Workout complete</h1></div>
+        {session.ended && <p className="text-muted">You stopped early today, and it still counts.</p>}
         <div className="grid grid-cols-3 gap-3 text-center">
           <div className="rounded-2xl bg-surface2 p-3"><p className="text-2xl font-extrabold tabular-nums">{s.sets}</p><p className="text-xs text-muted">Sets done</p></div>
           <div className="rounded-2xl bg-surface2 p-3"><p className="text-2xl font-extrabold tabular-nums">{s.minutes}</p><p className="text-xs text-muted">Minutes</p></div>
@@ -325,6 +336,7 @@ export default function GymMode({ session, layout, units, prefs, loadable, allSe
   )
 }
 
+const headBtn = 'min-h-11 rounded-xl border border-line bg-surface2 px-3 text-sm font-semibold'
 const footBtn = 'min-h-12 rounded-xl border border-line bg-surface2 font-semibold disabled:opacity-30'
 type Shell = (body: React.ReactNode, footer?: React.ReactNode) => React.ReactNode
 type Change = (f: (s: SessionLog) => SessionLog) => void
@@ -507,6 +519,7 @@ function StepScreen({ step, session, steps, layout, units, loadable, resting, ti
       {lackAt !== undefined && <Button variant="secondary" size="sm" block onClick={() => lack(lackAt)}>I don't have it</Button>}
       {step.part === 'warmup' && <Button variant="secondary" block onClick={() => change((s) => skipWarmup(s, steps))}>Skip to main workout</Button>}
       {mainDone(session, steps) && <Button variant="secondary" block onClick={onFinish}>Finish now</Button>}
+      {session.ended && step.part === 'cooldown' && <Button variant="ghost" size="sm" block onClick={() => change(keepGoing)}>Go back to my exercises</Button>}
       <div className="grid grid-cols-5 gap-1.5 text-[min(.75rem,4vw)]">
         <button className={footBtn} onClick={() => change((s) => gymBack(s, steps))}>Back</button>
         <button className={footBtn} onClick={() => change((s) => gymSkip(s, step))}>Skip</button>

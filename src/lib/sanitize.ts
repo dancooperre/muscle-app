@@ -141,6 +141,7 @@ function cleanSession(x: Obj): Obj {
     if ('test' in e && !(isObj(t) && fin(t.at) && fin(t.reps) && fin(t.rir) && target(t.was) && Array.isArray(e.plan) && !!e.plan[t.at])) delete y.test
     if ('base' in e && !target(e.base)) delete y.base
     if ('push' in e && !(isObj(e.push) && target(e.push.from))) delete y.push
+    if ('more' in e && !(Number.isInteger(e.more) && (e.more as number) > 0 && (e.more as number) < 20)) delete y.more
     if ('sugg' in e && !(isObj(e.sugg) && fin(e.sugg.n) && fin(e.sugg.from))) delete y.sugg
     if ('max' in e && !(isObj(e.max) && fin(e.max.now))) delete y.max
     return y
@@ -152,6 +153,7 @@ function cleanSession(x: Obj): Obj {
   for (const k of ['pausedAt', 'pausedMs', 'restEndsAt', 'finishedAt']) if (k in x && !fin(x[k])) delete out[k]
   if ('crew' in x) { const c2 = cleanCrew(x.crew, n); if (c2) out.crew = c2; else delete out.crew }
   for (const k of ['started', 'gymOn', 'run', 'away', 'trimmed']) if (k in x && typeof x[k] !== 'boolean') delete out[k]
+  if ('ended' in x) { const r = isObj(x.ended) ? strings(x.ended.rows) : undefined; if (r && isObj(x.ended) && fin(x.ended.at)) out.ended = { rows: r, at: x.ended.at }; else delete out.ended }
   if ('ratingSkipped' in x) out.ratingSkipped = Array.isArray(x.ratingSkipped) ? x.ratingSkipped.filter(fin) : []
   return out
 }

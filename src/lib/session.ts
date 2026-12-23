@@ -43,6 +43,8 @@ export interface ExerciseLog {
   lighter?: boolean
   /** the plan's weight needs equipment not ticked: ask once */
   need?: { kg: number; eq: 'kettlebells' | 'dumbbells' }
+  /** sets they added while the workout was going. Extra work, so it is never judged. */
+  more?: number
   /** the plan's own line for this exercise, so swapping away and back restores its sets, reps and weight */
   home?: HomeLine
 }
@@ -83,6 +85,8 @@ export interface SessionLog {
   away?: boolean
   /** training partners, on this phone only */
   crew?: Crew
+  /** they ended the lifting early: these blocks are dropped for today. `at` is how long `hist` was, so Back can undo it. */
+  ended?: { rows: string[]; at: number }
   /** already made one set shorter for a bad day */
   trimmed?: boolean
   /** before the start: exercises they unticked, so one tap brings them back */
@@ -143,16 +147,19 @@ export const undoSet = (s: SessionLog, i: number): SessionLog =>
     return { ...e, sets, rating: undefined, next: undefined, why: undefined, ...(e.test ? { test: { ...e.test, left: undefined, ...(sets.length < e.test.at ? { felt: undefined } : {}) } } : {}) }
   })
 
+/** The sets the plan asked for, without extra ones they added on the way. */
+export const askedSets = (e: ExerciseLog): SetLog[] => (e.more ? e.sets.slice(0, Math.max(1, e.plan.length - e.more)) : e.sets)
+
 export interface RateCtx { loadable: number[]; level: Level }
 
 /** Rate an exercise Easy, Ideal or Hard and work out the next target. Safe to repeat: it always starts from this session's target. */
 export function rateExercise(s: SessionLog, i: number, rating: Rating, ctx: RateCtx): { session: SessionLog; result: NextResult } {
   const ex = s.exercises[i]
   // steps before a test and the optional push set are never judged
-  const counted = ex.sets.filter((_, k) => !['ramp', 'push'].includes(ex.plan[k]?.kind ?? 'work'))
+  const asked = askedSets(ex), counted = asked.filter((_, k) => !['ramp', 'push'].includes(ex.plan[k]?.kind ?? 'work'))
   const base = ex.base
   // a lighter day alone is judged against what was asked that day, and counts for the real weight
-  const done: DoneSet[] = (counted.length ? counted : ex.sets).map((x) => ({ reps: x.reps, kg: base ? Math.max(base.kg, x.kg) : x.kg }))
+  const done: DoneSet[] = (counted.length ? counted : asked).map((x) => ({ reps: x.reps, kg: base ? Math.max(base.kg, x.kg) : x.kg }))
   let result = nextTarget({
     prev: base ? { kg: base.kg, reps: ex.target.reps } : ex.target, sets: done, rating, range: ex.range, region: getExercise(ex.exId).region, loadable: ctx.loadable,
     everySession: ctx.level === 'new', topSetOnly: ctx.level === 'advanced' && ex.plan[0]?.kind === 'top',

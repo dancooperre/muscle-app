@@ -159,6 +159,38 @@ test('imports a circuit from a spreadsheet and runs it in gym mode', async ({ pa
   expect(session.finishedAt).toBeTruthy()
 })
 
+test('ends a workout early and makes one longer', async ({ page }) => {
+  await open(page, '/workout', {})
+  await page.getByRole('button', { name: 'Start in list view' }).click()
+  const start = page.getByRole('dialog', { name: 'Before you start' })
+  await start.getByRole('button', { name: /^Looks good/ }).click()
+  const bars = start.getByRole('button', { name: /^Safety bars/ })
+  if (await bars.isVisible()) { await bars.click(); await start.getByRole('button', { name: /^Looks good/ }).click() }
+  await page.getByRole('button', { name: 'Log set' }).first().click()
+  type S = { finishedAt?: number; exercises: { sets: unknown[]; plan: unknown[] }[] }
+  const now = async () => (await saved(page)).sessions['2026-12-21'] as S
+  const plan = (s: S) => s.exercises.reduce((n, e) => n + e.plan.length, 0)
+  const before = plan(await now())
+  await page.getByRole('button', { name: 'Open gym mode' }).click()
+  const gym = page.getByRole('dialog', { name: 'Gym mode' })
+  await gym.getByRole('button', { name: 'Add time' }).click()
+  const more = page.getByRole('dialog', { name: 'Add time' })
+  await more.getByRole('button', { name: '+15 min' }).click()
+  await fits(page)
+  await more.getByRole('button', { name: /^Add (more of the same|new exercises), about/ }).first().click()
+  await expect(more).toHaveCount(0)
+  expect(plan(await now())).toBeGreaterThan(before)
+  await fits(page)
+  await gym.getByRole('button', { name: 'End early' }).click()
+  const end = page.getByRole('dialog', { name: 'End early?' })
+  await fits(page)
+  await end.getByRole('button', { name: /^Finish now/ }).click()
+  await expect(gym.getByText('You stopped early today, and it still counts.')).toBeVisible()
+  const s = await now()
+  expect(s.finishedAt).toBeTruthy()
+  expect(s.exercises.reduce((n, e) => n + e.sets.length, 0)).toBe(1)
+})
+
 test('closing the app during a rest loses nothing', async ({ page }) => {
   await open(page, '/workout', {})
   await page.getByRole('button', { name: 'Start in list view' }).click()

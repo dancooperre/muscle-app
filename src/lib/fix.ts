@@ -1,5 +1,5 @@
 import type { ActivityLog } from './week'
-import { rateExercise, type ExerciseLog, type RateCtx, type SessionLog, type SetLog } from './session'
+import { askedSets, rateExercise, type ExerciseLog, type RateCtx, type SessionLog, type SetLog } from './session'
 import type { Target } from './progress'
 import { hasExercise } from '../data/exercises'
 import { answerLeft } from './strength'
@@ -29,7 +29,7 @@ export function targetAfter(e: ExerciseLog): Target | undefined {
   if (e.test) return e.test.was
   if (e.base) return e.base
   // a heavier weight only counts once they rated it, or logged it by hand
-  if (e.push && e.sets.some((x) => x.auto || x.reps < e.target.reps)) return e.push.from
+  if (e.push && askedSets(e).some((x) => x.auto || x.reps < e.target.reps)) return e.push.from
   return { kg: e.sets[0].kg, reps: e.target.reps }
 }
 

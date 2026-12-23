@@ -21,7 +21,7 @@ import { cardioGear, normalizeGear } from '../lib/equipment'
 import type { Equipment } from '../lib/types'
 import InstallCard from '../components/InstallCard'
 import { unlockAudio } from '../lib/audio'
-import { ASSUMED_SET_SECONDS, plannedSeconds, fitToMinutes, layoutOf, tableMode, type Layout, type LayoutCtx } from '../lib/blocks'
+import { ASSUMED_SET_SECONDS, fmtMinutes, plannedSeconds, fitToMinutes, layoutOf, tableMode, type Layout, type LayoutCtx } from '../lib/blocks'
 import { activeTimes, splitTotal, totalOf } from '../lib/timeset'
 import { gearKey } from '../lib/plandraft'
 import { customDayFor, mergeDays, toSession } from '../lib/plandraft'
@@ -29,6 +29,11 @@ import { dayTitle } from '../lib/plan'
 import { cardioSession } from '../lib/cardio'
 import AnotherWorkout from '../components/AnotherWorkout'
 import { ORDINAL, another, dayCap, extrasOn, sessionKey } from '../lib/another'
+import { EndSheet, MoreSheet } from '../components/MidWorkout'
+import AddSheet from '../components/AddSheet'
+import { addMoves, endEarly, extend, keepGoing, type MoreCtx } from '../lib/midway'
+import { pauseSession, resumeSession } from '../lib/gym'
+import { toast } from '../lib/toast'
 import MissingSheet from '../components/MissingSheet'
 import { alsoMissing, needsGear, replaceInPlan, type Change } from '../lib/missing'
 import { gearOf } from '../lib/equipment'
@@ -67,6 +72,7 @@ export default function Workout() {
   useEffect(() => { ensureStart(key) }, [ensureStart, key])
   const [picked, setPicked] = useState<string | undefined>()
   const [lacking, setLacking] = useState<{ log: ExerciseLog; i: number; used: string[] }>() // "I don't have it"
+  const [mid, setMid] = useState<{ what: 'end' | 'more' | 'pick'; held: boolean }>() // end early, or add time
   const [pickedNo, setNo] = useState<number>() // which workout of the day: 2 is the first extra one
   const [starting, setStarting] = useState<'gym' | 'list' | undefined>()
   const [liftOpen, setLiftOpen] = useState(false)
@@ -325,6 +331,20 @@ export default function Workout() {
     else { const r = swapAll(view, layout); putSession({ ...r.session, layout: r.layout }) }
     return also
   }
+  // ---- changing a workout that is going. The clocks wait while they choose.
+  const moreCtx: MoreCtx = { gp, loadout, progress, deload: deload || !!session?.deload, easy: easyDay || !!session?.trimmed, rotate }
+  const openMid = (what: 'end' | 'more') => {
+    if (!session) return
+    const hold = !!session.gymOn && !session.pausedAt && !!(session.clock || session.run)
+    if (hold) updateSession(skey, (x) => pauseSession(x, Date.now()))
+    setMid({ what, held: hold })
+  }
+  /** Close it with a change, or with none. A pause of their own stays. */
+  const closeMid = (f: (x: SessionLog, l: Layout) => SessionLog = (x) => x) => {
+    const resume = !!mid?.held
+    updateSession(skey, (x) => { const y = resume ? resumeSession(x, Date.now()) : x; return f(y, layoutOf(y, lctx)) })
+    setMid(undefined)
+  }
   const moveTargets = wk.days.filter((d) => d.focus === 'Rest' && !d.off && d.date >= todayStr)
   const movedHere = Object.entries(moves).find(([, to]) => to === date)
   const prog = session ? sessionProgress(session) : undefined
@@ -350,11 +370,28 @@ export default function Workout() {
           change={(f) => updateSession(skey, f)}
           onRate={rate}
           onSwap={swap} canSwap={(i) => canSwap(session.exercises, i, gp)} onLack={lack}
+          onChange={openMid}
           onClose={() => updateSession(skey, (x) => ({ ...x, gymOn: false }))}
           onFinish={finish} onFix={fix} onFelt={felt} onLeft={left} onPrefs={setPrefs} typed={s.typedMax} me={p.name ?? ''} partnerKgFor={(n) => savedKg(partners, n)}
           onLeave={(id) => { savePartners(partnerWeights(session)); updateSession(skey, (x) => leaveCrew(x, id)) }} />
       )}
 
+      {session && !session.finishedAt && mid?.what === 'end' && (
+        <EndSheet session={session} layout={layoutOf(session, lctx)} gym={showGym} onClose={() => closeMid()} onMore={() => setMid({ ...mid, what: 'more' })}
+          onRow={() => { closeMid((x, l) => endEarly(x, l, 'row')); toast('We stop after this one.') }}
+          onCool={() => closeMid((x, l) => ({ ...endEarly(x, l, 'all'), gymOn: true }))}
+          onFinish={() => { closeMid((x, l) => endEarly(x, l, 'all')); finish() }}
+          onLater={() => closeMid((x) => ({ ...x, gymOn: false, run: undefined, clock: undefined }))} />
+      )}
+      {session && !session.finishedAt && mid?.what === 'more' && (
+        <MoreSheet session={session} layout={layoutOf(session, lctx)} ctx={moreCtx} onClose={() => closeMid()} onPick={() => setMid({ ...mid, what: 'pick' })}
+          onBack={() => closeMid(keepGoing)}
+          onAdd={(m) => { closeMid((x, l) => extend(x, l, m.day)); toast(`Added about ${fmtMinutes(m.sec)}.`) }} />
+      )}
+      {session && !session.finishedAt && mid?.what === 'pick' && (
+        <AddSheet title="Add exercises" used={session.exercises.map((e) => e.exId)} have={0} gp={gp} loadout={loadout} onClose={() => closeMid()}
+          onAdd={(ids) => { updateSession(skey, (x) => { const l = layoutOf(x, lctx); return extend(x, l, addMoves(x, l, ids, moreCtx)) }); toast(ids.length === 1 ? 'Added 1 exercise.' : `Added ${ids.length} exercises.`) }} />
+      )}
       {strip(date)}
       {(extra || extras.length > 0) && <Segmented label="Workout of the day" value={String(no)} onChange={(v) => setNo(Number(v))} options={[
         ...(dayPlan.focus !== 'Rest' ? [{ v: '1', label: dayTitle(dayPlan) }] : []), ...[...new Set([...extras.map((x) => x.no), ...(extra ? [no] : [])])].sort().map((n) => ({ v: String(n), label: nameNo(n) }))]} />}
@@ -447,6 +484,9 @@ export default function Workout() {
 
       {session && !session.finishedAt && (
         <Button size="lg" block icon="bolt" onClick={() => { unlockAudio(); updateSession(skey, (x) => ({ ...x, gymOn: true })) }}>Open gym mode</Button>
+      )}
+      {session && !session.finishedAt && (
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] gap-2"><Button variant="secondary" onClick={() => openMid('end')}>End early</Button><Button variant="secondary" onClick={() => openMid('more')}>Add time</Button></div>
       )}
 
       {session && prog && !stats && (

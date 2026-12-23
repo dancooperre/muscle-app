@@ -96,7 +96,7 @@ function nextRoles(b: Block, s: SessionLog, count: (p: string, ex: number) => nu
 }
 
 const blocksInOrder = (l: Layout, s: SessionLog): Block[] => {
-  const list = l.blocks.filter((b) => b.part === 'workout' && b.kind !== 'timed'), later = s.crew?.later ?? []
+  const list = l.blocks.filter((b) => b.part === 'workout' && b.kind !== 'timed' && !s.ended?.rows.includes(b.id)), later = s.crew?.later ?? []
   return [...list.filter((b) => !later.includes(b.id)), ...later.flatMap((id) => list.find((b) => b.id === id) ?? [])]
 }
 /** Do later: this block goes after the others that are still open. */

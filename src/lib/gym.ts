@@ -97,7 +97,7 @@ export const isSkipped = (s: SessionLog, id: string) => s.steps?.[id] === 'skipp
 /** Steps still to do, in order: "Do later" ones go to the end. */
 export function pending(s: SessionLog, steps: Step[]): Step[] {
   const done = doneIds(s, steps)
-  const left = steps.filter((st) => !done.has(st.id) && !isSkipped(s, st.id))
+  const left = steps.filter((st) => !done.has(st.id) && !isSkipped(s, st.id) && !s.ended?.rows.includes(st.blockId))
   const later = s.later ?? []
   const out = left.filter((st) => !later.includes(st.id))
   // "Do later" goes to the end of its own part, so a lift comes back before the cool-down, never after it
@@ -174,6 +174,7 @@ export function gymLater(s: SessionLog, steps: Step[], step: Step): SessionLog {
 /** Back: undo the last thing. Never touches ratings. */
 export function gymBack(s: SessionLog, steps: Step[]): SessionLog {
   const hist = [...(s.hist ?? [])]
+  if (s.ended && hist.length <= s.ended.at) return { ...s, ended: undefined, clock: undefined, restEndsAt: undefined } // ending early was the last thing
   const last = hist.pop()
   if (!last) return s
   const step = steps.find((st) => st.id === last.id)
@@ -218,7 +219,7 @@ export function pendingRating(s: SessionLog, l: Layout): number | undefined {
   for (const b of l.blocks) {
     if (b.part !== 'workout') continue
     const idx = b.items.filter((it) => it.type === 'lift').map((it) => (it as { ex: number }).ex)
-    const ready = b.kind === 'circuit' ? idx.every(finished) : true
+    const ready = b.kind === 'circuit' && !s.ended?.rows.includes(b.id) ? idx.every(finished) : true
     if (!ready) continue
     for (const i of idx) if (finished(i) && !s.exercises[i].rating && !s.exercises[i].test && !(s.ratingSkipped ?? []).includes(i)) return i
   }

@@ -3,7 +3,7 @@ import { getExercise } from '../data/exercises'
 import { SAME_KG, nextAbove } from './loading'
 import type { Target } from './progress'
 import type { PlannedExercise, SetSuggestion } from './program'
-import type { ExerciseLog, SessionLog } from './session'
+import { askedSets, type ExerciseLog, type SessionLog } from './session'
 import { floorLoad, spotOf, type SpotAnswer } from './spot'
 import { editTarget } from './start'
 import type { Level } from './types'
@@ -49,14 +49,20 @@ export function undoPush(e: ExerciseLog, loadable: number[]): ExerciseLog {
 // ---- how many sets ---------------------------------------------------------------------------------
 export const MIN_SETS = 2
 export const MAX_SETS = 5
+/** Ending early is not missing sets, and sets added on the way are not the plan. */
+function asPlanned(s: SessionLog, e: ExerciseLog, i: number): PastLog {
+  const cut = !!s.ended && !!s.layout?.blocks.some((b) => s.ended!.rows.includes(b.id) && b.items.some((it) => it.type === 'lift' && it.ex === i))
+  return cut || e.more ? { ...e, sets: askedSets(e), plan: e.more ? e.plan.slice(0, Math.max(1, e.plan.length - e.more)) : e.plan, ...(cut ? { cut } : {}) } : e
+}
+type PastLog = ExerciseLog & { cut?: boolean }
 /** Past workouts with this exercise, newest first. Deload weeks and test days do not count. */
-export function pastWith(exId: string, all: Record<string, SessionLog>, before: string): ExerciseLog[] {
+export function pastWith(exId: string, all: Record<string, SessionLog>, before: string): PastLog[] {
   return Object.values(all).filter((s) => s.date < before && s.started !== false && !s.deload)
     .sort((a, b) => (a.date < b.date ? 1 : -1))
-    .flatMap((s) => s.exercises.filter((e) => e.exId === exId && e.sets.length > 0 && !e.test && e.plan.length > 0))
+    .flatMap((s) => s.exercises.flatMap((e, i) => (e.exId === exId && e.sets.length > 0 && !e.test && e.plan.length > 0 ? [asPlanned(s, e, i)] : [])))
 }
 const judged = (e: ExerciseLog) => e.sets.filter((_, k) => !['ramp', 'push'].includes(e.plan[k]?.kind ?? 'work'))
-const missed = (e: ExerciseLog) => judged(e).some((x) => x.reps < e.target.reps) || e.sets.length < e.plan.length
+const missed = (e: PastLog) => judged(e).some((x) => x.reps < e.target.reps) || (!e.cut && e.sets.length < e.plan.length)
 const good = (e: ExerciseLog) => !missed(e) && (e.rating === 'easy' || e.rating === 'ideal')
 const bad = (e: ExerciseLog) => e.rating === 'hard' || missed(e)
 
