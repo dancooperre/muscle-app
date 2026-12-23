@@ -1,1 +1,85 @@
-{"checked":null,"sources":[],"found":[],"seen":[]}
+{
+ "checked": "2026-12-23",
+ "sources": [
+  {
+   "id": "bills",
+   "name": "New state and federal bills",
+   "ok": false,
+   "lastOk": null,
+   "note": "needs the free LegiScan key"
+  },
+  {
+   "id": "rules",
+   "name": "FDA rules",
+   "ok": true,
+   "lastOk": "2026-12-23"
+  },
+  {
+   "id": "recalls",
+   "name": "Food recalls",
+   "ok": true,
+   "lastOk": "2026-12-23"
+  },
+  {
+   "id": "ny-law",
+   "name": "New York law on supplements and minors",
+   "ok": false,
+   "lastOk": null,
+   "note": "answer 403"
+  },
+  {
+   "id": "fda-allergens",
+   "name": "FDA list of major allergens",
+   "ok": true,
+   "lastOk": "2026-12-23",
+   "print": "749b7d658901ce07"
+  },
+  {
+   "id": "fda-caffeine",
+   "name": "FDA advice on caffeine",
+   "ok": true,
+   "lastOk": "2026-12-23",
+   "print": "0f06ae8ce5703ce1"
+  }
+ ],
+ "found": [
+  {
+   "id": "rule:2026-23351",
+   "title": "Rulemaking To Provide That N-acetyl-L-cysteine Is Not Excluded From the Dietary Supplement Definition",
+   "what": "Proposed Rule, 2026-11-17",
+   "url": "https://www.federalregister.gov/documents/2026/11/17/2026-23351/rulemaking-to-provide-that-n-acetyl-l-cysteine-is-not-excluded-from-the-dietary-supplement",
+   "date": "2026-12-23",
+   "source": "FDA rules"
+  },
+  {
+   "id": "rule:2026-22273",
+   "title": "Infant Formula Nutrient Requirements",
+   "what": "Proposed Rule, 2026-11-02",
+   "url": "https://www.federalregister.gov/documents/2026/11/02/2026-22273/infant-formula-nutrient-requirements",
+   "date": "2026-12-23",
+   "source": "FDA rules"
+  },
+  {
+   "id": "recall:H-0092-2027",
+   "title": "DEANO'S PASTA: Deano's Pasta; Pear and Pecorino Triangoli Ravioli, 1lb.; Ingredients: Dough: Semolina Wheat, Niacin, Thiamine, Mononitrate, Riboflavin, Fol",
+   "what": "Class I recall. Undeclared Lobster",
+   "url": "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts",
+   "date": "2026-12-23",
+   "source": "Food recalls"
+  },
+  {
+   "id": "recall:H-0239-2027",
+   "title": "The H.T. Hackney Company: Fresh Location Edible Peanut Butter Cookie Dough Bites, 4.75 oz cup UPC 850036694694",
+   "what": "Class II recall. Foreign object: potential metal shavings",
+   "url": "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts",
+   "date": "2026-12-23",
+   "source": "Food recalls"
+  }
+ ],
+ "seen": [
+  "rule:2026-23351",
+  "rule:2026-22273",
+  "recall:H-0092-2027",
+  "recall:H-0239-2027"
+ ]
+}
