@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useState } from 'react'
+import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { useStore } from '../store'
 import type { Profile, Units } from '../lib/types'
 import { addDays, ymd } from '../lib/week'
@@ -56,11 +56,19 @@ export default function WeightCheck({ p }: { p: Profile }) {
   const moved = !!path && JSON.stringify(path) !== JSON.stringify(saved)
   useEffect(() => { if (moved && path) setPath(path) }, [moved, path?.date, path?.kg]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // after Save, on to the waist when it is due, and else to what comes after this card
+  const box = useRef<HTMLDivElement>(null)
+  const goOn = (from: 'weight' | 'waist') => window.setTimeout(() => {
+    const waist = from === 'weight' ? document.getElementById('waist') : null
+    if (waist) { waist.focus({ preventScroll: true }); waist.scrollIntoView({ block: 'center', behavior: 'smooth' }) }
+    else if (from === 'waist') box.current?.nextElementSibling?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+  }, 50)
+
   return (
-    <Card tone="hero">
+    <div ref={box}><Card tone="hero">
       <label htmlFor="weigh" className="block text-lg font-bold leading-snug">What do you weigh today?</label>
       <p className="mb-3 mt-1 text-sm text-muted">Best in the morning, before you eat. You can skip this.</p>
-      <BodyInput key={`w${units}`} id="weigh" kind="weight" units={units} value={weights[today]} hint={last ? weights[last] : p.weightKg} onSave={(v) => setWeight(today, v)} />
+      <BodyInput key={`w${units}`} id="weigh" name="Weight" kind="weight" units={units} value={weights[today]} hint={last ? weights[last] : p.weightKg} onSave={(v) => { setWeight(today, v); goOn('weight') }} />
       {(check.trend.now !== undefined) && <p className="mt-2 font-semibold" role="status">{resultLine(check, units)}</p>}
       {NOTE[check.status] && !done && <p className="mt-1 text-sm text-muted">{NOTE[check.status]}</p>}
       {chart && <div className="mt-3"><Suspense fallback={<div style={{ height: 170 }} />}><WeightChart weights={weights} from={from} to={today} aim={check.status === 'maint' || check.status === 'young' ? undefined : check.aim} units={units} height={170} /></Suspense></div>}
@@ -76,14 +84,14 @@ export default function WeightCheck({ p }: { p: Profile }) {
           <label htmlFor="waist" className="block font-semibold">Once a month: your waist (optional)</label>
           <p className="mb-2 mt-1 text-sm text-muted">Measure around your belly button, relaxed.</p>
           <MeasureHow spot="waist" />
-          <BodyInput key={`c${units}`} id="waist" kind="waist" units={units} value={waists[today]} hint={lastWaist ? waists[lastWaist] : undefined} onSave={(v) => setWaist(today, v)} />
+          <BodyInput key={`c${units}`} id="waist" name="Waist" kind="waist" units={units} value={waists[today]} hint={lastWaist ? waists[lastWaist] : undefined} onSave={(v) => { setWaist(today, v); goOn('waist') }} />
         </div>
       )}
       <Why>
         We compare your average weight this week with last week, not single days. {check.waist ? `Your waist is ${check.waist === 'same' ? 'about the same' : check.waist === 'up' ? 'growing' : 'getting smaller'}. ` : ''}{check.lifts ? `Your big lifts are ${check.lifts === 'same' ? 'holding steady' : `going ${check.lifts}`}. ` : ''}The scale alone cannot tell muscle from fat, so we look at your weight, your waist and your big lifts together.
         {check.stage ? ` Shake stage: ${STAGE_LABEL[tuning.stage?.id ?? check.stage.id]}.` : ''}
       </Why>
-    </Card>
+    </Card></div>
   )
 }
 

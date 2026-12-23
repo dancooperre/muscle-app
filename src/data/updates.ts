@@ -4,6 +4,7 @@
  */
 export interface Update { n: number; name: string; /** YYYY-MM-DD */ date: string; lines: string[] }
 export const UPDATES: Update[] = [
+  { n: 39, name: 'Saved, Next', date: '2026-12-22', lines: ['Tap Save and you see it is saved, then the next thing is ready.', 'After the last one the screen closes by itself.', 'Works for weigh-ins, new maxes, measurements, times and notes.'] },
   { n: 38, name: 'Every Plan, Always', date: '2026-12-22', lines: ['See every plan in the list, also "Build muscle and lose fat".', 'If a plan is not open to you yet, it says why.'] },
   { n: 37, name: 'Sharper Moves', date: '2026-12-22', lines: ['All 103 animations are recorded again, with better arms and grips.', 'Resistance bands now sit where they should.'] },
   { n: 36, name: 'New Moves', date: '2026-12-22', lines: ['9 new exercises, each with its own animation, from trap bar deadlift to wrist curl.', 'Animations for swimming, jump rope, the elliptical and the stair climber.', 'Have a trap bar or a landmine? Tick it under More, with your equipment.'] },

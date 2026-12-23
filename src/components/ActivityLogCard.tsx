@@ -1,3 +1,4 @@
+import { toast } from '../lib/toast'
 import { useState } from 'react'
 import { useStore } from '../store'
 import { ACTIVITY_LABEL } from '../lib/plan'
@@ -60,9 +61,10 @@ export default function ActivityLogCard({ days, lifting, onSaved }: { days: DayP
     }
     addLog({ date, activity: activity === 'Other' ? other.trim().slice(0, 40) : activity, ...(m > 0 ? { mins: Math.round(m) } : {}), feel, adjust: false, ...(lift ? { lift } : {}) })
     if (lift && planned && count === 'move' && free) moveWorkout(date, free.date)
-    setSaved(lift && planned && count === 'yes' ? 'Saved. Today’s planned workout is marked done.'.replace('Today’s', when ? 'Yesterday’s' : 'Today’s')
+    const text = (lift && planned && count === 'yes' ? 'Saved. Today’s planned workout is marked done.'.replace('Today’s', when ? 'Yesterday’s' : 'Today’s')
       : lift && count === 'move' && free ? `Saved. The planned workout moved to ${free.name}.`
       : feel === 'spent' ? 'Saved. Your plan is unchanged. If you want today’s plan to change, tap “I’m spent today”.' : 'Saved.')
+    setSaved(text); toast(text)
     setFeel(null); setMins(''); setEntries([]); setCount(undefined); setWhat(undefined); setMuscles([]); setMore(false)
     onSaved?.()
   }
@@ -70,9 +72,10 @@ export default function ActivityLogCard({ days, lifting, onSaved }: { days: DayP
   return (
     <Card>
       <h2 className="text-lg font-bold">Log a workout or sport</h2>
+      {saved ? <div className="mt-3 rounded-2xl border border-accent/60 bg-accent/10 p-3"><p className="text-sm font-semibold">{saved}</p><Button size="sm" variant="secondary" className="mt-2" icon="plus" onClick={() => setSaved('')}>Log something else</Button></div> : <>
       <p className="mt-1 text-sm text-muted">Did something outside this plan? Add it here.</p>
       <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Activity">
-        {options.map((o) => <Chip key={o} on={activity === o} onClick={() => { setActivity(o); setSaved('') }}>{o}</Chip>)}
+        {options.map((o) => <Chip key={o} on={activity === o} onClick={() => { setActivity(o) }}>{o}</Chip>)}
       </div>
       {activity === 'Other' && <input value={other} onChange={(e) => setOther(e.target.value)} placeholder="What did you do?" aria-label="What did you do?" className={`${inputCls} mt-3`} />}
       {isLift && (
@@ -111,7 +114,7 @@ export default function ActivityLogCard({ days, lifting, onSaved }: { days: DayP
         </div>
       )}
       <Button block className="mt-4" disabled={!ready} onClick={save}>Save</Button>
-      {saved && <p role="status" className="mt-3 text-sm text-accent">{saved}</p>}
+      </>}
       {recent.length > 0 && (
         <ul className="mt-3 divide-y divide-line text-sm">
           {recent.map((l) => (

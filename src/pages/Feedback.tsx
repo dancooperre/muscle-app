@@ -3,6 +3,7 @@ import Icon from '../components/Icon'
 import { Badge, Button, Card, LinkButton, Screen, SectionTitle, Why, cx, inputCls } from '../components/ui'
 import { newId } from '../lib/food'
 import { KINDS, MAX_NOTE, shareText, type Kind, type Note } from '../lib/feedback'
+import { toast } from '../lib/toast'
 import { shortDate } from '../lib/timeset'
 import { VERSION, versionText } from '../lib/update'
 import { ymd } from '../lib/week'
@@ -16,7 +17,8 @@ export default function Feedback() {
   const [msg, setMsg] = useState<string>()
   const add = () => {
     setNotes((l) => [{ id: newId(), kind, text: text.trim().slice(0, MAX_NOTE), date: ymd(new Date()) }, ...l])
-    setText(''); setMsg('Saved on your phone. Tap Share when you want to send it.')
+    setText(''); setMsg(undefined); toast('Saved. Now share it with one tap.')
+    window.setTimeout(() => document.getElementById('my-notes')?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 50)
   }
   const share = async (list: Note[]) => {
     const body = shareText(list, versionText(VERSION)), ids = new Set(list.map((n) => n.id))
@@ -43,7 +45,7 @@ export default function Feedback() {
         <p role="status" className="mt-2 text-sm font-semibold text-accent empty:hidden">{msg}</p>
       </Card>
       {notes.length > 0 && (
-        <div>
+        <div id="my-notes" className="scroll-mt-6">
           <SectionTitle>Your notes</SectionTitle>
           {open.length > 0 && <Button block className="mb-3" onClick={() => void share(open)}>{open.length === 1 ? 'Share my note' : `Share my ${open.length} new notes`}</Button>}
           <Card className="divide-y divide-line py-1!">

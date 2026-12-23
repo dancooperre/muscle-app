@@ -1,4 +1,5 @@
 import { Suspense, lazy, useEffect } from 'react'
+import Toast from './components/Toast'
 import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import ErrorBoundary from './components/ErrorBoundary'
 import TabBar from './components/TabBar'
@@ -89,6 +90,7 @@ function Shell() {
       </Routes>
       </Suspense>
       {showTabs && <TabBar />}
+      <Toast />
       <Suspense fallback={null}><ReminderSync /><Tour /><Celebrate /></Suspense>
     </>
   )

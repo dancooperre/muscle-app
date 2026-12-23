@@ -3,6 +3,7 @@ import { useStore } from '../store'
 import { Button, Card, Chip, Segmented, inputCls } from './ui'
 import { TimeBanner } from './TimeBanner'
 import { activeTimes, cleanTimes, overrideState, thisWeekOverride, totalOf, untilOverride, type Times } from '../lib/timeset'
+import { toast } from '../lib/toast'
 import { ymd } from '../lib/week'
 
 const WARM = [0, 5, 10, 15, 20]
@@ -20,6 +21,8 @@ export default function TimeSettings() {
   const [mode, setMode] = useState<Mode>('week')
   const [until, setUntil] = useState('')
   const [msg, setMsg] = useState<string | undefined>()
+  const [open, setOpen] = useState(true)
+  const done = (text: string) => { setMsg(text); setOpen(false); toast('Workout times saved') }
   const set = setAnswer as (k: string, v: unknown) => void
 
   const apply = () => {
@@ -27,15 +30,15 @@ export default function TimeSettings() {
     if (mode === 'default') {
       set('warmupMins', c.warmup); set('workoutMins', c.workout); set('cooldownMins', c.cooldown); set('sessionMins', totalOf(c))
       setTimeOverride(undefined)
-      setMsg('Saved as your new default times.')
+      done('Saved as your new default times.')
     } else if (mode === 'week') {
       setTimeOverride(thisWeekOverride(c, today))
-      setMsg('Changed for this week only. Your default comes back on Monday.')
+      done('Changed for this week only. Your default comes back on Monday.')
     } else {
       const o = untilOverride(c, today, until)
       if (!o) return setMsg('Pick a date that is today or later.')
       setTimeOverride(o)
-      setMsg(`Changed until ${until}. Your default comes back after that.`)
+      done(`Changed until ${until}. Your default comes back after that.`)
     }
   }
   const pick = (label: string, list: number[], key: keyof Times) => (
@@ -50,6 +53,8 @@ export default function TimeSettings() {
     <Card>
       {state !== 'none' && <TimeBanner />}
       <div className="space-y-3">
+        {!open && <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-accent/60 bg-accent/10 p-3"><p className="min-w-0 flex-1 basis-48 text-sm"><b className="block text-base">{t.warmup} + {t.workout} + {t.cooldown} min</b>{msg}</p><Button size="sm" variant="secondary" onClick={() => { setMsg(undefined); setOpen(true) }}>Change</Button></div>}
+        {open && <>
         {pick('Warm-up', WARM, 'warmup')}
         {pick('Workout', WORK, 'workout')}
         {pick('Cool-down', COOL, 'cooldown')}
@@ -59,7 +64,8 @@ export default function TimeSettings() {
           {mode === 'until' && <input type="date" aria-label="Last day of this change" min={ymd(today)} value={until} onChange={(e) => setUntil(e.target.value)} className={`${inputCls} mt-2`} />}
         </div>
         <Button block onClick={apply}>Save times</Button>
-        {msg && <p role="status" className="text-sm text-muted">{msg}</p>}
+        {msg && <p role="alert" className="text-sm text-danger">{msg}</p>}
+        </>}
         <label className="flex min-h-11 items-center justify-between gap-3 text-sm">
           <span>Check these times with me every Sunday</span>
           <input type="checkbox" className="size-6 accent-[var(--color-accent)]" checked={!!profile.checkTimes} onChange={(e) => set('checkTimes', e.target.checked)} />

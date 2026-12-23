@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useStore } from '../store'
 import { ACTIVITY_LABEL } from '../lib/plan'
 import { SPENT_KCAL, SPENT_PROTEIN, changesPlan, ymd } from '../lib/week'
+import { toast } from '../lib/toast'
 import { Button, Card, Chip, inputCls } from './ui'
 
 /** "I'm spent today": one tap moves or shortens today's workout. Then, if they like, what they did and for how long. */
@@ -26,7 +27,7 @@ export default function SpentButton() {
             <input value={text} onChange={(e) => setText(e.target.value.slice(0, 40))} placeholder="Sport or activity" aria-label="Sport or activity" className={inputCls} />
             <input inputMode="numeric" value={mins} onChange={(e) => setMins(e.target.value.replace(/\D/g, '').slice(0, 3))} placeholder="min" aria-label="Minutes" className={`${inputCls} w-20! px-3!`} />
           </div>
-          <Button block className="mt-3" disabled={!text.trim()} onClick={() => { updateLog(log.id, { activity: text.trim(), ...(Number(mins) > 0 ? { mins: Number(mins) } : {}) }); setOpen(false) }}>Save what I did</Button>
+          <Button block className="mt-3" disabled={!text.trim()} onClick={() => { updateLog(log.id, { activity: text.trim(), ...(Number(mins) > 0 ? { mins: Number(mins) } : {}) }); setOpen(false); toast('Saved what you did') }}>Save what I did</Button>
         </div>
       ) : (
         <p className="mt-2 text-sm">{log.activity ? `Logged: ${log.activity}${log.mins ? `, ${log.mins} min` : ''}.` : ''}</p>

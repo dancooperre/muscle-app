@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Navigate } from 'react-router-dom'
+import { Navigate, useNavigate } from 'react-router-dom'
 import BodyInput from '../components/BodyInput'
 import MeasureHow from '../components/MeasureHow'
 import TrendChart from '../components/TrendChart'
@@ -7,6 +7,7 @@ import { Sheet } from '../components/food'
 import { Button, Card, Chip, LinkButton, Screen, SectionTitle, Why } from '../components/ui'
 import { PARTS, type PartId } from '../lib/daycheck'
 import { addPhoto, deletePhoto, listPhotos, shrinkPhoto, type Photo } from '../lib/photos'
+import { toast } from '../lib/toast'
 import { shortDate } from '../lib/timeset'
 import type { Units } from '../lib/types'
 import { heightUnit, showHeight } from '../lib/units'
@@ -27,19 +28,27 @@ export default function Body() {
 }
 
 function Measure({ units, measures, onSave }: { units: Units; measures: Partial<Record<PartId, Record<string, number>>>; onSave: (id: PartId, date: string, cm: number) => void }) {
-  const [id, setId] = useState<PartId>('arm')
+  const nav = useNavigate(), [id, setId] = useState<PartId>(() => (PARTS.find((x) => measures[x.id]?.[ymd(new Date())] === undefined) ?? PARTS[0]).id), [moved, setMoved] = useState(false)
   const part = PARTS.find((x) => x.id === id)!, all = measures[id] ?? {}, days = Object.keys(all).sort(), today = ymd(new Date())
   const last = days.filter((d) => d < today).pop(), first = days[0], newest = days[days.length - 1]
   const diff = first && newest !== first ? all[newest] - all[first] : undefined
+  const left = PARTS.filter((x) => measures[x.id]?.[today] === undefined)
+  // after Save the next part is ready, and after the last one we are done here
+  const save = (cm: number) => {
+    onSave(id, today, cm)
+    if (all[today] !== undefined) return // they fixed a number
+    const k = PARTS.findIndex((x) => x.id === id), next = [...PARTS.slice(k + 1), ...PARTS.slice(0, k)].find((x) => measures[x.id]?.[today] === undefined)
+    if (next) { setId(next.id); setMoved(true) } else { toast('All your measurements are saved'); nav('/progress') }
+  }
   const show = (cm: number) => `${showHeight(cm, units)} ${heightUnit(units)}`
   return (
     <Card>
-      <h2 className="font-bold">Measurements</h2>
-      <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Body part">{PARTS.map((x) => <Chip key={x.id} on={x.id === id} onClick={() => setId(x.id)}>{x.label}</Chip>)}</div>
+      <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-bold">Measurements</h2>{left.length > 0 && left.length < PARTS.length && <Button size="sm" variant="secondary" onClick={() => nav('/progress')}>I'm done</Button>}</div>
+      <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Body part">{PARTS.map((x) => <Chip key={x.id} on={x.id === id} onClick={() => { setId(x.id); setMoved(false) }}>{x.label}{measures[x.id]?.[today] !== undefined && <><span aria-hidden> ✓</span><span className="sr-only">, saved today</span></>}</Chip>)}</div>
       <label htmlFor="measure" className="mt-4 block font-semibold">{part.label} today</label>
       <p className="mb-2 mt-1 text-sm text-muted">{part.how}{last ? ` Last time: ${show(all[last])} on ${shortDate(last)}.` : ''}</p>
       <MeasureHow key={id} spot={id} />
-      <BodyInput key={`${id}${units}`} id="measure" kind="part" units={units} value={all[today]} hint={last ? all[last] : undefined} onSave={(v) => onSave(id, today, v)} />
+      <BodyInput key={`${id}${units}`} id="measure" name={part.label} focus={moved} kind="part" units={units} value={all[today]} hint={last ? all[last] : undefined} onSave={save} />
       {diff !== undefined && <p className="mt-1 text-sm font-semibold">{Math.abs(diff) < 0.3 ? 'About the same' : `${diff > 0 ? 'Up' : 'Down'} ${show(Math.abs(diff))}`} since {shortDate(first)}.</p>}
       {days.length > 1 && <TrendChart points={days.map((d) => ({ t: parseYmd(d).getTime(), date: d, line: showHeight(all[d], units) }))} unit={heightUnit(units)} lineName={part.label} height={160} label={`${part.label} over time`} />}
       <Why>Muscle can grow while the scale stays the same. Measure on the same day of the month, before a workout, with the tape snug but not tight.</Why>

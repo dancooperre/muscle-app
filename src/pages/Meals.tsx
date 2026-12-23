@@ -1,3 +1,4 @@
+import { toast } from '../lib/toast'
 import { useMemo, useState } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { DishCard, DishGrid, DishSheet, useLibrary } from '../components/Dish'
@@ -61,6 +62,7 @@ function Other({ p, onLook }: { p: Profile; onLook: (q: string) => void }) {
     if (warn) return setSaid({ text: '', help: warn })
     setFood((f) => ({ ...f, ideas: [{ id: newId(), text: t, at: Date.now() }, ...f.ideas.filter((x) => x.text !== t)].slice(0, 50) }))
     setSaid({ text: t, help: ideaHelp(t) }); setText('')
+    toast(`Saved. Here are meals like ${t.slice(0, 40)}.`); onLook(t)
   }
   return (
     <Card>

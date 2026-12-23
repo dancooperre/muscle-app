@@ -7,6 +7,7 @@ import { shortDate } from '../lib/timeset'
 import { fmtMax, fmtWeight, readWeight, showWeight, weightUnit } from '../lib/units'
 import { ymd } from '../lib/week'
 import { useStore } from '../store'
+import { toast } from '../lib/toast'
 import BodyInput from './BodyInput'
 import { Sheet } from './food'
 import type { IconName } from './Icon'
@@ -31,11 +32,14 @@ export function WeighSheet({ onClose }: { onClose: () => void }) {
     <Sheet title="Weigh in" onClose={onClose}>
       <p className="text-sm text-muted">{last ? `Last time: ${fmtWeight(weights[last], units)} on ${shortDate(last)}. ` : ''}Best in the morning, before you eat.</p>
       <Day value={date} onChange={setDate} />
-      {ok && <div><label htmlFor="weigh-any" className="mb-1 block text-sm font-semibold">Your weight</label><BodyInput key={`${date}${units}`} id="weigh-any" kind="weight" units={units} value={weights[date]} hint={last ? weights[last] : profile.weightKg} onSave={(v) => setWeight(date, v)} /></div>}
+      {ok && <div><label htmlFor="weigh-any" className="mb-1 block text-sm font-semibold">Your weight</label><BodyInput key={`${date}${units}`} open name={date === ymd(new Date()) ? 'Weight' : `Weight on ${shortDate(date)}`} id="weigh-any" kind="weight" units={units} value={weights[date]} hint={last ? weights[last] : profile.weightKg} onSave={(v) => { setWeight(date, v); onClose() }} /></div>}
       {days.length > 0 && <div><h2 className="font-bold">Your last weigh-ins</h2><ul className="mt-1 divide-y divide-line">{days.slice(-6).reverse().map((d) => <li key={d}><button className="flex min-h-11 w-full items-center justify-between gap-3 text-left" onClick={() => setDate(d)}><span>{shortDate(d)}</span><span className="font-semibold tabular-nums">{fmtWeight(weights[d], units)}</span></button></li>)}</ul><p className="mt-1 text-sm text-muted">Tap one to fix it.</p></div>}
-      <Button block variant="secondary" onClick={onClose}>Done</Button>
+      <Button block variant="secondary" onClick={onClose}>Close</Button>
     </Sheet>, document.body)
 }
+
+/** After one of these the next one is ready to type. */
+const BIG = ['bench-press', 'back-squat', 'deadlift', 'overhead-press']
 
 export function MaxSheet({ exId, onClose }: { exId?: string; onClose: () => void }) {
   const { units, profile, typedMax, maxes, addTyped, removeTyped } = useStore()
@@ -44,19 +48,25 @@ export function MaxSheet({ exId, onClose }: { exId?: string; onClose: () => void
   const [date, setDate] = useState(ymd(new Date()))
   const [text, setText] = useState('')
   const [reps, setReps] = useState(5)
-  const [msg, setMsg] = useState<{ text: string; bad?: boolean }>()
+  const [msg, setMsg] = useState<string>()
+  const [done, setDone] = useState<string[]>([])
   const ex = getExercise(id), body = repsOnly(ex), low = body ? 1 : least, n = Math.max(low, reps), mine = [...typedMax].reverse().slice(0, 6)
   const save = () => {
     const v = body && !text.trim() ? 0 : readWeight(Number(text.trim().replace(',', '.')), units)
     if (!okDay(date)) return
-    if (!Number.isFinite(v) || v > 600 || (v <= 0 && !body)) return setMsg({ text: `Type the weight in ${weightUnit(units)}, like ${showWeight(60, units)}.`, bad: true })
+    if (!Number.isFinite(v) || v > 600 || (v <= 0 && !body)) return setMsg(`Type the weight in ${weightUnit(units)}, like ${showWeight(60, units)}.`)
     addTyped({ exId: id, date, kg: Math.round(v * 100) / 100, reps: n })
     const max = useStore.getState().maxes[id]
-    setText('')
-    setMsg({ text: v > 0 && max?.kg ? `Saved. Your estimated max on ${ex.name.toLowerCase()} is ${fmtMax(max.kg, units)}.` : 'Saved.' })
+    toast(v > 0 && max?.kg ? `${ex.name} saved. Your estimated max is ${fmtMax(max.kg, units)}.` : `${ex.name} saved.`)
+    // on to the next big lift, and out after the last one or when they came for one exercise
+    const had = [...done, id], next = exId || !BIG.includes(id) ? undefined : BIG.find((x) => !had.includes(x))
+    if (!next) return onClose()
+    setDone(had); setId(next); setText(''); setMsg(undefined)
+    document.querySelector('[role=dialog]')?.scrollTo({ top: 0 })
   }
   return createPortal(
     <Sheet title="Add a new max" onClose={onClose}>
+      {done.length > 0 && <div className="flex items-center gap-3 rounded-2xl border border-accent/60 bg-accent/10 p-3"><p className="min-w-0 flex-1 text-sm font-semibold">Saved. Next: {ex.name.toLowerCase()}</p><Button size="sm" variant="secondary" onClick={onClose}>I'm done</Button></div>}
       <p className="text-sm text-muted">{gentle ? `Type your best set of ${GENTLE_REPS} or more clean reps. We work out your max from it, so you never have to try one all-out rep.` : 'Type your best set. One rep is fine, and so is a set of 5: we work out your max from it.'}</p>
       <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); save() }}>
         <Field label="Exercise"><select className={inputCls} value={id} onChange={(e) => { setId(e.target.value); setMsg(undefined) }}>{MAX_LIFTS.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}</select></Field>
@@ -66,7 +76,7 @@ export function MaxSheet({ exId, onClose }: { exId?: string; onClose: () => void
         {ex.spot !== 'none' && !gentle && <p className="text-sm">Going heavy on this one? Only with a spotter or safety bars.</p>}
         <Button type="submit" block disabled={!okDay(date)}>Save</Button>
       </form>
-      {msg && <p role="status" className={msg.bad ? 'text-sm text-danger' : 'rounded-2xl border border-accent/60 bg-accent/10 p-3 text-sm font-semibold'}>{msg.text}</p>}
+      {msg && <p role="alert" className="text-sm text-danger">{msg}</p>}
       {maxes[id]?.kg !== undefined && !msg && <p className="text-sm text-muted">Estimated max now: {fmtMax(maxes[id].kg!, units)}.</p>}
       {mine.length > 0 && <div><h2 className="font-bold">What you typed in</h2><ul className="mt-1 divide-y divide-line">{mine.map((x) => <li key={x.id} className="flex items-center gap-2 py-1"><span className="min-w-0 flex-1"><span className="block font-semibold">{getExercise(x.exId).name}</span><span className="block text-sm text-muted">{x.kg > 0 ? `${fmtWeight(x.kg, units)} × ` : ''}{x.reps} {x.reps === 1 ? 'rep' : 'reps'}, {shortDate(x.date)}</span></span><IconButton icon="x" label={`Delete ${getExercise(x.exId).name} on ${shortDate(x.date)}`} onClick={() => removeTyped(x.id)} /></li>)}</ul></div>}
     </Sheet>, document.body)
