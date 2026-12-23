@@ -1,7 +1,8 @@
 {
   "bills": { "name": "New state and federal bills", "from": "LegiScan", "site": "https://legiscan.com",
     "searches": ["creatine", "\"dietary supplements\" AND minors", "\"muscle building\" AND supplements", "\"energy drinks\" AND minors", "\"food allergen\" AND label"],
-    "about": "creatine|supplement|muscle|weight loss|weight-loss|diet pill|energy drink|caffeine|allergen|protein powder" },
+    "about": "creatine|supplement|muscle|weight loss|weight-loss|diet pill|energy drink|caffeine|allergen|protein powder",
+    "not": "restaurant|food service|menu item|prescription drugs containing|non-food|food protection practices|urging the congress" },
   "rules": { "name": "FDA rules", "from": "Federal Register", "site": "https://www.federalregister.gov",
     "searches": ["\"dietary supplements\"", "\"food allergen\"", "caffeine", "creatine"],
     "about": "supplement|allergen|caffeine|creatine", "not": "infant|animal|pet food" },

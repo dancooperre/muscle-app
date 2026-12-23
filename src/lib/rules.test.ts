@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import RULES from '../data/rules.json'
+import SOURCES from '../../tools/watch/sources.json'
 import { INGREDIENTS } from '../data/shakes'
 import { cleanReport, isLate } from './checks'
 import { isStopped } from './rules'
@@ -31,6 +32,10 @@ describe('the monthly check', () => {
     const c = run(b.state, 'Signed by Governor', '2027-04-04'); expect(c.fresh[0].what).toMatch(/may be law now/)
     expect(run(c.state, 'Signed by Governor', '2027-05-02').fresh).toHaveLength(0)
     expect(() => bills({ status: 'ERROR', alert: { message: 'Invalid key' } }, about)).toThrow('Invalid key')
+  })
+  it('leaves out bills that are only about restaurants', () => {
+    const one = (title: string) => bills({ status: 'OK', searchresult: { 0: { state: 'NJ', bill_number: 'A1', bill_id: 9, title, url: 'https://legiscan.com/x' } } }, new RegExp(SOURCES.bills.about, 'i'), new RegExp(SOURCES.bills.not, 'i')).length
+    expect([one('Prohibits sale of dietary supplements for muscle building to minors'), one('Major food allergens on the label'), one('Requires restaurants to notify consumers of major food allergens')]).toEqual([1, 1, 0])
   })
   it('keeps rules that are about us, and only serious recalls', () => {
     expect(rules({ count: 2, results: [{ title: 'Dietary Supplements; Labeling', document_number: '2027-1', type: 'Rule', publication_date: '2027-01-02', html_url: 'https://www.federalregister.gov/d/1' }, { title: 'Medical devices', html_url: 'https://x.gov' }] }, about)).toHaveLength(1)

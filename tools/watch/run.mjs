@@ -26,7 +26,7 @@ const json = async (url, o) => (await get(url, o))?.json()
 const all = async (id, name, searches, one) => { try { const items = []; for (const q of searches) items.push(...await one(q)); return { id, name, items: [...new Map(items.map((x) => [x.id, x])).values()] } } catch (e) { return { id, name, error: e.message } } }
 
 const results = await Promise.all([
-  key ? all('bills', S.bills.name, S.bills.searches, async (q) => bills(await json(`https://api.legiscan.com/?${new URLSearchParams({ key, op: 'getSearch', state: 'ALL', query: q })}`), new RegExp(S.bills.about, 'i')))
+  key ? all('bills', S.bills.name, S.bills.searches, async (q) => bills(await json(`https://api.legiscan.com/?${new URLSearchParams({ key, op: 'getSearch', state: 'ALL', query: q })}`), new RegExp(S.bills.about, 'i'), new RegExp(S.bills.not, 'i')))
     : { id: 'bills', name: S.bills.name, error: 'needs the free LegiScan key' },
   all('rules', S.rules.name, S.rules.searches, async (q) => {
     const u = new URLSearchParams({ per_page: '100', 'conditions[term]': q, 'conditions[agencies][]': 'food-and-drug-administration', 'conditions[publication_date][gte]': since('rules') })

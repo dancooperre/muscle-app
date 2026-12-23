@@ -7,10 +7,10 @@ export const okUrl = (u) => { try { const x = new URL(u); return x.protocol === 
 const PASSED = /\b(?:signed|enacted|chaptered|approved by (?:the )?governor|became law|effective|public (?:law|act))\b/i
 
 /** LegiScan search results. A bill is news the first time we see it, and once more when it becomes law. */
-export function bills(json, about) {
+export function bills(json, about, not = /^$/) {
   if (json?.status !== 'OK') throw new Error(clean(json?.alert?.message ?? 'no answer'))
   return Object.entries(json.searchresult ?? {}).flatMap(([k, b]) => {
-    if (k === 'summary' || !about.test(b.title ?? '') || !okUrl(b.url)) return []
+    if (k === 'summary' || !about.test(b.title ?? '') || not.test(b.title ?? '') || !okUrl(b.url)) return []
     const law = PASSED.test(b.last_action ?? '')
     return [{ id: `bill:${b.bill_id}${law ? ':law' : ''}`, title: `${clean(b.state, 4)} ${clean(b.bill_number, 20)}: ${clean(b.title)}`, what: `${law ? 'It may be law now. ' : ''}Last step: ${clean(b.last_action, 120)} (${clean(b.last_action_date, 10)})`, url: okUrl(b.url) }]
   })

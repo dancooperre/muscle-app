@@ -5,6 +5,6 @@
   "stopped": [],
   "laws": [
     { "place": "New York", "from": "2024-04-22", "what": "Shops may not sell weight loss or muscle building supplements to anyone under 18. Protein powder is exempt.", "url": "https://www.nysenate.gov/legislation/laws/GBS/391-OO" },
-    { "place": "California", "from": "2027-01-01", "what": "Shops may not sell weight loss or muscle building supplements, such as creatine, to anyone under 18, and must check ID.", "url": "https://www.ktvu.com/news/california-minors-banned-from-buying-creatine-fitness-supplments-2027" }
+    { "place": "California", "from": "2027-01-01", "what": "Shops may not sell weight loss or muscle building supplements, such as creatine, to anyone under 18, and must check ID. Protein powder is not exempt: one sold for building muscle counts too.", "url": "https://www.ktvu.com/news/california-minors-banned-from-buying-creatine-fitness-supplments-2027" }
   ]
 }
