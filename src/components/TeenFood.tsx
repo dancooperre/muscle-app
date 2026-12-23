@@ -3,6 +3,7 @@ import type { Food } from '../data/foods'
 import { hasAllergy, listed } from '../lib/allergens'
 import { addEntry, addShopping, saveProduct } from '../lib/food'
 import { isLiquid } from '../lib/foods'
+import { withAmount } from '../lib/howmuch'
 import { labelAllergens, teenLook } from '../lib/teenscan'
 import { toast } from '../lib/toast'
 import type { Profile } from '../lib/types'
@@ -10,13 +11,15 @@ import { useStore } from '../store'
 import { FoodAllergy } from './Allergy'
 import { Sheet } from './food'
 import { NumbersForm, OffCredit } from './FoodSheet'
+import HowMuch from './HowMuch'
 import { Badge, Button, Card } from './ui'
 import UseInShakes from './UseInShakes'
 
 /** A scanned food for people under 18: allergens and plain words, never calories or a score. */
 export default function TeenFood({ food: first, p, date, onClose }: { food: Food; p: Profile; date: string; onClose: () => void }) {
-  const { food: state, setFood } = useStore()
+  const { food: state, setFood, units } = useStore()
   const [id, setId] = useState(first.id), [fixing, setFixing] = useState(false)
+  const [grams, setGrams] = useState(state.usual[first.id] ?? first.grams)
   const f = state.products.find((x) => x.id === id) ?? first, look = teenLook(f, p), has = labelAllergens(f)
   const done = (text: string) => { toast(text); onClose() }
   if (fixing) return <NumbersForm title="Fix the label" start={f} onClose={() => setFixing(false)} onSave={(x) => { setFood((y) => saveProduct(y, x)); setId(x.id); setFixing(false) }} />
@@ -35,9 +38,12 @@ export default function TeenFood({ food: first, p, date, onClose }: { food: Food
         {hasAllergy(p) && !look.stop && <div className="mt-2"><FoodAllergy food={f} scanned /></div>}
       </Card>
       {!look.stop && (
+        <Card><HowMuch food={f} grams={grams} onGrams={setGrams} /></Card>
+      )}
+      {!look.stop && (
         <div className="grid gap-2">
-          <Button block onClick={() => { setFood((x) => addEntry(x, date, { name: f.name, kind: 'food', kcal: 0, protein: 0 })); done(`${f.name} added to today.`) }}>I ate this</Button>
-          <Button block variant="secondary" onClick={() => { setFood((x) => addShopping(x, [{ name: f.name, amount: f.grams, unit: isLiquid(f) ? 'ml' : 'g' }])); done('On your shopping list.') }}>Shopping list</Button>
+          <Button block onClick={() => { setFood((x) => { const y = addEntry(x, date, { name: withAmount(f, grams, x.measures[f.id], units), kind: 'food', kcal: 0, protein: 0 }); return { ...y, usual: { ...y.usual, [f.id]: grams } } }); done(`${f.name} added to today.`) }}>I ate this</Button>
+          <Button block variant="secondary" onClick={() => { setFood((x) => addShopping(x, [{ name: f.name, amount: grams, unit: isLiquid(f) ? 'ml' : 'g' }])); done('On your shopping list.') }}>Shopping list</Button>
         </div>
       )}
       {!look.stop && state.products.some((x) => x.id === f.id) && <UseInShakes key={f.id} food={f} p={p} hide />}

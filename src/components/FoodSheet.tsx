@@ -8,16 +8,17 @@ import type { Profile } from '../lib/types'
 import { addDays, parseYmd, ymd } from '../lib/week'
 import { useStore } from '../store'
 import { FoodAllergy } from './Allergy'
-import { amountOf, ScoreBadge, scoreWhy, Sheet } from './food'
+import { ScoreBadge, scoreWhy, Sheet } from './food'
+import HowMuch from './HowMuch'
 import UseInShakes from './UseInShakes'
-import { Button, Card, Chip, Field, IconButton, inputCls } from './ui'
+import { Button, Card, Chip, Field, inputCls } from './ui'
 
 const DAY = new Intl.DateTimeFormat('en-US', { weekday: 'long' })
 const NUM: [keyof Nutri, string, string][] = [['kcal', 'Calories', 'kcal'], ['protein', 'Protein', 'g'], ['carbs', 'Carbs', 'g'], ['sugar', 'Sugar', 'g'], ['fiber', 'Fiber', 'g'], ['fat', 'Fat', 'g'], ['sat', 'Saturated fat', 'g'], ['sodium', 'Sodium', 'mg']]
 
 /** Everything about one food: portion, score, and what to do with it. */
 export default function FoodSheet({ food: first, p, date, planDay, hide, onClose, onAdded }: { food: Food; p: Profile; date: string; planDay?: string; hide?: boolean; onClose: () => void; onAdded?: (f: Food) => void }) {
-  const { food: state, setFood, units } = useStore()
+  const { food: state, setFood } = useStore()
   const nav = useNavigate()
   const [id, setId] = useState(first.id)
   const [other, setOther] = useState<Food>()
@@ -26,7 +27,7 @@ export default function FoodSheet({ food: first, p, date, planDay, hide, onClose
   const [fixing, setFixing] = useState(false)
   const [msg, setMsg] = useState<string>()
   const [planning, setPlanning] = useState(false)
-  const s = foodScore(f, p.goal), picks = betterPicks(f, p), step = f.grams >= 20 ? f.grams / 2 : f.grams
+  const s = foodScore(f, p.goal), picks = betterPicks(f, p)
   const inCompare = state.compare.includes(f.id)
   const say = (t: string) => setMsg(t)
   const show = (x: Food) => { setOther(x); setId(x.id); setGrams(state.usual[x.id] ?? x.grams); setMsg(undefined); setPlanning(false) }
@@ -45,13 +46,9 @@ export default function FoodSheet({ food: first, p, date, planDay, hide, onClose
         <div className="flex items-start gap-3"><div className="min-w-0 flex-1"><h2 className="text-xs font-semibold uppercase tracking-widest text-muted">Food score</h2><p className="mt-1 text-sm">{scoreWhy(f, p.goal)}</p></div>{s && <ScoreBadge food={f} goal={p.goal} hide={hide} />}</div>
       </Card>
       <Card>
-        <div className="flex items-center gap-2">
-          <IconButton icon="minus" label="Smaller portion" disabled={grams <= step} onClick={() => setGrams(Math.max(step, grams - step))} />
-          <p className="min-w-0 flex-1 text-center font-bold" aria-live="polite">{amountOf(f, grams, units)}</p>
-          <IconButton icon="plus" label="Bigger portion" disabled={grams >= 5000} onClick={() => setGrams(Math.min(5000, grams + step))} />
-        </div>
+        <HowMuch key={f.id} food={f} grams={grams} onGrams={setGrams} label={planDay ? 'How much will you have?' : undefined} />
         {!hide && (
-          <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-1.5 text-sm">
+          <dl className="mt-4 grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] gap-x-6 gap-y-1.5 text-sm">
             {NUM.map(([k, label, u]) => <div key={k} className="flex justify-between gap-2"><dt className="text-muted">{label}</dt><dd className="whitespace-nowrap font-semibold tabular-nums">{f.per[k] === undefined ? 'not known' : `${(Math.round((f.per[k]! * grams) / (k === 'kcal' || k === 'sodium' ? 100 : 10)) / (k === 'kcal' || k === 'sodium' ? 1 : 10)).toLocaleString()} ${u}`}</dd></div>)}
           </dl>
         )}

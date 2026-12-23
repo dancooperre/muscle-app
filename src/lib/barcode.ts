@@ -25,6 +25,11 @@ export function checkDigit(d: string): boolean {
 /** 012345678905 and 0012345678905 are the same product. */
 export const sameCode = (a: string, b: string): boolean => a.replace(/^0+/, '') === b.replace(/^0+/, '')
 
+/** "2 tbsp (32 g)" on the label tells what a spoon of it weighs. Undefined for "32 g". */
+export function servingWords(v: unknown): string | undefined {
+  const m = /^(\d+(?:\.\d+)?|\d+\/\d+|\d+ \d+\/\d+)\s*(cups?|tbsp|tsp|tablespoons?|teaspoons?|slices?|cookies|cookie|crackers?|pieces?|bars?|bottles?|cans?|scoops?|pouch|packets?)\b/i.exec(typeof v === 'string' ? v.trim() : '')
+  return m && !/^0+$/.test(m[1]) ? `${m[1]} ${m[2].toLowerCase().replace(/^tablespoons?$/, 'tbsp').replace(/^teaspoons?$/, 'tsp')}` : undefined
+}
 export const KEEP_MS = 90 * 864e5
 export const PER_MINUTE = 15
 export const FIELDS = 'product_name,product_name_en,brands,categories_tags,nutriments,serving_size,serving_quantity,product_quantity,allergens_tags,traces_tags'
@@ -80,7 +85,7 @@ export function fromOff(code: string, body: unknown, now = Date.now()): Food | u
   const serving = n(p.serving_quantity), pack = n(p.product_quantity)
   const full = brand && !name.toLowerCase().includes(brand.toLowerCase()) ? `${name.trim()}, ${brand}` : name.trim()
   return {
-    id: `b${code}`, code, off: true, at: now, name: full.slice(0, 80), cat, kind: kindOf(name, tags.replace(/en:/g, '').replace(/-/g, ' ')), portion: serving ? '1 serving' : cat === 'drink' ? '1 glass' : '100 g', grams: serving && serving <= 2000 ? serving : cat === 'drink' ? 250 : 100, per,
+    id: `b${code}`, code, off: true, at: now, name: full.slice(0, 80), cat, kind: kindOf(name, tags.replace(/en:/g, '').replace(/-/g, ' ')), portion: serving ? servingWords(p.serving_size) ?? '1 serving' : cat === 'drink' ? '1 glass' : '100 g', grams: serving && serving <= 2000 ? serving : cat === 'drink' ? 250 : 100, per,
     whole: ['fruit', 'veg', 'beans', 'nuts'].includes(cat) || /whole-?grain|wholemeal|whole-wheat|oat-flakes|rolled-oats/.test(tags), goodFat: cat === 'fish' || (cat === 'nuts' && !/salted/.test(tags)) || /olive-oils|vegetable-oils/.test(tags),
     has: [p.allergens_tags, p.traces_tags].flatMap((x) => (Array.isArray(x) ? x.filter((y): y is string => typeof y === 'string') : [])).slice(0, 40),
     milky: /milks\b/.test(tags), ...(pack && pack <= 1e5 ? { pack } : {}),

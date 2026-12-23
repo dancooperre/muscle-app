@@ -9,9 +9,13 @@ import { DishCard, DishGrid, DishSheet, useLibrary } from '../components/Dish'
 import { shakeFits } from '../lib/library'
 import AmountRow from '../components/AmountRow'
 import DrankCard from '../components/DrankCard'
+import { ScanSheet } from '../components/ScanFood'
 import OwnIngredient from '../components/OwnIngredient'
+import type { Food } from '../data/foods'
+import { dropExact, setProduct } from '../lib/exact'
+import { scanToShake } from '../lib/scanadd'
 import { withUsual } from '../lib/ownfood'
-import { addEntry, addShopping, hadPowder, newId, removeEntry, shakeEntry, shakeShopping } from '../lib/food'
+import { addEntry, addShopping, hadPowder, newId, removeEntry, saveOwn, shakeEntry, shakeShopping } from '../lib/food'
 import { byNeed, canHave, capPowder, fillGap, inOrder, isPowder, maxFor, orderShakes, personalise, powderIn, setAmount, setExact, swapIngredient, swapOptions, totals, typedMax, withoutPowder, type Filled } from '../lib/shakes'
 import type { Profile } from '../lib/types'
 import { fmtAmount } from '../lib/units'
@@ -38,7 +42,7 @@ function Builder({ p }: { p: Profile }) {
   const [note, setNote] = useState<string | undefined>(() => shake.changed.join('. ') || undefined)
   const [swapping, setSwapping] = useState<string>()
   const [drank, setDrank] = useState<string>() // a note after "I drank this". Undefined = not tapped.
-  const [adding, setAdding] = useState(false)
+  const [adding, setAdding] = useState(false), [scan, setScan] = useState(false), [said, setSaid] = useState<{ text: string; /** our ingredient that now counts their product */ back?: string }>()
   const [naming, setNaming] = useState<string>()
   const filled = (r: Filled) => (r.servings > 1 ? `That is a big gap, so split it: ${r.servings} shakes like this, ${Math.round(r.kcal).toLocaleString()} kcal in all.` : `This shake is now ${Math.round(r.kcal).toLocaleString()} kcal, for the ${gap.toLocaleString()} you have left.`)
   const [msg, setMsg] = useState<string | undefined>(() => (start ? filled(start) : undefined))
@@ -51,7 +55,17 @@ function Builder({ p }: { p: Profile }) {
   const load = (id: string, amounts: Amounts) => { const r = personalise(amounts, p); save(r.amounts, id); setNote(r.changed.join('. ') || undefined); setSwapping(undefined); window.scrollTo({ top: 0 }) }
   const fill = () => { const r = fillGap(a, gap); if (r) { save(r.amounts, from, r.servings); setMsg(filled(r)) } }
   const rows = Object.entries(inOrder(a)).filter(([id]) => INGREDIENTS[id] && !ADDONS.includes(id))
-  const put = (x: Ingredient) => { save(setAmount(a, x.id, x.start ?? (x.unit === 'ml' ? 200 : x.unit === 'g' ? 40 : 1))); setAdding(false) }
+  const put = (x: Ingredient) => { save(setAmount(a, x.id, x.start ?? ADD_AMOUNT[x.id] ?? (x.unit === 'ml' ? 200 : x.unit === 'g' ? 40 : 1))); setAdding(false) }
+  const scanned = (f: Food) => {
+    setScan(false)
+    const r = scanToShake(f, p)
+    if ('no' in r) return setSaid({ text: r.no })
+    const { ing } = r, have = a[ing.id] !== undefined
+    if (r.ours) setFood((s) => setProduct(s, ing.id, f)); else if (ing.id !== 'creatine') setFood((s) => saveOwn(s, ing))
+    if (minor && isPowder(ing) && !have && powderIn(a) > 0) return setSaid({ text: 'There is a scoop of protein powder in this shake already, and one a day is the most at your age.' })
+    if (!have) put(ing)
+    setSaid({ text: `${have ? 'Already in your shake' : 'Added'}: ${ing.name}. ${r.ours ? `Your shakes ${hide ? 'use' : 'count the numbers of'} ${f.name} from now on. ` : ''}Set how much you use above.`, ...(r.ours ? { back: ing.id } : {}) })
+  }
   const more = [...food.mine, ...INGREDIENT_LIST].filter((x) => !ADDONS.includes(x.id) && !(a[x.id] !== undefined) && canHave(x, p) && !(minor && isPowder(x) && powderIn(a) > 0)).sort(byNeed)
   const lib = useLibrary(), nav = useNavigate()
   const extra = (lib?.shakes ?? []).filter((x) => shakeFits(x, p) && !food.hidden.includes(x.id)).sort((x, y) => Number(food.likes.includes(y.id)) - Number(food.likes.includes(x.id)) || Number(!!y.pic) - Number(!!x.pic))
@@ -90,7 +104,8 @@ function Builder({ p }: { p: Profile }) {
         {rows.length === 0 && <p className="text-sm text-muted">Empty glass. Add something below, or pick a shake.</p>}
         <Button variant="ghost" size="sm" icon="plus" aria-expanded={adding} className="mt-2" onClick={() => setAdding(!adding)}>Add an ingredient</Button>
         {adding && <div className="mt-1 flex flex-wrap gap-2">{more.map((x) => <Button key={x.id} size="sm" variant="secondary" onClick={() => put(x)}>{x.name}</Button>)}</div>}
-        {(minor || !hide) && <LinkButton to="/scan" size="sm" variant="ghost">Scan the products I use</LinkButton>}
+        <Button variant="ghost" size="sm" icon="barcode" onClick={() => { setSaid(undefined); setScan(true) }}>Scan an ingredient</Button>
+        {said && <div role="status" className="rise my-2 rounded-2xl border border-accent/60 bg-accent/10 p-3 text-sm"><p className="font-semibold">{said.text}</p>{said.back && <Button size="sm" variant="secondary" className="mt-2" onClick={() => { setFood((f) => dropExact(f, said.back!)); setSaid(undefined) }}>Use the usual numbers instead</Button>}</div>}
         <OwnIngredient p={p} hide={hide} inShake={(id) => a[id] !== undefined} onAdd={put} onDrop={(id) => { if (a[id] !== undefined) { const next = { ...a }; delete next[id]; save(next) } }} />
         <p className="mb-2 mt-4 text-sm font-semibold">Extras</p>
         <div className="flex flex-wrap gap-2">
@@ -143,6 +158,7 @@ function Builder({ p }: { p: Profile }) {
         <SectionTitle>More shakes to try</SectionTitle>
         <DishGrid label="More shakes">{extra.map((x) => <DishCard key={x.id} d={x} hide={hide} onOpen={() => nav(`/shake?r=${x.id}`)} onHide={() => {}} />)}</DishGrid>
       </div>}
+      {scan && <ScanSheet title="Scan an ingredient" hide={hide} onClose={() => setScan(false)} onFood={scanned} />}
       {recipe && <DishSheet key={recipe.id} d={recipe} p={p} date={eat.date} hide={hide} onClose={() => (window.history.state?.idx > 0 ? nav(-1) : nav('/shake', { replace: true }))} />}
     </Screen>
   )

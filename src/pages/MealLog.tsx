@@ -1,22 +1,26 @@
 import { useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { FoodAllergy } from '../components/Allergy'
-import { amountOf } from '../components/food'
+import HowMuch from '../components/HowMuch'
 import Icon from '../components/Icon'
 import PickFood from '../components/PickFood'
-import { Button, Card, Chip, Field, IconButton, LinkButton, Screen, Segmented, Why, inputCls } from '../components/ui'
+import { ScanSheet } from '../components/ScanFood'
+import { Button, Card, Chip, Field, LinkButton, Screen, Segmented, Why, inputCls } from '../components/ui'
 import { aimText, minsOf, nowMins, standing } from '../lib/dayline'
 import { eaten, logMeal, newId } from '../lib/food'
 import { isTime } from '../lib/freetime'
+import { allWays, withAmount } from '../lib/howmuch'
 import { mealName, mealTotal, readMeal, type MealLine } from '../lib/mealtext'
 import { itemFrom, recipeFood } from '../lib/recipe'
 import { DEFAULT_REMIND, mealTimes } from '../lib/reminders'
 import { hhmm } from '../lib/sleep'
+import { teenLook } from '../lib/teenscan'
 import { toast } from '../lib/toast'
 import type { Profile } from '../lib/types'
 import { useEat } from '../lib/useEat'
 import { addDays, parseYmd, ymd } from '../lib/week'
 import { isComplete, useStore } from '../store'
+import type { Food } from '../data/foods'
 
 export default function MealLog() {
   const profile = useStore((s) => s.profile)
@@ -33,6 +37,7 @@ function Log({ p }: { p: Profile }) {
   const [time, setTime] = useState(() => hhmm(nowMins(new Date())))
   const [text, setText] = useState(''), [lines, setLines] = useState<MealLine[]>([])
   const [slot, setSlot] = useState<string>() // '' means extra food, undefined that we picked it from the time
+  const [scan, setScan] = useState(false), [no, setNo] = useState<string>(), [much, setMuch] = useState<number>() // the line that asks how much
   const [pick, setPick] = useState<number>(), [keep, setKeep] = useState(false), [name, setName] = useState('')
 
   // the meal closest to this time that has nothing logged in it yet
@@ -44,14 +49,17 @@ function Log({ p }: { p: Profile }) {
   // our estimate for this meal goes away when they log the real one
   const before = eaten(eat.day).kcal - (at ? eat.day.meals[at]?.kcal ?? 0 : 0), after = before + total.kcal
   const change = (k: number, l?: MealLine) => setLines((x) => (l ? x.map((y, i) => (i === k ? l : y)) : x.filter((_, i) => i !== k)))
-  const add = () => { const got = readMeal(text, own); if (!got.length) return; setLines((l) => [...l, ...got]); setText('') }
-  const ready = minor ? text.trim().length > 1 : lines.length > 0 && !open && (!keep || !!name.trim())
+  const add = () => { const got = readMeal(text, own); if (!got.length) return; setMuch(undefined); setLines((l) => [...l, ...got]); setText('') }
+  // what they pick or scan is on the list right away, and the next question is how much
+  const put = (k: number, f: Food) => { const l = { text: f.name, food: f, grams: food.usual[f.id] ?? f.grams }; if (k < 0) setLines((x) => [...x, l]); else change(k, l); setMuch(k < 0 ? lines.length : k); setPick(undefined); setScan(false); setNo(undefined) }
+  const scanned = (f: Food) => { const stop = minor ? teenLook(f, p).stop : undefined; if (stop) { setScan(false); setNo(`${f.name}: ${stop}`) } else put(-1, f) }
+  const ready = minor ? text.trim().length > 1 || lines.length > 0 : lines.length > 0 && !open && (!keep || !!name.trim())
 
   const save = () => {
     if (!ready) return
     const when = parseYmd(date); when.setMinutes(minsOf(time))
     const stamp = day === 'today' ? Math.min(Date.now(), when.getTime()) : when.getTime()
-    const what = (minor ? text.trim().replace(/\s+/g, ' ') : mealName(lines)).slice(0, 80)
+    const what = (minor ? [text.trim().replace(/\s+/g, ' '), ...lines.map((l) => withAmount(l.food!, l.grams, food.measures[l.food!.id], units))].filter(Boolean).join(', ') : mealName(lines)).slice(0, minor ? 160 : 80)
     // under 18 only the words are kept: the meal counts as a normal one and no numbers are shown
     const e = minor ? { kcal: meal?.kcal ?? 0, protein: meal?.protein ?? 0, fiber: meal?.fiber ?? 0, produce: meal?.produce ?? 0 } : total
     setFood((f) => {
@@ -71,31 +79,35 @@ function Log({ p }: { p: Profile }) {
           </Field>
           {!minor && <Button type="submit" block variant={lines.length ? 'secondary' : 'primary'} disabled={text.trim().length < 2}>Look it up</Button>}
         </form>
-        {!minor && !lines.length && <div className="mt-3 flex flex-wrap gap-2">{food.recipes.slice(0, 6).map((r) => <Chip key={r.id} on={false} onClick={() => { const f = recipeFood(r); setLines((l) => [...l, { text: r.name, food: f, grams: f.grams }]) }}>{r.name}</Chip>)}<LinkButton to="/scan" size="sm">Scan a package</LinkButton></div>}
+        {!minor && !lines.length && food.recipes.length > 0 && <div className="mt-3 flex flex-wrap gap-2">{food.recipes.slice(0, 6).map((r) => <Chip key={r.id} on={false} onClick={() => { const f = recipeFood(r); setLines((l) => [...l, { text: r.name, food: f, grams: f.grams }]) }}>{r.name}</Chip>)}</div>}
+        {!lines.length && <Button block variant="secondary" className="mt-3" icon="barcode" onClick={() => setScan(true)}>Scan a package</Button>}
+        {no && <p role="status" className="mt-3 text-sm font-semibold">{no}</p>}
       </Card>
 
-      {!minor && lines.length > 0 && (
+      {lines.length > 0 && (
         <Card className="py-2!">
           <h2 className="pt-2 font-bold">What we found</h2>
           <ul className="divide-y divide-line">
             {lines.map((l, k) => {
-              const f = l.food, step = f ? (f.grams >= 20 ? f.grams / 2 : f.grams) : 0
+              const f = l.food
               return (
                 <li key={k} className="py-2">
                   <div className="flex items-start gap-2">
-                    <button className="min-h-11 min-w-0 flex-1 text-left" onClick={() => setPick(k)}>
+                    <button className="min-h-11 min-w-0 flex-1 text-left" disabled={minor} onClick={() => setPick(k)}>
                       <span className={f ? 'block break-words font-semibold' : 'block break-words font-semibold text-accent'}>{f?.name ?? `Find "${l.text}"`}</span>
                       {(!f || l.guess) && <span className="block text-sm text-muted">{f ? `Our best guess for "${l.text}". Tap to change.` : 'Not in our list yet. Tap to look it up.'}</span>}
                       {f && <FoodAllergy food={f} />}{f && !hide && <span className="block text-sm text-muted">{Math.round((f.per.kcal * l.grams) / 100).toLocaleString()} kcal, {Math.round((f.per.protein * l.grams) / 100)} g protein</span>}
                     </button>
-                    <button aria-label={`Remove ${f?.name ?? l.text}`} className="flex size-11 shrink-0 items-center justify-center text-muted" onClick={() => change(k)}><Icon name="x" size={18} /></button>
+                    <button aria-label={`Remove ${f?.name ?? l.text}`} className="flex size-11 shrink-0 items-center justify-center text-muted" onClick={() => { change(k); setMuch(undefined) }}><Icon name="x" size={18} /></button>
                   </div>
-                  {f && <div className="mt-1 flex items-center gap-2"><IconButton icon="minus" label={`Less ${f.name}`} disabled={l.grams <= step} onClick={() => change(k, { ...l, grams: Math.max(step, l.grams - step) })} /><p className="min-w-0 flex-1 text-center text-sm font-semibold" aria-live="polite">{amountOf(f, l.grams, units)}</p><IconButton icon="plus" label={`More ${f.name}`} disabled={l.grams >= 5000} onClick={() => change(k, { ...l, grams: Math.min(5000, l.grams + step) })} /></div>}
+                  {f && (much === k ? <div className="mb-1 mt-1 rounded-2xl bg-surface2 p-3"><HowMuch food={f} grams={l.grams} onGrams={(g) => change(k, { ...l, grams: g })} /><Button size="sm" block className="mt-3" onClick={() => setMuch(undefined)}>Done</Button></div>
+                    : <button className="min-h-11 w-full text-left text-sm" onClick={() => setMuch(k)} aria-label={`How much ${f.name}`}><span className="font-semibold">{allWays(f, l.grams).slice(0, 3).join(' · ')}</span> <span className="font-semibold text-accent">Change</span></button>)}
                 </li>
               )
             })}
           </ul>
-          <Button variant="ghost" size="sm" block icon="plus" onClick={() => setPick(-1)}>Search for a food</Button>
+          {!minor && <Button variant="ghost" size="sm" block icon="plus" onClick={() => setPick(-1)}>Search for a food</Button>}
+          <Button variant="ghost" size="sm" block icon="barcode" onClick={() => setScan(true)}>Scan a package</Button>
         </Card>
       )}
 
@@ -124,7 +136,8 @@ function Log({ p }: { p: Profile }) {
       )}
       {open > 0 && <p className="text-sm text-muted">{open === 1 ? 'One thing still needs' : `${open} things still need`} a food. Tap it to look it up, or remove it.</p>}
       {(minor || lines.length > 0) && <Button size="lg" block disabled={!ready} onClick={save}>Save this meal</Button>}
-      {pick !== undefined && <PickFood key={pick} first={pick < 0 ? '' : lines[pick]?.text ?? ''} p={p} hide={hide} onClose={() => setPick(undefined)} onPick={(f) => { const l = { text: f.name, food: f, grams: food.usual[f.id] ?? f.grams }; if (pick < 0) setLines((x) => [...x, l]); else change(pick, l); setPick(undefined) }} />}
+      {pick !== undefined && <PickFood key={pick} first={pick < 0 ? '' : lines[pick]?.text ?? ''} p={p} hide={hide} onClose={() => setPick(undefined)} onPick={(f) => put(pick, f)} />}
+      {scan && <ScanSheet hide={hide} onClose={() => setScan(false)} onFood={scanned} />}
     </Screen>
   )
 }

@@ -4,6 +4,7 @@
  */
 export interface Update { n: number; name: string; /** YYYY-MM-DD */ date: string; lines: string[] }
 export const UPDATES: Update[] = [
+  { n: 46, name: 'Scan It Anywhere', date: '2026-12-23', lines: ['Scan while you log a meal, build a shake or add to a recipe.', 'Tell us how much in cups, spoons, ounces, fluid ounces, grams, milliliters or pieces.', 'A scanned peanut butter or milk counts its own numbers in your shakes.'] },
   { n: 45, name: 'Scan for Everyone', date: '2026-12-23', lines: ['Scan a food now works at every age, on Eat and on Plan.', 'Under 18 you see allergens and what a food is good for, without calories or scores.'] },
   { n: 44, name: 'Smoother Moves', date: '2026-12-23', lines: ['Every exercise animation is recorded again, with arms that bend more naturally.', 'Resistance bands are now one smooth, flat band.', 'Cable ropes hang and bend like a real rope.'] },
   { n: 43, name: 'Scan Up Front', date: '2026-12-23', lines: ['18 or older? Scan a food is now the first button on Eat, and on Plan too.', 'Point your camera at a barcode, or take a picture of the label.'] },

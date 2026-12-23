@@ -65,9 +65,9 @@ function kitchen(n: number, m: Measure): string {
   return `${v || ''}${near[1]}` ? `${v || ''}${near[1]} ${LABEL[m][whole + near[0] > 1 ? 1 : 0]}` : ''
 }
 /** The same amount in every usual measure, for people who measure in different ways. */
-export function allMeasures(x: Of, amount: number): string[] {
+export function allMeasures(x: Of, amount: number, list: Measure[] = measuresFor(x)): string[] {
   const out: string[] = []
-  for (const m of measuresFor(x)) {
+  for (const m of list) {
     const per = perMeasure(x, m)!, n = amount / per
     if (m === 'cup' ? n < 0.115 || n > 20 : m === 'tbsp' ? n < 0.24 || n > 16.5 : m === 'tsp' ? n < 0.12 || n > 6.5 : m === 'oz' ? n < 0.1 : n <= 0 || m === 'piece') continue
     const t = m === 'cup' || m === 'tbsp' || m === 'tsp' ? kitchen(n, m) : say(n, m)

@@ -3,12 +3,15 @@ import { Navigate, useLocation } from 'react-router-dom'
 import qrcode from 'qrcode-generator'
 import { FoodAllergy } from '../components/Allergy'
 import FoodSheet from '../components/FoodSheet'
-import { amountOf, kcalLine, ScoreBadge, scoreWhy, Sheet } from '../components/food'
+import { kcalLine, ScoreBadge, scoreWhy, Sheet } from '../components/food'
+import HowMuch from '../components/HowMuch'
 import Icon from '../components/Icon'
+import { ScanSheet } from '../components/ScanFood'
 import { Button, Card, Field, IconButton, LinkButton, Screen, inputCls } from '../components/ui'
 import type { Food } from '../data/foods'
 import { addEntry, addShopping, newId } from '../lib/food'
 import { byId, entryFor, searchFoods } from '../lib/foods'
+import { allWays } from '../lib/howmuch'
 import { itemFrom, readRecipe, readShared, recipeFood, shareCode, shareText, type Recipe, type RecipeItem } from '../lib/recipe'
 import type { Profile } from '../lib/types'
 import { fmtAmount } from '../lib/units'
@@ -79,10 +82,13 @@ function Mine({ p }: { p: Profile }) {
 
 /** Always shown before anything is saved. */
 function Check({ draft, p, hide, onSave, onClose }: { draft: Draft; p: Profile; hide: boolean; onSave: (r: Recipe) => void; onClose: () => void }) {
-  const { units, food, setFood } = useStore()
+  const { food, setFood } = useStore()
   const [d, setD] = useState(draft)
   const [find, setFind] = useState<string>()
-  const [q, setQ] = useState('')
+  const [q, setQ] = useState(''), [much, setMuch] = useState<string>(), [scan, setScan] = useState<string>() // the line that asks how much, and the one they scan for
+  // a scanned product keeps its own portion, so "2 tbsp" keeps working
+  const foodOf = (i: RecipeItem): Food => byId.get(i.id ?? '') ?? food.products.find((x) => x.name === i.name) ?? { ...i, id: `i${i.name}`.slice(0, 60), portion: '100 g', grams: 100 }
+  const choose = (key: string, x: Food) => { setD((y) => { const l = { key, text: x.name, unsure: false, item: itemFrom(x, y.lines.find((z) => z.key === key)?.item?.grams || x.grams) }; return { ...y, lines: y.lines.some((z) => z.key === key) ? y.lines.map((z) => (z.key === key ? l : z)) : [...y.lines, l] } }); setFind(undefined); setScan(undefined); setMuch(key) }
   const put = (key: string, l: Partial<Line> | undefined) => setD((x) => ({ ...x, lines: l ? x.lines.map((y) => (y.key === key ? { ...y, ...l } : y)) : x.lines.filter((y) => y.key !== key) }))
   const items = d.lines.flatMap((l) => l.item ?? []), open = d.lines.filter((l) => !l.item).length
   const r: Recipe = { id: d.id, name: d.name.trim(), serves: d.serves, items }, f = items.length ? recipeFood(r) : undefined
@@ -106,21 +112,25 @@ function Check({ draft, p, hide, onSave, onClose }: { draft: Draft; p: Profile; 
                 </button>
                 <button aria-label={`Remove ${l.item?.name ?? l.text}`} className="flex size-11 shrink-0 items-center justify-center text-muted" onClick={() => put(l.key, undefined)}><Icon name="x" size={18} /></button>
               </div>
-              {l.item && <label className="mt-1 flex items-center gap-2 text-sm text-muted"><input aria-label={`Grams of ${l.item.name}`} inputMode="numeric" className={`${inputCls} w-24!`} value={l.item.grams} onChange={(e) => { const g = Number(e.target.value.replace(/\D/g, '')); put(l.key, { item: { ...l.item!, grams: Math.min(50000, g) } }) }} />g{units === 'imperial' && ` (${amountOf({ ...(byId.get(l.item.id ?? '') ?? recipeFood({ ...r, items: [l.item] })), grams: 1e9 }, l.item.grams, units)})`}</label>}
+              {l.item && find !== l.key && (much === l.key ? <div className="mt-1 rounded-2xl bg-surface2 p-3"><HowMuch label="How much goes in?" most={50000} food={foodOf(l.item)} grams={l.item.grams} onGrams={(g) => put(l.key, { item: { ...l.item!, grams: g } })} /><Button size="sm" block className="mt-3" onClick={() => setMuch(undefined)}>Done</Button></div>
+                : <button className="min-h-11 w-full text-left text-sm" aria-label={`How much ${l.item.name}`} onClick={() => setMuch(l.key)}><span className="font-semibold">{allWays(foodOf(l.item), l.item.grams).slice(0, 3).join(' · ')}</span> <span className="font-semibold text-accent">Change</span></button>)}
               {find === l.key && (
                 <div className="mt-2 rounded-2xl bg-surface2 p-3">
+                  <Button size="sm" block variant="secondary" className="mb-2" icon="barcode" onClick={() => setScan(l.key)}>Scan a package</Button>
                   <input type="search" autoFocus aria-label="Find the food" placeholder="Find the food" className={inputCls} value={q} onChange={(e) => setQ(e.target.value)} />
-                  <ul className="mt-1 divide-y divide-line">{searchFoods(q, p, food.products, 6).map((x) => <li key={x.id}><button className="min-h-11 w-full py-2 text-left font-semibold" onClick={() => { put(l.key, { item: itemFrom(x, l.item?.grams || x.grams), unsure: false, text: x.name }); setFind(undefined) }}>{x.name}</button></li>)}</ul>
+                  <ul className="mt-1 divide-y divide-line">{searchFoods(q, p, food.products, 6).map((x) => <li key={x.id}><button className="min-h-11 w-full py-2 text-left font-semibold" onClick={() => choose(l.key, x)}>{x.name}</button></li>)}</ul>
                 </div>
               )}
             </li>
           ))}
         </ul>
         <Button variant="ghost" size="sm" block onClick={() => { const key = newId(); setD({ ...d, lines: [...d.lines, { key, text: 'new ingredient', unsure: true }] }); setFind(key); setQ('') }}>Add an ingredient</Button>
+        <Button variant="ghost" size="sm" block icon="barcode" onClick={() => setScan(newId())}>Scan an ingredient</Button>
       </Card>
       {(open > 0 || !d.name.trim()) && <p className="text-sm text-muted">{open > 0 ? `${open} ${open === 1 ? 'line needs' : 'lines need'} a food. Tap it to pick one, or remove it.` : 'Give it a name to save it.'}</p>}
       <Button block disabled={open > 0 || !items.length || !d.name.trim()} onClick={() => onSave(r)}>Save recipe</Button>
       {exists && (sure ? <div className="grid grid-cols-2 gap-2"><Button variant="secondary" onClick={() => setSure(false)}>Keep it</Button><Button variant="danger" onClick={() => { setFood((x) => ({ ...x, recipes: x.recipes.filter((y) => y.id !== d.id) })); onClose() }}>Yes, delete</Button></div> : <Button variant="ghost" block onClick={() => setSure(true)}>Delete this recipe</Button>)}
+      {scan && <ScanSheet title="Scan an ingredient" hide={hide} onClose={() => setScan(undefined)} onFood={(x) => choose(scan, x)} />}
     </Screen>
   )
 }

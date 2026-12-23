@@ -33,18 +33,18 @@ export function FoodRow({ food, grams, units, goal, hide, onOpen, onAdd, added }
 
 /** A full-screen page on top of the current one. Escape and the back arrow close it. */
 export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
-  const ref = useRef<HTMLHeadingElement>(null)
+  const ref = useRef<HTMLHeadingElement>(null), box = useRef<HTMLDivElement>(null)
   const close = useRef(onClose)
   useEffect(() => { close.current = onClose })
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null, old = document.body.style.overflow
     ref.current?.focus(); document.body.style.overflow = 'hidden'
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') close.current() }
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape' && [...document.querySelectorAll('[role=dialog]')].at(-1) === box.current) close.current() } // only the sheet on top
     window.addEventListener('keydown', key)
     return () => { window.removeEventListener('keydown', key); document.body.style.overflow = old; before?.focus?.() }
   }, [])
   return (
-    <div role="dialog" aria-modal="true" aria-label={title} className="fixed inset-0 z-[80] safe-x overflow-y-auto overscroll-contain bg-bg text-text">
+    <div ref={box} role="dialog" aria-modal="true" aria-label={title} className="fixed inset-0 z-[80] safe-x overflow-y-auto overscroll-contain bg-bg text-text">
       <div className="mx-auto w-full max-w-md px-4 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))]">
         <header className="mb-4 flex items-center gap-3"><IconButton icon="back" label="Close" onClick={onClose} /><h1 ref={ref} tabIndex={-1} className="min-w-0 flex-1 break-words text-xl font-extrabold leading-tight outline-none">{title}</h1></header>
         <div className="space-y-4">{children}</div>
