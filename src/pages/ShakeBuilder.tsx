@@ -94,9 +94,9 @@ function Builder({ p }: { p: Profile }) {
         <OwnIngredient p={p} hide={hide} inShake={(id) => a[id] !== undefined} onAdd={put} onDrop={(id) => { if (a[id] !== undefined) { const next = { ...a }; delete next[id]; save(next) } }} />
         <p className="mb-2 mt-4 text-sm font-semibold">Extras</p>
         <div className="flex flex-wrap gap-2">
-          {ADDONS.filter((id) => !(minor && INGREDIENTS[id].adult)).map((id) => <Chip key={id} on={!!a[id]} onClick={() => { const next = { ...a }; if (next[id]) delete next[id]; else next[id] = ADD_AMOUNT[id]; save(next) }}>{INGREDIENTS[id].name.replace(', frozen', '')} {fmtAmount(ADD_AMOUNT[id], INGREDIENTS[id].unit, id === 'creatine' ? 'metric' : units)}</Chip>)}
+          {ADDONS.filter((id) => !!a[id] || canHave(INGREDIENTS[id], p)).map((id) => <Chip key={id} on={!!a[id]} onClick={() => { const next = { ...a }; if (next[id]) delete next[id]; else next[id] = ADD_AMOUNT[id]; save(next) }}>{INGREDIENTS[id].name.replace(', frozen', '')} {fmtAmount(ADD_AMOUNT[id], INGREDIENTS[id].unit, id === 'creatine' ? 'metric' : units)}</Chip>)}
         </div>
-        {!minor && <Why label="About creatine">Creatine helps you get a few more reps, and 5 g a day is the usual amount. It adds no calories. Skip it if you have kidney problems, and ask your doctor if you are not sure.</Why>}
+        {canHave(INGREDIENTS.creatine, p) && <Why label="About creatine">Creatine helps you get a few more reps, and 5 g a day is the usual amount. It adds no calories. Skip it if you have kidney problems, and ask your doctor if you are not sure.</Why>}
       </Card>
 
       {!atTop && msg && <p role="status" className="rounded-2xl border border-accent/60 bg-accent/10 p-3 text-sm font-semibold">{msg}</p>}

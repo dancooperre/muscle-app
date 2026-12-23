@@ -22,6 +22,7 @@ export default function Credits() {
       <Card><h2 className="font-bold">Food score and Daily Fuel</h2><p className="mt-1 text-sm text-muted">Our own formulas, made for building muscle. They are a guide, not medical advice.</p></Card>
       <Card><h2 className="font-bold">Letters</h2><p className="mt-1 text-sm text-muted"><A href="https://rsms.me/inter/">Inter</A>, <A href="https://fonts.google.com/specimen/Nunito">Nunito</A>, <A href="https://fonts.google.com/specimen/Archivo">Archivo</A> and <A href="https://www.brailleinstitute.org/freefont/">Atkinson Hyperlegible Next</A> by the Braille Institute, all under the SIL Open Font License.</p></Card>
       <Card><h2 className="font-bold">Barcode reader and QR codes</h2><p className="mt-1 text-sm text-muted"><A href="https://github.com/Sec-ant/barcode-detector">barcode-detector</A> and <A href="https://github.com/Sec-ant/zxing-wasm">zxing-wasm</A> (MIT), built on <A href="https://github.com/zxing-cpp/zxing-cpp">ZXing-C++</A> (Apache 2.0), and <A href="https://github.com/kazuhikoarase/qrcode-generator">qrcode-generator</A> (MIT).</p></Card>
+      <LinkButton to="/checks" block>Rules and monthly checks</LinkButton>
     </Screen>
   )
 }

@@ -1,3 +1,4 @@
+import { AGES } from './rules'
 import { ALSO, FOODS, type Food, type FoodCat, type Nutri } from '../data/foods'
 import { safeFor } from './allergens'
 import type { FoodEntry } from './food'
@@ -11,8 +12,8 @@ const lower = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\
 export const words = (s: string): string[] => lower(s).split(/[^a-z0-9%]+/).filter(Boolean)
 export const stemWord = (w: string) => (w.length > 3 ? w.replace(/(?:ies|y)$/, 'i').replace(/(?:oes|es|s)$/, '') : w)
 
-/** Alcohol is only ever shown to people who are 21 or older. */
-export const canDrink = (p: Eater): boolean => p.age !== undefined && p.age >= 21
+/** Alcohol is only ever shown to people who are old enough. */
+export const canDrink = (p: Eater): boolean => p.age !== undefined && p.age >= AGES.alcohol
 const PLANT = /soy milk|almond milk|almond butter|peanut butter|coconut|cream of wheat/i
 const DAIRY = /cheese|milk|yogurt|butter\b|cream|whey|kefir|ricotta|feta|mozzarella|parmesan|pizza|lasagna|quesadilla|half and half|pudding|chocolate cake|ranch|caesar|croissant/i
 export const hasDairy = (f: Pick<Food, 'name' | 'cat'>): boolean => !PLANT.test(f.name) && (f.cat === 'dairy' || DAIRY.test(f.name))

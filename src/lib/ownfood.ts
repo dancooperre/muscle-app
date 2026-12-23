@@ -3,6 +3,7 @@ import { INGREDIENTS, INGREDIENT_LIST, OWN, type Amounts, type Ingredient } from
 import { hasDairy, isLiquid, produceIn, searchFoods, stemWord, words } from './foods'
 import { blockedBy, listed, safeFor } from './allergens'
 import { readNumber } from './measure'
+import { AGES, isStopped, oldEnough } from './rules'
 import { canHave, isMinor, setAmount, teenPowderOn } from './shakes'
 import type { Profile } from './types'
 
@@ -29,7 +30,7 @@ export type Verdict =
 /** Supplements, caffeine and dangerous things in a sentence they typed. Undefined when it is fine for their age. */
 export function warnAbout(text: string, p: Partial<Profile>): string | undefined {
   if (DANGER.test(text)) return 'Please do not use this. It can seriously harm your health.'
-  if (isMinor(p) && (SUPPLEMENT.test(text) || CAFFEINE.test(text))) return 'Leave out supplements and caffeine until you are 18. Food, training and sleep do the job.'
+  if ((!oldEnough(p.age, 'creatine') && SUPPLEMENT.test(text)) || (!oldEnough(p.age, 'caffeine') && CAFFEINE.test(text))) return `Leave out supplements and caffeine until you are ${Math.max(AGES.creatine, AGES.caffeine)}. Food, training and sleep do the job.`
   return undefined
 }
 
@@ -45,11 +46,12 @@ export function judge(text: string, p: Partial<Profile>, products: Food[] = []):
   const name = tidy(text), young = isMinor(p), same = safeFor('Milk, yogurt and peanut butter', p) ? 'Milk, yogurt and peanut butter do the same job.' : 'Normal food does the same job.'
   if (name.length < 2) return undefined
   if (DANGER.test(name)) return { kind: 'no', why: 'We can not add this. It can seriously harm your health, and it is not food.' }
-  if (ALCOHOL.test(name) && !(p.age !== undefined && p.age >= 21)) return { kind: 'no', why: 'We leave alcohol out. It also slows muscle building after training.' }
+  if (isStopped(name)) return { kind: 'no', why: 'We stopped using this one, because of a new law, a recall or new health advice.' }
+  if (ALCOHOL.test(name) && !(p.age !== undefined && p.age >= AGES.alcohol)) return { kind: 'no', why: 'We leave alcohol out. It also slows muscle building after training.' }
   if (RAW_EGG.test(name) && !/pasteuri[sz]ed|carton|powder/i.test(name)) return { kind: 'no', why: 'Raw egg in a shake can make you sick. Eat your eggs cooked, or type "pasteurized egg whites" from a carton.' }
   if (young && POWDER.test(name) && !teenPowderOn(p)) return { kind: 'no', why: (p.age ?? 0) >= 14 ? 'Protein powder is off at your age unless you turn it on, on the Eat tab, with a parent. ' + same : 'Protein powder is not for your age. ' + same }
   if (young && POWDER.test(name)) { const x = ours(name) ?? INGREDIENTS.whey; if (canHave(x, p)) return { kind: 'have', ing: x }; return { kind: 'no', why: 'Use the protein powder in our list, one scoop a day.' } }
-  if (young && (SUPPLEMENT.test(name) || CAFFEINE.test(name))) return { kind: 'no', why: 'This one is for 18 and older, so we did not add it. You grow and build muscle well on food, training and sleep.' }
+  if ((!oldEnough(p.age, 'creatine') && SUPPLEMENT.test(name)) || (!oldEnough(p.age, 'caffeine') && CAFFEINE.test(name))) return { kind: 'no', why: 'This one is for older people, so we did not add it. You grow and build muscle well on food, training and sleep.' }
   const own = ours(name)
   const bad = own ? blockedBy(own.name, p, own.has) : []
   if (own && bad.length) return { kind: 'no', why: `${own.name} may have ${listed(bad)}, so we left it out.` }

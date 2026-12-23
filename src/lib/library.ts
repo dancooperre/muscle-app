@@ -1,3 +1,4 @@
+import { AGES, STOPPED } from './rules'
 import { modeOf, type Item, type LibShake, type Meal } from '../data/library'
 import { hasAllergy, namedIn, safeFor } from './allergens'
 import { matchFood } from './recipe'
@@ -30,7 +31,7 @@ function disliked(d: Pick<Meal, 'name' | 'items' | 'lines' | 'contains'>, p: Eat
   return dislikesAny(p.dislikes, [...w, ...pairs, ...d.contains.flatMap((c) => ALSO_CALLED[c] ?? [c])])
 }
 /** An allergy leaves out the whole recipe, also when one ingredient could be swapped: that is the safe choice. */
-export const allergySafe = (d: Pick<Meal, 'name' | 'items' | 'lines' | 'contains' | 'steps'>, p: Eater): boolean => !hasAllergy(p) || safeFor([d.name, ...(d.items?.map((i) => i[0]) ?? []), ...(d.lines ?? [])].join(' ; '), p, [...d.contains, ...namedIn(d.steps.join(' '))])
+export const allergySafe = (d: Pick<Meal, 'name' | 'items' | 'lines' | 'contains' | 'steps'>, p: Eater): boolean => (!hasAllergy(p) && !STOPPED.length) || safeFor([d.name, ...(d.items?.map((i) => i[0]) ?? []), ...(d.lines ?? [])].join(' ; '), p, [...d.contains, ...namedIn(d.steps.join(' '))])
 const POWDER = /protein powder|creatine/i
 /** Swaps to show this person. Under 18 never one with protein powder, and never one they are allergic to. */
 export const swapsFor = (list: string[], p: Eater): string[] => list.filter((s) => !(isMinor(p) && POWDER.test(s)) && safeFor(s.split(' → ')[1] ?? '', p))
@@ -44,7 +45,7 @@ const BANDS: [string, number, number][] = [['9-13', 9, 13], ['14-18', 14, 18], [
 /** Shakes made for this age. Creatine, powder and caffeine are for adults only, whatever the list says. */
 export function shakeFits(s: LibShake, p: Eater): boolean {
   const age = p.age ?? 0
-  if (age < 18 && (s.creatine || s.powder || s.caffeine)) return false
+  if ((s.creatine && age < AGES.creatine) || (s.caffeine && age < AGES.caffeine) || (s.powder && age < 18)) return false
   if (!s.ages.some((b) => { const x = BANDS.find((y) => y[0] === b); return !!x && age >= (x[0] === '19-50' ? 18 : x[1]) && age <= x[2] })) return false
   if (disliked(s, p) || !allergySafe(s, p)) return false
   return !p.dairyFree || !s.contains.includes('dairy') || (s.dairyFree.length > 0 && swapsFor(s.dairyFree, p).length === s.dairyFree.length)

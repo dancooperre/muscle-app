@@ -22,6 +22,7 @@ const MyPlan = lazy(() => import('./pages/MyPlan'))
 const Eat = lazy(() => import('./pages/Eat'))
 const ShakeBuilder = lazy(() => import('./pages/ShakeBuilder'))
 const Shopping = lazy(() => import('./pages/Shopping'))
+const Checks = lazy(() => import('./pages/Checks'))
 const MealLog = lazy(() => import('./pages/MealLog'))
 const Log = lazy(() => import('./pages/Log'))
 const Scan = lazy(() => import('./pages/Scan'))
@@ -69,6 +70,7 @@ function Shell() {
         <Route path="/eat" element={<Eat />} />
         <Route path="/shake" element={<ShakeBuilder />} />
         <Route path="/shopping" element={<Shopping />} />
+        <Route path="/checks" element={<Checks />} />
         <Route path="/meal" element={<MealLog />} />
         <Route path="/log" element={<Log />} />
         <Route path="/scan" element={<Scan />} />

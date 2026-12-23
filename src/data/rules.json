@@ -1,0 +1,10 @@
+{
+  "how": "Edit a number or a list here and save it on the main branch. Tests check it, and the site updates itself. Ages can only be made stricter: a test stops anything below 18, 14, 18 and 21.",
+  "reviewed": "2026-12-23",
+  "ages": { "creatine": 18, "proteinPowder": 14, "caffeine": 18, "alcohol": 21 },
+  "stopped": [],
+  "laws": [
+    { "place": "New York", "from": "2024-04-22", "what": "Shops may not sell weight loss or muscle building supplements to anyone under 18. Protein powder is exempt.", "url": "https://www.nysenate.gov/legislation/laws/GBS/391-OO" },
+    { "place": "California", "from": "2027-01-01", "what": "Shops may not sell weight loss or muscle building supplements, such as creatine, to anyone under 18, and must check ID.", "url": "https://www.ktvu.com/news/california-minors-banned-from-buying-creatine-fitness-supplments-2027" }
+  ]
+}

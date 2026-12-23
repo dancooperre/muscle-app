@@ -1,0 +1,15 @@
+{
+  "bills": { "name": "New state and federal bills", "from": "LegiScan", "site": "https://legiscan.com",
+    "searches": ["creatine", "\"dietary supplements\" AND minors", "\"muscle building\" AND supplements", "\"energy drinks\" AND minors", "\"food allergen\" AND label"],
+    "about": "creatine|supplement|muscle|weight loss|weight-loss|diet pill|energy drink|caffeine|allergen|protein powder" },
+  "rules": { "name": "FDA rules", "from": "Federal Register", "site": "https://www.federalregister.gov",
+    "searches": ["\"dietary supplements\"", "\"food allergen\"", "caffeine", "creatine"],
+    "about": "supplement|allergen|caffeine|creatine|protein|label" },
+  "recalls": { "name": "Food recalls", "from": "openFDA", "site": "https://open.fda.gov",
+    "searches": ["creatine", "protein powder", "whey", "casein", "peanut butter", "almond butter", "hemp hearts"] },
+  "pages": [
+    { "id": "ny-law", "name": "New York law on supplements and minors", "url": "https://www.nysenate.gov/legislation/laws/GBS/391-OO", "keep": "eighteen|protein powder|muscle building" },
+    { "id": "fda-allergens", "name": "FDA list of major allergens", "url": "https://www.fda.gov/food/nutrition-food-labeling-and-critical-foods/food-allergies", "keep": "major food allergen|sesame" },
+    { "id": "fda-caffeine", "name": "FDA advice on caffeine", "url": "https://www.fda.gov/consumers/consumer-updates/spilling-beans-how-much-caffeine-too-much", "keep": "400 milligrams|teens|children" }
+  ]
+}

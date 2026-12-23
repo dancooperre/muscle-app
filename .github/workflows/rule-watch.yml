@@ -1,0 +1,50 @@
+name: Monthly law and ingredient check
+# Looks for new laws, FDA rules and recalls, and opens a note when there is something to read. It never changes a rule of the app.
+on:
+  schedule:
+    - cron: '23 14 1-7 * *' # the first 7 days of the month, and only the Sunday goes on
+  workflow_dispatch:
+permissions:
+  contents: write
+  issues: write
+  actions: write
+concurrency: rule-watch
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - id: day
+        run: if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ "$(date -u +%u)" = "7" ]; then echo "go=yes" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.day.outputs.go
+        uses: actions/checkout@v4
+      - if: steps.day.outputs.go
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - if: steps.day.outputs.go
+        run: node tools/watch/run.mjs public/checks.json "$RUNNER_TEMP/note.md"
+        env:
+          LEGISCAN_KEY: ${{ secrets.LEGISCAN_KEY }}
+      - name: Save the result and put it on the site
+        if: steps.day.outputs.go
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/checks.json
+          git diff --cached --quiet || git commit -m "Monthly law and ingredient check"
+          for i in 1 2 3; do git pull --rebase origin main && git push origin HEAD:main && break; sleep 10; done
+          gh workflow run pages.yml --ref main
+      - name: Open a note when there is something to read
+        if: steps.day.outputs.go
+        run: |
+          [ -f "$RUNNER_TEMP/note.md" ] || exit 0
+          gh label create rule-check --color B3F23C --description "Found by the monthly check" 2>/dev/null || true
+          gh issue create --title "Monthly check: something to read ($(date -u +%Y-%m-%d))" --label rule-check --assignee "$GITHUB_REPOSITORY_OWNER" --body-file "$RUNNER_TEMP/note.md"
+      - name: Keep the schedule on
+        # GitHub switches a schedule off after 60 quiet days. Switching it on again starts the count over.
+        if: always()
+        run: gh workflow enable rule-watch.yml

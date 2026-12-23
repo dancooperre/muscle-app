@@ -1,16 +1,17 @@
 # Build status
 
-Everything in CLAUDE.md, steps 1 to 9, is built and live. December 22, 2026, update 36.
+Everything in CLAUDE.md, steps 1 to 9, is built and live. December 23, 2026, update 42. What runs by itself and what needs a person is in RUNNING.md.
 
 ## Needs a decision or an account
 
 1. **Reminders with the app closed**: a Cloudflare account and an OK to put the reminder server online. Steps in server/README.md. Also needed for encouraging messages every hour or two.
 2. **Google Calendar**: a Google Cloud client ID, saved as the repository variable `VITE_GOOGLE_CLIENT_ID`. Then ask Google to verify the app.
-3. **Teen version**: a sports dietitian or pediatrician checks calories, protein, powder and wording before launch.
-4. **The app's real name**.
-5. **Where feedback notes should go**. Until then people choose themselves who they share a note with.
-6. **Photos of food without a label**: a paid AI service and a small server.
-7. **Watches and rings**: a developer account with each maker, and a server. Apple Health needs a real iPhone app.
+3. **Bills of all 50 states in the monthly check**: a free LegiScan key, saved as the repository secret `LEGISCAN_KEY`.
+4. **Teen version**: a sports dietitian or pediatrician checks calories, protein, powder and wording before launch.
+5. **The app's real name**.
+6. **Where feedback notes should go**. Until then people choose themselves who they share a note with.
+7. **Photos of food without a label**: a paid AI service and a small server.
+8. **Watches and rings**: a developer account with each maker, and a server. Apple Health needs a real iPhone app.
 
 ## Needs a person or a real phone
 

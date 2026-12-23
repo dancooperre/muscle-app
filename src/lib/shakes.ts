@@ -1,5 +1,6 @@
 import { INGREDIENTS, SHAKES, type Amounts, type Ingredient } from '../data/shakes'
 import { allergensIn, avoids, avoidText, hasAllergy, safeFor } from './allergens'
+import { AGES, oldEnough } from './rules'
 import type { Profile } from './types'
 
 export interface Macros { kcal: number; protein: number; carbs: number; fat: number; fiber: number; fruit: number }
@@ -15,7 +16,7 @@ export function totals(a: Amounts): Macros {
 type Eater = Partial<Pick<Profile, 'dairyFree' | 'dislikes' | 'age' | 'appetite' | 'budget' | 'goal' | 'level' | 'teenPowder' | 'allergies' | 'allergyOther'>>
 export const isMinor = (p: Eater): boolean => p.age !== undefined && p.age < 18
 /** Plain protein powder is off under 18. From 14 a teen can switch it on: one scoop a day, inside the protein goal. */
-export const TEEN_POWDER_AGE = 14
+export const TEEN_POWDER_AGE = AGES.proteinPowder
 export const canAskPowder = (p: Eater): boolean => isMinor(p) && p.age! >= TEEN_POWDER_AGE
 export const teenPowderOn = (p: Eater): boolean => canAskPowder(p) && p.teenPowder === true
 export const isPowder = (x: Ingredient): boolean => x.teenMax !== undefined
@@ -30,7 +31,7 @@ const wordsOf = (dislikes = ''): string[] => dislikes.toLowerCase().split(/[,;\n
 const stem = (w: string) => w.replace(/(ies)$/, 'y').replace(/(es|s)$/, '')
 export const dislikesAny = (dislikes: string | undefined, words: string[]): boolean => wordsOf(dislikes).some((d) => words.some((w) => stem(w) === stem(d)))
 /** False when they cannot have it (an allergy, dairy, powders under 18) or said they dislike it. */
-export const canHave = (x: Ingredient, p: Eater): boolean => !(p.dairyFree && x.dairy) && !(x.adult && isMinor(p) && !(isPowder(x) && teenPowderOn(p))) && !dislikesAny(p.dislikes, x.words) && safeFor(x.name, p, x.has)
+export const canHave = (x: Ingredient, p: Eater): boolean => !(p.dairyFree && x.dairy) && !(x.adult && (isPowder(x) ? isMinor(p) && !teenPowderOn(p) : !oldEnough(p.age, 'creatine'))) && !dislikesAny(p.dislikes, x.words) && safeFor(x.name, p, x.has)
 
 const snap = (x: Ingredient, n: number) => Math.min(x.max, Math.max(0, Math.round(n / x.step) * x.step))
 export const setAmount = (a: Amounts, id: string, n: number): Amounts => { const x = INGREDIENTS[id]; return x && Number.isFinite(n) ? { ...a, [id]: snap(x, n) } : a }

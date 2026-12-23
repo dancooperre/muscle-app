@@ -3,7 +3,7 @@ import Icon from './Icon'
 import { TABS } from '../data/tabs'
 
 /** Pages that belong to a tab without being its first page. */
-const UNDER: Record<string, string> = { '/shake': '/eat', '/shopping': '/eat', '/log': '/eat', '/meal': '/eat', '/scan': '/eat', '/compare': '/eat', '/recipes': '/eat', '/ahead': '/eat', '/credits': '/more', '/help': '/more', '/answers': '/more', '/checkin': '/plan', '/mine': '/workout', '/body': '/progress' }
+const UNDER: Record<string, string> = { '/shake': '/eat', '/shopping': '/eat', '/log': '/eat', '/meal': '/eat', '/scan': '/eat', '/compare': '/eat', '/recipes': '/eat', '/ahead': '/eat', '/credits': '/more', '/checks': '/more', '/help': '/more', '/answers': '/more', '/checkin': '/plan', '/mine': '/workout', '/body': '/progress' }
 
 export default function TabBar() {
   const { pathname } = useLocation()

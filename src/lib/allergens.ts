@@ -1,3 +1,4 @@
+import { isStopped } from './rules'
 import type { Profile } from './types'
 
 // Food allergies. Every food, ingredient, recipe and shake goes through `blockedBy` before the app suggests it.
@@ -209,7 +210,7 @@ export function blockedBy(text: string, p: Allergic, tags: readonly string[] = [
   for (const t of readTyped(p.allergyOther)) if (t.words.some((w) => hasWords(list, w)) && !out.includes(t.text.toLowerCase()) && !t.ids.some((x) => out.includes(ALLERGENS[x].has))) out.push(t.text.toLowerCase())
   return [...new Set(out)]
 }
-export const safeFor = (text: string, p: Allergic, tags?: readonly string[]): boolean => blockedBy(text, p, tags).length === 0
+export const safeFor = (text: string, p: Allergic, tags?: readonly string[]): boolean => !isStopped(text) && blockedBy(text, p, tags).length === 0
 /** Tips without the ones that name something they can not have. */
 export const safeLines = (lines: readonly string[], p: Allergic): string[] => lines.filter((x) => safeFor(x, p))
 export const listed = (xs: readonly string[]): string => (xs.length < 2 ? xs[0] ?? '' : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`)
