@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { readCode } from '../lib/barcode'
+import { codeInText } from '../lib/barcode'
 import { isFull, isLabel, namesOn, readLabel, together, type Label } from '../lib/labelread'
 import { Button } from './ui'
 
 export type PhotoResult = { kind: 'code'; code: string } | { kind: 'label'; label: Label } | { kind: 'name'; name: string }
-const TROUBLE = { numbers: 'We could not find the numbers. Get the whole nutrition facts box in the picture, close up and in good light.', empty: 'We could not read that one. Go closer, hold the phone flat above it, and use good light.', failed: 'The label reader could not be loaded. Check your internet and try again.', picture: 'This picture could not be opened. Try another one.' }
+const TROUBLE = { numbers: 'We could not find the numbers. Get the whole nutrition facts box in the picture, close up and in good light.', empty: 'We could not read that one. Fill the picture with the bars or the label, hold still, and use good light.', failed: 'The label reader could not be loaded. Check your internet and try again.', picture: 'This picture could not be opened. Try another one.' }
 
 /** One photo of a pack. We look for a barcode first, then for the numbers on the label, then for the name on the front. */
 export default function PhotoRead({ onResult, start, facts }: { onResult: (r: PhotoResult) => void; start?: () => void; /** only the nutrition facts count: a barcode on the same picture is passed over */ facts?: boolean }) {
@@ -19,9 +19,9 @@ export default function PhotoRead({ onResult, start, facts }: { onResult: (r: Ph
     let img: ImageBitmap | undefined
     try {
       try { img = await createImageBitmap(file, { imageOrientation: 'from-image' }) } catch { return end(undefined, 'picture') }
-      const m = await import('../lib/ocr'), pic = m.toGrey(img)
-      const seen = facts ? undefined : await m.codeOn(pic), code = seen && seen.format !== 'qr_code' ? readCode(seen.text) : undefined
+      const code = facts ? undefined : await (await import('../lib/codephoto')).codeOnPhoto(img)
       if (code) return end({ kind: 'code', code })
+      const m = await import('../lib/ocr'), pic = m.toGrey(img)
       const tell = (x: number) => { if (here.current) setPart(x) }
       const first = await m.readWords(pic, tell), reads = [readLabel(first.text)]
       // the numbers matter, so a label is read again in other ways until it adds up
@@ -32,6 +32,8 @@ export default function PhotoRead({ onResult, start, facts }: { onResult: (r: Ph
       const label = together(reads)
       if (isLabel(label)) return end({ kind: 'label', label })
       if (facts) return end(undefined, 'numbers')
+      const under = codeInText(first.text)
+      if (under) return end({ kind: 'code', code: under })
       const name = namesOn(first.words)
       end(name ? { kind: 'name', name } : undefined, 'empty')
     } catch { end(undefined, 'failed') } finally { img?.close() }

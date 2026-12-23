@@ -233,6 +233,35 @@ test('a shake gets a name, and one tap has it again', async ({ page }) => {
   await fits(page)
 })
 
+/** A photo of a made-up pack on a table: 12 megapixels, a small barcode, held a little crooked, with uneven light. */
+const packPhoto = (page: Page, code: string) => page.evaluate((c) => {
+  const L = ['0001101', '0011001', '0010011', '0111101', '0100011', '0110001', '0101111', '0111011', '0110111', '0001011']
+  const flip = (t: string) => t.replace(/./g, (x) => (x === '0' ? '1' : '0')), back = (t: string) => [...t].reverse().join('')
+  const kinds = ['LLLLLL', 'LLGLGG', 'LLGGLG', 'LLGGGL', 'LGLLGG', 'LGGLLG', 'LGGGLL', 'LGLGLG', 'LGLGGL', 'LGGLGL'][Number(c[0])]
+  const bars = `101${[...c.slice(1, 7)].map((d, k) => (kinds[k] === 'L' ? L[+d] : back(flip(L[+d])))).join('')}01010${[...c.slice(7)].map((d) => flip(L[+d])).join('')}101`
+  const v = document.createElement('canvas'); v.width = 4000; v.height = 3000
+  const x = v.getContext('2d')!, g = x.createLinearGradient(0, 0, 4000, 3000)
+  x.fillStyle = '#8a7358'; x.fillRect(0, 0, 4000, 3000)
+  x.translate(2300, 1700); x.rotate(0.12)
+  x.fillStyle = '#c23b2e'; x.fillRect(-1300, -1000, 2600, 2100); x.fillStyle = '#fff'; x.font = 'bold 260px sans-serif'; x.fillText('Oat bites', -1100, -600)
+  x.fillRect(300, 300, 760, 420); x.fillStyle = '#1b1b1b'
+  ;[...bars].forEach((b, k) => { if (b === '1') x.fillRect(395 + k * 6, 340, 6, 270) })
+  x.font = '60px sans-serif'; x.fillText(`${c[0]} ${c.slice(1, 7)} ${c.slice(7)}`, 420, 680)
+  x.setTransform(1, 0, 0, 1, 0, 0); g.addColorStop(0, 'rgba(255,255,255,.25)'); g.addColorStop(1, 'rgba(0,0,0,.45)'); x.fillStyle = g; x.fillRect(0, 0, 4000, 3000)
+  return v.toDataURL('image/jpeg', 0.8).split(',')[1]
+}, code)
+
+test('a barcode in a chosen photo is read, and the food is found', async ({ page }) => {
+  await open(page, '/scan', {})
+  const asked: string[] = []
+  await page.route('**/world.openfoodfacts.org/**', (r) => { asked.push(r.request().url()); return r.fulfill({ json: { product: { product_name: 'Oat bites', nutriments: { 'energy-kcal_100g': 400, proteins_100g: 12, carbohydrates_100g: 60, fat_100g: 11 } } } }) })
+  const photo = Buffer.from(await packPhoto(page, '3017620422003'), 'base64')
+  await page.getByLabel('Choose a picture', { exact: true }).setInputFiles({ name: 'photo.jpg', mimeType: 'image/jpeg', buffer: photo })
+  await expect(page.getByRole('dialog', { name: 'Oat bites' })).toBeVisible({ timeout: 20000 })
+  expect(asked).toHaveLength(1)
+  expect(asked[0]).toContain('/3017620422003?')
+})
+
 test('a form check reads the video on the phone and sends nothing', async ({ page, browserName }) => {
   test.skip(browserName === 'webkit', 'Playwright has no video support in WebKit on Linux. TESTING.md covers it on a real iPhone.')
   test.setTimeout(90000)

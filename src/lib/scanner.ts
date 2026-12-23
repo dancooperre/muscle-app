@@ -5,16 +5,36 @@ export interface Reader { read: (v: HTMLVideoElement | ImageBitmapSource) => Pro
 interface Detector { detect: (v: ImageBitmapSource) => Promise<{ rawValue: string; format: string }[]> }
 type DetectorClass = { new (o: { formats: string[] }): Detector; getSupportedFormats: () => Promise<string[]> }
 
-/** The phone's own reader when it has one, otherwise a library that is only downloaded now. */
-export async function openReader(): Promise<Reader> {
+type All = (v: HTMLVideoElement | ImageBitmapSource) => Promise<Seen[]>
+const all = (d: Detector): All => async (v) => (await d.detect(v)).map((x) => ({ text: x.rawValue, format: x.format }))
+/** The phone's own reader, when it has one that knows every kind we need. */
+export async function ownReader(): Promise<All | undefined> {
   const own = (globalThis as { BarcodeDetector?: DetectorClass }).BarcodeDetector
-  let d: Detector | undefined
   try {
-    if (own) { const can = await own.getSupportedFormats(); if (FORMATS.every((f) => can.includes(f))) d = new own({ formats: [...FORMATS] }) }
+    if (own) { const can = await own.getSupportedFormats(); if (FORMATS.every((f) => can.includes(f))) return all(new own({ formats: [...FORMATS] })) }
   } catch { /* use the library */ }
-  d ??= await (await import('./zxing')).makeDetector([...FORMATS])
-  const reader = d
-  return { read: async (v) => { const x = (await reader.detect(v))[0]; return x && { text: x.rawValue, format: x.format } } }
+  return undefined
+}
+/** Our own reader, only downloaded when it is needed. */
+let lib: Promise<All> | undefined
+export const library = (): Promise<All> => (lib ??= import('./zxing').then((m) => m.makeDetector([...FORMATS])).then((d) => all(d as Detector)).catch((e: unknown) => { lib = undefined; throw e }))
+
+/** A barcode before a QR code, because many packs have both. */
+const best = (l: Seen[]): Seen | undefined => l.find((x) => x.format !== 'qr_code') ?? l[0]
+/** After this many looks without a result the phone's own reader takes turns with ours. */
+const PATIENCE = 15
+/** For the camera. */
+export async function openReader(): Promise<Reader> {
+  const own = await ownReader()
+  if (!own) { const read = await library(); return { read: async (v) => best(await read(v)) } }
+  let looks = 0, broken = false
+  return {
+    read: async (v) => {
+      looks++
+      if (!broken && (looks <= PATIENCE || looks % 2)) try { return best(await own(v)) } catch { broken = true }
+      return best(await (await library())(v))
+    },
+  }
 }
 
 export type CameraError = 'denied' | 'none' | 'failed'

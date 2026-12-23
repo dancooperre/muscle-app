@@ -9,6 +9,11 @@ export function readCode(text: string): string | undefined {
   if (d.length === 8 && /^[01]/.test(d)) { const a = expandE(d); return checkDigit(a) ? a : undefined }
   return [12, 13, 14].includes(d.length) && checkDigit(d) ? d : undefined
 }
+/** The number under the bars, read as words from a photo where the bars themselves could not be read. */
+export function codeInText(text: string): string | undefined {
+  for (const l of text.split('\n')) for (const m of l.matchAll(/(?<![\d-])\d(?:[ ]{0,3}\d){11,12}(?![\d-])/g)) { const c = readCode(m[0]); if (c && !/^(\d)\1+$/.test(c)) return c }
+  return undefined
+}
 /** The short UPC-E code on small packs, written out as the full UPC-A number it stands for. */
 export function expandE(e: string): string {
   const [n, a, b, c, d, f, x, k] = e

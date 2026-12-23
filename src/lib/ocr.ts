@@ -1,6 +1,5 @@
 import type { Worker } from 'tesseract.js'
 import type { Seen } from './labelread'
-import type { Seen as Code } from './scanner'
 
 /** Reads the words on a photo, on the phone itself. The photo is never saved or sent. The reader (about 7 MB) comes from our own site the first time. */
 const at = (p: string) => new URL(`${import.meta.env.BASE_URL}ocr/${p}`, document.baseURI).href
@@ -71,8 +70,4 @@ export async function readWords(pic: HTMLCanvasElement, onPart: (part: number) =
   const { data } = await w.recognize(pic, { rotateAuto: !block }, { text: true, blocks: true })
   const words = (data.blocks ?? []).flatMap((b) => b.paragraphs.flatMap((q) => q.lines.flatMap((l) => l.words.map((x) => ({ text: x.text, height: x.bbox.y1 - x.bbox.y0, sure: x.confidence })))))
   return { text: data.text, words }
-}
-/** A barcode somewhere on the same photo. */
-export async function codeOn(pic: ImageBitmapSource): Promise<Code | undefined> {
-  try { const { openReader } = await import('./scanner'); return await (await openReader()).read(pic) } catch { return undefined }
 }
