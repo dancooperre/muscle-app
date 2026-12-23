@@ -3,6 +3,7 @@ import Toast from './components/Toast'
 import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import ErrorBoundary from './components/ErrorBoundary'
 import TabBar from './components/TabBar'
+import FixedCard from './components/FixedCard'
 import { UpdateBanner } from './components/UpdateApp'
 import Home from './pages/Home'
 import Quiz from './pages/Quiz'
@@ -58,7 +59,7 @@ function Shell() {
   const showTabs = pathname !== '/' && pathname !== '/quiz'
   return (
     <>
-      {pathname !== '/quiz' && <UpdateBanner />}
+      {pathname !== '/quiz' && <><UpdateBanner /><FixedCard /></>}
       <Suspense fallback={null}>
       <Routes>
         <Route path="/" element={<Home />} />

@@ -19,7 +19,7 @@ The rule: once the site is live, nothing in it waits for Claude. Claude is only 
 | --- | --- | --- |
 | Reading what the monthly check found | Up to once a month, a few minutes | GitHub opens a note with links and steps, and can email it. The app keeps the strict rule until you change it. |
 | Changing an age or stopping an ingredient | When a law or recall asks for it | Edit `src/data/rules.json` on github.com, also on a phone. Save on `main`. |
-| Notes people send about the app | As they come | You read them. Where they should go is still open. |
+| Notes people send about the app | As they come | You read them. Where they should go is still open. When one is fixed, add its code and one line to `src/data/fixed.json` on github.com. The person who wrote it is told by their own phone, and the note leaves their list. |
 | A YouTube how-to that was removed | Now and then | The app shows its written steps instead. A new link is a small update. |
 | A big change in iPhones, Android or a service we use | Rarely | An update, with Claude or a developer. |
 
