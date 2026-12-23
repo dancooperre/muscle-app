@@ -71,7 +71,7 @@ export default function QuizGroup({ screen, label, onDone }: { screen: QuizScree
     for (const m of members) {
       const saved = 'key' in m ? profile[m.key as keyof Profile] : undefined
       if (m.kind === 'choice') out[m.id] = toStr(m, saved) ?? (m.key === 'phone' ? detectPhone() : DEFAULTS[m.id])
-      else if (m.kind === 'multi') out[m.id] = (saved as string[] | undefined) ?? []
+      else if (m.kind === 'multi') out[m.id] = (saved as string[] | undefined) ?? (m.id === 'trainTimes' ? ['any'] : [])
       else if (m.kind === 'weekdays') out[m.id] = (saved as number[] | undefined) ?? ALL_DAYS
       else if (m.kind === 'birth') out[m.id] = (saved as string | undefined) ?? (profile.age !== undefined ? 'keep' : '')
       else if (m.kind === 'number') out[m.id] = saved as number | undefined

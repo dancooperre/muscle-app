@@ -1,3 +1,4 @@
+import { TRAIN_TIMES } from '../lib/traintimes'
 import { ALLERGENS } from '../lib/allergens'
 import { closedWhy, goalsFor, GOALS, openGoals } from '../lib/goals'
 import { GOAL_LABEL } from '../lib/nutrition'
@@ -58,6 +59,7 @@ export const steps: Step[] = [
     { value: 'both', label: 'Both equally' }] },
   { id: 'days', kind: 'choice', key: 'daysPerWeek', num: true, title: 'How many days a week can you lift?', options: [2, 3, 4, 5, 6].map((n) => ({ value: String(n), label: `${n} days` })) },
   { id: 'available', kind: 'weekdays', key: 'availableDays', title: 'What days are you available to work out?', hint: 'We only plan workouts on these days.' },
+  { id: 'trainTimes', kind: 'multi', key: 'trainTimes', required: true, exclusive: 'any', title: 'When do you like to work out?', hint: 'Tick all that you like. We suggest workout times that fit.', options: TRAIN_TIMES },
   { id: 'warmMins', kind: 'choice', key: 'warmupMins', num: true, title: 'Minutes to warm up', hint: 'Easy cardio, moving stretches and light sets.', options: [0, 5, 10, 15, 20].map((n) => ({ value: String(n), label: n === 0 ? 'None' : `${n} min` })) },
   { id: 'workMins', kind: 'choice', key: 'workoutMins', num: true, title: 'Minutes for the workout', hint: 'We fit your exercises into this time and keep the big lifts.', options: [20, 30, 45, 60, 75, 90].map((n) => ({ value: String(n), label: `${n} min` })) },
   { id: 'coolMins', kind: 'choice', key: 'cooldownMins', num: true, title: 'Minutes to cool down', hint: 'A slow walk, then easy stretches.', options: [0, 5, 10, 15].map((n) => ({ value: String(n), label: n === 0 ? 'None' : `${n} min` })) },
@@ -114,7 +116,7 @@ const LAYOUT: Entry[] = [
   { id: 'start', title: 'Let’s get to know you', hint: 'Your answers stay on your phone.', ids: ['age', 'name', 'units'] },
   { id: 'body', title: 'About your body', hint: 'Used only for your calorie and protein targets.', ids: ['sex', 'height', 'weight'] },
   { id: 'goal', title: 'Your goal and experience', ids: ['goal', 'level', 'focus'] },
-  { id: 'week', title: 'Your training week', ids: ['days', 'available', 'warmMins', 'workMins', 'coolMins', 'checkTimes', 'active'] },
+  { id: 'week', title: 'Your training week', ids: ['days', 'available', 'trainTimes', 'warmMins', 'workMins', 'coolMins', 'checkTimes', 'active'] },
   'activities', 'activityOther', 'sport',
   'equipment', 'plates', 'dumbbells', 'kettlebells', 'injuries',
   { id: 'allergy', title: 'Food allergies', hint: 'We leave these out of every shake, meal and tip.', ids: ['allergies', 'allergyOther'] },

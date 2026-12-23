@@ -1,3 +1,4 @@
+import { cleanTrainTimes } from './traintimes'
 import { cleanForm } from './form'
 import { cleanNotes } from './feedback'
 import { cleanSport } from './sportplan'
@@ -61,6 +62,7 @@ export function sanitizeProfile(raw: unknown): Obj {
   for (const k of ['platesKg', 'dumbbellsKg', 'kettlebellsKg', 'availableDays']) set(k, numbers(raw[k]))
   for (const k of ['activeWhich', 'activeDays', 'activeMins', 'liftOnTop']) delete out[k] // questions we no longer ask
   if ('gear' in raw) set('gear', strings(raw.gear)?.filter(isGearId))
+  if ('trainTimes' in raw) set('trainTimes', cleanTrainTimes(raw.trainTimes))
   set('trainAt', oneOf(raw.trainAt, ['gym', 'home', 'both'] as const))
   set('vestKg', num(raw.vestKg, 0, 50))
   set('ankleKg', num(raw.ankleKg, 0, 20))

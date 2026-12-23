@@ -10,7 +10,7 @@ import { fmtHeight, fmtWeight, showPlate, weightUnit } from './units'
 /** Which section of the quiz a question belongs to (shown as a label above it). */
 export const SECTION: Record<string, string> = {
   name: 'About you', units: 'About you', sex: 'About you', age: 'About you', height: 'About you', weight: 'About you',
-  goal: 'Training', level: 'Training', focus: 'Training', days: 'Training', available: 'Training', warmMins: 'Training', workMins: 'Training', coolMins: 'Training', checkTimes: 'Training',
+  goal: 'Training', level: 'Training', focus: 'Training', days: 'Training', available: 'Training', trainTimes: 'Training', warmMins: 'Training', workMins: 'Training', coolMins: 'Training', checkTimes: 'Training',
   active: 'Your sport', activities: 'Your sport', activityOther: 'Your sport', sport: 'Your sport',
   equipment: 'Equipment', plates: 'Equipment', dumbbells: 'Equipment', kettlebells: 'Equipment', injuries: 'Equipment',
   appetite: 'Food', meals: 'Food', budget: 'Food', diet: 'Food', allergies: 'Food', allergyOther: 'Food', dislikes: 'Food',
@@ -28,7 +28,7 @@ export function isAnswered(step: Step, p: Partial<Profile>, unitsSet: boolean): 
   if (step.kind === 'sport') return p.sport !== undefined
   if (step.kind === 'gear') return p.gear !== undefined || !!p.equipment?.length
   if (step.kind === 'text') return step.required ? !!p[step.key]?.toString().trim() : p[step.key] !== undefined
-  if (step.kind === 'weekdays') return true // not answered means any day
+  if (step.kind === 'weekdays' || step.id === 'trainTimes') return true // not answered means any day, and any time
   if (step.kind === 'multi' || step.kind === 'chips') return Array.isArray(p[step.key]) && (!('required' in step && step.required) || (p[step.key] as unknown[]).length > 0)
   return p[step.key] !== undefined
 }
@@ -56,7 +56,7 @@ export function describe(step: Step, p: Partial<Profile>, units: Units, unitsSet
       : step.key === 'calendar' && v === 'other' && p.calendarOther ? p.calendarOther : label
   }
   if (step.kind === 'multi') {
-    const list = (p[step.key] as string[]) ?? []
+    const list = (p[step.key] as string[]) ?? (step.id === 'trainTimes' ? ['any'] : [])
     if (!list.length) return step.none ?? 'None'
     return list.map((v) => {
       if (v === 'other' && step.key === 'remindMethods' && p.remindOther) return p.remindOther

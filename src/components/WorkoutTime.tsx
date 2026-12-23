@@ -1,9 +1,10 @@
-import { clashes, findSlot, isTime, slotSpan, timeText, type DaySlot } from '../lib/freetime'
+import { clashes, findSlots, isTime, slotSpan, timeText, type DaySlot } from '../lib/freetime'
 import { startOf, workoutEvents } from '../lib/reminders'
 import type { Profile } from '../lib/types'
 import { useCalendar } from '../lib/useCalendar'
 import { useSchedule } from '../lib/useSchedule'
 import { useStore } from '../store'
+import TimeChips from './TimeChips'
 import { Button, Card, Why, inputCls } from './ui'
 
 /** When today's workout starts, a better time when their calendar is full, and a button to put it in the calendar. */
@@ -16,7 +17,7 @@ export default function WorkoutTime({ p, date }: { p: Profile; date: string }) {
   const mins = Math.min(full, slot.mins ?? full)
   const save = (x: DaySlot) => setPlanner((s) => ({ slots: { ...s.slots, [date]: { ...x, ...(s.slots[date]?.eventId ? { eventId: s.slots[date].eventId } : {}) } } }))
   const clash = !!cal.busy && clashes(slotSpan(date, slot, full), cal.busy)
-  const better = clash ? findSlot({ date, busy: cal.busy!, wake: times.wake, sleep: times.sleep, prefer: slot.start, full, now: Date.now() }) : undefined
+  const better = clash ? findSlots({ date, busy: cal.busy!, wake: times.wake, sleep: times.sleep, prefer: slot.start, full, now: Date.now(), likes: p.trainTimes }) : []
   const add = (x: DaySlot) => cal.add([{ date, ...x, event: workoutEvents({ ...input, days: input.days.filter((d) => d.date === date), slots: { [date]: x }, full, alarms: [times.lead, 0] })[0] }])
   return (
     <Card help="time">
@@ -29,10 +30,10 @@ export default function WorkoutTime({ p, date }: { p: Profile; date: string }) {
       {clash && (
         <div className="mt-3 rounded-2xl bg-surface2 p-3">
           <p className="font-semibold">Your calendar is busy at {timeText(slot.start)}</p>
-          {better
-            ? <><p className="mt-1 text-sm">Train at {timeText(better.start)} for {better.mins ?? full} min instead?</p><Button size="sm" className="mt-2" onClick={() => { save(better); if (slot.eventId) void add(better) }}>Use {timeText(better.start)}</Button></>
+          {better.length
+            ? <TimeChips day="today" list={better} value={slot.start} onPick={(x) => { save(x); if (slot.eventId) void add(x) }} />
             : <p className="mt-1 text-sm">There is no free gap of 30 minutes left today. You can move this workout to another day on the Workout tab.</p>}
-          <Why>We look for the longest version that fits between your busy times: all of it, 45 minutes or 30 minutes. The shorter ones keep your big lifts and drop smaller exercises.</Why>
+          <Why>These times are free in your calendar, at the times of day you like first. We plan all of it when it fits, else 45 or 30 minutes. The shorter ones keep your big lifts and drop smaller exercises.</Why>
         </div>
       )}
       {cal.busy && !clash && <p className="mt-2 text-sm">Your calendar is free at that time.</p>}

@@ -13,6 +13,7 @@ import { withGoal } from './lib/goals'
 import { migrateState } from './lib/migrate'
 import { sanitizeState } from './lib/sanitize'
 import type { TimeOverride } from './lib/timeset'
+import { usualFor } from './lib/traintimes'
 import { DEFAULT_PREFS, type Prefs } from './lib/prefs'
 import { registerExact, registerOwnIngredients } from './data/shakes'
 import { registerCustomExercises, type Exercise } from './data/exercises'
@@ -201,9 +202,12 @@ const put = (d: Daily, date: string, v: number | undefined): Daily => { const ou
 /** Every change of the answers goes through here, so nothing saved earlier keeps showing the old answer (lib/ripple.ts). */
 function changed(s: State, p: Partial<Profile>): Partial<State> {
   const today = ymd(new Date()), profile = withGoal({ ...s.profile, ...p })
-  if (!s.done || !isComplete(s.profile)) return { profile }
+  // their usual time moves only when it does not fit the parts of the day they just picked
+  const startTime = p.trainTimes ? usualFor(p.trainTimes, s.prefs.startTime) : s.prefs.startTime
+  const prefs = startTime === s.prefs.startTime ? {} : { prefs: { ...s.prefs, startTime } }
+  if (!s.done || !isComplete(s.profile)) return { profile, ...prefs }
   const tuning = profile.goal !== s.profile.goal ? resetForGoal(s.profile, s.tuning, today) : s.tuning
-  return { profile, tuning, ...ripple({ ...s, tuning }, s.profile, profile, today) }
+  return { profile, tuning, ...prefs, ...ripple({ ...s, tuning }, s.profile, profile, today) }
 }
 
 // zustand persist writes to localStorage synchronously on every state change.

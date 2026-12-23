@@ -15,6 +15,8 @@ export type RemindCount = 'morning' | 'workouts' | 'everything'
 export type BodyFocus = 'upper' | 'lower' | 'both'
 export type Activity = 'lifting' | 'running' | 'sports' | 'bodyweight' | 'classes' | 'other'
 
+export type TrainTime = 'morning' | 'afternoon' | 'evening' | 'night' | 'any'
+
 export interface Profile {
   name: string
   sex: Sex
@@ -28,6 +30,8 @@ export interface Profile {
   level: Level
   focus: BodyFocus
   daysPerWeek: number
+  /** when they like to train; 'any' means they don't care. Not there yet counts as any time. */
+  trainTimes?: TrainTime[]
   sessionMins: number
   /** minutes for warm-up, workout and cool-down (sessionMins is their total) */
   warmupMins: number

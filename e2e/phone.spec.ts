@@ -233,3 +233,37 @@ test('a closed Google sign-in asks once, then waits', async ({ page }) => {
   await page.waitForTimeout(300)
   expect(await page.evaluate(() => (window as any).signins)).toBe(1)
 })
+
+test('free times from the calendar, at the time of day they like, or their own time', async ({ page }) => {
+  await page.route('https://accounts.google.com/gsi/client', (r) => r.fulfill({ contentType: 'text/javascript', body: "window.google={accounts:{oauth2:{initTokenClient:(c)=>({requestAccessToken(){c.callback({access_token:'t'})}})}}}" }))
+  // busy every day from 7:30 to 9:30 in the morning
+  await page.route('https://www.googleapis.com/**', (r) => r.fulfill({ json: { items: Array.from({ length: 16 }, (_, i) => {
+    const t = (h: number, m: number) => { const d = new Date(NOW); d.setDate(d.getDate() + i); d.setHours(h, m, 0, 0); return { dateTime: d.toISOString() } }
+    return { id: `b${i}`, start: t(7, 30), end: t(9, 30) }
+  }) } }))
+  await open(page, '/checkin', { profile: { ...person, calendar: 'google' } })
+  const likes = page.getByRole('group', { name: 'When do you like to work out?' }), chip = (name: string) => likes.getByRole('button', { name })
+  const times = page.getByLabel(/^Start time on/)
+  await expect(chip("Don't care")).toHaveAttribute('aria-pressed', 'true')
+  await chip('Morning').click()
+  await expect(chip("Don't care")).toHaveAttribute('aria-pressed', 'false')
+  await expect(times.first()).toHaveValue('08:00')
+  await page.getByRole('button', { name: 'Find free times in my Google Calendar' }).click()
+  await expect(times.first()).toHaveValue('09:30')
+  const free = page.getByRole('group', { name: /^Free times for/ }).first()
+  await free.getByRole('button').last().click()
+  await expect(times.first()).not.toHaveValue('09:30')
+  const picked = await times.first().inputValue()
+  await times.nth(1).fill('20:15')
+  await fits(page)
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT, fullPage: true })
+  await page.getByRole('button', { name: 'Use this plan for next week' }).click()
+  await expect(page).toHaveURL(/plan/)
+  const s = await saved(page), own = Object.values(s.planner.slots as Record<string, { start: string }>).map((x) => x.start)
+  expect(own.slice(0, 2)).toEqual([picked, '20:15'])
+  expect(s.profile.trainTimes).toEqual(['morning'])
+  // ticking the last one off means any time again
+  await page.goto('/#/quiz?edit=trainTimes')
+  await page.getByRole('button', { name: /Don't care/ }).click()
+  await expect(page.getByRole('button', { name: /Morning/ })).toHaveAttribute('aria-pressed', 'false')
+})

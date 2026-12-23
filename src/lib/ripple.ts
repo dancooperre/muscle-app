@@ -1,3 +1,4 @@
+import { likesText } from './traintimes'
 import { getExercise } from '../data/exercises'
 import { INGREDIENT_LIST, SHAKES, shakeById, type Amounts } from '../data/shakes'
 import { avoidText, blockedBy, hasAllergy, listed } from './allergens'
@@ -123,6 +124,7 @@ export function whatChanged(a: Saved & { profile: Profile }, b: Saved & { profil
   const wa = week(a, p), wb = week(b, q), n = (w: string[]) => w.filter(Boolean).length
   if (!same(wa, wb)) out.push(n(wa) === n(wb) ? 'Your workout days are new. See the week on the Plan tab.' : `Workouts: ${n(wa)} to ${n(wb)} this week.`)
   if (touched(p, q, [...KIT, ...TIMES, 'focus', 'level'])) out.push('Your next workouts fit the new answer: exercises, sets, weights and time.')
+  if (touched(p, q, ['trainTimes'])) out.push(`${likesText(q.trainTimes)} Times you picked yourself stay.`)
   if (sportWork(q) && !same(sportWork(p), sportWork(q))) out.push(`Your workouts now put first what ${sportText(q.sport)} needs.`)
   else if (sportWork(p) && !sportWork(q)) out.push('Your workouts no longer follow your sport.')
   const w = programWeek(b.programStart ?? key, key), sa = recommend(p, w, a.tuning?.stage?.id).id, sb = recommend(q, w, b.tuning?.stage?.id).id

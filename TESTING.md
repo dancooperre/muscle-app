@@ -64,6 +64,7 @@ Do each one with a squat, a dumbbell curl and a push-up, and then a Romanian dea
 | Later, once the reminder service is running: the morning notification arrives with the app closed. | [ ] | [ ] |
 | Later, once Google Calendar is set up: connect it and add today's workout. | [ ] | [ ] |
 | Then tick "Save my workouts to my Google Calendar every week" under More. This week and next week are in Google Calendar, once, without another button. Change a day with "Change my days": the calendar follows. | [ ] | [ ] |
+| Sunday check-in: tick Morning, tap "Find free times in my Google Calendar". Every time offered is really free, and your own time stays. | [ ] | [ ] |
 
 ## 6. Easy to read
 

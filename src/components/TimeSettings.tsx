@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useStore } from '../store'
 import { Button, Card, Chip, Segmented, inputCls } from './ui'
+import TrainTimes from './TrainTimes'
 import { TimeBanner } from './TimeBanner'
 import { activeTimes, cleanTimes, overrideState, thisWeekOverride, totalOf, untilOverride, type Times } from '../lib/timeset'
 import { toast } from '../lib/toast'
@@ -66,6 +67,7 @@ export default function TimeSettings() {
         <Button block onClick={apply}>Save times</Button>
         {msg && <p role="alert" className="text-sm text-danger">{msg}</p>}
         </>}
+        <TrainTimes />
         <label className="flex min-h-11 items-center justify-between gap-3 text-sm">
           <span>Check these times with me every Sunday</span>
           <input type="checkbox" className="size-6 accent-[var(--color-accent)]" checked={!!profile.checkTimes} onChange={(e) => set('checkTimes', e.target.checked)} />
