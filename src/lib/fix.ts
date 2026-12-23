@@ -42,10 +42,6 @@ export function fixWorkout(s: SessionLog, i: number, f: SetFix, ctx: RateCtx, no
   return e.rating && sets.length ? rateExercise(next, i, e.rating, ctx).session : next
 }
 
-/** True when no later workout has this exercise, so a fix here should change the next target. */
-export const isLatest = (sessions: Record<string, SessionLog>, date: string, exId: string): boolean =>
-  !Object.values(sessions).some((o) => o.date > date && o.started !== false && o.exercises.some((e) => e.exId === exId && e.sets.length > 0))
-
 /** The weights to remember when a workout ends without a rating: the ones really used. */
 export function unratedTargets(s: SessionLog): Record<string, Target> {
   if (s.deload) return {}

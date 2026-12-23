@@ -9,7 +9,7 @@ import { GENTLE_WEEKS, isHeavyBeginner, stepGoal } from './nutrition'
 import type { BodyFocus, Goal, Level } from './types'
 
 export type Feel = 'fresh' | 'okay' | 'spent'
-export interface ActivityLog { id: string; date: string; activity: string; mins?: number; feel: Feel; /** a lift done outside the app */ lift?: LiftLog
+export interface ActivityLog { id: string; date: string; activity: string; mins?: number; feel: Feel; /** a lift done outside the app */ lift?: LiftLog; /** not a lift, but they count it as a workout */ workout?: boolean
   /** false = only a note. Spent changes the plan only when the person tapped "I'm spent today" (older logs have no value and still count). */ adjust?: boolean }
 /** Does this log change the plan? Only a Spent day they asked for. */
 export const changesPlan = (l: Pick<ActivityLog, 'feel' | 'adjust'>): boolean => l.feel === 'spent' && l.adjust !== false

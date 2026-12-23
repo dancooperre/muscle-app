@@ -1,3 +1,4 @@
+import type { Book } from './lib/history'
 import type { FormNote } from './lib/form'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
@@ -158,6 +159,7 @@ interface State {
   /** throw away a draft (edited but not started) so the plan is rebuilt */
   dropDraft: (date: string) => void
   setProgress: (exId: string, t: LiftTarget) => void
+  editBook: (f: (b: Book) => Partial<Book>) => void
   setSwap: (from: string, to: string) => void
   moveWorkout: (from: string, to: string) => void
   undoMove: (to: string) => void
@@ -295,6 +297,7 @@ export const useStore = create<State>()(
       dropDraft: (date) => set((s) => (s.sessions[date]?.started === false ? { sessions: Object.fromEntries(Object.entries(s.sessions).filter(([k]) => k !== date)) } : s)),
       updateSession: (date, f) => set((s) => (s.sessions[date] ? { sessions: { ...s.sessions, [date]: f(s.sessions[date]) } } : s)),
       setProgress: (exId, t) => set((s) => ({ progress: { ...s.progress, [exId]: t } })),
+      editBook: (f) => set((s) => f(s)),
       setSwap: (from, to) => set((s) => ({ swaps: { ...s.swaps, [from]: to } })),
       moveWorkout: (from, to) => set((s) => ({ moves: { ...s.moves, [from]: to }, planner: { ...s.planner, slots: moveSlots(s.planner.slots, [{ from, to }]) } })),
       undoMove: (to) => set((s) => ({ moves: Object.fromEntries(Object.entries(s.moves).filter(([, v]) => v !== to)) })),

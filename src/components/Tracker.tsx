@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { eaten } from '../lib/food'
 import type { Profile } from '../lib/types'
+import { weekCount } from '../lib/history'
 import { shortDate } from '../lib/timeset'
 import { maxDue } from '../lib/typedmax'
 import { fmtWeight } from '../lib/units'
@@ -32,9 +33,9 @@ function Ring({ part, label, big, small, done }: { part: number; label: string; 
 
 /** The first thing people see: today, this week and the next badge, with the buttons they need most. */
 export default function Tracker({ p, days }: { p: Profile; days: DayPlan[] }) {
-  const s = useStore(), { weights, units, sessions, prefs, planner, setPlanner, setStrength } = s
+  const s = useStore(), { weights, units, prefs, planner, setPlanner, setStrength } = s
   const eat = useEat(p), badges = useBadges(), today = eat.date
-  const lifts = days.filter((d) => d.focus !== 'Rest'), trained = lifts.filter((d) => d.doneBy || sessions[d.date]?.finishedAt).length
+  const lifts = days.filter((d) => d.focus !== 'Rest'), trained = weekCount(s, days[0].date)
   const ticked = eat.meals.filter((m) => eat.day.meals[m.id]).length
   const had = eaten(eat.day), wDays = Object.keys(weights).filter((d) => d <= today).sort(), last = wDays[wDays.length - 1]
   const change = weekTrend(weights, today).change, late = !last || last <= ymd(addDays(parseYmd(today), -7))

@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react'
-import { EXERCISES, getExercise, repUnit } from '../data/exercises'
-import { readWeight, weightUnit } from '../lib/units'
+import { getExercise, repUnit } from '../data/exercises'
+import { readWeight, showWeight, weightUnit } from '../lib/units'
 import type { Units } from '../lib/types'
+import ExerciseSearch from './ExerciseSearch'
 import { Button, inputCls } from './ui'
 
 export interface LiftEntry { exId: string; sets: string; reps: string; weight: string }
@@ -13,13 +13,12 @@ export const entriesToSets = (list: LiftEntry[], units: Units) =>
     return { exId: e.exId, sets: reps >= 1 && reps <= 1000 ? Array.from({ length: n }, () => ({ reps, kg })) : [] }
   }).filter((e) => e.sets.length > 0)
 
+/** Saved sets back to typed rows, to change them. Every set of one exercise is the same here. */
+export const setsToEntries = (list: readonly { exId: string; sets: { reps: number; kg: number }[] }[], units: Units): LiftEntry[] =>
+  list.map(({ exId, sets }) => ({ exId, sets: String(sets.length), reps: String(sets[0]?.reps ?? 8), weight: sets[0]?.kg ? String(showWeight(sets[0].kg, units)) : '' }))
+
 /** Optional: which exercises, how many sets and how heavy. */
 export default function LiftSets({ units, value, onChange }: { units: Units; value: LiftEntry[]; onChange: (v: LiftEntry[]) => void }) {
-  const [q, setQ] = useState('')
-  const found = useMemo(() => {
-    const t = q.trim().toLowerCase()
-    return t.length < 2 ? [] : EXERCISES.filter((e) => e.name.toLowerCase().includes(t) && !value.some((v) => v.exId === e.id)).slice(0, 6)
-  }, [q, value])
   const patch = (i: number, p: Partial<LiftEntry>) => onChange(value.map((v, k) => (k === i ? { ...v, ...p } : v)))
   const num = `${inputCls} min-h-11! px-2! text-center`
   return (
@@ -37,8 +36,7 @@ export default function LiftSets({ units, value, onChange }: { units: Units; val
           </div>
         )
       })}
-      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search an exercise to add" aria-label="Search an exercise to add" className={inputCls} />
-      {found.map((e) => <Button key={e.id} block size="sm" variant="secondary" className="justify-start!" icon="plus" onClick={() => { onChange([...value, { exId: e.id, sets: '3', reps: '8', weight: '' }]); setQ('') }}>{e.name}</Button>)}
+      <ExerciseSearch used={value.map((v) => v.exId)} label="Search an exercise to add" onPick={(id) => onChange([...value, { exId: id, sets: '3', reps: '8', weight: '' }])} />
     </div>
   )
 }

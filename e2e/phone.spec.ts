@@ -358,13 +358,48 @@ test('a form check reads the video on the phone and sends nothing', async ({ pag
   expect(out).toEqual([])
 })
 
+test('a mistake in a workout can be fixed, and a logged one counts this week', async ({ page }) => {
+  const sets = [1, 2, 3].map(() => ({ reps: 8, kg: 61.235, at: 1000 }))
+  await open(page, '/history', { sessions: { '2026-12-21': { date: '2026-12-21', focus: 'Upper', deload: false, startedAt: 1, finishedAt: 2, exercises: [{ exId: 'bench-press', range: [6, 10], target: { kg: 61.235, reps: 8 }, plan: sets.map(() => ({ reps: 8, kg: 61.235, kind: 'work' })), first: false, sets }] } } })
+  await expect(page.getByText('1 workout this week')).toBeVisible()
+  await page.getByRole('button', { name: /^Upper workout/ }).click()
+  const weight = page.getByRole('textbox', { name: 'Bench press set 1: weight' })
+  await weight.fill('145')
+  await weight.press('Enter')
+  await page.getByRole('textbox', { name: 'Search an exercise to add' }).fill('lat pulldown')
+  await page.getByRole('button', { name: 'Lat pulldown', exact: true }).click()
+  await expect(page.getByRole('group', { name: 'Lat pulldown', exact: true })).toContainText('Not in the plan')
+  await fits(page)
+  // it was yesterday, which is last week
+  await page.getByLabel('Which day?').fill('2026-12-20')
+  await page.getByRole('button', { name: /^Move it to/ }).click()
+  await page.getByRole('button', { name: 'Done', exact: true }).click()
+  await expect(page.getByText('0 workouts this week')).toBeVisible()
+  const s = (await saved(page)).sessions['2026-12-20']
+  expect(Math.round(s.exercises[0].sets[0].kg * 2.20462)).toBe(145)
+  expect(s.exercises[1].exId).toBe('lat-pulldown')
+  // one they did on their own counts, and can be changed too
+  await page.getByRole('button', { name: 'Log a workout I did' }).click()
+  await page.getByRole('button', { name: 'Upper', exact: true }).click()
+  await page.getByRole('button', { name: /^Okay/ }).click()
+  await page.getByRole('button', { name: /^Yes, mark it done/ }).click()
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(page.getByText('1 workout this week')).toBeVisible()
+  await page.getByRole('button', { name: /^Lifting \(Upper\)/ }).click()
+  await page.getByRole('button', { name: 'Lower', exact: true }).click()
+  await page.getByRole('button', { name: 'Save the change' }).click()
+  await expect(page.getByRole('button', { name: /^Lifting \(Lower\)/ })).toBeVisible()
+  await page.goto('/#/plan')
+  await expect(page.getByRole('img', { name: /^Workouts: 1 of/ })).toBeVisible()
+})
+
 test('settings save, and every page fits the screen', async ({ page }) => {
   await open(page, '/more', {})
   await page.getByRole('button', { name: 'Light', exact: true }).click()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
   await page.reload()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
-  for (const path of ['/plan', '/workout', '/eat', '/progress', '/help', '/checkin', '/mine', '/log', '/scan', '/exercises', '/body', '/credits', '/recipes', '/meals', '/form', '/code', '/sport', '/results', '/full-plan', '/more']) {
+  for (const path of ['/plan', '/workout', '/eat', '/progress', '/help', '/checkin', '/mine', '/log', '/scan', '/exercises', '/body', '/credits', '/recipes', '/meals', '/form', '/code', '/sport', '/results', '/full-plan', '/history', '/more']) {
     await page.goto(`/#${path}`)
     await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
     await fits(page)

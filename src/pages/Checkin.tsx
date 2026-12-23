@@ -1,3 +1,4 @@
+import { isWorkoutLog, weekCount } from '../lib/history'
 import { useMemo, useState } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { isComplete, useStore } from '../store'
@@ -54,7 +55,7 @@ export default function Checkin() {
 
   // last week in numbers, for everyone
   const past = weekDays(store, p, thisKey, ymd(today)).days, planned = past.filter((d) => d.focus !== 'Rest'), date = ymd(today)
-  const trained = new Set([...past.filter((d) => store.sessions[d.date]?.finishedAt || d.doneBy).map((d) => d.date)]).size
+  const trained = weekCount(store, thisKey), others = lastWeekLogs.filter((l) => l.activity && !isWorkoutLog(l)).length
   const fuelDays = weekOf(store.food, date, (d) => past.find((x) => x.date === d) ?? past[0]).slice(-1 - weekdayIndex(today))
   const next = pick.available.length ? planWeek({ ...input, rest: restFrom(input, pick, from, current) }).days : []
 
@@ -75,7 +76,7 @@ export default function Checkin() {
         <ul className="mt-2 space-y-1.5 text-sm">
           <li><b>{trained} of {planned.length}</b> {planned.length === 1 ? 'workout' : 'workouts'} done{trained >= planned.length && planned.length ? '. Great week!' : '.'}</li>
           {!isMinor(p) && fuelDays.some((d) => d.logged) && <li>{onTarget(fuelDays).replace('This week: ', 'Food: ')}</li>}
-          {lastWeekLogs.length > 0 && <li>{lastWeekLogs.length} extra {lastWeekLogs.length === 1 ? 'activity' : 'activities'} logged{spent ? `, ${spent} felt Spent` : ''}.</li>}
+          {(others > 0 || spent > 0) && <li>{[...(others ? [`${others} other ${others === 1 ? 'activity' : 'activities'} logged`] : []), ...(spent ? [`${spent} felt Spent`] : [])].join(', ')}.</li>}
         </ul>
         {lastWeekLogs.length > 0 && <Why>{adj.why}</Why>}
       </Card>}

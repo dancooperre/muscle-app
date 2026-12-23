@@ -22,7 +22,7 @@ import { nextAbove, nextBelow, noLoadLabel } from '../lib/loading'
 import type { Rating } from '../lib/progress'
 import type { Prefs } from '../lib/prefs'
 import { sessionStats, type SessionLog } from '../lib/session'
-import { targetAfter, type SetFix } from '../lib/fix'
+import { targetAfter } from '../lib/fix'
 import PlateLine from './PlateLine'
 import Demo from './Demo'
 import { cardioClip } from '../data/demos'
@@ -61,7 +61,6 @@ interface Props {
   onFinish: () => void
   /** end early, or add time */
   onChange: (what: 'end' | 'more') => void
-  onFix: (i: number, f: SetFix) => void
   onFelt: (i: number, r: Rating) => void
   onLeft: (i: number, n: number | TryAnswer) => void
   onPrefs: (p: Partial<Prefs>) => void
@@ -74,7 +73,7 @@ interface Props {
   me: string
 }
 
-export default function GymMode({ session, layout, units, prefs, loadable, allSessions, change, onRate, onSwap, onLack, canSwap: swapOk, onClose, onFinish, onChange, onFix, onFelt, onLeft, onPrefs, partnerKgFor, onLeave, typed, me }: Props) {
+export default function GymMode({ session, layout, units, prefs, loadable, allSessions, change, onRate, onSwap, onLack, canSwap: swapOk, onClose, onFinish, onChange, onFelt, onLeft, onPrefs, partnerKgFor, onLeave, typed, me }: Props) {
   const steps = useMemo(() => buildSteps(layout, session), [layout, session])
   const left = useMemo(() => pending(session, steps), [session, steps])
   const cur = left[0]
@@ -259,7 +258,7 @@ export default function GymMode({ session, layout, units, prefs, loadable, allSe
           </ul>
           <p className="mt-2 text-xs text-muted">Hit the top of the rep range on every set and rate it Easy or Ideal, and we offer you more weight next time. Eat your protein today.</p>
         </div>
-        <FixWorkout session={session} units={units} loadable={loadable} onFix={onFix} />
+        <FixWorkout session={session} />
       </>,
       session.finishedAt ? <Button size="lg" block onClick={onClose}>Back to my plan</Button> : <Button size="lg" block icon="check" onClick={onFinish}>Finish workout</Button>,
     )

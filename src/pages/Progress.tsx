@@ -85,6 +85,7 @@ function Mine({ p }: { p: Profile }) {
         <Card>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 className="font-bold">Your next badge</h2><LinkButton to="/badges" size="sm" icon="trophy">All badges</LinkButton></div>
           <div className="space-y-5"><TrackBar track={badges.workouts} title={`${badges.total.toLocaleString()} ${badges.total === 1 ? 'workout' : 'workouts'} done`} />{badges.time && <TrackBar track={badges.time} title="Time with the app" />}</div>
+          <LinkButton to="/history" size="sm" icon="list" className="mt-4">My workouts</LinkButton>
           {badges.list.length > 0 && <ul aria-label="Newest badges" className="mt-4 flex flex-wrap items-center gap-2">{[...badges.list].reverse().slice(0, 5).map((x) => <li key={x.id}><Medal badge={x} /><span className="sr-only">{x.name}</span></li>)}</ul>}
         </Card>
       )}

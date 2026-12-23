@@ -32,6 +32,7 @@ import { isMinor } from '../lib/shakes'
 import { sportText } from '../lib/sportplan'
 import { useSchedule } from '../lib/useSchedule'
 import type { Profile } from '../lib/types'
+import { trainedDays } from '../lib/history'
 import Tracker from '../components/Tracker'
 import DayLine from '../components/DayLine'
 import CatchUp from '../components/CatchUp'
@@ -113,6 +114,7 @@ export default function Plan() {
   const cardioOf = (d: DayPlan) => (d.cardio ? cardioSession(d.cardio, { gentle: heavy, week: weekNo, gear: cardioGear(p) }) : undefined)
   const todayCardio = todayPlan ? cardioOf(todayPlan) : undefined
 
+  const did = trainedDays(store)
   const parts: Record<PartId, ReactNode> = {
     day: which === 'this' && <DayLine p={p} />,
     tracker: (<>
@@ -178,7 +180,7 @@ export default function Plan() {
 
       {todayPlan && <div data-help="spent"><SpentButton /></div>}
 
-      {which === 'this' && <div data-help="activity"><ActivityLogCard days={days} /></div>}
+      {which === 'this' && <div data-help="activity"><ActivityLogCard /></div>}
     </>),
     goal: (<>
       <Card>
@@ -210,7 +212,7 @@ export default function Plan() {
     week: (<>
       <Card help="strip">
         <Segmented label="Week" value={which} onChange={(w) => { setWhich(w); setSel(undefined) }} options={[{ v: 'this', label: 'This week' }, { v: 'next', label: 'Next week' }]} />
-        <div className="mt-4"><WeekStrip days={days} selected={shown?.date} today={ymd(today)} onPick={(d) => setSel(d.day)} /></div>
+        <div className="mt-4"><WeekStrip days={days} selected={shown?.date} today={ymd(today)} done={(d) => did.has(d.date)} onPick={(d) => setSel(d.day)} /></div>
         {shown && (
           <div className="rise mt-3 rounded-2xl bg-surface2 p-3" aria-live="polite">
             <p className="flex items-baseline justify-between"><span className="font-bold">{shown.name}</span><span className={cx('font-semibold', shown.focus === 'Rest' && !shown.cardio ? 'text-muted' : 'text-accent')}>{shown.focus === 'Rest' && shown.cardio ? 'Cardio' : dayTitle(shown)}{shown.light ? ' (light)' : ''}</span></p>

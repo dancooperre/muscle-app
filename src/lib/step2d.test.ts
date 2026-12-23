@@ -9,7 +9,7 @@ import { generateSession, type GenProfile } from './program'
 import { startSession, logSet, rateExercise } from './session'
 import { defaultLayout, layoutTimes, type Item, type Layout } from './blocks'
 import { applyStart, choicesFor, gearInUse, lightDefault, totalSeconds, editStart, editSets, acceptWeights, type StartOptions } from './start'
-import { fixWorkout, isLatest, targetAfter, targetFromLog, unratedTargets, withLiftLogs } from './fix'
+import { fixWorkout, targetAfter, targetFromLog, unratedTargets, withLiftLogs } from './fix'
 import { blockedFrom, changesPlan, planWeek, previewRest, weeklyKcalAdjust, type ActivityLog } from './week'
 import { placeWorkouts, type Group } from './restdays'
 import { loadableFor, type Loadout } from './loading'
@@ -192,12 +192,6 @@ describe('fixing a finished workout', () => {
     expect(fixWorkout(base, ex, { add: true }, ctx(ex), 3000).exercises[ex].sets).toHaveLength(base.exercises[ex].sets.length + 1)
     expect(fixWorkout(base, ex, { remove: 0 }, ctx(ex), 3000).exercises[ex].sets).toHaveLength(base.exercises[ex].sets.length - 1)
     expect(fixWorkout(base, ex, { set: 0, reps: Number.NaN }, ctx(ex), 3000).exercises[ex].sets[0].reps).toBe(8)
-  })
-  it('only the latest workout of an exercise moves the target', () => {
-    const a = { ...done(8), date: '2026-12-21' }, b = { ...done(8), date: '2026-12-28' }
-    const id = a.exercises[ex].exId
-    expect(isLatest({ a, b }, '2026-12-21', id)).toBe(false)
-    expect(isLatest({ a, b }, '2026-12-28', id)).toBe(true)
   })
   it('a workout finished without a rating remembers the weights really used', () => {
     let s = s0

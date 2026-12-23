@@ -47,9 +47,9 @@ export const timeText = (m: Mark) => (m.months === 1 ? 'One month in. You are bu
 
 // ---- what one person did --------------------------------------------------------------------------
 export interface Source { sessions: Record<string, SessionLog>; logs: ActivityLog[]; weights: Record<string, number>; planner: { since?: string }; /** maxes they typed themselves */ typedMax?: readonly { exId: string; date: string; kg: number; reps: number }[] }
-/** The days with a finished workout or a logged lift, oldest first. */
+/** The days with a finished workout, a logged lift or something else they counted as a workout, oldest first. */
 export function workoutDates(s: Pick<Source, 'sessions' | 'logs'>): string[] {
-  return [...new Set([...Object.values(s.sessions).filter((x) => x.finishedAt && x.exercises.some((e) => e.sets.length)).map((x) => x.date), ...s.logs.filter((l) => l.lift).map((l) => l.date)])].sort()
+  return [...new Set([...Object.values(s.sessions).filter((x) => x.finishedAt && x.exercises.some((e) => e.sets.length)).map((x) => x.date), ...s.logs.filter((l) => l.lift || l.workout).map((l) => l.date)])].sort()
 }
 /** The day they started: the first thing they ever saved. */
 export function startDate(s: Source): string | undefined {

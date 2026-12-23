@@ -1,15 +1,17 @@
 import { toast } from '../lib/toast'
 import { useState } from 'react'
-import { useStore } from '../store'
+import { isComplete, useStore } from '../store'
 import { ACTIVITY_LABEL } from '../lib/plan'
-import { addDays, ymd, type DayPlan, type Feel, type LiftLog } from '../lib/week'
+import { addDays, parseYmd, weekKey, ymd, type ActivityLog, type DayPlan, type Feel, type LiftLog } from '../lib/week'
 import { groupsOfFocus, groupsOfMuscles } from '../lib/restdays'
 import type { Muscle } from '../data/exercises'
-import { getExercise } from '../data/exercises'
-import { rangeFor } from '../lib/program'
-import { targetFromLog } from '../lib/fix'
-import LiftSets, { entriesToSets, type LiftEntry } from './LiftSets'
-import { Button, Card, Chip, Why, inputCls } from './ui'
+import { weekDays } from '../lib/daytarget'
+import { saveLog } from '../lib/history'
+import { shortDate } from '../lib/timeset'
+import { okDay } from '../lib/typedmax'
+import LiftSets, { entriesToSets, setsToEntries, type LiftEntry } from './LiftSets'
+import { Day } from './QuickAdd'
+import { Button, Card, Chip, LinkButton, Why, inputCls } from './ui'
 
 const FEELS: { v: Feel; label: string; hint: string }[] = [
   { v: 'fresh', label: 'Fresh', hint: 'Easy, could do more' },
@@ -20,32 +22,39 @@ const TRAINED = ['Full body', 'Upper', 'Lower', 'Push', 'Pull', 'Legs'] as const
 const MUSCLES: Muscle[] = ['chest', 'shoulders', 'triceps', 'lats', 'upper back', 'biceps', 'quads', 'hamstrings', 'glutes', 'calves', 'core']
 const LIFTING = 'Lifting'
 
-/** Log a workout or sport done outside the app. `days` is this week's plan, `lifting` opens it on Lifting. */
-export default function ActivityLogCard({ days, lifting, onSaved }: { days: DayPlan[]; lifting?: boolean; onSaved?: () => void }) {
-  const { profile, logs, units, addLog, removeLog, moveWorkout, setProgress } = useStore()
+/** Sport stays a note unless they say so, and a run or something of their own counts unless they say not. */
+const countsBy = (activity: string) => activity === 'Running' || activity === 'Other'
+/** Log a workout or sport done outside the app, on any day that has come. `lifting` opens it on Lifting, `edit` changes one from before. */
+export default function ActivityLogCard({ lifting, onSaved, edit }: { lifting?: boolean; onSaved?: () => void; edit?: ActivityLog }) {
+  const store = useStore(), { profile, logs, units, editBook, moveWorkout } = store
   const cap = (s: string) => s[0].toUpperCase() + s.slice(1)
   const mine = (profile.activeNow ? profile.activities ?? [] : []).filter((a) => a !== 'lifting').map((a) => cap(a === 'other' && profile.activityOther ? profile.activityOther : ACTIVITY_LABEL[a]))
   const options = [...new Set([LIFTING, ...mine, 'Running', 'Sports', 'Other'])]
-  const [activity, setActivity] = useState(lifting ? LIFTING : mine[0] ?? LIFTING)
-  const [other, setOther] = useState('')
-  const [mins, setMins] = useState('')
-  const [when, setWhen] = useState<0 | 1>(0)
-  const [feel, setFeel] = useState<Feel | null>(null)
-  const [what, setWhat] = useState<(typeof TRAINED)[number] | 'muscles' | undefined>()
-  const [muscles, setMuscles] = useState<Muscle[]>([])
-  const [more, setMore] = useState(false)
-  const [entries, setEntries] = useState<LiftEntry[]>([])
-  const [count, setCount] = useState<'yes' | 'move' | 'both' | undefined>()
+  const [activity, setActivity] = useState(edit ? (edit.lift ? LIFTING : options.includes(edit.activity) ? edit.activity : 'Other') : lifting ? LIFTING : mine[0] ?? LIFTING)
+  const [other, setOther] = useState(edit && !edit.lift && !options.includes(edit.activity) ? edit.activity : '')
+  const [mins, setMins] = useState(edit?.mins ? String(edit.mins) : '')
+  const today = ymd(new Date()), yesterday = ymd(addDays(new Date(), -1))
+  const [date, setDate] = useState(edit?.date ?? today), [pick, setPick] = useState(!!edit)
+  const [feel, setFeel] = useState<Feel | null>(edit?.feel ?? null)
+  const [asWorkout, setAsWorkout] = useState<boolean | undefined>(edit && !edit.lift ? !!edit.workout : undefined)
+  const named = TRAINED.find((t) => t === edit?.lift?.what)
+  const [what, setWhat] = useState<(typeof TRAINED)[number] | 'muscles' | undefined>(named ?? (edit?.lift ? 'muscles' : undefined))
+  const [muscles, setMuscles] = useState<Muscle[]>(edit?.lift && !named ? MUSCLES.filter((m) => edit.lift!.what.toLowerCase().split(', ').includes(m)) : [])
+  const [entries, setEntries] = useState<LiftEntry[]>(edit?.lift?.exercises ? setsToEntries(edit.lift.exercises, units) : [])
+  const [more, setMore] = useState(!!edit?.lift)
+  const [count, setCount] = useState<'yes' | 'move' | 'both' | undefined>(edit?.lift ? (edit.lift.counts ? 'yes' : 'both') : undefined)
   const [saved, setSaved] = useState('')
 
   const isLift = activity === LIFTING
-  const date = ymd(addDays(new Date(), -when))
-  const planned = days.find((d) => d.date === date && d.focus !== 'Rest' && !d.doneBy)
-  const today = ymd(new Date())
+  const good = okDay(date), ago = date === today ? 'today' : date === yesterday ? 'yesterday' : good ? shortDate(date) : ''
+  // the plan of the week it was done in, without the one they are changing
+  const days: DayPlan[] = good && isComplete(profile) ? weekDays({ ...store, logs: logs.filter((l) => l.id !== edit?.id) }, profile, weekKey(parseYmd(date)), date).days : []
+  const planned = days.find((d) => d.date === date && d.focus !== 'Rest' && !d.doneBy && !store.sessions[date]?.finishedAt)
   const free = planned && days.find((d) => d.date > date && d.date >= today && d.focus === 'Rest' && !d.off && !d.busy)
   const trained = what === 'muscles' ? muscles.length > 0 : !!what
-  const ready = !!feel && (!isLift || (trained && (!planned || !!count))) && (activity !== 'Other' || !!other.trim())
-  const recent = logs.filter((l) => days.some((d) => d.date === l.date)).slice(-4).reverse()
+  const ready = good && !!feel && (!isLift || (trained && (!planned || !!count))) && (activity !== 'Other' || !!other.trim())
+  const recent = edit ? [] : logs.filter((l) => l.date >= weekKey(new Date()) && l.date <= today).sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 4)
+  const counting = asWorkout ?? countsBy(activity)
 
   const save = () => {
     if (!ready || !feel) return
@@ -57,23 +66,26 @@ export default function ActivityLogCard({ days, lifting, onSaved }: { days: DayP
         what: what === 'muscles' ? cap(muscles.join(', ')) : what!, groups: what === 'muscles' ? groupsOfMuscles(muscles) : groupsOfFocus(what!),
         ...(planned && count === 'yes' ? { counts: true } : {}), ...(sets.length ? { exercises: sets } : {}),
       }
-      for (const e of sets) { const t = targetFromLog(e.exId, e.sets, rangeFor(getExercise(e.exId))); if (t) setProgress(e.exId, t) }
     }
-    addLog({ date, activity: activity === 'Other' ? other.trim().slice(0, 40) : activity, ...(m > 0 ? { mins: Math.round(m) } : {}), feel, adjust: false, ...(lift ? { lift } : {}) })
+    const log = { date, activity: activity === 'Other' ? other.trim().slice(0, 40) : activity, ...(m > 0 ? { mins: Math.round(m) } : {}), feel, adjust: edit?.adjust ?? false, ...(lift ? { lift } : counting ? { workout: true } : {}) }
+    const id = edit?.id ?? `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
+    editBook((b) => saveLog(b, id, log))
     if (lift && planned && count === 'move' && free) moveWorkout(date, free.date)
-    const text = (lift && planned && count === 'yes' ? 'Saved. Today’s planned workout is marked done.'.replace('Today’s', when ? 'Yesterday’s' : 'Today’s')
+    const text = (lift && planned && count === 'yes' ? `Saved. The planned workout of ${ago} is marked done.`
       : lift && count === 'move' && free ? `Saved. The planned workout moved to ${free.name}.`
-      : feel === 'spent' ? 'Saved. Your plan is unchanged. If you want today’s plan to change, tap “I’m spent today”.' : 'Saved.')
-    setSaved(text); toast(text)
+      : feel === 'spent' ? 'Saved. Your plan is unchanged. If you want today’s plan to change, tap “I’m spent today”.' : lift || counting ? 'Saved. It counts as a workout.' : 'Saved.')
+    toast(text)
+    if (edit) return onSaved?.()
+    setSaved(text); setDate(today); setPick(false); setAsWorkout(undefined)
     setFeel(null); setMins(''); setEntries([]); setCount(undefined); setWhat(undefined); setMuscles([]); setMore(false)
     onSaved?.()
   }
 
   return (
     <Card>
-      <h2 className="text-lg font-bold">Log a workout or sport</h2>
+      <h2 className="text-lg font-bold">{edit ? 'What did you do?' : 'Log a workout or sport'}</h2>
       {saved ? <div className="mt-3 rounded-2xl border border-accent/60 bg-accent/10 p-3"><p className="text-sm font-semibold">{saved}</p><Button size="sm" variant="secondary" className="mt-2" icon="plus" onClick={() => setSaved('')}>Log something else</Button></div> : <>
-      <p className="mt-1 text-sm text-muted">Did something outside this plan? Add it here.</p>
+      {!edit && <p className="mt-1 text-sm text-muted">Did something outside this plan, or forgot to log it? Add it here.</p>}
       <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Activity">
         {options.map((o) => <Chip key={o} on={activity === o} onClick={() => { setActivity(o) }}>{o}</Chip>)}
       </div>
@@ -90,11 +102,13 @@ export default function ActivityLogCard({ days, lifting, onSaved }: { days: DayP
       )}
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <div className="flex flex-wrap gap-2" role="group" aria-label="Day">
-          <Chip on={when === 0} onClick={() => setWhen(0)}>Today</Chip>
-          <Chip on={when === 1} onClick={() => setWhen(1)}>Yesterday</Chip>
+          <Chip on={!pick && date === today} onClick={() => { setPick(false); setDate(today) }}>Today</Chip>
+          <Chip on={!pick && date === yesterday} onClick={() => { setPick(false); setDate(yesterday) }}>Yesterday</Chip>
+          <Chip on={pick} onClick={() => setPick(true)}>Another day</Chip>
         </div>
         <input inputMode="numeric" value={mins} onChange={(e) => setMins(e.target.value.replace(/\D/g, '').slice(0, 3))} placeholder="min" aria-label="Minutes" className={`${inputCls} min-h-11! w-20! px-3!`} />
       </div>
+      {pick && <div className="mt-3"><Day value={date} onChange={setDate} /></div>}
       <div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(4.9rem,1fr))] gap-2" role="group" aria-label="How hard was it">
         {FEELS.map((f) => (
           <Chip key={f.v} on={feel === f.v} onClick={() => setFeel(f.v)} className="flex flex-col items-center px-1! py-2">
@@ -105,7 +119,7 @@ export default function ActivityLogCard({ days, lifting, onSaved }: { days: DayP
       {isLift && (more ? <LiftSets units={units} value={entries} onChange={setEntries} /> : <Button size="sm" variant="ghost" icon="plus" className="mt-2" onClick={() => setMore(true)}>Add exercises and weights (optional)</Button>)}
       {isLift && planned && (
         <div className="mt-4" role="group" aria-label="Does this count?">
-          <p className="font-semibold">Does this count as {when ? 'yesterday' : 'today'}'s workout ({planned.label ?? planned.focus})?</p>
+          <p className="font-semibold">Is this the workout planned for {ago} ({planned.label ?? planned.focus})?</p>
           <div className="mt-2 grid gap-2">
             <Chip on={count === 'yes'} className="text-left" onClick={() => setCount('yes')}>Yes, mark it done</Chip>
             {free && <Chip on={count === 'move'} className="text-left" onClick={() => setCount('move')}>No, move the workout to {free.name}</Chip>}
@@ -113,19 +127,21 @@ export default function ActivityLogCard({ days, lifting, onSaved }: { days: DayP
           </div>
         </div>
       )}
-      <Button block className="mt-4" disabled={!ready} onClick={save}>Save</Button>
+      {!isLift && <label className="mt-3 flex min-h-11 items-center justify-between gap-3 text-sm font-semibold"><span>Count it as a workout</span><input type="checkbox" className="size-6 shrink-0 accent-[var(--color-accent)]" checked={counting} onChange={(e) => setAsWorkout(e.target.checked)} /></label>}
+      <Button block className="mt-4" disabled={!ready} onClick={save}>{edit ? 'Save the change' : 'Save'}</Button>
       </>}
       {recent.length > 0 && (
         <ul className="mt-3 divide-y divide-line text-sm">
           {recent.map((l) => (
             <li key={l.id} className="flex min-h-11 items-center justify-between gap-2">
-              <span className="min-w-0">{l.date.slice(5)} · {l.activity || 'Spent day'}{l.lift ? ` (${l.lift.what})` : ''}{l.mins ? ` ${l.mins} min` : ''} · <b>{l.feel}</b>{l.lift?.counts ? ' · counted' : ''}</span>
-              <Button variant="ghost" size="sm" aria-label={`Remove ${l.activity || 'Spent day'} on ${l.date}`} onClick={() => removeLog(l.id)}>Remove</Button>
+              <span className="min-w-0">{l.date.slice(5)} · {l.activity || 'Spent day'}{l.lift ? ` (${l.lift.what})` : ''}{l.mins ? ` ${l.mins} min` : ''} · <b>{l.feel}</b>{l.lift || l.workout ? ' · counts' : ''}</span>
+              {l.activity ? <LinkButton to={`/history?w=log:${l.id}`} variant="ghost" size="sm" aria-label={`Change ${l.activity} on ${l.date}`}>Change</LinkButton> : <Button variant="ghost" size="sm" aria-label={`Remove Spent day on ${l.date}`} onClick={() => store.removeLog(l.id)}>Remove</Button>}
             </li>
           ))}
         </ul>
       )}
-      <Why>Logging is a note: it never changes your schedule by itself, and sport never moves your workouts. To change today, tap “I’m spent today”. After a lift we keep the same muscles off the next day.</Why>
+      {!edit && <LinkButton to="/history" size="sm" variant="ghost" icon="list" className="mt-2">All my workouts</LinkButton>}
+      <Why>A logged lift counts as a workout, and so does anything you tick. It never changes your schedule by itself, and sport never moves your workouts. To change today, tap “I’m spent today”. After a lift we keep the same muscles off the next day.</Why>
     </Card>
   )
 }
