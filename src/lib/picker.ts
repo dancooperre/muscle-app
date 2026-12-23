@@ -57,6 +57,9 @@ export const MUSCLE_TABS: { id: string; label: string; muscles: Muscle[] }[] = [
   { id: 'calves', label: 'Calves', muscles: ['calves'] },
   { id: 'core', label: 'Core', muscles: ['core'] },
 ]
+/** Kettlebells have a place of their own next to the muscles, so a complex is easy to put together (Dan, December 23, 2026). */
+export const KETTLEBELL = { id: 'kettlebell', label: 'Kettlebell' }
+export const FINDER_TABS: { id: string; label: string }[] = [...MUSCLE_TABS, KETTLEBELL]
 export const tabOf = (exId: string): string | undefined => { const m = getExercise(exId).primary[0]; return MUSCLE_TABS.find((t) => t.muscles.includes(m))?.id }
 
 /** Why the app would not pick this one itself. The person can still add it. */
@@ -69,7 +72,7 @@ export function caution(e: Exercise, p: GenProfile, loadout: Loadout): string | 
 export function ranked(tab: string, p: GenProfile, loadout: Loadout): Exercise[] {
   const muscles = MUSCLE_TABS.find((t) => t.id === tab)?.muscles ?? []
   const points = (e: Exercise) => score(e, { big: true }, p) + (caution(e, p, loadout) ? -100 : 0)
-  return EXERCISES.filter((e) => muscles.includes(e.primary[0])).map((e, i) => ({ e, i, n: points(e) })).sort((a, b) => b.n - a.n || a.i - b.i).map((x) => x.e)
+  return EXERCISES.filter((e) => (tab === KETTLEBELL.id ? e.equipment === 'kettlebells' : muscles.includes(e.primary[0]))).map((e, i) => ({ e, i, n: points(e) })).sort((a, b) => b.n - a.n || a.i - b.i).map((x) => x.e)
 }
 /** What to do instead of this exercise, best first. */
 export const insteadOf = (exId: string, p: GenProfile, loadout: Loadout, used: string[], alts?: string[]): Exercise[] =>

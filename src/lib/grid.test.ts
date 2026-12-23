@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { addToPlanRow, addToRow, cellTarget, gridRows, intoRows, moveCell, movePlanCell, movePlanRow, moveRow, planRows, removePlanRow, removeRow } from './grid'
+import { addToPlanRow, addToRow, canComplex, cellTarget, isComplex, readyComplex, setComplex, gridRows, intoRows, moveCell, movePlanCell, movePlanRow, moveRow, planRows, removePlanRow, removeRow } from './grid'
 import type { Layout } from './blocks'
-import { emptyDay } from './plandraft'
+import { emptyDay, sanitizeCustomPlan, toSession } from './plandraft'
+import { buildSteps, currentStep, gymDone } from './gym'
+import { KETTLEBELL, ranked } from './picker'
 import { plan, type GenProfile } from './program'
-import { getExercise } from '../data/exercises'
+import { EXERCISES, getExercise } from '../data/exercises'
 import { startSession, toLog, type SessionLog } from './session'
 
 const gp: GenProfile = { sex: 'male', weightKg: 80, level: 'beginner', equipment: ['dumbbells', 'barbell', 'kettlebells', 'cables'], injuries: [], sessionMins: 45 }
-const log = (id: string) => toLog(plan(getExercise(id), gp, { focus: 'Full body', deload: false, progress: {}, loadout: { units: 'metric', platesKg: [20, 10, 5, 2.5], dumbbellsKg: [10, 20], kettlebellsKg: [16] } }))
+const loadout = { units: 'metric' as const, platesKg: [20, 10, 5, 2.5], dumbbellsKg: [10, 20], kettlebellsKg: [8, 12, 16, 24] }
+const log = (id: string) => toLog(plan(getExercise(id), gp, { focus: 'Full body', deload: false, progress: {}, loadout }))
 const blank = (): { session: SessionLog; layout: Layout } => ({ session: { ...startSession('2026-12-23', '', [], false, 0), started: false, pick: 'own' }, layout: { blocks: [] } })
 type D = ReturnType<typeof blank>
 const add = (d: D, row: string | undefined, ...ids: string[]) => addToRow(d.session, d.layout, row, ids.map(log), false)
@@ -90,5 +93,55 @@ describe('the rotation grid of their own plan', () => {
     expect(names(d)).toEqual([['kb-row', 'bench-press']])
     d = movePlanCell(d, planRows(d)[0].items[1].id, 'down')
     expect(planRows(d).map((b) => [b.kind, b.items.length])).toEqual([['straight', 1], ['straight', 1]])
+  })
+})
+
+describe('kettlebells', () => {
+  const MOVES = ['kb-deadlift', 'kb-row', 'kb-clean', 'kb-halo', 'kb-press']
+  const complex = () => { const b = blank(); return addToRow(b.session, b.layout, undefined, MOVES.map(log), false, true) }
+  it('have a tab with every kettlebell move, and the app never plans the new ones by itself', () => {
+    const all = ranked(KETTLEBELL.id, gp, loadout)
+    expect(all).toHaveLength(EXERCISES.filter((e) => e.equipment === 'kettlebells').length)
+    expect(all.length).toBeGreaterThan(40)
+    for (const id of ['kb-halo', 'kb-belt-to-overhead', 'kb-turkish-get-up', 'kb-snatch', 'kb-windmill']) expect(getExercise(id).extra, id).toBe(true)
+  })
+  it('make a complex: one row, one bell, the same order, no pause between moves', () => {
+    const d = complex(), b = gridRows(d.layout)[0], kgs = MOVES.map((id) => log(id).target.kg)
+    expect(show(d)).toEqual([MOVES])
+    expect(isComplex(b, d.session)).toBe(true)
+    expect(new Set(d.session.exercises.flatMap((e) => [e.target.kg, ...e.plan.map((p) => p.kg)]))).toEqual(new Set([Math.min(...kgs)]))
+    expect(d.session.exercises.every((e) => e.lighter && e.plan.every((p) => p.reps === 6))).toBe(true)
+    const steps = buildSteps(d.layout, { ...d.session, layout: d.layout })
+    const after = gymDone({ ...d.session, started: true }, steps, steps[0], { reps: 6, kg: 8 }, 1000)
+    expect(after.clock?.endsAt).toBe(1000) // straight on to the next move
+    expect(currentStep(after, steps)?.name).toBe(getExercise('kb-row').name)
+    expect(steps[4].after).toEqual({ kind: 'rest', sec: 90 })
+  })
+  it('gives every move its own weight back when it is switched off', () => {
+    const d = complex(), off = setComplex(d.session, d.layout, rowId(d, 0), false, log)
+    expect(isComplex(gridRows(off.layout)[0], off.session)).toBe(false)
+    expect(off.session.exercises.map((e) => [e.target.kg, !!e.lighter])).toEqual(MOVES.map((id) => [log(id).target.kg, false]))
+  })
+  it('is a normal rotation again with another kind of exercise in it', () => {
+    const d = complex(), more = add(d, rowId(d, 0), 'plank')
+    expect(canComplex(gridRows(more.layout)[0], more.session)).toBe(false)
+    expect(gridRows(more.layout)[0].moveSec).toBe(20)
+    sound(more)
+  })
+  it('can be made by the app from what they have, without sore spots', () => {
+    expect(readyComplex(gp, loadout, [])).toHaveLength(5)
+    expect(readyComplex({ ...gp, level: 'new' }, loadout, [])).toContain('kb-goblet-squat')
+    for (const id of readyComplex({ ...gp, injuries: ['lower back'] }, loadout, [])) expect(getExercise(id).avoid, id).not.toContain('lower back')
+    expect(readyComplex({ ...gp, equipment: ['dumbbells'] }, loadout, [])).toEqual([])
+  })
+  it('works in their own plan, is saved, and never changes a saved weight', () => {
+    const day = { ...addToPlanRow(emptyDay('Bells', 0), undefined, MOVES, true) }
+    const saved = sanitizeCustomPlan(JSON.parse(JSON.stringify({ v: 1, days: [day] })))!.days[0]
+    expect(planRows(saved)[0].complex).toBe(true)
+    const r = toSession(saved, { loadout, progress: { 'kb-deadlift': { kg: 24, reps: 8 } }, deload: false, startKg: (id) => log(id).target.kg, refKg: () => undefined }, '2026-12-23')
+    expect(gridRows(r.layout)[0].moveSec).toBe(0)
+    expect(new Set(r.session.exercises.map((e) => e.target.kg)).size).toBe(1)
+    expect(r.session.exercises.every((e) => e.lighter)).toBe(true)
+    expect(planRows(addToPlanRow(saved, planRows(saved)[0].id, ['plank']))[0].complex).toBeUndefined()
   })
 })

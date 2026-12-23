@@ -16,8 +16,8 @@ describe('exercise demos', () => {
       for (const c of e.cues!) expect(c.length, `${e.id}: ${c}`).toBeLessThanOrEqual(80)
     }
   })
-  it('has at most the two kettlebell moves without a clip or a video', () => {
-    expect(EXERCISES.filter((e) => e.demo!.type === 'search').map((e) => e.id).sort()).toEqual(['kb-seated-pass', 'kb-toss'])
+  it('has only kettlebell moves without a clip or a video', () => {
+    expect(EXERCISES.filter((e) => e.demo!.type === 'search').every((e) => e.equipment === 'kettlebells')).toBe(true)
   })
   it('uses real looking video ids, each with its channel', () => {
     const all = EXERCISES.flatMap((e) => videoFor(e.id) ?? [])

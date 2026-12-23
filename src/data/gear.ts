@@ -75,4 +75,12 @@ export const EXERCISE_NEEDS: Record<string, Need[]> = {
   'band-lateral-raise': ['bands'], 'band-pull-apart': ['bands'], 'band-curl': ['bands'], 'band-pushdown': ['bands'],
   'kb-goblet-squat': ['kettlebells'], 'kb-deadlift': ['kettlebells'], 'kb-swing': ['kettlebells'], 'kb-press': ['kettlebells'], 'kb-row': ['kettlebells'],
   'kb-around-the-world': ['kettlebells'], 'kb-side-swing': ['kettlebells'], 'kb-side-bend': ['kettlebells'], 'kb-seated-pass': ['kettlebells'], 'kb-toss': ['kettlebells'],
+  'kb-halo': ['kettlebells'], 'kb-belt-to-overhead': ['kettlebells'], 'kb-high-pull': ['kettlebells'], 'kb-clean': ['kettlebells'],
+  'kb-clean-press': ['kettlebells'], 'kb-snatch': ['kettlebells'], 'kb-one-arm-swing': ['kettlebells'], 'kb-push-press': ['kettlebells'],
+  'kb-half-kneeling-press': ['kettlebells'], 'kb-bottoms-up-press': ['kettlebells'], 'kb-thruster': ['kettlebells'], 'kb-rack-squat': ['kettlebells'],
+  'kb-reverse-lunge': ['kettlebells'], 'kb-side-lunge': ['kettlebells'], 'kb-rdl': ['kettlebells'], 'kb-single-leg-deadlift': ['kettlebells'],
+  'kb-suitcase-deadlift': ['kettlebells'], 'kb-sumo-deadlift': ['kettlebells'], 'kb-windmill': ['kettlebells'], 'kb-turkish-get-up': ['kettlebells'],
+  'kb-figure-8': ['kettlebells'], 'kb-plank-drag': ['kettlebells'], 'kb-russian-twist': ['kettlebells'], 'kb-sit-up': ['kettlebells'],
+  'kb-floor-press': ['kettlebells'], 'kb-gorilla-row': ['kettlebells'], 'kb-curl': ['kettlebells'], 'kb-squat-curl': ['kettlebells'],
+  'kb-triceps-extension': ['kettlebells'], 'kb-farmer-carry': ['kettlebells'], 'kb-suitcase-carry': ['kettlebells'], 'kb-rack-carry': ['kettlebells'],
 }

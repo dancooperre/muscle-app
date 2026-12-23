@@ -13,7 +13,7 @@ import { cardioGear } from '../lib/equipment'
 import type { Profile, Units } from '../lib/types'
 import { useGp } from '../lib/useGp'
 import RotationGrid from './RotationGrid'
-import { addToPlanRow, movePlanCell, movePlanRow, planCellTarget, planRows, removePlanRow } from '../lib/grid'
+import { addToPlanRow, canPlanComplex, movePlanCell, movePlanRow, planCellTarget, planRows, removePlanRow, setPlanComplex } from '../lib/grid'
 
 const PART_LABEL = { warmup: 'Warm-up', workout: 'Workout', cooldown: 'Cool-down' } as const
 
@@ -67,7 +67,7 @@ export default function PlanBuilder({ day, units, profile, onChange }: Props) {
   const rowOf = (b: DBlock) => {
     const mine = b.items.filter((it): it is DLift => it.type === 'lift'), rounds = b.rounds ?? mine[0]?.sets ?? 0
     return {
-      id: b.id, rounds, note: [...new Set(mine.flatMap((it) => getExercise(it.exId).primary.slice(0, 1)))].join(', ').replace(/^./, (c) => c.toUpperCase()),
+      id: b.id, rounds, complex: !!b.complex, note: [...new Set(mine.flatMap((it) => getExercise(it.exId).primary.slice(0, 1)))].join(', ').replace(/^./, (c) => c.toUpperCase()),
       cells: mine.map((it) => ({ key: it.id, ex: getExercise(it.exId), line: `${repsText(it)}${it.weight.kind === 'fixed' ? ` · ${fmtWeight(it.weight.kg, units)}` : ''}` })),
       extra: b.kind === 'circuit' ? <Button variant="secondary" size="sm" onClick={() => apply(splitCircuit(day, b.id), 'Rotation split into single exercises')}>One at a time</Button> : undefined,
     }
@@ -102,7 +102,9 @@ export default function PlanBuilder({ day, units, profile, onChange }: Props) {
       {others('warmup')}
       <h3 className="mb-1 mt-3 text-xs font-semibold uppercase tracking-widest text-accent">Workout</h3>
       <RotationGrid rows={rows.map(rowOf)} gp={gp} loadout={loadout} used={lifts}
-        onAdd={(id, ids) => apply(addToPlanRow(day, id, ids), `${ids.map((x) => getExercise(x).name).join(', ')} added`)}
+        canComplex={(id) => { const b = rows.find((x) => x.id === id); return !!b && canPlanComplex(b) }}
+        onComplex={(id, on) => apply({ ...day, blocks: day.blocks.map((b) => (b.id === id ? setPlanComplex(b, on) : b)) }, on ? 'Kettlebell complex on' : 'Kettlebell complex off')}
+        onAdd={(id, ids, complex) => apply(addToPlanRow(day, id, ids, complex), `${ids.map((x) => getExercise(x).name).join(', ')} added`)}
         onRounds={(id, d) => { const b = rows.find((x) => x.id === id)!, it = b.items[0]; apply(b.kind === 'circuit' ? setRounds(day, id, (b.rounds ?? 3) + d) : it.type === 'lift' ? patchLift(day, it.id, { sets: it.sets + d }) : day) }}
         onMoveRow={(id, d) => apply(movePlanRow(day, id, d), d < 0 ? 'Moved up' : 'Moved down')}
         onRemoveRow={(id) => apply(removePlanRow(day, id), 'Rotation deleted')}

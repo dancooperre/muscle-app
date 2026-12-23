@@ -106,6 +106,23 @@ test('ticks several exercises on one screen, and they all go in together', async
   await expect(page.getByText(/^3 exercises ·/)).toBeVisible()
 })
 
+test('makes a kettlebell complex with one bell', async ({ page }) => {
+  await open(page, '/workout', { profile: { ...person, equipment: ['kettlebells'], gear: ['kettlebells'], kettlebellsKg: [8, 16] } })
+  await page.getByRole('button', { name: /Create your own workout/ }).click()
+  await page.getByRole('button', { name: 'Build a complex' }).click()
+  const sheet = page.getByRole('dialog', { name: 'Build a kettlebell complex' })
+  await expect(sheet.getByRole('button', { name: 'Kettlebell', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await sheet.getByRole('searchbox').fill('halo')
+  await sheet.getByRole('checkbox', { name: 'Kettlebell halo' }).click()
+  await sheet.getByRole('searchbox').fill('kettlebell row')
+  await sheet.getByRole('checkbox', { name: 'Kettlebell row' }).click()
+  await sheet.getByRole('button', { name: 'Add 2 exercises' }).click()
+  await expect(page.getByText(/Put it down only at the end/)).toBeVisible()
+  await fits(page)
+  const s = Object.values((await saved(page)).sessions)[0] as { exercises: { target: { kg: number } }[] }
+  expect(new Set(s.exercises.map((e) => e.target.kg)).size).toBe(1)
+})
+
 const CIRCUIT = ['Exercise,Rd 1,Rd 2,Rd 3,Notes', 'Goblet squat,12,12,12,Chest up', 'Push-up,10,10,10,', 'Dumbbell row,10,10,10,', 'Lateral raise,12,12,12,'].join('\n')
 
 test('imports a circuit from a spreadsheet and runs it in gym mode', async ({ page }) => {

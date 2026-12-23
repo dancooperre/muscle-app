@@ -62,7 +62,7 @@ const coreKey = (core: string[]) => core.join(' ')
 /** Word order does not matter: "Triceps Overhead Extension" is "Overhead triceps extension". */
 const sortedKey = (core: string[]) => [...core].sort().join(' ')
 
-interface Entry { id: string; key: string; skey: string; lkey: string; core: string[]; equip: Equipment; exact: boolean }
+interface Entry { id: string; key: string; skey: string; lkey: string; core: string[]; equip: Equipment; exact: boolean; /** "Farmer's carry" can be done with anything: only a plan that says kettlebell means this one */ named?: boolean }
 let INDEX: Entry[] | undefined
 function index(): Entry[] {
   if (INDEX) return INDEX
@@ -72,7 +72,7 @@ function index(): Entry[] {
     names.forEach((n, i) => {
       const t = tidyName(n)
       // the library name's own equipment is the exercise's equipment
-      out.push({ id: e.id, key: coreKey(t.core), skey: sortedKey(t.core), lkey: sortedKey(t.loose), core: t.core, equip: e.equipment, exact: i >= 0 })
+      out.push({ id: e.id, key: coreKey(t.core), skey: sortedKey(t.core), lkey: sortedKey(t.loose), core: t.core, equip: e.equipment, exact: i >= 0, ...(e.extra && e.equipment === 'kettlebells' && t.equip ? { named: true } : {}) })
     })
   }
   INDEX = out
@@ -123,7 +123,7 @@ export function matchExercise(raw: string, owned: Equipment[] = []): Match {
   const t = tidyName(raw)
   if (!t.core.length) return { kind: 'none' }
   const skey = sortedKey(t.core)
-  const idx = index()
+  const idx = index().filter((e) => !e.named || t.equip)
   let hits = idx.filter((e) => e.skey === skey && (!t.equip || e.equip === t.equip))
   // "Flat DB Bench Press", "Seated DB Military Press", "Wide-Grip Lat Pulldowns": drop the describing words, but only when that points at exactly one exercise
   if (!hits.length && t.loose.length && t.loose.length < t.core.length + 1) {

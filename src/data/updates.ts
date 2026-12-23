@@ -4,6 +4,7 @@
  */
 export interface Update { n: number; name: string; /** YYYY-MM-DD */ date: string; lines: string[] }
 export const UPDATES: Update[] = [
+  { n: 59, name: 'Kettlebells', date: '2026-12-23', lines: ['32 new kettlebell moves, such as halos, cleans, snatches and the Turkish get-up.', 'Kettlebells have their own tab when you add exercises.', 'Build a kettlebell complex: a row of moves with one bell and no pause.'] },
   { n: 58, name: 'One-Tap Season', date: '2026-12-23', lines: ['Play a sport? In season and Off season are now one tap, at the top of Plan and Workout.', 'Your workouts follow right away, and your days stay the same.'] },
   { n: 57, name: 'Rotation Grid', date: '2026-12-23', lines: ['Your workout is a grid now: across is one rotation, down is the next one.', 'Add or delete exercises and whole rotations, and move them with the arrows.', 'The workouts the app makes, and your own plan, use the same grid.'] },
   { n: 56, name: 'Tick Them All', date: '2026-12-23', lines: ['Making your own workout? Tick as many exercises as you want on one screen.', 'Switch muscles or search in between. Your ticks stay, and they all go in together.', 'Every exercise is listed right away, with no Show all button.'] },

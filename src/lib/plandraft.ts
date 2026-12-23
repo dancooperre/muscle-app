@@ -38,7 +38,7 @@ export interface DLift {
 }
 export interface DMove { type: 'move'; id: string; name: string; seconds: number; speed?: string; incline?: string; note?: string; cues?: string[] }
 export type DItem = DLift | DMove
-export interface DBlock { id: string; part: Part; kind: 'straight' | 'circuit' | 'timed'; rounds?: number; items: DItem[] }
+export interface DBlock { id: string; part: Part; kind: 'straight' | 'circuit' | 'timed'; rounds?: number; /** kettlebell complex: one bell, no pause between moves */ complex?: boolean; items: DItem[] }
 export interface DDay { id: string; name: string; /** 0 = Monday */ weekday?: number; blocks: DBlock[] }
 export interface CustomPlan { v: 1; days: DDay[] }
 
@@ -55,7 +55,7 @@ export const findItem = (d: DDay, id: string): { b: number; k: number } | undefi
   for (let b = 0; b < d.blocks.length; b++) { const k = d.blocks[b].items.findIndex((i) => i.id === id); if (k >= 0) return { b, k } }
   return undefined
 }
-export const tidyBlocks = (d: DDay): DDay => ({ ...d, blocks: d.blocks.filter((b) => b.items.length > 0).map((b) => (b.kind === 'circuit' && b.items.length === 1 ? { ...b, kind: 'straight' as const, rounds: undefined } : b)) })
+export const tidyBlocks = (d: DDay): DDay => ({ ...d, blocks: d.blocks.filter((b) => b.items.length > 0).map((b) => (b.kind === 'circuit' && b.items.length === 1 ? { ...b, kind: 'straight' as const, rounds: undefined, complex: undefined } : b)) })
 
 export function newLift(exId: string, over: Partial<DLift> = {}): DLift {
   const e = getExercise(exId)
@@ -376,6 +376,11 @@ export function liftWeight(l: DLift, ctx: ToSessionCtx): LiftStart {
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'move'
 
 /** The planned exercises and the layout (blocks) for one day. Layout items point at exercises by position. */
+/** A kettlebell complex uses one bell, so the lightest weight in it counts, and it never changes a saved weight. */
+function sameBell(planned: PlannedExercise[], items: Item[]) {
+  const at = items.flatMap((it) => (it.type === 'lift' ? [it.ex] : [])), kg = Math.min(...at.map((i) => planned[i].target.kg))
+  for (const i of at) planned[i] = { ...planned[i], target: { reps: planned[i].range[0], kg }, sets: planned[i].sets.map((x) => ({ ...x, reps: planned[i].range[0], kg })), lighter: true, ask: undefined }
+}
 export function toSession(day: DDay, ctx: ToSessionCtx, date: string): { session: SessionLog; planned: PlannedExercise[]; layout: Layout } {
   const planned: PlannedExercise[] = []
   const blocks: Block[] = []
@@ -413,8 +418,9 @@ export function toSession(day: DDay, ctx: ToSessionCtx, date: string): { session
       id: b.id, part: b.part, kind: b.kind, items,
       ...(b.kind === 'circuit' ? { rounds: b.rounds ?? 3 } : {}),
       restSec: b.kind === 'timed' ? 0 : b.kind === 'circuit' ? DEFAULT_REST : first.type === 'lift' ? restSeconds(first.exId) : DEFAULT_REST,
-      moveSec: b.kind === 'circuit' ? DEFAULT_MOVE : 0,
+      moveSec: b.kind === 'circuit' && !b.complex ? DEFAULT_MOVE : 0,
     })
+    if (b.complex) sameBell(planned, items)
   }
   const session: SessionLog = { ...startSession(date, day.name, planned, ctx.deload, 0), layout: { blocks }, started: false }
   return { session, planned, layout: { blocks } }
@@ -499,7 +505,7 @@ export function sanitizeCustomPlan(raw: unknown, lib: (id: string) => boolean = 
       if (kind === 'timed') items = items.filter((i) => i.type === 'move')
       if (kind === 'circuit') items = items.slice(0, MAX_CIRCUIT)
       if (!items.length) continue
-      blocks.push({ id: b.id.slice(0, 40), part, kind: kind === 'circuit' && items.length < 2 ? 'straight' : kind, ...(kind === 'circuit' && items.length >= 2 ? { rounds: clampInt(Number(b.rounds), 1, MAX_ROUNDS, 3) } : {}), items })
+      blocks.push({ id: b.id.slice(0, 40), part, kind: kind === 'circuit' && items.length < 2 ? 'straight' : kind, ...(kind === 'circuit' && items.length >= 2 ? { rounds: clampInt(Number(b.rounds), 1, MAX_ROUNDS, 3), ...(b.complex === true && items.every((i) => i.type === 'lift' && getExercise(i.exId).equipment === 'kettlebells') ? { complex: true } : {}) } : {}), items })
     }
     if (!blocks.length) continue
     days.push({ id: d.id.slice(0, 40), name: str(d.name, 60) || `Day ${days.length + 1}`, ...(fin(d.weekday) && d.weekday >= 0 && d.weekday <= 6 ? { weekday: Math.round(d.weekday) } : {}), blocks })

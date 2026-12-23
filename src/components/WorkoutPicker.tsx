@@ -3,9 +3,9 @@ import { Link } from 'react-router-dom'
 import { getExercise, repUnit, type Exercise } from '../data/exercises'
 import { partOf } from '../data/parts'
 import { blockSeconds, changeSets, fmtMinutes, layoutTimes, type Layout } from '../lib/blocks'
-import { cellTarget, gridRows, moveCell, moveRow, removeRow } from '../lib/grid'
+import { canComplex, cellTarget, gridRows, isComplex, moveCell, moveRow, removeRow } from '../lib/grid'
 import { noLoadLabel, type Loadout } from '../lib/loading'
-import { MUSCLE_TABS, PICK_LABEL, caution, findExercises, insteadOf, rankLabel, ranked, tabOf, type Recommendation } from '../lib/picker'
+import { FINDER_TABS, PICK_LABEL, caution, findExercises, insteadOf, rankLabel, ranked, tabOf, type Recommendation } from '../lib/picker'
 import type { GenProfile } from '../lib/program'
 import { needsGear } from '../lib/missing'
 import { canRotate, hasRotations } from '../lib/rotation'
@@ -62,7 +62,8 @@ interface ListProps {
   /** the person's own plan: it keeps its order unless they ask for rotations */
   own: boolean
   /** `row` is the rotation they go in, 'new' starts one. Without it the app finds the best place. */
-  onTick: (exIds: string[], row?: string) => void
+  onTick: (exIds: string[], row?: string, complex?: boolean) => void
+  onComplex: (rowId: string, on: boolean) => void
   onEdit: (f: (x: SessionLog, l: Layout) => { session: SessionLog; layout: Layout }) => void
   onUntick: (i: number) => void
   onTrade: (i: number, exId: string) => void
@@ -74,7 +75,7 @@ const tick = (on: boolean) => (
 )
 
 /** Today's exercises to tick, grouped by rotation, with the search bar on top. */
-export function WorkoutChecklist({ session, layout, units, gp, loadout, own, onTick, onEdit, onUntick, onTrade, onRotate, onLack }: ListProps) {
+export function WorkoutChecklist({ session, layout, units, gp, loadout, own, onTick, onComplex, onEdit, onUntick, onTrade, onRotate, onLack }: ListProps) {
   const [open, setOpen] = useState<string | undefined>()
   const [replacing, setReplacing] = useState<string | undefined>()
   const [said, setSaid] = useState('')
@@ -140,7 +141,7 @@ export function WorkoutChecklist({ session, layout, units, gp, loadout, own, onT
     const lifts = b.items.flatMap((it) => (it.type === 'lift' && session.exercises[it.ex] ? [session.exercises[it.ex]] : []))
     const muscles = [...new Set(lifts.flatMap((e) => getExercise(e.exId).primary.slice(0, 1)))].join(', ')
     return {
-      id: b.id, rounds: b.rounds ?? lifts[0]?.plan.length ?? 0, note: `${cap(muscles || 'exercises')} · about ${fmtMinutes(blockSeconds(b, session))}`,
+      id: b.id, complex: isComplex(b, session), rounds: b.rounds ?? lifts[0]?.plan.length ?? 0, note: `${cap(muscles || 'exercises')} · about ${fmtMinutes(blockSeconds(b, session))}`,
       cells: lifts.map((e) => {
         const ex = getExercise(e.exId), load = noLoadLabel(ex.equipment, e.target.kg)
         return { key: e.exId, ex, line: `${e.target.reps}${repUnit(e.exId) === 'sec' ? ' sec' : ' reps'}${load ? '' : ` · ${fmtWeight(e.target.kg, units)}`}` }
@@ -161,7 +162,8 @@ export function WorkoutChecklist({ session, layout, units, gp, loadout, own, onT
       {grid && <div className="mt-3">
         <p className="mb-2 text-sm text-muted">Go across: one set of each. Then do the row again until every round is done, and go down to the next row.</p>
         <RotationGrid rows={rows} gp={gp} loadout={loadout} used={used} keepOne={!mine}
-          onAdd={(id, ids) => { onTick(ids, id ?? 'new'); say(`${ids.map((x) => getExercise(x).name).join(', ')} added`) }}
+          onComplex={onComplex} canComplex={(id) => { const b = layout.blocks.find((x) => x.id === id); return !!b && canComplex(b, session) }}
+          onAdd={(id, ids, complex) => { onTick(ids, id ?? 'new', complex); say(`${ids.map((x) => getExercise(x).name).join(', ')} added`) }}
           onRounds={(id, d) => onEdit((x, l) => changeSets(x, l, id, d))}
           onMoveRow={(id, d) => { onEdit((x, l) => moveRow(x, l, id, d)); say(d < 0 ? 'Rotation moved up' : 'Rotation moved down') }}
           onRemoveRow={(id) => { onEdit((x, l) => removeRow(x, l, id, mine)); say('Rotation deleted') }}
@@ -238,8 +240,8 @@ export function ExerciseFinder({ gp, loadout, used, first, open, replacing, onCa
       {!searching && (
         tab === undefined
           ? <Button size="sm" variant="ghost" icon="list" onClick={() => { setTab(first ?? 'chest') }}>See all exercises by muscle</Button>
-          : <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Muscle">
-              {MUSCLE_TABS.map((m) => <Chip key={m.id} on={tab === m.id} onClick={() => setTab(m.id)} className="px-3!">{m.label}</Chip>)}
+          : <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Muscle or kettlebell">
+              {FINDER_TABS.map((m) => <Chip key={m.id} on={tab === m.id} onClick={() => setTab(m.id)} className="px-3!">{m.label}</Chip>)}
               <Button size="sm" variant="ghost" onClick={() => setTab(undefined)}>Close</Button>
             </div>
       )}

@@ -88,7 +88,8 @@ function All() {
     <Screen title="Exercises" subtitle={`All ${EXERCISES.length}, with a demo and how to do each one`}>
       <div data-help="library" className="space-y-3">
         <input type="search" aria-label="Search exercises" placeholder="Search a name, muscle or equipment" className={inputCls} value={q} onChange={(e) => { setQ(e.target.value); put({ q: e.target.value }) }} autoComplete="off" />
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Muscle">{MUSCLE_TABS.map((m) => <Chip key={m.id} on={f.muscle === m.id} onClick={() => put({ muscle: f.muscle === m.id ? undefined : m.id, part: undefined })} className="px-3!">{m.label}</Chip>)}</div>
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Muscle">{MUSCLE_TABS.map((m) => <Chip key={m.id} on={f.muscle === m.id} onClick={() => put({ muscle: f.muscle === m.id ? undefined : m.id, part: undefined })} className="px-3!">{m.label}</Chip>)}
+          <Chip on={f.kit === 'kettlebells'} onClick={() => put({ kit: f.kit === 'kettlebells' ? undefined : 'kettlebells' })} className="px-3!">Kettlebell</Chip></div>
         {parts.length > 0 && <div className="flex flex-wrap gap-1.5" role="group" aria-label="Part of the muscle">{parts.map((x) => <Chip key={x} on={f.part === x} onClick={() => put({ part: f.part === x ? undefined : x })} className="px-3!">{x === f.muscle ? `Whole ${x}` : cap(x)}</Chip>)}</div>}
         <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-2">
           <select aria-label="Equipment" className={inputCls} value={f.kit ?? ''} onChange={(e) => put({ kit: (e.target.value || undefined) as Equipment | undefined })}><option value="">Any equipment</option>{KIT.map((k) => <option key={k.id} value={k.id}>{k.label}</option>)}</select>

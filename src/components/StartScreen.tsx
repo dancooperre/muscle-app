@@ -273,7 +273,7 @@ export default function StartScreen({ session, layout, prefs, units, coach, me, 
                   {guess && <p className="text-xs text-muted">Our guess. Change it if you know better.</p>}
                   {testing && <p className="mt-1 text-sm font-semibold">{countText(ex, units)}</p>}
                   {e.ask && <p className="text-xs font-semibold text-accent">Your plan left this blank. Set your normal {e.ask.reps}-rep weight.</p>}
-                  {e.lighter && <p className="text-xs text-muted">A lighter day in your plan.</p>}
+                  {e.lighter && <p className="text-xs text-muted">Lighter on purpose today.</p>}
                   {e.base && <p className="text-xs text-muted">About 5% lighter because nobody is spotting you today. Your saved weight stays {fmtWeight(e.base.kg, units)}.</p>}
                   {orig[i] && (
                     <div className="mt-2 rounded-xl bg-surface2 p-2 text-sm">
