@@ -33,7 +33,7 @@ export default function DayCheckCard({ workout }: { workout: boolean }) {
         <>
           <NightTimes date={today} c={c} onChange={save} />
           <p className="mt-3 text-sm font-semibold" id="dc-hours">{c?.bed && c.up ? 'About how much you slept. Fix it if you lay awake.' : 'Or just the hours you slept'}</p>
-          <HoursPicker labelledBy="dc-hours" age={age} value={c?.hours} onChange={(hours) => save({ ...c, hours, full: undefined })} />
+          <HoursPicker labelledBy="dc-hours" value={c?.hours} onChange={(hours) => save({ ...c, hours, full: undefined })} />
           <p className="mt-3 text-sm font-semibold" id="dc-sleep">How well did you sleep?</p>
           <div role="group" aria-labelledby="dc-sleep" className="mt-1 flex flex-wrap gap-2">{SLEEP.map((x) => <Chip key={x.v} on={c?.sleep === x.v} onClick={() => save({ ...c, sleep: x.v, full: undefined })}>{x.label}</Chip>)}</div>
           <p className="mt-3 text-sm font-semibold" id="dc-sore">How sore are you?</p>

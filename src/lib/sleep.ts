@@ -39,6 +39,8 @@ export function dayAdvice(c: DayCheck | undefined, age: number | undefined, work
   return undefined
 }
 
+export const hhmm = (min: number): string => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`
+
 // ---- the week and bedtime ------------------------------------------------------------------------------
 export interface NightLog { date: string; hours?: number }
 export const lastNights = (checks: Record<string, DayCheck>, today: string, n = 7): NightLog[] =>
@@ -55,12 +57,22 @@ export function sleepWeek(checks: Record<string, DayCheck>, today: string, age?:
   return { nights, count: known.length, average, enough, text, often: two >= 8 }
 }
 /** When to be in bed, in minutes of the day: the hours they need plus 15 minutes to fall asleep. Adults aim for 8 hours, so a normal night is still enough. */
-export function bedtimeFor(wake: string, age?: number): number {
-  const n = needFor(age), aim = n.max ? (n.min + n.max) / 2 : n.min + 1
-  const m = Number(wake.slice(0, 2)) * 60 + Number(wake.slice(3)) - aim * 60 - 15
+export const aimFor = (age?: number): number => { const n = needFor(age); return n.max ? (n.min + n.max) / 2 : n.min + 1 }
+export const bedtimeFor = (wake: string, age?: number): number => bedFor(wake, aimFor(age))
+const bedFor = (wake: string, hours: number): number => {
+  const m = Number(wake.slice(0, 2)) * 60 + Number(wake.slice(3)) - hours * 60 - 15
   return ((Math.round(m / 15) * 15) % 1440 + 1440) % 1440
 }
-export const hhmm = (min: number): string => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`
+/** Every bedtime that gives enough sleep, from the longest night to the shortest, with ours marked. Ages without an upper number get up to 10 hours. */
+export function bedtimesFor(wake: string, age?: number): { hours: number; bed: number; best: boolean }[] {
+  const { min, max = 10 } = needFor(age)
+  return halves(min, max).reverse().map((hours) => ({ hours, bed: bedFor(wake, hours), best: hours === aimFor(age) }))
+}
+const halves = (from: number, to: number): number[] => Array.from({ length: (to - from) * 2 + 1 }, (_, k) => from + k / 2)
+/** What people can tap for one night. Less or more than this goes with the half hour buttons. */
+export const HOUR_CHOICES = halves(3, 12)
+/** Times to get up, every half hour from 4 AM to noon. Any other time can be typed. */
+export const WAKE_CHOICES = halves(4, 12).map((h) => hhmm(h * 60))
 
 // ---- the times they really kept --------------------------------------------------------------------------
 const mins = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3))

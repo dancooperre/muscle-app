@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { badReason, cleanChecks, isBadDay } from './daycheck'
 import { buildSchedule, kindsFor } from './reminders'
-import { bedtimeFor, dayAdvice, hhmm, hoursBetween, hoursText, lastTimes, needFor, nightOf, pepFor, realTimes, sleepWeek, tipFor, withTimes } from './sleep'
+import { bedtimeFor, bedtimesFor, dayAdvice, hhmm, HOUR_CHOICES, okHours, WAKE_CHOICES, hoursBetween, hoursText, lastTimes, needFor, nightOf, pepFor, realTimes, sleepWeek, tipFor, withTimes } from './sleep'
 
 describe('hours of sleep', () => {
   it('knows what each age needs', () => {
@@ -38,6 +38,22 @@ describe('hours of sleep', () => {
     expect(hhmm(bedtimeFor('07:00', 30))).toBe('22:45')
     expect(hhmm(bedtimeFor('06:30', 15))).toBe('21:15')
     expect(hhmm(bedtimeFor('10:00', 30))).toBe('01:45')
+  })
+  it('offers every bedtime with enough sleep, with one marked as best', () => {
+    const of = (age: number) => bedtimesFor('07:00', age)
+    expect(of(30).map((x) => x.hours)).toEqual([10, 9.5, 9, 8.5, 8, 7.5, 7])
+    expect(of(30).map((x) => hhmm(x.bed))).toEqual(['20:45', '21:15', '21:45', '22:15', '22:45', '23:15', '23:45'])
+    for (const age of [10, 15, 30, 62, 70]) {
+      const { min, max = 10 } = needFor(age), l = of(age)
+      expect([l[0].hours, l[l.length - 1].hours]).toEqual([max, min])
+      expect(l.filter((x) => x.best).map((x) => x.bed)).toEqual([bedtimeFor('07:00', age)])
+      l.forEach((x) => expect(hoursBetween(hhmm(x.bed), '07:00')).toBe(x.hours))
+    }
+  })
+  it('has many hours and wake times to tap', () => {
+    expect([HOUR_CHOICES[0], HOUR_CHOICES[HOUR_CHOICES.length - 1], HOUR_CHOICES.length]).toEqual([3, 12, 19])
+    expect(HOUR_CHOICES.every(okHours)).toBe(true)
+    expect([WAKE_CHOICES[0], WAKE_CHOICES[1], WAKE_CHOICES[16]]).toEqual(['04:00', '04:30', '12:00'])
   })
   it('drops impossible hours', () => expect(cleanChecks({ '2026-03-02': { hours: 7.5 }, '2026-03-03': { hours: 40 }, '2026-03-04': { hours: 7.3 } })).toEqual({ '2026-03-02': { hours: 7.5 }, '2026-03-03': {}, '2026-03-04': {} }))
   it('reminds at bedtime only when asked, also in the quiet hours', () => {

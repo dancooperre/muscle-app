@@ -4,6 +4,7 @@
  */
 export interface Update { n: number; name: string; /** YYYY-MM-DD */ date: string; lines: string[] }
 export const UPDATES: Update[] = [
+  { n: 76, name: 'More Sleep Times', date: '2026-12-23', lines: ['Pick your wake time and your bedtime from a full list, under Progress, Your sleep.', 'Every bedtime shows how many hours of sleep it gives you. The best one is marked.', 'The daily check has every half hour from 3 to 12 hours.'] },
   { n: 75, name: 'Fix Any Workout', date: '2026-12-23', lines: ['Made a mistake? Change the exercise, sets, reps, weight or day of any workout you did.', 'Workouts you log yourself now count in your total for the week, on any day.', 'Find them all under Progress, My workouts. You can add a forgotten one there too.'] },
   { n: 74, name: 'Shakes in Meals', date: '2026-12-23', lines: ['Meals has a Shakes group, next to Snacks and Larger meals.', 'It has the shakes you named, all of ours and the shake recipes.', 'Star the ones you like. Search and Favorites find shakes too.'] },
   { n: 73, name: 'Drink It Again', date: '2026-12-23', lines: ['Your shakes and drinks now have their own list: Drink it again.', 'Food stays under Eat it again.'] },
