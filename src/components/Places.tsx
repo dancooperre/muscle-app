@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
+import { getExercise } from '../data/exercises'
 import type { Loadout } from '../lib/loading'
 import type { GenProfile } from '../lib/program'
 import { PLACES, placesFor, tabOf } from '../lib/picker'
@@ -13,13 +14,18 @@ interface Props {
   loadout: Loadout
   /** the big number in front of the first empty place, when the filled rows above are counted differently */
   filled?: number
-  onAdd: (exId: string) => void
+  /** everything they ticked, in the order they ticked it */
+  onAdd: (exIds: string[]) => void
 }
-/** Empty places in a workout someone builds. Tap one, search, and the exercise goes in. */
+/** Empty places in a workout someone builds. Tap one, tick as many exercises as they want on one screen, and they all go in (Dan, December 23, 2026). */
 export default function Places({ used, gp, loadout, filled = used.length, onAdd }: Props) {
   const [open, setOpen] = useState<number>()
   const [more, setMore] = useState(0)
-  const total = placesFor(filled, more), close = () => setOpen(undefined)
+  const [picked, setPicked] = useState<string[]>([])
+  const total = placesFor(filled, more), all = [...used, ...picked]
+  // a tick is a yes, so Back keeps them too
+  const close = () => { if (picked.length) onAdd(picked); setPicked([]); setOpen(undefined) }
+  const flip = (id: string) => setPicked(picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id])
   return (
     <div data-help="places">
       <ul className="space-y-2">
@@ -35,9 +41,13 @@ export default function Places({ used, gp, loadout, filled = used.length, onAdd 
       </ul>
       <Button size="sm" variant="ghost" icon="plus" onClick={() => setMore(total + 1 - PLACES)}>One more place</Button>
       {open !== undefined && createPortal(
-        <Sheet title={`Exercise ${open}`} onClose={close}>
-          <p className="text-sm text-muted">Search by name, muscle or equipment, or tap a muscle to see the best ones first.</p>
-          <ExerciseFinder gp={gp} loadout={loadout} used={used} open first={used[0] ? tabOf(used[used.length - 1]) : undefined} canRemove={false} onChoose={(id) => { onAdd(id); close() }} />
+        <Sheet title="Add exercises" onClose={close}>
+          <p className="text-sm text-muted">Tick every exercise you want, from as many muscles as you like. They all go in together.</p>
+          <ExerciseFinder gp={gp} loadout={loadout} used={all} locked={used} open first={used[0] ? tabOf(used[used.length - 1]) : undefined} canRemove onChoose={flip} />
+          <div className="sticky bottom-0 -mx-4 border-t border-line bg-bg px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">
+            <p role="status" className="mb-2 text-sm text-muted">{picked.length ? picked.map((id) => getExercise(id).name).join(', ') : 'Nothing ticked yet.'}</p>
+            <Button size="lg" block onClick={close}>{picked.length ? `Add ${picked.length} ${picked.length === 1 ? 'exercise' : 'exercises'}` : 'Close'}</Button>
+          </div>
         </Sheet>, document.body)}
     </div>
   )

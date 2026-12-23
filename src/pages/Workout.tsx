@@ -264,8 +264,8 @@ export default function Workout() {
     else if (id === 'first' || !rec) dropDraft(skey)
     else putSession(drafted(rec.planned, id))
   }
-  const tickExercise = (id: string) => editDay((x, l) => {
-    const r = tickOn(x, l, x.off?.find((e) => e.exId === id) ?? toLog(planOne(id)), { rotate, light: !cday })
+  const tickExercises = (ids: string[]) => editDay((x, l) => {
+    const r = ids.reduce((q, id) => tickOn(q.session, q.layout, q.session.off?.find((e) => e.exId === id) ?? toLog(planOne(id)), { rotate, light: !cday }), { session: x, layout: l })
     return making ? freshEnds(r, lctx) : r
   })
   const tradeExercise = (i: number, id: string) => {
@@ -407,7 +407,7 @@ export default function Workout() {
           </Card>
           {!extra && date === todayStr && <DayCheckCard workout />}
           <div id="checklist" className="scroll-mt-4"><WorkoutChecklist key={`${date}-${stored?.pick ?? 'first'}`} session={view} layout={layout} units={units} gp={gp} loadout={loadout} own={!!cday}
-            onTick={tickExercise} onUntick={(i) => editDay((x, l) => tickOff(x, l, i))} onTrade={tradeExercise} onRotate={setRotate} onLack={lack} /></div>
+            onTick={tickExercises} onUntick={(i) => editDay((x, l) => tickOff(x, l, i))} onTrade={tradeExercise} onRotate={setRotate} onLack={lack} /></div>
           {preview.length > 0 && <div data-help="table">
             <Button variant="secondary" block aria-expanded={details} icon={details ? 'up' : 'down'} onClick={() => setDetails(!details)}>Sets, rest and times</Button>
             {details && <div className="mt-3"><DayTable session={view} layout={layout} prefs={prefs} units={units} live={false} locked={false} onEdit={editDay} onPrefs={setPrefs} onLogNext={logNext} /></div>}

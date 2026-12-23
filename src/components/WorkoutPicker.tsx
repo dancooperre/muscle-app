@@ -42,7 +42,7 @@ export function WorkoutPicks({ list, pick, onPick, onUndo }: { list: Recommendat
         })}
         <button aria-pressed={pick === 'own'} onClick={() => pick !== 'own' && make()} className={box(pick === 'own')}>
           {circle(pick === 'own')}
-          <span className="min-w-0 flex-1"><span className="block text-sm text-muted">{PICK_LABEL.own}</span><span className="block font-bold">Create your own workout</span><span className="mt-0.5 block text-sm text-muted">A list with empty places. Tap one, search, and fill it in.</span></span>
+          <span className="min-w-0 flex-1"><span className="block text-sm text-muted">{PICK_LABEL.own}</span><span className="block font-bold">Create your own workout</span><span className="mt-0.5 block text-sm text-muted">A list with empty places. Tick as many exercises as you want on one screen.</span></span>
         </button>
       </div>
       {onUndo && <Button variant="ghost" size="sm" icon="undo" className="mt-1" onClick={onUndo}>Undo</Button>}
@@ -60,7 +60,7 @@ interface ListProps {
   loadout: Loadout
   /** the person's own plan: it keeps its order unless they ask for rotations */
   own: boolean
-  onTick: (exId: string) => void
+  onTick: (exIds: string[]) => void
   onUntick: (i: number) => void
   onTrade: (i: number, exId: string) => void
   onRotate: (on: boolean) => void
@@ -87,7 +87,7 @@ export function WorkoutChecklist({ session, layout, units, gp, loadout, own, onT
   const choose = (id: string) => {
     if (swapAt >= 0) { onTrade(swapAt, id); say(`${getExercise(id).name} replaces ${getExercise(replacing!).name}`); setReplacing(undefined); setOpen(undefined); return }
     const at = used.indexOf(id)
-    if (at < 0) { onTick(id); say(`${getExercise(id).name} added`) } else if (used.length > 1) { onUntick(at); say(`${getExercise(id).name} left out today`) }
+    if (at < 0) { onTick([id]); say(`${getExercise(id).name} added`) } else if (used.length > 1) { onUntick(at); say(`${getExercise(id).name} left out today`) }
   }
   const row = (e: ExerciseLog, i: number, rounds: boolean) => {
     const ex = getExercise(e.exId), only = used.length < 2, isOpen = open === e.exId
@@ -153,13 +153,13 @@ export function WorkoutChecklist({ session, layout, units, gp, loadout, own, onT
         })}
       </div>
 
-      {mine && <div className="mt-3"><Places used={used} gp={gp} loadout={loadout} onAdd={choose} /></div>}
+      {mine && <div className="mt-3"><Places used={used} gp={gp} loadout={loadout} onAdd={(ids) => { onTick(ids); say(`${ids.map((id) => getExercise(id).name).join(', ')} added`) }} /></div>}
 
       {!!session.off?.length && (
         <div className="mt-3">
           <h3 className="text-sm font-semibold text-muted">Not today</h3>
           <ul>{session.off.map((e) => (
-            <li key={e.exId}><button role="checkbox" aria-checked={false} aria-label={`${getExercise(e.exId).name}, add it back`} onClick={() => { onTick(e.exId); say(`${getExercise(e.exId).name} added`) }} className="flex min-h-12 w-full items-center gap-3 px-3 text-left text-muted">{tick(false)}<span className="min-w-0 flex-1">{getExercise(e.exId).name}</span></button></li>
+            <li key={e.exId}><button role="checkbox" aria-checked={false} aria-label={`${getExercise(e.exId).name}, add it back`} onClick={() => { onTick([e.exId]); say(`${getExercise(e.exId).name} added`) }} className="flex min-h-12 w-full items-center gap-3 px-3 text-left text-muted">{tick(false)}<span className="min-w-0 flex-1">{getExercise(e.exId).name}</span></button></li>
           ))}</ul>
         </div>
       )}
@@ -192,40 +192,39 @@ interface FinderProps {
   onChoose: (exId: string) => void
   /** once a workout is running, exercises can be added but not taken out */
   canRemove: boolean
+  /** already in the workout: these stay ticked here */
+  locked?: string[]
   ref?: React.Ref<HTMLInputElement>
 }
-const FEW = 6
 /** The search bar, and every exercise by muscle with the best three marked. */
-export function ExerciseFinder({ gp, loadout, used, first, open, replacing, onCancel, onChoose, canRemove, ref }: FinderProps) {
+export function ExerciseFinder({ gp, loadout, used, first, open, replacing, onCancel, onChoose, canRemove, locked, ref }: FinderProps) {
   const [q, setQ] = useState('')
   const [tab, setTab] = useState<string | undefined>(open ? first ?? 'chest' : undefined)
-  const [all, setAll] = useState(false)
   const found = useMemo(() => findExercises(q, gp, loadout), [q, gp, loadout])
   const browse = useMemo(() => (tab ? ranked(tab, gp, loadout) : []), [tab, gp, loadout])
   const searching = q.trim() !== ''
   const list = searching ? found : browse
-  const shown = all ? list : list.slice(0, FEW)
-  const pick = (id: string) => { onChoose(id); if (searching) setQ(''); if (replacing) setTab(undefined) }
+  const pick = (id: string) => { onChoose(id); if (replacing) { setQ(''); setTab(undefined) } } // the list stays, so they can tick more
   return (
     <div data-help="find">
       {replacing && <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-accent/15 px-3 text-sm"><p className="font-semibold">Pick what replaces {replacing}</p><Button size="sm" variant="ghost" onClick={onCancel}>Cancel</Button></div>}
-      <input ref={ref} type="search" className={inputCls} value={q} onChange={(e) => { setQ(e.target.value); setAll(false) }} placeholder="Search, for example bench or biceps" aria-label="Search for an exercise to add" enterKeyHint="search" autoComplete="off" />
+      <input ref={ref} type="search" className={inputCls} value={q} onChange={(e) => { setQ(e.target.value) }} placeholder="Search, for example bench or biceps" aria-label="Search for an exercise to add" enterKeyHint="search" autoComplete="off" />
       {!searching && (
         tab === undefined
-          ? <Button size="sm" variant="ghost" icon="list" onClick={() => { setTab(first ?? 'chest'); setAll(false) }}>See all exercises by muscle</Button>
+          ? <Button size="sm" variant="ghost" icon="list" onClick={() => { setTab(first ?? 'chest') }}>See all exercises by muscle</Button>
           : <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Muscle">
-              {MUSCLE_TABS.map((m) => <Chip key={m.id} on={tab === m.id} onClick={() => { setTab(m.id); setAll(false) }} className="px-3!">{m.label}</Chip>)}
+              {MUSCLE_TABS.map((m) => <Chip key={m.id} on={tab === m.id} onClick={() => setTab(m.id)} className="px-3!">{m.label}</Chip>)}
               <Button size="sm" variant="ghost" onClick={() => setTab(undefined)}>Close</Button>
             </div>
       )}
       {searching && found.length === 0 && <p role="status" className="mt-2 text-sm text-muted">Nothing found. Try a muscle, such as chest, or a shorter word.</p>}
-      {shown.length > 0 && (
+      {list.length > 0 && (
         <ul className="mt-2 divide-y divide-line rounded-2xl border border-line bg-surface px-3" aria-label={searching ? 'Search results' : 'Exercises for this muscle'}>
-          {shown.map((e, i) => {
+          {list.map((e, i) => {
             const on = used.includes(e.id), warn = caution(e, gp, loadout), label = !searching && !warn ? rankLabel(i) : undefined
             return (
               <li key={e.id}>
-                <button role="checkbox" aria-checked={on} disabled={on && (!canRemove || !!replacing)} aria-label={`${e.name}${label ? `, ${label}` : ''}${warn ? `, ${warn}` : ''}`} onClick={() => pick(e.id)} className="flex min-h-16 w-full items-center gap-3 py-1.5 text-left">
+                <button role="checkbox" aria-checked={on} disabled={on && (!canRemove || !!replacing || !!locked?.includes(e.id))} aria-label={`${e.name}${label ? `, ${label}` : ''}${warn ? `, ${warn}` : ''}`} onClick={() => pick(e.id)} className="flex min-h-16 w-full items-center gap-3 py-1.5 text-left">
                   {tick(on)}<Thumb ex={e} />
                   <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-center gap-x-2"><span className="font-semibold">{e.name}</span>{label && <Badge tone={i ? 'neutral' : 'accent'}>{label}</Badge>}</span>
@@ -237,7 +236,6 @@ export function ExerciseFinder({ gp, loadout, used, first, open, replacing, onCa
           })}
         </ul>
       )}
-      {list.length > shown.length && <Button size="sm" variant="ghost" onClick={() => setAll(true)}>Show all {list.length}</Button>}
     </div>
   )
 }

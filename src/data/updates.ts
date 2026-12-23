@@ -4,6 +4,7 @@
  */
 export interface Update { n: number; name: string; /** YYYY-MM-DD */ date: string; lines: string[] }
 export const UPDATES: Update[] = [
+  { n: 56, name: 'Tick Them All', date: '2026-12-23', lines: ['Making your own workout? Tick as many exercises as you want on one screen.', 'Switch muscles or search in between. Your ticks stay, and they all go in together.', 'Every exercise is listed right away, with no Show all button.'] },
   { n: 55, name: 'Your Whole Season', date: '2026-12-23', lines: ['Make my full plan: your workouts, running, food and size for the months ahead.', 'In season or off season? Your workouts follow it, and your days stay the same.', 'Type in your 40-yard dash or other tests, and see yourself get faster.'] },
   { n: 54, name: 'One Rep Max', date: '2026-12-23', lines: ['A max is now one rep at your heaviest weight, for every age and level.', 'Your sets then use a percentage of it. Dumbbells count one hand.', 'Overhead lifts look more natural in the animations.'] },
   { n: 53, name: 'Your Time of Day', date: '2026-12-23', lines: ['Tell us if you like mornings, afternoons, evenings or nights, or that you don\'t care.', 'Planning your week? Pick from the free times in your Google Calendar.', 'You can always set your own time.'] },

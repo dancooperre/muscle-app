@@ -66,6 +66,31 @@ test('a new person finishes the quiz and keeps their answers', async ({ page }) 
   expect((await saved(page)).profile.name).toBe('Sam')
 })
 
+test('ticks several exercises on one screen, and they all go in together', async ({ page }) => {
+  await open(page, '/workout', {})
+  await page.getByRole('button', { name: /Create your own workout/ }).click()
+  await page.getByRole('button', { name: /^Place 1, empty/ }).click()
+  const sheet = page.getByRole('dialog', { name: 'Add exercises' }), box = sheet.getByRole('checkbox')
+  await expect(sheet.getByRole('button', { name: /Show all/ })).toHaveCount(0)
+  expect(await box.count()).toBeGreaterThan(6)
+  await box.nth(0).click()
+  await box.nth(1).click()
+  await box.nth(2).click()
+  await box.nth(2).click()
+  await sheet.getByRole('button', { name: 'Biceps', exact: true }).click()
+  await box.nth(0).click()
+  await fits(page)
+  await sheet.getByRole('button', { name: 'Add 3 exercises' }).click()
+  await expect(sheet).toHaveCount(0)
+  await expect(page.getByText(/^3 exercises/)).toBeVisible()
+  // Back keeps the ticks too
+  await page.getByRole('button', { name: /^Place 4, empty/ }).click()
+  await sheet.getByRole('button', { name: 'Calves', exact: true }).click()
+  await box.nth(0).click()
+  await sheet.getByRole('button', { name: 'Close', exact: true }).first().click()
+  await expect(page.getByText(/^4 exercises/)).toBeVisible()
+})
+
 const CIRCUIT = ['Exercise,Rd 1,Rd 2,Rd 3,Notes', 'Goblet squat,12,12,12,Chest up', 'Push-up,10,10,10,', 'Dumbbell row,10,10,10,', 'Lateral raise,12,12,12,'].join('\n')
 
 test('imports a circuit from a spreadsheet and runs it in gym mode', async ({ page }) => {

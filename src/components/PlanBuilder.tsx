@@ -71,7 +71,7 @@ export default function PlanBuilder({ day, units, profile, onChange }: Props) {
     <div className="space-y-3">
       <p className="sr-only" role="status" aria-live="polite">{announce}</p>
 
-      {day.blocks.length === 0 && <Card tone="flat"><p className="text-sm text-muted">Nothing here yet. Tap an empty place, search, and the exercise goes in.</p></Card>}
+      {day.blocks.length === 0 && <Card tone="flat"><p className="text-sm text-muted">Nothing here yet. Tap an empty place and tick every exercise you want.</p></Card>}
 
       <ol className="space-y-2">
         {day.blocks.map((b, bi) => {
@@ -126,7 +126,7 @@ export default function PlanBuilder({ day, units, profile, onChange }: Props) {
         })}
       </ol>
 
-      <Places used={lifts} filled={lifts.length} gp={gp} loadout={loadout} onAdd={(id) => apply(addExercise(day, id), `${getExercise(id).name} added`)} />
+      <Places used={lifts} filled={lifts.length} gp={gp} loadout={loadout} onAdd={(ids) => apply(ids.reduce(addExercise, day), `${ids.map((id) => getExercise(id).name).join(', ')} added`)} />
       <Why>New exercises start at 3 sets and the usual rep range (big lifts 6 to 10, other lifts 8 to 12). Leave the weight empty and we suggest one from what you own. Rate each exercise after you do it and the app adds reps, then weight.</Why>
 
       <Card>
