@@ -4,15 +4,16 @@ import { Button, Card, Why, cx, inputCls } from './ui'
 import Icon from './Icon'
 import { fmtWeight, readWeight, showWeight, weightUnit } from '../lib/units'
 import {
-  addExercise, addPart, addTimed, addToCircuit, exerciseCount, hasPart, makeCircuit, moveBlock, moveBlockTo, moveWithin,
-  patchLift, patchMove, removeItem, setRounds, splitCircuit, splitOut, MAX_SETS, MAX_ROUNDS,
+  addPart, addTimed, exerciseCount, hasPart, makeCircuit, moveBlock,
+  patchLift, patchMove, removeItem, setRounds, splitCircuit, MAX_SETS,
   type DBlock, type DDay, type DItem, type DLift,
 } from '../lib/plandraft'
-import { MAX_CIRCUIT } from '../lib/blocks'
+import type { Part } from '../lib/blocks'
 import { cardioGear } from '../lib/equipment'
 import type { Profile, Units } from '../lib/types'
 import { useGp } from '../lib/useGp'
-import Places from './Places'
+import RotationGrid from './RotationGrid'
+import { addToPlanRow, movePlanCell, movePlanRow, planCellTarget, planRows, removePlanRow } from '../lib/grid'
 
 const PART_LABEL = { warmup: 'Warm-up', workout: 'Workout', cooldown: 'Cool-down' } as const
 
@@ -49,10 +50,8 @@ interface Props {
   onChange: (d: DDay) => void
 }
 
-/** Edit one day. Every drag has a button: move up, move down, add to circuit, take out of circuit. */
+/** Edit one day. The workout is a grid: each row is one rotation. Every drag has a button. */
 export default function PlanBuilder({ day, units, profile, onChange }: Props) {
-  const [drag, setDrag] = useState<{ item: string; block: string } | undefined>()
-  const [over, setOver] = useState<string | undefined>()
   const [timedName, setTimedName] = useState('')
   const [timedMin, setTimedMin] = useState(10)
   const [announce, setAnnounce] = useState('')
@@ -62,71 +61,56 @@ export default function PlanBuilder({ day, units, profile, onChange }: Props) {
   const lifts = day.blocks.flatMap((b) => b.items).flatMap((i) => (i.type === 'lift' ? [i.exId] : []))
 
   const nameOf = (it: DItem) => (it.type === 'lift' ? getExercise(it.exId).name : it.name)
-  const firstLift = day.blocks.filter((b) => b.part === 'workout').flatMap((b) => b.items).find((i) => i.type === 'lift')
-  const lastLiftId = [...day.blocks.filter((b) => b.part === 'workout')].flatMap((b) => b.items).filter((i) => i.type === 'lift').at(-1)?.id
-
   const apply = (next: DDay, msg?: string) => { if (next !== day) { onChange(next); if (msg) say(msg) } }
+
+  const rows = planRows(day)
+  const rowOf = (b: DBlock) => {
+    const mine = b.items.filter((it): it is DLift => it.type === 'lift'), rounds = b.rounds ?? mine[0]?.sets ?? 0
+    return {
+      id: b.id, rounds, note: [...new Set(mine.flatMap((it) => getExercise(it.exId).primary.slice(0, 1)))].join(', ').replace(/^./, (c) => c.toUpperCase()),
+      cells: mine.map((it) => ({ key: it.id, ex: getExercise(it.exId), line: `${repsText(it)}${it.weight.kind === 'fixed' ? ` · ${fmtWeight(it.weight.kg, units)}` : ''}` })),
+      extra: b.kind === 'circuit' ? <Button variant="secondary" size="sm" onClick={() => apply(splitCircuit(day, b.id), 'Rotation split into single exercises')}>One at a time</Button> : undefined,
+    }
+  }
+  /** Warm-up, cool-down and timed moves: a list, because they are not part of a rotation. */
+  const others = (part: Part) => {
+    const list = day.blocks.filter((b) => b.part === part && !rows.includes(b))
+    if (!list.length) return null
+    const at = (b: DBlock) => day.blocks.indexOf(b), free = (b: DBlock, d: -1 | 1) => day.blocks[at(b) + d]?.part === part
+    return (
+      <section>
+        <h3 className="mb-1 mt-3 text-xs font-semibold uppercase tracking-widest text-accent">{part === 'workout' ? 'Timed moves' : PART_LABEL[part]}</h3>
+        <ol className="space-y-2">{list.map((b) => (
+          <li key={b.id}><Card className="!p-3"><div className="flex items-start gap-2">
+            <div className="min-w-0 flex-1">{b.items.map((it) => <ItemEditor key={it.id} it={it} name={nameOf(it)} block={b} day={day} units={units} apply={apply} />)}</div>
+            <div className="flex shrink-0 flex-col gap-1">
+              <button aria-label={`Move ${nameOf(b.items[0])} up`} disabled={!free(b, -1)} onClick={() => apply(moveBlock(day, b.id, -1), 'Moved up')} className="flex size-11 items-center justify-center rounded-xl border border-line bg-surface2 disabled:opacity-30"><Icon name="up" size={18} /></button>
+              <button aria-label={`Move ${nameOf(b.items[0])} down`} disabled={!free(b, 1)} onClick={() => apply(moveBlock(day, b.id, 1), 'Moved down')} className="flex size-11 items-center justify-center rounded-xl border border-line bg-surface2 disabled:opacity-30"><Icon name="down" size={18} /></button>
+            </div>
+          </div></Card></li>
+        ))}</ol>
+      </section>
+    )
+  }
 
   return (
     <div className="space-y-3">
       <p className="sr-only" role="status" aria-live="polite">{announce}</p>
 
-      {day.blocks.length === 0 && <Card tone="flat"><p className="text-sm text-muted">Nothing here yet. Tap an empty place and tick every exercise you want.</p></Card>}
+      {day.blocks.length === 0 && <Card tone="flat"><p className="text-sm text-muted">Nothing here yet. Tap a + and tick every exercise you want. Each row is one rotation.</p></Card>}
 
-      <ol className="space-y-2">
-        {day.blocks.map((b, bi) => {
-          const prev = day.blocks[bi - 1]
-          const showPart = !prev || prev.part !== b.part
-          const first = bi === 0 || prev.part !== b.part
-          const last = bi === day.blocks.length - 1 || day.blocks[bi + 1].part !== b.part
-          const circuit = b.kind === 'circuit'
-          const dropping = over === b.id && !!drag && drag.block !== b.id
-          return (
-            <li key={b.id}>
-              {showPart && <h3 className="mb-1 mt-3 text-xs font-semibold uppercase tracking-widest text-accent">{PART_LABEL[b.part]}</h3>}
-              {drag && b.part === 'workout' && drag.block !== b.id && (
-                <div onDragOver={(e) => { e.preventDefault(); setOver(`before-${b.id}`) }} onDragLeave={() => setOver(undefined)}
-                  onDrop={(e) => { e.preventDefault(); apply(moveBlockTo(day, drag.block, b.id), 'Moved'); setDrag(undefined); setOver(undefined) }}
-                  className={cx('mb-1 flex h-6 items-center justify-center rounded-lg border border-dashed text-[0.7rem] text-muted', over === `before-${b.id}` ? 'border-accent text-accent' : 'border-line')}>Drop here to move above</div>
-              )}
-              <Card className={cx('!p-3', dropping && 'border-accent')}>
-                <div
-                  onDragOver={(e) => { if (drag && b.part === 'workout' && drag.block !== b.id) { e.preventDefault(); setOver(b.id) } }}
-                  onDragLeave={() => setOver(undefined)}
-                  onDrop={(e) => { e.preventDefault(); if (drag) apply(makeCircuit(day, drag.item, b.items[b.items.length - 1].id), 'Made a rotation'); setDrag(undefined); setOver(undefined) }}>
-                  <div className="flex items-start gap-2">
-                    {b.part === 'workout' && b.items[0].type === 'lift' && !circuit && (
-                      <span draggable onDragStart={(e) => { e.dataTransfer.setData('text/plain', b.items[0].id); e.dataTransfer.effectAllowed = 'move'; setDrag({ item: b.items[0].id, block: b.id }) }} onDragEnd={() => { setDrag(undefined); setOver(undefined) }}
-                        className="mt-1 hidden cursor-grab select-none rounded-lg bg-surface2 px-2 py-2 text-muted [@media(hover:hover)]:block" aria-hidden title="Drag to reorder, or drop onto another exercise to make a rotation">⠿</span>
-                    )}
-                    <div className="min-w-0 flex-1">
-                      {circuit && <p className="mb-1 text-sm font-bold text-accent">Rotation · {b.items.length} exercises</p>}
-                      {b.items.map((it, k) => (
-                        <ItemEditor key={it.id} it={it} name={nameOf(it)} block={b} index={k} day={day} units={units} apply={apply}
-                          canJoinUp={b.part === 'workout' && it.type === 'lift' && !circuit && b.items.length === 1 && firstLift?.id !== it.id}
-                          canJoinNext={b.part === 'workout' && it.type === 'lift' && !circuit && b.items.length === 1 && firstLift?.id === it.id && lastLiftId !== it.id}
-                          circuitFull={circuit && b.items.length >= MAX_CIRCUIT} />
-                      ))}
-                      {circuit && (
-                        <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-line pt-2">
-                          <Stepper label="rounds" value={b.rounds ?? 3} min={1} max={MAX_ROUNDS} onChange={(n) => apply(setRounds(day, b.id, n))} />
-                          <Button variant="secondary" size="sm" onClick={() => apply(splitCircuit(day, b.id), 'Rotation split into single exercises')}>Split rotation</Button>
-                        </div>
-                      )}
-                    </div>
-                    <div className="flex shrink-0 flex-col gap-1">
-                      <button aria-label={`Move ${circuit ? 'rotation' : nameOf(b.items[0])} up`} disabled={first} onClick={() => apply(moveBlock(day, b.id, -1), 'Moved up')} className="flex size-11 items-center justify-center rounded-xl border border-line bg-surface2 disabled:opacity-30"><Icon name="up" size={18} /></button>
-                      <button aria-label={`Move ${circuit ? 'rotation' : nameOf(b.items[0])} down`} disabled={last} onClick={() => apply(moveBlock(day, b.id, 1), 'Moved down')} className="flex size-11 items-center justify-center rounded-xl border border-line bg-surface2 disabled:opacity-30"><Icon name="down" size={18} /></button>
-                    </div>
-                  </div>
-                </div>
-              </Card>
-            </li>
-          )
-        })}
-      </ol>
-
-      <Places used={lifts} filled={lifts.length} gp={gp} loadout={loadout} onAdd={(ids) => apply(ids.reduce(addExercise, day), `${ids.map((id) => getExercise(id).name).join(', ')} added`)} />
+      {others('warmup')}
+      <h3 className="mb-1 mt-3 text-xs font-semibold uppercase tracking-widest text-accent">Workout</h3>
+      <RotationGrid rows={rows.map(rowOf)} gp={gp} loadout={loadout} used={lifts}
+        onAdd={(id, ids) => apply(addToPlanRow(day, id, ids), `${ids.map((x) => getExercise(x).name).join(', ')} added`)}
+        onRounds={(id, d) => { const b = rows.find((x) => x.id === id)!, it = b.items[0]; apply(b.kind === 'circuit' ? setRounds(day, id, (b.rounds ?? 3) + d) : it.type === 'lift' ? patchLift(day, it.id, { sets: it.sets + d }) : day) }}
+        onMoveRow={(id, d) => apply(movePlanRow(day, id, d), d < 0 ? 'Moved up' : 'Moved down')}
+        onRemoveRow={(id) => apply(removePlanRow(day, id), 'Rotation deleted')}
+        canMoveCell={(k, d) => !!planCellTarget(day, k, d)} onMoveCell={(k, d) => apply(movePlanCell(day, k, d), 'Moved')}
+        onDrop={(k, id) => { const last = rows.find((b) => b.id === id)?.items.at(-1); if (last) apply(makeCircuit(day, k, last.id), 'Moved to the rotation') }}
+        panel={(k) => { const b = rows.find((x) => x.items.some((it) => it.id === k)), it = b?.items.find((x) => x.id === k); return b && it && <ItemEditor key={k} it={it} name={nameOf(it)} block={b} day={day} units={units} apply={apply} always /> }} />
+      {others('workout')}
+      {others('cooldown')}
       <Why>New exercises start at 3 sets and the usual rep range (big lifts 6 to 10, other lifts 8 to 12). Leave the weight empty and we suggest one from what you own. Rate each exercise after you do it and the app adds reps, then weight.</Why>
 
       <Card>
@@ -157,22 +141,25 @@ export default function PlanBuilder({ day, units, profile, onChange }: Props) {
   )
 }
 
-function ItemEditor({ it, name, block, index, day, units, apply, canJoinUp, canJoinNext, circuitFull }: {
-  it: DItem; name: string; block: DBlock; index: number; day: DDay; units: Units; apply: (d: DDay, msg?: string) => void
-  canJoinUp: boolean; canJoinNext: boolean; circuitFull: boolean
+const repsText = (l: DLift) => `${l.repsMin === l.repsMax ? l.repsMin : `${l.repsMin}–${l.repsMax}`} ${repUnit(l.exId) === 'sec' ? 'sec' : 'reps'}`
+
+function ItemEditor({ it, name, block, day, units, apply, always }: {
+  it: DItem; name: string; block: DBlock; day: DDay; units: Units; apply: (d: DDay, msg?: string) => void
+  /** no header to open: it is shown under the grid already */
+  always?: boolean
 }) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(!!always)
   const circuit = block.kind === 'circuit'
   const lift = it.type === 'lift' ? it : undefined
   const line = lift
-    ? `${circuit ? '' : `${lift.sets} sets × `}${lift.repsMin === lift.repsMax ? lift.repsMin : `${lift.repsMin}–${lift.repsMax}`} ${repUnit(lift.exId) === 'sec' ? 'sec' : 'reps'}${lift.weight.kind === 'fixed' ? ` · ${fmtWeight(lift.weight.kg, units)}` : ''}`
+    ? `${circuit ? '' : `${lift.sets} sets × `}${repsText(lift)}${lift.weight.kind === 'fixed' ? ` · ${fmtWeight(lift.weight.kg, units)}` : ''}`
     : `${Math.round((it as Extract<DItem, { type: 'move' }>).seconds / 60 * 10) / 10} min`
   return (
-    <div className={cx(circuit && index > 0 && 'mt-2 border-t border-line pt-2')}>
-      <button onClick={() => setOpen(!open)} aria-expanded={open} aria-label={`${name}, ${open ? 'close' : 'edit'}`} className="flex min-h-11 w-full items-center gap-2 text-left">
+    <div>
+      {always ? it.type === 'lift' && !!it.alts?.length && <p className="mb-2 text-sm text-muted">Or {it.alts.map((a) => getExercise(a).name).join(', ')}</p> : <button onClick={() => setOpen(!open)} aria-expanded={open} aria-label={`${name}, ${open ? 'close' : 'edit'}`} className="flex min-h-11 w-full items-center gap-2 text-left">
         <span className="min-w-0 flex-1"><span className="block truncate font-bold">{name}</span><span className="block text-xs text-muted">{line}{it.type === 'lift' && it.alts?.length ? ` · or ${it.alts.map((a) => getExercise(a).name).join(', ')}` : ''}</span></span>
         <Icon name={open ? 'up' : 'down'} size={16} className="text-muted" />
-      </button>
+      </button>}
       {open && (
         <div className="mt-2 space-y-3">
           {lift && (
@@ -189,13 +176,6 @@ function ItemEditor({ it, name, block, index, day, units, apply, canJoinUp, canJ
           <label className="block text-sm"><span className="text-muted">Your note (stays on this phone)</span>
             <input className={cx(inputCls, 'mt-1')} value={it.note ?? ''} maxLength={200} onChange={(e) => apply(it.type === 'lift' ? patchLift(day, it.id, { note: e.target.value || undefined }) : patchMove(day, it.id, { note: e.target.value || undefined }))} /></label>
           <div className="flex flex-wrap gap-2">
-            {circuit && <>
-              <Button variant="secondary" size="sm" disabled={index === 0} onClick={() => apply(moveWithin(day, it.id, -1), 'Moved up in the rotation')} aria-label={`Move ${name} up in the rotation`}>Up in rotation</Button>
-              <Button variant="secondary" size="sm" disabled={index === block.items.length - 1} onClick={() => apply(moveWithin(day, it.id, 1), 'Moved down in the rotation')} aria-label={`Move ${name} down in the rotation`}>Down in rotation</Button>
-              <Button variant="secondary" size="sm" onClick={() => apply(splitOut(day, it.id), `${name} taken out of the rotation`)}>Take out of rotation</Button>
-            </>}
-            {canJoinUp && <Button variant="secondary" size="sm" disabled={circuitFull} onClick={() => apply(addToCircuit(day, it.id), `${name} added to the rotation above`)}>Add to rotation above</Button>}
-            {canJoinNext && <Button variant="secondary" size="sm" onClick={() => apply(addToCircuit(day, it.id, true), `${name} joined with the next exercise`)}>Rotate with next</Button>}
             <Button variant="danger" size="sm" onClick={() => apply(removeItem(day, it.id), `${name} removed`)} aria-label={`Remove ${name}`}>Remove</Button>
           </div>
         </div>

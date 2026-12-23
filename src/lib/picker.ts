@@ -97,7 +97,3 @@ export function findExercises(q: string, p: GenProfile, loadout: Loadout): Exerc
   const m = matchExercise(q, p.equipment)
   return m.kind === 'none' ? [] : m.kind === 'exact' ? [getExercise(m.id)] : [m.id, ...m.others].map(getExercise)
 }
-
-/** A new list starts with this many places. There is always one more empty place than exercises. */
-export const PLACES = 5
-export const placesFor = (used: number, more = 0): number => Math.max(PLACES + more, used + 1)

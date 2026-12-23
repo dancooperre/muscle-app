@@ -2,18 +2,19 @@ import { useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getExercise, repUnit, type Exercise } from '../data/exercises'
 import { partOf } from '../data/parts'
-import { fmtMinutes, layoutTimes, type Block, type Layout } from '../lib/blocks'
+import { blockSeconds, changeSets, fmtMinutes, layoutTimes, type Layout } from '../lib/blocks'
+import { cellTarget, gridRows, moveCell, moveRow, removeRow } from '../lib/grid'
 import { noLoadLabel, type Loadout } from '../lib/loading'
 import { MUSCLE_TABS, PICK_LABEL, caution, findExercises, insteadOf, rankLabel, ranked, tabOf, type Recommendation } from '../lib/picker'
 import type { GenProfile } from '../lib/program'
 import { needsGear } from '../lib/missing'
-import { canRotate, hasRotations, isRotation } from '../lib/rotation'
+import { canRotate, hasRotations } from '../lib/rotation'
 import type { ExerciseLog, PickId, SessionLog } from '../lib/session'
 import { fmtWeight } from '../lib/units'
 import { Badge, Button, Card, Chip, Why, cx, inputCls } from './ui'
 import Icon from './Icon'
 import Thumb from './Thumb'
-import Places from './Places'
+import RotationGrid from './RotationGrid'
 
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1)
 const partText = (e: Exercise) => cap(partOf(e) ?? 'your own exercise')
@@ -42,7 +43,7 @@ export function WorkoutPicks({ list, pick, onPick, onUndo }: { list: Recommendat
         })}
         <button aria-pressed={pick === 'own'} onClick={() => pick !== 'own' && make()} className={box(pick === 'own')}>
           {circle(pick === 'own')}
-          <span className="min-w-0 flex-1"><span className="block text-sm text-muted">{PICK_LABEL.own}</span><span className="block font-bold">Create your own workout</span><span className="mt-0.5 block text-sm text-muted">A list with empty places. Tick as many exercises as you want on one screen.</span></span>
+          <span className="min-w-0 flex-1"><span className="block text-sm text-muted">{PICK_LABEL.own}</span><span className="block font-bold">Create your own workout</span><span className="mt-0.5 block text-sm text-muted">Each row is one rotation. Add and delete exercises and rotations.</span></span>
         </button>
       </div>
       {onUndo && <Button variant="ghost" size="sm" icon="undo" className="mt-1" onClick={onUndo}>Undo</Button>}
@@ -60,7 +61,9 @@ interface ListProps {
   loadout: Loadout
   /** the person's own plan: it keeps its order unless they ask for rotations */
   own: boolean
-  onTick: (exIds: string[]) => void
+  /** `row` is the rotation they go in, 'new' starts one. Without it the app finds the best place. */
+  onTick: (exIds: string[], row?: string) => void
+  onEdit: (f: (x: SessionLog, l: Layout) => { session: SessionLog; layout: Layout }) => void
   onUntick: (i: number) => void
   onTrade: (i: number, exId: string) => void
   onRotate: (on: boolean) => void
@@ -71,7 +74,7 @@ const tick = (on: boolean) => (
 )
 
 /** Today's exercises to tick, grouped by rotation, with the search bar on top. */
-export function WorkoutChecklist({ session, layout, units, gp, loadout, own, onTick, onUntick, onTrade, onRotate, onLack }: ListProps) {
+export function WorkoutChecklist({ session, layout, units, gp, loadout, own, onTick, onEdit, onUntick, onTrade, onRotate, onLack }: ListProps) {
   const [open, setOpen] = useState<string | undefined>()
   const [replacing, setReplacing] = useState<string | undefined>()
   const [said, setSaid] = useState('')
@@ -89,10 +92,29 @@ export function WorkoutChecklist({ session, layout, units, gp, loadout, own, onT
     const at = used.indexOf(id)
     if (at < 0) { onTick([id]); say(`${getExercise(id).name} added`) } else if (used.length > 1) { onUntick(at); say(`${getExercise(id).name} left out today`) }
   }
-  const row = (e: ExerciseLog, i: number, rounds: boolean) => {
+  /** The best replacements, and everything else about one exercise. */
+  const instead = (e: ExerciseLog, i: number) => {
+    const ex = getExercise(e.exId), choices = insteadOf(e.exId, gp, loadout, used, e.alts).slice(0, 3)
+    return (
+      <>
+        <p className="text-sm font-semibold">Do this instead</p>
+        {choices.length === 0 && <p className="mt-1 text-sm text-muted">Nothing else for this muscle fits your equipment. Search for any exercise.</p>}
+        <ul className="mt-1 divide-y divide-line">
+          {choices.map((c, k) => <li key={c.id}><button onClick={() => { onTrade(i, c.id); say(`${c.name} replaces ${ex.name}`); setOpen(undefined) }} className="flex min-h-14 w-full items-center gap-3 py-1 text-left">
+            <Thumb ex={c} /><span className="min-w-0 flex-1"><span className="flex flex-wrap items-center gap-x-2"><span className="font-semibold">{c.name}</span><Badge tone={k ? 'neutral' : 'accent'}>{rankLabel(k)}</Badge></span><span className="block text-sm text-muted">{partText(c)}</span></span><Icon name="swap" size={18} className="text-accent" />
+          </button></li>)}
+        </ul>
+        <div className="mt-1 flex flex-wrap gap-x-2">
+          {needsGear(e.exId) && <Button size="sm" variant="secondary" onClick={() => onLack(i)}>I don't have it</Button>}
+          <Button size="sm" variant="ghost" onClick={() => { setReplacing(e.exId); setTimeout(() => { box.current?.focus(); box.current?.scrollIntoView({ block: 'center' }) }) }}>Search for another</Button>
+          {!ex.custom && <Link to={`/exercises/${e.exId}`} className="inline-flex min-h-11 items-center px-4 text-sm font-semibold text-accent">How to do it</Link>}
+        </div>
+      </>
+    )
+  }
+  const row = (e: ExerciseLog, i: number) => {
     const ex = getExercise(e.exId), only = used.length < 2, isOpen = open === e.exId
     const amount = `${e.plan.length} × ${e.target.reps}${repUnit(e.exId) === 'sec' ? ' sec' : ''}`
-    const choices = isOpen ? insteadOf(e.exId, gp, loadout, used, e.alts).slice(0, 3) : []
     return (
       <li key={e.exId} className="py-1">
         <div className="flex flex-wrap items-center justify-end gap-x-1">
@@ -100,60 +122,64 @@ export function WorkoutChecklist({ session, layout, units, gp, loadout, own, onT
             {tick(true)}
             <span className="min-w-0 flex-1">
               <span className="block font-semibold">{ex.name}</span>
-              <span className="block text-sm text-muted">{partText(ex)} · {rounds ? `${e.target.reps}${repUnit(e.exId) === 'sec' ? ' sec' : ' reps'}` : amount} · <span className="whitespace-nowrap">{noLoadLabel(ex.equipment, e.target.kg) ?? fmtWeight(e.target.kg, units)}</span></span>
+              <span className="block text-sm text-muted">{partText(ex)} · {amount} · <span className="whitespace-nowrap">{noLoadLabel(ex.equipment, e.target.kg) ?? fmtWeight(e.target.kg, units)}</span></span>
             </span>
           </button>
           <button onClick={() => { setOpen(isOpen ? undefined : e.exId); setReplacing(undefined) }} aria-expanded={isOpen} aria-label={`Change ${ex.name}`} className="flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-xl px-2 text-sm font-semibold text-accent"><Icon name="swap" size={18} /><span className="hidden min-[360px]:inline">Change</span></button>
         </div>
         {isOpen && (
           <div className="rise mb-2 rounded-2xl bg-surface2 p-3">
-            <p className="text-sm font-semibold">Do this instead</p>
-            {choices.length === 0 && <p className="mt-1 text-sm text-muted">Nothing else for this muscle fits your equipment. Search for any exercise.</p>}
-            <ul className="mt-1 divide-y divide-line">
-              {choices.map((c, k) => <li key={c.id}><button onClick={() => { onTrade(i, c.id); say(`${c.name} replaces ${ex.name}`); setOpen(undefined) }} className="flex min-h-14 w-full items-center gap-3 py-1 text-left">
-                <Thumb ex={c} /><span className="min-w-0 flex-1"><span className="flex flex-wrap items-center gap-x-2"><span className="font-semibold">{c.name}</span><Badge tone={k ? 'neutral' : 'accent'}>{rankLabel(k)}</Badge></span><span className="block text-sm text-muted">{partText(c)}</span></span><Icon name="swap" size={18} className="text-accent" />
-              </button></li>)}
-            </ul>
-            <div className="mt-1 flex flex-wrap gap-x-2">
-              {needsGear(e.exId) && <Button size="sm" variant="secondary" onClick={() => onLack(i)}>I don't have it</Button>}
-              <Button size="sm" variant="ghost" onClick={() => { setReplacing(e.exId); setTimeout(() => { box.current?.focus(); box.current?.scrollIntoView({ block: 'center' }) }) }}>Search for another</Button>
-              {!ex.custom && <Link to={`/exercises/${e.exId}`} className="inline-flex min-h-11 items-center px-4 text-sm font-semibold text-accent">How to do it</Link>}
-            </div>
+            {instead(e, i)}
           </div>
         )}
       </li>
     )
   }
-  let n = 0
-  const heading = (b: Block) => {
-    const ids = b.items.flatMap((it) => (it.type === 'lift' ? [getExercise(session.exercises[it.ex].exId)] : []))
-    return (
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-        <h3 className="font-bold text-accent">{b.items.length > 2 ? `Rotation ${++n}` : 'Pair'} · {b.rounds} {b.rounds === 1 ? 'round' : 'rounds'}</h3>
-        <p className="text-sm text-muted">{cap([...new Set(ids.flatMap((e) => e.primary.slice(0, 1)))].join(', '))}</p>
-      </div>
-    )
-  }
+  const grid = mine || rotating
+  const rows = gridRows(layout).map((b) => {
+    const lifts = b.items.flatMap((it) => (it.type === 'lift' && session.exercises[it.ex] ? [session.exercises[it.ex]] : []))
+    const muscles = [...new Set(lifts.flatMap((e) => getExercise(e.exId).primary.slice(0, 1)))].join(', ')
+    return {
+      id: b.id, rounds: b.rounds ?? lifts[0]?.plan.length ?? 0, note: `${cap(muscles || 'exercises')} · about ${fmtMinutes(blockSeconds(b, session))}`,
+      cells: lifts.map((e) => {
+        const ex = getExercise(e.exId), load = noLoadLabel(ex.equipment, e.target.kg)
+        return { key: e.exId, ex, line: `${e.target.reps}${repUnit(e.exId) === 'sec' ? ' sec' : ' reps'}${load ? '' : ` · ${fmtWeight(e.target.kg, units)}`}` }
+      }),
+    }
+  })
+  const idx = (key: string) => used.indexOf(key)
 
   return (
     <Card help="checklist">
       <p className="sr-only" role="status" aria-live="polite">{said}</p>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
         <h2 className="text-lg font-bold">Today's exercises</h2>
-        <p className="text-sm text-muted">{used.length ? `${used.length} ${used.length === 1 ? 'exercise' : 'exercises'} · about ${fmtMinutes(t.partSec.workout)}` : 'Tap an empty place to add an exercise.'}</p>
+        <p className="text-sm text-muted">{used.length ? `${used.length} ${used.length === 1 ? 'exercise' : 'exercises'} · about ${fmtMinutes(t.partSec.workout)}` : 'Tap a + to add exercises.'}</p>
       </div>
       {(!mine || swapAt >= 0) && <div className="mt-3"><ExerciseFinder ref={box} gp={gp} loadout={loadout} used={used} first={used[0] ? tabOf(used[0]) : undefined} replacing={swapAt >= 0 ? getExercise(replacing!).name : undefined} onCancel={() => setReplacing(undefined)} onChoose={choose} canRemove={used.length > 1} /></div>}
 
+      {grid && <div className="mt-3">
+        <p className="mb-2 text-sm text-muted">Go across: one set of each. Then do the row again until every round is done, and go down to the next row.</p>
+        <RotationGrid rows={rows} gp={gp} loadout={loadout} used={used} keepOne={!mine}
+          onAdd={(id, ids) => { onTick(ids, id ?? 'new'); say(`${ids.map((x) => getExercise(x).name).join(', ')} added`) }}
+          onRounds={(id, d) => onEdit((x, l) => changeSets(x, l, id, d))}
+          onMoveRow={(id, d) => { onEdit((x, l) => moveRow(x, l, id, d)); say(d < 0 ? 'Rotation moved up' : 'Rotation moved down') }}
+          onRemoveRow={(id) => { onEdit((x, l) => removeRow(x, l, id, mine)); say('Rotation deleted') }}
+          canMoveCell={(k, d) => !!cellTarget(layout, idx(k), d)} onMoveCell={(k, d) => { onEdit((x, l) => moveCell(x, l, idx(k), d)); say(`${getExercise(k).name} moved`) }}
+          panel={(k, close) => {
+            const i = idx(k), e = session.exercises[i]
+            return e && <>
+              <Button size="sm" variant="danger" className="mb-2" disabled={!mine && used.length < 2} onClick={() => { close(); onUntick(i); say(`${getExercise(k).name} left out today`) }}>Take it out</Button>
+              {instead(e, i)}
+            </>
+          }} />
+      </div>}
       <div className="mt-3 space-y-3">
-        {blocks.map((b) => {
-          const rows = b.items.flatMap((it) => (it.type === 'lift' && session.exercises[it.ex] ? [row(session.exercises[it.ex], it.ex, isRotation(b))] : it.type === 'move' ? [<li key={it.id} className="flex min-h-11 items-center justify-between gap-3 text-sm"><span className="font-semibold">{it.name}</span><span className="text-muted">{fmtMinutes(it.seconds)}</span></li>] : []))
-          return isRotation(b)
-            ? <section key={b.id} className="rounded-2xl border border-accent/40 px-3 pb-1 pt-3">{heading(b)}<ul className="divide-y divide-line">{rows}</ul></section>
-            : <ul key={b.id} className="rounded-2xl border border-line px-3">{rows}</ul>
+        {blocks.filter((b) => !grid || b.kind === 'timed').map((b) => {
+          const rows = b.items.flatMap((it) => (it.type === 'lift' && session.exercises[it.ex] ? [row(session.exercises[it.ex], it.ex)] : it.type === 'move' ? [<li key={it.id} className="flex min-h-11 items-center justify-between gap-3 text-sm"><span className="font-semibold">{it.name}</span><span className="text-muted">{fmtMinutes(it.seconds)}</span></li>] : []))
+          return <ul key={b.id} className="rounded-2xl border border-line px-3">{rows}</ul>
         })}
       </div>
-
-      {mine && <div className="mt-3"><Places used={used} gp={gp} loadout={loadout} onAdd={(ids) => { onTick(ids); say(`${ids.map((id) => getExercise(id).name).join(', ')} added`) }} /></div>}
 
       {!!session.off?.length && (
         <div className="mt-3">

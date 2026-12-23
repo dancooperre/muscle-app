@@ -4,6 +4,7 @@
  */
 export interface Update { n: number; name: string; /** YYYY-MM-DD */ date: string; lines: string[] }
 export const UPDATES: Update[] = [
+  { n: 57, name: 'Rotation Grid', date: '2026-12-23', lines: ['Your workout is a grid now: across is one rotation, down is the next one.', 'Add or delete exercises and whole rotations, and move them with the arrows.', 'The workouts the app makes, and your own plan, use the same grid.'] },
   { n: 56, name: 'Tick Them All', date: '2026-12-23', lines: ['Making your own workout? Tick as many exercises as you want on one screen.', 'Switch muscles or search in between. Your ticks stay, and they all go in together.', 'Every exercise is listed right away, with no Show all button.'] },
   { n: 55, name: 'Your Whole Season', date: '2026-12-23', lines: ['Make my full plan: your workouts, running, food and size for the months ahead.', 'In season or off season? Your workouts follow it, and your days stay the same.', 'Type in your 40-yard dash or other tests, and see yourself get faster.'] },
   { n: 54, name: 'One Rep Max', date: '2026-12-23', lines: ['A max is now one rep at your heaviest weight, for every age and level.', 'Your sets then use a percentage of it. Dumbbells count one hand.', 'Overhead lifts look more natural in the animations.'] },

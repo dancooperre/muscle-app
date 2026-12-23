@@ -51,11 +51,11 @@ export const uid = (p: string): string => `${p}${Date.now().toString(36)}${(seq+
 export const emptyDay = (name = 'My workout', weekday?: number): DDay => ({ id: uid('d'), name, weekday, blocks: [] })
 
 const lifts = (d: DDay): DLift[] => d.blocks.flatMap((b) => b.items.filter((i): i is DLift => i.type === 'lift'))
-const findItem = (d: DDay, id: string): { b: number; k: number } | undefined => {
+export const findItem = (d: DDay, id: string): { b: number; k: number } | undefined => {
   for (let b = 0; b < d.blocks.length; b++) { const k = d.blocks[b].items.findIndex((i) => i.id === id); if (k >= 0) return { b, k } }
   return undefined
 }
-const tidyBlocks = (d: DDay): DDay => ({ ...d, blocks: d.blocks.filter((b) => b.items.length > 0).map((b) => (b.kind === 'circuit' && b.items.length === 1 ? { ...b, kind: 'straight' as const, rounds: undefined } : b)) })
+export const tidyBlocks = (d: DDay): DDay => ({ ...d, blocks: d.blocks.filter((b) => b.items.length > 0).map((b) => (b.kind === 'circuit' && b.items.length === 1 ? { ...b, kind: 'straight' as const, rounds: undefined } : b)) })
 
 export function newLift(exId: string, over: Partial<DLift> = {}): DLift {
   const e = getExercise(exId)
@@ -76,7 +76,7 @@ export function addTimed(day: DDay, part: Part, name: string, seconds: number): 
   return { ...day, blocks: insertInPart(day.blocks, { id: uid('b'), part, kind: 'timed', items: [move] }) }
 }
 const ORDER: Record<Part, number> = { warmup: 0, workout: 1, cooldown: 2 }
-function insertInPart(blocks: DBlock[], b: DBlock): DBlock[] {
+export function insertInPart(blocks: DBlock[], b: DBlock): DBlock[] {
   const at = blocks.findIndex((x) => ORDER[x.part] > ORDER[b.part])
   const out = [...blocks]
   out.splice(at === -1 ? out.length : at, 0, b)

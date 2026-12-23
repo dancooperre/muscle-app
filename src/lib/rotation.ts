@@ -13,7 +13,7 @@ import type { Level } from './types'
  */
 export const MAX_ROTATION = 4
 type Lift = Extract<Item, { type: 'lift' }>
-type Day = { session: SessionLog; layout: Layout }
+export type Day = { session: SessionLog; layout: Layout }
 
 /** How many exercises to plan when they rotate. Shared rest leaves room for a little more than straight sets. */
 export function rotationCount(mins: number, level: Level): number {
@@ -70,7 +70,7 @@ const untouched = (b: Block, s: SessionLog) => liftsOf(b).every((it) => !s.exerc
 const isSingle = (b: Block, s: SessionLog) => b.part === 'workout' && b.kind === 'straight' && b.items.length === 1 && b.items[0].type === 'lift' && untouched(b, s)
 
 /** The same number of rounds for everyone. A suggestion about sets only still fits the lift that sets the rounds. */
-const toRounds = (e: ExerciseLog, n: number): ExerciseLog => {
+export const toRounds = (e: ExerciseLog, n: number): ExerciseLog => {
   if (e.plan.length === n) return e
   const r = resizePlan(e, n)
   return e.sugg ? { ...r, sugg: { n: r.plan.length, from: r.plan.length, why: '' } } : r
@@ -164,7 +164,7 @@ export function bestVolume(gp: GenProfile, make: (gp: GenProfile) => PlannedExer
 // ---- ticking exercises on and off ------------------------------------------------------------------
 const insert = (list: Block[], at: number, b: Block): Block[] => [...list.slice(0, at), b, ...list.slice(at)]
 /** Light warm-up sets belong to the first big lift. When that lift goes, they move to the next one. */
-function mendLight(s: SessionLog, l: Layout, add: boolean): Layout {
+export function mendLight(s: SessionLog, l: Layout, add: boolean): Layout {
   const order = l.blocks.filter((b) => b.part === 'workout').flatMap(liftsOf).map((it) => it.ex)
   const first = order.find((i) => getExercise(s.exercises[i].exId).big && getExercise(s.exercises[i].exId).equipment !== 'bodyweight')
   const isLight = (b: Block) => b.items.some((it) => it.type === 'light')
@@ -175,10 +175,10 @@ function mendLight(s: SessionLog, l: Layout, add: boolean): Layout {
   return { blocks: insert(l.blocks, warm + 1, light) }
 }
 
-/** Take an exercise out of a workout that has not started. It stays in the list, so one tap brings it back. */
-export function tickOff(s: SessionLog, l: Layout, i: number): Day {
+/** Take an exercise out of a workout that has not started. It stays in the list, so one tap brings it back. `empty`: the last one may go too. */
+export function tickOff(s: SessionLog, l: Layout, i: number, empty = false): Day {
   const gone = s.exercises[i]
-  if (!gone || s.exercises.length < 2 || gone.sets.length) return { session: s, layout: l }
+  if (!gone || (!empty && s.exercises.length < 2) || gone.sets.length) return { session: s, layout: l }
   const session: SessionLog = { ...s, exercises: s.exercises.filter((_, k) => k !== i), off: [...(s.off ?? []).filter((e) => e.exId !== gone.exId), gone].slice(-20) }
   const blocks = l.blocks.flatMap((b): Block[] => {
     const kept = b.items.filter((it) => it.type !== 'lift' || it.ex !== i)
