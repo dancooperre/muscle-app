@@ -58,7 +58,7 @@ export default function Tracker({ p, days }: { p: Profile; days: DayPlan[] }) {
         <span className="shrink-0 whitespace-nowrap"><WeighButton /></span>
       </div>
       <div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] gap-2" data-help="quick">
-        <MaxButton icon="trophy" block /><LinkButton to="/exercises" size="sm" icon="play" block>Watch how</LinkButton>
+        <MaxButton block /><LinkButton to="/exercises" size="sm" icon="play" block>Watch how</LinkButton>
         <LinkButton to="/mine" size="sm" icon="edit" block>My plan</LinkButton><LinkButton to="/workout" size="sm" icon="workout" block>Workout</LinkButton>
         <LinkButton to="/scan" size="sm" icon="barcode" block>Scan a food</LinkButton>
       </div>

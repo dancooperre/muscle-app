@@ -822,7 +822,7 @@ As built: src/lib/measure.ts (cups, spoons, ounces and back; the weights of a cu
 
 **9B. Weigh in and new maxes any time**
 - A "Weigh in" button within reach, with a date. Never a date in the future. The Sunday check-in and a reminder ask people who forgot.
-- "Add a new max" any time, with its date, and every 6 months an offer to test again. The spotter, beginner and under-18 rules of Step 2E stay.
+- `/maxes` (Dan, December 23, 2026; src/pages/Maxes.tsx) is the one place for maxes: every main lift with its max, or a box to type it in. Opened from the Plan tab, the Workout tab and Progress. A new max any time, with its date, and every 6 months an offer to test again. The spotter, beginner and under-18 rules of Step 2E stay.
 
 As built: src/lib/typedmax.ts and src/components/QuickAdd.tsx (`WeighButton`, `MaxButton`). No weigh-in, waist or max is ever saved for a day in the future (`okDay`, also checked in the store). Typed sets are in `store.typedMax`: they count for records, charts and the estimated max, never as a workout, and deleting one brings back the estimate from before it. Since December 23, 2026 a typed max is 1 rep, for everyone, and sets the working weight (`next`, taken back when it is deleted). `maxDue` offers new maxes 6 months after the last one.
 

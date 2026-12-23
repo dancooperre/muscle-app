@@ -285,6 +285,24 @@ test('under 14 the parent step stays for protein powder', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Protein powder: one scoop a day' })).toBeVisible()
 })
 
+test('all maxes are in one place: type them in, then put in a better one', async ({ page }) => {
+  await open(page, '/plan', {})
+  await page.getByRole('link', { name: 'Maxes' }).click()
+  await page.getByRole('button', { name: /^Barbell bench press/i }).click()
+  await page.getByLabel('Weight for 1 rep in lb').fill('200')
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(page.getByRole('button', { name: /squat.*Type your max/i }).first()).toHaveAttribute('aria-expanded', 'true') // the next empty one is ready
+  const bench = page.getByRole('button', { name: /^Barbell bench press.*Your max.*200 lb/i })
+  await expect(bench).toBeVisible()
+  await fits(page)
+  await bench.click()
+  await page.getByLabel('Weight for 1 rep in lb').fill('210')
+  await page.getByRole('button', { name: 'Save new max' }).click()
+  await expect(page.getByRole('button', { name: /^Barbell bench press.*210 lb/i })).toHaveAttribute('aria-expanded', 'false')
+  const s = await saved(page)
+  expect(s.maxes['bench-press'].kg).toBeCloseTo(95.25, 1); expect(s.typedMax).toHaveLength(2)
+})
+
 test('a form check reads the video on the phone and sends nothing', async ({ page, browserName }) => {
   test.skip(browserName === 'webkit', 'Playwright has no video support in WebKit on Linux. TESTING.md covers it on a real iPhone.')
   test.setTimeout(90000)

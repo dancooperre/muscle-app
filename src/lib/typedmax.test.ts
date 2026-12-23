@@ -4,7 +4,7 @@ import { useStore } from '../store'
 import { workoutDates } from './milestones'
 import { liftHistory, personalRecords } from './records'
 import { sanitizeState } from './sanitize'
-import { MAX_LIFTS, cleanTyped, learnTyped, maxDue, okDay } from './typedmax'
+import { MAX_LIFTS, cleanTyped, hasMax, learnTyped, maxDue, nextEmpty, okDay } from './typedmax'
 import { addDays, ymd } from './week'
 
 // the store saves to the phone, and tests have no phone
@@ -80,5 +80,11 @@ describe('typing in a max', () => {
     const ok = { id: 'a', date: '2026-06-01', exId: 'bench-press', kg: 80, reps: 5 }
     expect(cleanTyped([ok, { ...ok, date: tomorrow }, { ...ok, exId: 'nose' }, { ...ok, reps: 0 }, null, 4])).toEqual([ok])
     expect((sanitizeState({ typedMax: [ok] }) as { typedMax: unknown }).typedMax).toEqual([ok])
+  })
+  it('the Maxes list goes on to the next lift with no max, and stops after the last', () => {
+    const m = { 'back-squat': { kg: 140, at: '2026-12-01' } }
+    expect(nextEmpty(m, 'bench-press')).toBe('deadlift'); expect(nextEmpty({}, 'bench-press')).toBe('back-squat')
+    expect(nextEmpty({}, MAX_LIFTS[MAX_LIFTS.length - 1].id)).toBeUndefined()
+    expect(hasMax({ reps: 8, at: '2026-12-01' })).toBe(true); expect(hasMax({ at: '2026-12-01' })).toBe(false)
   })
 })

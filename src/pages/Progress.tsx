@@ -216,7 +216,7 @@ function Strength({ sessions, logs, typed, units }: { typed: TypedMax[]; session
   return (
     <>
       <Card>
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 className="font-bold">Strength</h2><MaxButton exId={id} /></div>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 className="font-bold">Strength</h2><MaxButton /></div>
         <select aria-label="Exercise" className={inputCls} value={id} onChange={(e) => setPick(e.target.value)}>{records.map((r) => <option key={r.exId} value={r.exId}>{getExercise(r.exId).name}</option>)}</select>
         <p className="mt-3 text-sm">Best: <b>{bestText(id, best, units)}</b> on {shortDate(best.date)}{kind === 'max' ? `. Max about ${fmtMax(Math.max(...list.map((b) => b.max)), units)}.` : '.'}</p>
         {points.length > 1 ? <div className="mt-2"><TrendChart points={points} unit={kind === 'max' || kind === 'kg' ? weightUnit(units) : kind} lineName={name} height={190} label={`${name} for ${getExercise(id).name}, ${points.length} workouts`} /></div>

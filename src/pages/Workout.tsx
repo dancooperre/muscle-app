@@ -13,6 +13,7 @@ import { groupsOfDay } from '../lib/week'
 import StartScreen from '../components/StartScreen'
 import FixWorkout from '../components/FixWorkout'
 import ActivityLogCard from '../components/ActivityLogCard'
+import { MaxButton } from '../components/QuickAdd'
 import SpentButton from '../components/SpentButton'
 import { answerFelt, answerLeft, answerTry, applyMax, testWeekOn, type TryAnswer } from '../lib/strength'
 import { inTwoWeeks, pastWith, rememberSets, suggestSets, withSuggestion } from '../lib/coach'
@@ -107,7 +108,7 @@ export default function Workout() {
     const next = lifting.find((d) => d.date > rest.date)
     const cardio = rest.cardio ? cardioSession(rest.cardio, { gentle: p.goal === 'cut' && isHeavyBeginner(p), week: weekNo, gear: cardioGear(p) }) : undefined
     return (
-      <Screen title={cardio ? cardio.title : 'Rest day'} kicker={`${rest.date === todayStr ? 'Today' : `${rest.name} ${rest.date.slice(5)}`} · ${greet(p.name)}`} subtitle={deload ? `Deload week ${weekNo}` : `Week ${weekNo}`}>
+      <Screen title={cardio ? cardio.title : 'Rest day'} kicker={`${rest.date === todayStr ? 'Today' : `${rest.name} ${rest.date.slice(5)}`} · ${greet(p.name)}`} subtitle={deload ? `Deload week ${weekNo}` : `Week ${weekNo}`} action={<MaxButton />}>
         <SeasonCard />
         {strip(rest.date)}
         <Card>
@@ -356,7 +357,7 @@ export default function Workout() {
 
   return (
     <Screen title={making ? 'Your own workout' : `${day.label ?? `${day.focus} workout`}${day.light ? ' (light)' : ''}`} kicker={`${when} · ${greet(p.name)}`}
-      subtitle={deload ? `Deload week ${weekNo}` : `Week ${weekNo}`}>
+      subtitle={deload ? `Deload week ${weekNo}` : `Week ${weekNo}`} action={making || (session && isStarted(session)) ? undefined : <MaxButton />}>
       {!making && !(session && isStarted(session)) && <SeasonCard />}
       {session && <RestTimer
         endsAt={session.restEndsAt}

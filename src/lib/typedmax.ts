@@ -17,6 +17,9 @@ export const canMax = (e: Exercise): boolean => !isHold(e) && e.equipment !== 'b
 export const repsOnly = (e: Pick<Exercise, 'equipment'>): boolean => e.equipment === 'bodyweight' || e.equipment === 'pullup'
 /** Only the main lifts have a max. Pull-ups and chin-ups keep the most clean reps instead. */
 export const MAX_LIFTS: Exercise[] = [...MAIN_LIFTS, 'pull-up', 'chin-up'].map(getExercise)
+export const hasMax = (m: MaxEst | undefined): m is MaxEst => !!m && (m.kg !== undefined || m.reps !== undefined)
+/** The next lift in the list with no max, after this one. Nothing after the last. */
+export const nextEmpty = (maxes: Record<string, MaxEst>, after: string): string | undefined => MAX_LIFTS.slice(MAX_LIFTS.findIndex((e) => e.id === after) + 1).find((e) => !hasMax(maxes[e.id]))?.id
 /** Share of a max for sets of these many reps, to show what a max is for. */
 export const TABLE = [1, 3, 5, 8, 10]
 
