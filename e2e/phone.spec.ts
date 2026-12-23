@@ -228,6 +228,7 @@ test('a shake gets a name, and one tap has it again', async ({ page }) => {
   await expect(page.getByRole('group', { name: 'Your shakes' }).getByRole('button', { name: 'Morning shake' })).toHaveAttribute('aria-pressed', 'true')
   await fits(page)
   await page.goto('/#/eat')
+  await expect(page.getByRole('region', { name: 'Drink it again' }).getByText('Morning shake')).toBeVisible(); await expect(page.getByText('Eat it again')).toHaveCount(0)
   await page.getByRole('button', { name: 'Add Morning shake again' }).click()
   await expect(page.getByRole('checkbox', { name: /Shake: Morning shake/ })).toHaveAttribute('aria-checked', 'true')
   await fits(page)

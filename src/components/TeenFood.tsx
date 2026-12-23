@@ -42,7 +42,7 @@ export default function TeenFood({ food: first, p, date, onClose }: { food: Food
       )}
       {!look.stop && (
         <div className="grid gap-2">
-          <Button block onClick={() => { setFood((x) => eatFood(x, date, f, grams, p, units)); done(`${f.name} added to today.`) }}>I ate this</Button>
+          <Button block onClick={() => { setFood((x) => eatFood(x, date, f, grams, p, units)); done(`${f.name} added to today.`) }}>{isLiquid(f) ? 'I drank this' : 'I ate this'}</Button>
           <Button block variant="secondary" onClick={() => { setFood((x) => addShopping(x, [{ name: f.name, amount: grams, unit: isLiquid(f) ? 'ml' : 'g' }])); done('On your shopping list.') }}>Shopping list</Button>
         </div>
       )}
