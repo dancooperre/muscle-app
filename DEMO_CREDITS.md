@@ -19,7 +19,7 @@ Each one is an `.mp4`, a `.webm` and a `.webp` still, all recorded with `tools/d
 | ab-wheel-rollout | Our own animation, player v37 | CC BY 4.0, credit above |
 | arnold-press | Our own animation, player v37 | CC BY 4.0, credit above |
 | back-extension | Our own animation, player v37 | CC BY 4.0, credit above |
-| band-chest-press | Our own animation, player v37 | CC BY 4.0, credit above |
+| band-chest-press | Our own animation, player v38 | CC BY 4.0, credit above |
 | band-curl | Our own animation, player v37 | CC BY 4.0, credit above |
 | band-good-morning | Our own animation, player v37 | CC BY 4.0, credit above |
 | band-lateral-raise | Our own animation, player v37 | CC BY 4.0, credit above |
@@ -27,7 +27,7 @@ Each one is an `.mp4`, a `.webm` and a `.webp` still, all recorded with `tools/d
 | band-pulldown | Our own animation, player v37 | CC BY 4.0, credit above |
 | band-pushdown | Our own animation, player v37 | CC BY 4.0, credit above |
 | band-row | Our own animation, player v37 | CC BY 4.0, credit above |
-| band-squat | Our own animation, player v37 | CC BY 4.0, credit above |
+| band-squat | Our own animation, player v38 | CC BY 4.0, credit above |
 | barbell-back-squat | Our own animation, player v37 | CC BY 4.0, credit above |
 | barbell-bench-press | Our own animation, player v37 | CC BY 4.0, credit above |
 | barbell-curl | Our own animation, player v37 | CC BY 4.0, credit above |
