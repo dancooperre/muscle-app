@@ -63,6 +63,7 @@ Do each one with a squat, a dumbbell curl and a push-up, and then a Romanian dea
 | "Test reminder" shows a reminder. | [ ] | [ ] |
 | Later, once the reminder service is running: the morning notification arrives with the app closed. | [ ] | [ ] |
 | Later, once Google Calendar is set up: connect it and add today's workout. | [ ] | [ ] |
+| Then tick "Add my workouts to my Google Calendar every Sunday" in the Sunday check-in and save the week. All workouts are in Google Calendar, once. Change a day with "Change my days": the calendar follows. | [ ] | [ ] |
 
 ## 6. Easy to read
 

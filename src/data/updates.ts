@@ -4,6 +4,7 @@
  */
 export interface Update { n: number; name: string; /** YYYY-MM-DD */ date: string; lines: string[] }
 export const UPDATES: Update[] = [
+  { n: 50, name: 'Sunday to Calendar', date: '2026-12-23', lines: ['Say yes once, and your workouts go in your calendar every time you plan your week.', 'Switch it on in the Sunday check-in, or under More, Phone and calendar.'] },
   { n: 49, name: 'Form for Pulls', date: '2026-12-23', lines: ['Check my form now knows 25 exercises.', 'New: deadlifts, pull-ups, triceps pushdowns, glute bridges and banded curls.'] },
   { n: 48, name: 'More Moves to Check', date: '2026-12-23', lines: ['Check my form now knows 18 exercises.', 'New: Romanian deadlifts, rows, overhead presses, lateral raises and split squats.', 'It also says what a camera can not see, so you can check that yourself.'] },
   { n: 47, name: 'Watch My Form', date: '2026-12-23', lines: ['New: film a few reps of a squat, curl or push-up, and hear the one thing to fix.', 'It runs on your phone. The video is never sent, and thrown away right after.', 'It is a beta, so tell us when a tip is wrong.'] },

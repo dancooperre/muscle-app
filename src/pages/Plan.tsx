@@ -21,6 +21,8 @@ import { isDeloadWeek, programWeek } from '../lib/program'
 import { fmtWeight } from '../lib/units'
 import { greet } from '../lib/name'
 import { planIcs } from '../lib/reminders'
+import { googleClientId } from '../lib/google'
+import { useWeekSync } from '../lib/useWeekSync'
 import { downloadIcs } from '../lib/ics'
 import { isStarted } from '../lib/session'
 import { extraFor } from '../lib/fuel'
@@ -96,7 +98,7 @@ export default function Plan() {
   const newHere = !!store.planner.since && weekKey(parseYmd(store.planner.since)) === thisKey && weekdayIndex(today) > 0 && !isSunday && !weeks[thisKey]?.acceptedAt && !store.planner.asked.firstweek
   const needsCheckin = isSunday && !weeks[nextKey]?.acceptedAt
   const methods = p.remindMethods ?? []
-  const wantsFile = methods.includes('calendar') || methods.includes('other')
+  const wantsFile = methods.includes('calendar') || methods.includes('other') || (p.calendar === 'google' && !!googleClientId())
 
   const shown = days[sel ?? (todayPlan ? weekdayIndex(today) : 0)]
   const dateLine = today.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })
@@ -230,7 +232,7 @@ export default function Plan() {
           {override?.rest ? ' Your days come from your check-in.' : ''}
         </Why>
         {wantsFile && (
-          <WeekFile p={p} dates={days.map((d) => d.date).filter((d) => d >= todayKey)} />
+          <WeekFile p={p} days={days.filter((d) => d.date >= todayKey)} />
         )}
       </Card>
       {(notes.length > 0 || fit.length > 0) && (
@@ -305,8 +307,14 @@ export default function Plan() {
   )
 }
 
-/** The week as a calendar file, with an alert for every reminder they chose. */
-function WeekFile({ p, dates }: { p: Profile; dates: string[] }) {
-  const { input, full } = useSchedule(p)
+/** The week in Google Calendar when it is connected, or as a calendar file with an alert for every reminder they chose. */
+function WeekFile({ p, days }: { p: Profile; days: DayPlan[] }) {
+  const { input, full } = useSchedule(p), cal = useWeekSync(p), dates = days.map((d) => d.date)
+  if (cal.google) return (
+    <>
+      <Button variant="secondary" block icon="calendar" className="mt-2" disabled={cal.working} onClick={() => void cal.sync(days)}>{cal.working ? 'One moment' : cal.has(dates) ? 'Update my Google Calendar' : 'Add this week to my Google Calendar'}</Button>
+      <p role="status" className="mt-1 text-sm text-muted">{cal.msg}</p>
+    </>
+  )
   return <Button variant="secondary" block icon="calendar" className="mt-2" onClick={() => downloadIcs(`muscle-app-${dates[0]}.ics`, planIcs({ ...input, days: input.days.filter((d) => dates.includes(d.date)), full }))}>Add this week to my calendar</Button>
 }
