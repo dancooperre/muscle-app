@@ -3,6 +3,7 @@ import { Navigate, useNavigate } from 'react-router-dom'
 import FindProduct from '../components/FindProduct'
 import PhotoRead, { type PhotoResult } from '../components/PhotoRead'
 import FoodSheet, { NumbersForm, OffCredit } from '../components/FoodSheet'
+import TeenFood from '../components/TeenFood'
 import { Button, Card, Field, LinkButton, Screen, inputCls } from '../components/ui'
 import type { Food } from '../data/foods'
 import { lookup, readCode } from '../lib/barcode'
@@ -16,14 +17,14 @@ import { isComplete, useStore } from '../store'
 
 export default function Scan() {
   const profile = useStore((s) => s.profile)
-  return isComplete(profile) ? (profile.age < 18 ? <Navigate to="/eat" replace /> : <Scanner p={profile} />) : <Navigate to="/quiz" replace />
+  return isComplete(profile) ? <Scanner p={profile} /> : <Navigate to="/quiz" replace />
 }
 const NO_CAMERA = { denied: 'The camera is turned off for this app. You can allow it in your browser settings, or type the number under the bars below.', none: 'No camera was found. Type the number under the bars below.', failed: 'The camera did not start. Another app may be using it. You can type the number under the bars below.' }
 const NOT_FOUND = { unknown: 'Open Food Facts does not have this one yet. Type the numbers from the label once, and it is saved for next time.', offline: 'No internet, so we could not look it up. You can type the numbers from the label.', busy: 'That was a lot of scans in one minute. Wait a moment and try again, or type the numbers from the label.' }
 
 function Scanner({ p }: { p: Profile }) {
   const { food, setFood } = useStore()
-  const { date, hide } = useEat(p)
+  const { date, hide, minor } = useEat(p)
   const nav = useNavigate()
   const video = useRef<HTMLVideoElement>(null)
   const [on, setOn] = useState(false)
@@ -89,7 +90,7 @@ function Scanner({ p }: { p: Profile }) {
 
   const code = readCode(typed)
   return (
-    <Screen title="Scan a food" action={<LinkButton to="/log" size="sm" icon="back">Log</LinkButton>}>
+    <Screen title="Scan a food" action={minor ? <LinkButton to="/eat" size="sm" icon="back">Eat</LinkButton> : <LinkButton to="/log" size="sm" icon="back">Log</LinkButton>}>
       <Card>
         <h2 className="mb-1 font-bold">Scan the barcode</h2>
         <p className="text-sm">We look the barcode up at Open Food Facts. Nothing about you is sent, and the camera picture never leaves your phone.</p>
@@ -125,7 +126,8 @@ function Scanner({ p }: { p: Profile }) {
         </form>
         <OffCredit />
       </Card>
-      {open && <FoodSheet food={open} p={p} date={date} hide={hide} onClose={() => setOpen(undefined)} onAdded={(f) => setNote(`${f.name} added.`)} />}
+      {open && minor && <TeenFood food={open} p={p} date={date} onClose={() => setOpen(undefined)} />}
+      {open && !minor && <FoodSheet food={open} p={p} date={date} hide={hide} onClose={() => setOpen(undefined)} onAdded={(f) => setNote(`${f.name} added.`)} />}
       {form && <NumbersForm title={form.label ? 'Check the numbers' : 'Type in the label'} code={form.code} start={form.label || form.name ? foodFrom(form.label ?? { n: {}, has: [], odd: false }, form.name) : undefined}
         numbers={form.label?.n} intro={form.label ? (form.label.odd ? 'Some of these do not add up. Compare every number with the label.' : form.label.grams ? 'We read these from your picture. Compare them with the label.' : 'We could not read the serving size. Type it in, and compare the numbers with the label.') : undefined} onClose={() => setForm(undefined)} onSave={(f) => { setFood((s) => saveProduct(s, f)); setForm(undefined); setMissing(undefined); setOpen(f) }} />}
     </Screen>

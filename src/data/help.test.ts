@@ -47,7 +47,8 @@ describe('searching', () => {
   })
   it('hides food scores and logging under 18', () => {
     const t = searchHelp('', false).map((x) => x.id)
-    for (const id of ['fuel', 'addfood', 'scan', 'score']) expect(t).not.toContain(id)
+    expect(t).toContain('scan') // scanning is for everyone
+    for (const id of ['fuel', 'addfood', 'score']) expect(t).not.toContain(id)
   })
 })
 

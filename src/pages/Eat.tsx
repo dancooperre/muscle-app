@@ -40,7 +40,7 @@ function EatToday({ p }: { p: Profile }) {
   const left = food.shopping.filter((x) => !x.done).length
   return (
     <Screen title="Eat" kicker={greet(p.name)}>
-      {!minor && <LinkButton to="/scan" variant="primary" size="lg" block icon="barcode">Scan a food</LinkButton>}
+      <LinkButton to="/scan" variant="primary" size="lg" block icon="barcode">Scan a food</LinkButton>
       {minor ? (
         <Card tone="hero" help="eat"><h2 className="font-bold">Today</h2><p className="mt-1 text-sm text-muted">Eat {meals.length} good meals{cut ? '' : ' and your shake'}. Tick them off as you go.</p></Card>
       ) : (

@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react'
-import { isMinor } from '../lib/shakes'
 import { eaten } from '../lib/food'
 import type { Profile } from '../lib/types'
 import { shortDate } from '../lib/timeset'
@@ -61,7 +60,7 @@ export default function Tracker({ p, days }: { p: Profile; days: DayPlan[] }) {
       <div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] gap-2" data-help="quick">
         <MaxButton icon="trophy" block /><LinkButton to="/exercises" size="sm" icon="play" block>Watch how</LinkButton>
         <LinkButton to="/mine" size="sm" icon="edit" block>My plan</LinkButton><LinkButton to="/workout" size="sm" icon="workout" block>Workout</LinkButton>
-        {!isMinor(p) && <LinkButton to="/scan" size="sm" icon="barcode" block>Scan a food</LinkButton>}
+        <LinkButton to="/scan" size="sm" icon="barcode" block>Scan a food</LinkButton>
       </div>
       {due && (
         <div className="mt-4 rounded-2xl bg-surface2 p-3">

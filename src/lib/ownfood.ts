@@ -34,6 +34,16 @@ export function warnAbout(text: string, p: Partial<Profile>): string | undefined
   return undefined
 }
 
+/** Drinks and food with alcohol in it. Root beer, vinegar and beer batter are not. */
+export const hasLiquor = (name: string): boolean => ALCOHOL.test(name.replace(/\b(?:(?:root|ginger|birch) beer|(?:non-?alcoholic|alcohol[- ]free) \w+|beer[- ]batter\w*|\w* ?wine vinegar|rum raisin)\b/gi, ''))
+/** Why a product on the shelf is not for them, or undefined. The same rules as for the shake builder. */
+export function warnFor(name: string, p: Partial<Profile>): string | undefined {
+  if (DANGER.test(name)) return 'Please do not use this. It can seriously harm your health.'
+  if (isStopped(name)) return 'We stopped using this one, because of a new law, a recall or new health advice.'
+  if (POWDER.test(name) && isMinor(p) && !teenPowderOn(p)) return (p.age ?? 0) >= 14 ? 'Protein powder is off at your age unless you turn it on, on the Eat tab, with a parent. Normal food does the same job.' : 'Protein powder is not for your age. Normal food does the same job.'
+  return warnAbout(name.replace(/\bdecaf\w*(?: \w+)?/gi, ''), p)
+}
+
 const tidy = (t: string) => t.replace(/\s+/g, ' ').trim().slice(0, 40)
 /** Is this one of our own ingredients under another name? Every word has to fit, so "peanut" is not peanut butter. */
 function ours(name: string): Ingredient | undefined {
