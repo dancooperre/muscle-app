@@ -5,7 +5,7 @@ export interface ChartPoint { t: number; date: string; line?: number; dot?: numb
 const DAY = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' })
 const axis = { fontSize: 12, fill: 'var(--color-muted)' }
 
-/** One line over time, with an optional shaded target range and the single measurements as dots. Units are already in the values. */
+/** One line over time, with an optional shaded target range and a second, thinner line through the single measurements. Units are already in the values. */
 export default function TrendChart({ points, unit, lineName, dotName, bandName, planName, height = 200, label, curve = 'linear' }: { points: ChartPoint[]; unit: string; lineName: string; dotName?: string; bandName?: string; planName?: string; height?: number; label: string; curve?: 'linear' | 'monotone' }) {
   const [table, setTable] = useState(false)
   const nums = points.flatMap((p) => [p.line, p.dot, p.plan, ...(p.band ?? [])]).filter((x): x is number => x !== undefined)
@@ -34,7 +34,7 @@ export default function TrendChart({ points, unit, lineName, dotName, bandName, 
             }} />
             {bandName && <Area dataKey="band" stroke="none" fill="var(--color-muted)" fillOpacity={0.22} isAnimationActive={false} activeDot={false} />}
             {planName && <Line dataKey="plan" stroke="var(--color-text)" strokeWidth={2} strokeDasharray="5 5" connectNulls dot={false} activeDot={false} isAnimationActive={false} />}
-            {dotName && <Line dataKey="dot" stroke="none" dot={{ r: 3, fill: 'var(--color-muted)', stroke: 'none' }} activeDot={false} isAnimationActive={false} />}
+            {dotName && <Line dataKey="dot" type="linear" stroke="var(--color-muted)" strokeWidth={1.5} strokeLinejoin="round" connectNulls dot={points.length < 100 ? { r: 3, fill: 'var(--color-muted)', stroke: 'none' } : false} activeDot={false} isAnimationActive={false} />}
             <Line dataKey="line" type={curve} stroke="var(--color-accent)" strokeWidth={2.5} strokeLinecap="round" connectNulls isAnimationActive={false}
               dot={!dotName && few ? { r: 4, fill: 'var(--color-accent)', stroke: 'var(--color-surface)', strokeWidth: 2 } : false} activeDot={{ r: 5, fill: 'var(--color-accent)', stroke: 'var(--color-surface)', strokeWidth: 2 }} />
           </ComposedChart>
@@ -42,7 +42,7 @@ export default function TrendChart({ points, unit, lineName, dotName, bandName, 
       </div>
       <figcaption className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
         {(dotName || bandName || planName) && <span className="flex items-center gap-1.5"><span aria-hidden className="h-0.5 w-4 rounded bg-accent" />{lineName}</span>}
-        {dotName && <span className="flex items-center gap-1.5"><span aria-hidden className="size-1.5 rounded-full bg-muted" />{dotName}</span>}
+        {dotName && <span className="flex items-center gap-1.5"><span aria-hidden className="relative h-0.5 w-4 rounded bg-muted"><span className="absolute left-1/2 top-1/2 size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-muted" /></span>{dotName}</span>}
         {planName && <span className="flex items-center gap-1.5"><span aria-hidden className="w-4 border-t-2 border-dashed border-text" />{planName}</span>}
         {bandName && <span className="flex items-center gap-1.5"><span aria-hidden className="h-3 w-4 rounded-sm bg-muted/25" />{bandName}</span>}
         <button type="button" aria-expanded={table} onClick={() => setTable(!table)} className="ml-auto min-h-11 px-1 text-sm font-medium text-accent">{table ? 'Hide the numbers' : 'Show the numbers'}</button>

@@ -4,6 +4,7 @@
  */
 export interface Update { n: number; name: string; /** YYYY-MM-DD */ date: string; lines: string[] }
 export const UPDATES: Update[] = [
+  { n: 71, name: 'Two Lines', date: '2026-12-23', lines: ['Your weight chart now has two lines: every weigh-in joined up, and your 7-day average.', 'The average is the one to follow, because water moves your weight from day to day.'] },
   { n: 70, name: 'Two Scoops', date: '2026-12-23', lines: ['From 14 to 17 you can have 2 scoops of protein powder a day, in one shake or two.', 'The shake builder says why there is a limit when you reach it.'] },
   { n: 69, name: 'Your Maxes', date: '2026-12-23', lines: ['New Maxes page: see every max, type in the ones you know, or put in a better one.', 'Find it on the Plan, Workout and Progress tabs.'] },
   { n: 68, name: 'Your Scoop', date: '2026-12-23', lines: ['From 14 you can add protein powder to a shake, with no switch to turn on.', 'Under 18 it is one scoop a day. Under 14, a parent says it is OK first.'] },
