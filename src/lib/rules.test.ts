@@ -36,6 +36,8 @@ describe('the monthly check', () => {
     expect(rules({ count: 2, results: [{ title: 'Dietary Supplements; Labeling', document_number: '2027-1', type: 'Rule', publication_date: '2027-01-02', html_url: 'https://www.federalregister.gov/d/1' }, { title: 'Medical devices', html_url: 'https://x.gov' }] }, about)).toHaveLength(1)
     expect(rules({ count: 0 }, about)).toEqual([]); expect(() => rules({}, about)).toThrow()
     expect(recalls({ results: ['Class I', 'Class II', 'Class III'].map((classification, k) => ({ classification, recall_number: `F-${k}`, recalling_firm: 'Firm', product_description: 'Whey' })) })).toHaveLength(2); expect(recalls(null)).toEqual([])
+    const one = (product_description: string) => recalls({ results: [{ classification: 'Class I', recall_number: 'F-1', recalling_firm: 'Firm', product_description }] }, 'peanut butter', /cookie|cake/).length
+    expect([one('Creamy Peanut Butter, 16 oz'), one('Peanut butter cookie dough'), one('Pasta. Ingredients: wheat, peanut butter')]).toEqual([1, 0, 0])
   })
   it('a page is news only when the words we rely on change', () => {
     const p = { id: 'x', name: 'Page', url: 'https://x.gov', keep: 'eighteen' }, html = (age: string, menu: string) => `<nav>${menu}</nav><p>No sale to anyone under ${age} years.</p><p>Other words here.</p>`

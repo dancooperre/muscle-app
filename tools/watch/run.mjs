@@ -31,9 +31,9 @@ const results = await Promise.all([
   all('rules', S.rules.name, S.rules.searches, async (q) => {
     const u = new URLSearchParams({ per_page: '100', 'conditions[term]': q, 'conditions[agencies][]': 'food-and-drug-administration', 'conditions[publication_date][gte]': since('rules') })
     for (const t of ['RULE', 'PRORULE']) u.append('conditions[type][]', t)
-    return rules(await json(`https://www.federalregister.gov/api/v1/documents.json?${u}`), new RegExp(S.rules.about, 'i'))
+    return rules(await json(`https://www.federalregister.gov/api/v1/documents.json?${u}`), new RegExp(S.rules.about, 'i'), new RegExp(S.rules.not, 'i'))
   }),
-  all('recalls', S.recalls.name, S.recalls.searches, async (q) => recalls(await json(`https://api.fda.gov/food/enforcement.json?limit=100&search=${encodeURIComponent(`report_date:[${since('recalls').replaceAll('-', '')} TO ${today.replaceAll('-', '')}] AND product_description:"${q}"`)}`, { none: true }))),
+  all('recalls', S.recalls.name, S.recalls.searches, async (q) => recalls(await json(`https://api.fda.gov/food/enforcement.json?limit=100&search=${encodeURIComponent(`report_date:[${since('recalls').replaceAll('-', '')} TO ${today.replaceAll('-', '')}] AND product_description:"${q}"`)}`, { none: true }), q, new RegExp(S.recalls.not, 'i'))),
   ...S.pages.map(async (p) => { try { return { id: p.id, name: p.name, ...page(p, await (await get(p.url)).text(), old.sources?.find((s) => s.id === p.id)?.print) } } catch (e) { return { id: p.id, name: p.name, error: e.message } } }),
 ])
 const { fresh, state } = merge(old, results, today), bad = broken(state)

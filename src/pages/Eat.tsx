@@ -40,6 +40,7 @@ function EatToday({ p }: { p: Profile }) {
   const left = food.shopping.filter((x) => !x.done).length
   return (
     <Screen title="Eat" kicker={greet(p.name)}>
+      {!minor && <LinkButton to="/scan" variant="primary" size="lg" block icon="barcode">Scan a food</LinkButton>}
       {minor ? (
         <Card tone="hero" help="eat"><h2 className="font-bold">Today</h2><p className="mt-1 text-sm text-muted">Eat {meals.length} good meals{cut ? '' : ' and your shake'}. Tick them off as you go.</p></Card>
       ) : (
@@ -120,7 +121,6 @@ function EatToday({ p }: { p: Profile }) {
         <LinkButton to="/recipes" size="sm">My recipes</LinkButton>
         <LinkButton to="/shopping" size="sm">Shopping list{left ? ` (${left})` : ''}</LinkButton>
         {!minor && <LinkButton to="/ahead" size="sm">Plan ahead</LinkButton>}
-        {!minor && <LinkButton to="/scan" size="sm">Scan a food</LinkButton>}
       </div>
 
       {teen && ([['Good for energy', teen.energy], ['Good for protein', teen.protein]] as const).map(([t, l]) => <Card key={t}><h2 className="font-bold">{t}</h2><p className="mt-1 text-sm">{l.map((f) => f.name.replace(/,.*$/, '')).filter((n, i, a) => a.indexOf(n) === i).join(', ')}.</p></Card>)}

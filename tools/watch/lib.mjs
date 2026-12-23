@@ -15,12 +15,16 @@ export function bills(json, about) {
     return [{ id: `bill:${b.bill_id}${law ? ':law' : ''}`, title: `${clean(b.state, 4)} ${clean(b.bill_number, 20)}: ${clean(b.title)}`, what: `${law ? 'It may be law now. ' : ''}Last step: ${clean(b.last_action, 120)} (${clean(b.last_action_date, 10)})`, url: okUrl(b.url) }]
   })
 }
-export const rules = (json, about) => {
+export const rules = (json, about, not = /^$/) => {
   if (!json || typeof json.count !== 'number') throw new Error('no answer')
-  return (json.results ?? []).flatMap((d) => (about.test(`${d.title} ${d.abstract ?? ''}`) && okUrl(d.html_url) ? [{ id: `rule:${clean(d.document_number, 30)}`, title: clean(d.title), what: `${clean(d.type, 30)}, ${clean(d.publication_date, 10)}`, url: okUrl(d.html_url) }] : []))
+  return (json.results ?? []).flatMap((d) => (about.test(`${d.title} ${d.abstract ?? ''}`) && !not.test(d.title ?? '') && okUrl(d.html_url) ? [{ id: `rule:${clean(d.document_number, 30)}`, title: clean(d.title), what: `${clean(d.type, 30)}, ${clean(d.publication_date, 10)}`, url: okUrl(d.html_url) }] : []))
 }
 /** Only the two most serious classes. Class 3 is for things such as a wrong label color. */
-export const recalls = (json) => (json?.results ?? []).filter((r) => /^Class I{1,2}$/.test(r.classification ?? '')).map((r) => ({
+export const recalls = (json, term = '', not = /^$/) => (json?.results ?? []).filter((r) => {
+  // the food itself, not something that only has it in the ingredient list
+  const what = String(r.product_description ?? '').split(/ingredients?\b/i)[0]
+  return /^Class I{1,2}$/.test(r.classification ?? '') && what.toLowerCase().includes(term.toLowerCase()) && !new RegExp(`\\b(?:${not.source})\\b`, 'i').test(what)
+}).map((r) => ({
   id: `recall:${clean(r.recall_number, 30)}`, title: `${clean(r.recalling_firm, 80)}: ${clean(r.product_description, 140)}`, what: `${clean(r.classification, 10)} recall. ${clean(r.reason_for_recall)}`,
   url: 'https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts' }))
 

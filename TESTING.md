@@ -32,7 +32,7 @@ If you already used the app in Safari, first tap More, Your data, Export there. 
 
 | Check | iPhone | Android |
 | --- | --- | --- |
-| Eat, Add food, Scan. The camera opens after you allow it. | [ ] | [ ] |
+| Eat, Scan a food, Open the camera. The camera opens after you allow it. | [ ] | [ ] |
 | Scan a real package. The product shows up, or you can type the numbers in. | [ ] | [ ] |
 | Move a slider in the shake builder. The calories change. | [ ] | [ ] |
 
