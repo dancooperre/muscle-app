@@ -4,9 +4,8 @@
   {
    "id": "bills",
    "name": "New state and federal bills",
-   "ok": false,
-   "lastOk": null,
-   "note": "needs the free LegiScan key"
+   "ok": true,
+   "lastOk": "2026-12-23"
   },
   {
    "id": "rules",
@@ -19,13 +18,6 @@
    "name": "Food recalls",
    "ok": true,
    "lastOk": "2026-12-23"
-  },
-  {
-   "id": "ny-law",
-   "name": "New York law on supplements and minors",
-   "ok": false,
-   "lastOk": null,
-   "note": "answer 403"
   },
   {
    "id": "fda-allergens",
@@ -43,6 +35,278 @@
   }
  ],
  "found": [
+  {
+   "id": "bill:2118644:law",
+   "title": "CA AB2030: Dietary supplements for weight loss and over-the-counter diet pills.",
+   "what": "It may be law now. Last step: Chaptered by Secretary of State - Chapter 720, Statutes of 2026. (2026-09-28)",
+   "url": "https://legiscan.com/CA/bill/AB2030/2025",
+   "date": "2026-12-23",
+   "source": "New state and federal bills"
+  },
+  {
+   "id": "bill:2001192",
+   "title": "MA H2530: Protecting children from harmful diet pills and muscle-building supplements",
+   "what": "Last step: Accompanied H2440 (2025-10-16)",
+   "url": "https://legiscan.com/MA/bill/H2530/2025",
+   "date": "2026-12-23",
+   "source": "New state and federal bills"
+  },
+  {
+   "id": "bill:1949206",
+   "title": "WA SB5622: Establishing age restrictions on diet pills and dietary supplements.",
+   "what": "Last step: By resolution, reintroduced and retained in present status. (2026-01-12)",
+   "url": "https://legiscan.com/WA/bill/SB5622/2025",
+   "date": "2026-12-23",
+   "source": "New state and federal bills"
+  },
+  {
+   "id": "bill:2128886",
+   "title": "RI S2774: Prohibits the sale of over-the-counter diet pills and muscle-building supplements to minors in Rhode Island and require age verification, restricted access, and civil penalties for violations.",
+   "what": "Last step: Committee recommended measure be held for further study (2026-04-14)",
+   "url": "https://legiscan.com/RI/bill/S2774/2026",
+   "date": "2026-12-23",
+   "source": "New state and federal bills"
+  },
+  {
+   "id": "bill:2150826",
+   "title": "OH HB943: Prohibit sale of diet pills, certain supplements to minors.",
+   "what": "Last step: Referred to committee: Children and Human Services (2026-05-20)",
+   "url": "https://legiscan.com/OH/bill/HB943/2025",
+   "date": "2026-12-23",
+   "source": "New state and federal bills"
+  },
+  {
+   "id": "bill:2003891",
+   "title": "MA H2440: Protecting children from harmful diet pills and muscle-building supplements",
+   "what": "Last step: Reporting date extended to Friday, July 31, 2026 (2026-06-17)",
+   "url": "https://legiscan.com/MA/bill/H2440/2025",
+   "date": "2026-12-23",
+   "source": "New state and federal bills"
+  },
+  {
+   "id": "bill:1999331",
+   "title": "MA S1620: Protecting children from harmful diet pills and muscle-building supplements",
+   "what": "Last step: Accompanied a study order under JR10 , see S3258 (2026-08-20)",
+   "url": "https://legiscan.com/MA/bill/S1620/2025",
+   "date": "2026-12-23",
+   "source": "New state and federal bills"
+  },
+  {
+   "id": "bill:2052299",
+   "title": "MI HB5250: Trade: consumer goods and services; sale of certain dietary supplements and diet pills to individuals under the age of 18; prohibit. Creates new act.",
+   "what": "Last step: Bill Electronically Reproduced 11/12/2025 (2025-11-13)",
+   "url": "https://legiscan.com/MI/bill/HB5250/2025",
+   "date": "2026-12-23",
+   "source": "New state and federal bills"
+  },
+  {
+   "id": "bill:2158063",
+   "title": "NJ A5487: Prohibits sale of certain diet pills and dietary supplements for weight loss or muscle building to persons under 18 years of age under certain circumstances.",
+   "what": "Last step: Introduced, Referred to Assembly Health Committee (2026-09-14)",
+   "url": "https://legiscan.com/NJ/bill/A5487/2026",
+   "date": "2026-12-23",
+   "source": "New state and federal bills"
+  },
+  {
+   "id": "bill:2118295",
+   "title": "CT SB00227: An Act Establishing A Task Force To Study Over-the-counter Diet Pills And Supplements And Protect The Privacy Of Prescribers Of Prescription Drugs For Reproductive Health Care And Gender-affirming Hea",
+   "what": "Last step: File Number 216 (2026-03-30)",
+   "url": "https://legiscan.com/CT/bill/SB00227/2026",
+   "date": "2026-12-23",
+   "source": "New state and federal bills"
+  },
+  {
+   "id": "bill:2167152",
+   "title": "NJ S5089: Prohibits sale of certain diet pills and dietary supplements for weight loss or muscle building to persons under 18 years of age under certain circumstances.",
+   "what": "Last step: Introduced in the Senate, Referred to Senate Health, Human Services and Senior Citizens Committee (2026-12-14)",
+   "url": "https://legiscan.com/NJ/bill/S5089/2026",
+   "date": "2026-12-23",
+   "source": "New state and federal bills"
+  },
+  {
+   "id": "bill:2146840",
+   "title": "DE HB394: An Act To Amend Title 16 Of The Delaware Code Relating To The Purchase And Sale Of Energy Drinks And Caffeinnated Supplements.",
+   "what": "Last step: Assigned to Health & Social Services Committee in Senate (2026-06-11)",
+   "url": "https://legiscan.com/DE/bill/HB394/2025",
+   "date": "2026-12-23",
+   "source": "New state and federal bills"
+  },
+  {
+   "id": "bill:2070300",
+   "title": "AK HB236: Sale Of Diet/muscle Growth Drugs/supps",
+   "what": "Last step: REFERRED TO HEALTH & SOCIAL SERVICES (2026-01-20)",
+   "url": "https://legiscan.com/AK/bill/HB236/2025",
+   "date": "2026-12-23",
+   "source": "New state and federal bills"
+  },
+  {
+   "id": "bill:1958776",
+   "title": "IL HB3027: HARMFUL SUPPLEMENTS FOR MINORS",
+   "what": "Last step: Rule 19 a / Re-referred to Rules Committee (2026-04-17)",
+   "url": "https://legiscan.com/IL/bill/HB3027/2025",
+   "date": "2026-12-23",
+   "source": "New state and federal bills"
+  },
+  {
+   "id": "bill:2144387",
+   "title": "US HB8370: Dietary Supplement Listing Act of 2026",
+   "what": "Last step: Referred to the House Committee on Energy and Commerce. (2026-04-20)",
+   "url": "https://legiscan.com/US/bill/HB8370/2025",
+   "date": "2026-12-23",
+   "source": "New state and federal bills"
+  },
+  {
+   "id": "bill:2083606",
+   "title": "US SB3677: Dietary Supplement Listing Act of 2026",
+   "what": "Last step: Read twice and referred to the Committee on Health, Education, Labor, and Pensions. text: CR S259-260 (2026-01-15)",
+   "url": "https://legiscan.com/US/bill/SB3677/2025",
+   "date": "2026-12-23",
+   "source": "New state and federal bills"
+  },
+  {
+   "id": "bill:2048803",
+   "title": "OK HB1325: Energy drinks; minimum age to purchase; sale; Alcoholic Beverage Laws Enforcement ABLE Commission; fines; effective date.",
+   "what": "Last step: Second Reading referred to Rules (2025-02-04)",
+   "url": "https://legiscan.com/OK/bill/HB1325/2026",
+   "date": "2026-12-23",
+   "source": "New state and federal bills"
+  },
+  {
+   "id": "bill:2146852",
+   "title": "DE HB396: An Act To Amend Title 16 Of The Delaware Code Relating To Caffeine Disclosure Requirements.",
+   "what": "Last step: Amendment HA 3 to HS 1 - Introduced and Placed With Bill (2026-06-24)",
+   "url": "https://legiscan.com/DE/bill/HB396/2025",
+   "date": "2026-12-23",
+   "source": "New state and federal bills"
+  },
+  {
+   "id": "bill:1978923",
+   "title": "NY S05381: Requires every food establishment to label all prepackaged food with a written notification on the package or on a label attached to the package identifying any ingredient with which a product is made",
+   "what": "Last step: SUBSTITUTED BY A6558A (2025-06-11)",
+   "url": "https://legiscan.com/NY/bill/S05381/2025",
+   "date": "2026-12-23",
+   "source": "New state and federal bills"
+  },
+  {
+   "id": "bill:1993860:law",
+   "title": "NY A06558: Requires every food establishment to label all prepackaged food with a written notification on the package or on a label attached to the package identifying any ingredient with which a product is made",
+   "what": "It may be law now. Last step: signed chap.494 (2025-11-12)",
+   "url": "https://legiscan.com/NY/bill/A06558/2025",
+   "date": "2026-12-23",
+   "source": "New state and federal bills"
+  },
+  {
+   "id": "bill:1916623:law",
+   "title": "CA SB68: Major food allergens.",
+   "what": "It may be law now. Last step: Chaptered by Secretary of State. Chapter 741, Statutes of 2025. (2025-10-13)",
+   "url": "https://legiscan.com/CA/bill/SB68/2025",
+   "date": "2026-12-23",
+   "source": "New state and federal bills"
+  },
+  {
+   "id": "bill:2064722",
+   "title": "WI SB786: Food allergen training and certificates of food protection practices, rules addressing food allergens, and granting rule-making authority. FE",
+   "what": "Last step: Failed to pass pursuant to Senate Joint Resolution 1 (2026-03-23)",
+   "url": "https://legiscan.com/WI/bill/SB786/2025",
+   "date": "2026-12-23",
+   "source": "New state and federal bills"
+  },
+  {
+   "id": "bill:2145713",
+   "title": "NY A11072: Requires food service establishments to provide clear notice to customers of major food allergens that are contained in any menu item of such food service establishment.",
+   "what": "Last step: referred to health (2026-04-24)",
+   "url": "https://legiscan.com/NY/bill/A11072/2025",
+   "date": "2026-12-23",
+   "source": "New state and federal bills"
+  },
+  {
+   "id": "bill:2146903",
+   "title": "NY S10116: Requires food service establishments to provide clear notice to customers of major food allergens that are contained in any menu item of such food service establishment.",
+   "what": "Last step: REFERRED TO HEALTH (2026-04-30)",
+   "url": "https://legiscan.com/NY/bill/S10116/2025",
+   "date": "2026-12-23",
+   "source": "New state and federal bills"
+  },
+  {
+   "id": "bill:2095796",
+   "title": "NJ A3131: Requires labeling of over-the-counter and prescription drugs containing major food allergen or gluten-containing grain.",
+   "what": "Last step: Introduced, Referred to Assembly Health Committee (2026-01-13)",
+   "url": "https://legiscan.com/NJ/bill/A3131/2026",
+   "date": "2026-12-23",
+   "source": "New state and federal bills"
+  },
+  {
+   "id": "bill:1995433",
+   "title": "NY A06694: Requires food products using ingredients classified as major food allergens to be labelled or branded as such; requires food sellers to provide written notice to stores for food labels containing new ",
+   "what": "Last step: referred to agriculture (2026-01-07)",
+   "url": "https://legiscan.com/NY/bill/A06694/2025",
+   "date": "2026-12-23",
+   "source": "New state and federal bills"
+  },
+  {
+   "id": "bill:1983215",
+   "title": "PA SR24: Urging the Congress of the United States to pass a food labeling modernization act and an allergen disclosure in non-food articles act.",
+   "what": "Last step: Referred to Agriculture & Rural Affairs (2025-02-25)",
+   "url": "https://legiscan.com/PA/bill/SR24/2025",
+   "date": "2026-12-23",
+   "source": "New state and federal bills"
+  },
+  {
+   "id": "bill:2036099",
+   "title": "US HB3821: ADINA Act Allergen Disclosure In Non-food Articles Act",
+   "what": "Last step: Referred to the House Committee on Energy and Commerce. (2025-06-06)",
+   "url": "https://legiscan.com/US/bill/HB3821/2025",
+   "date": "2026-12-23",
+   "source": "New state and federal bills"
+  },
+  {
+   "id": "bill:2125137",
+   "title": "MO HB3446: Requires restaurants to notify consumers of major food allergens for their menu items",
+   "what": "Last step: Referred: Emerging Issues H (2026-05-15)",
+   "url": "https://legiscan.com/MO/bill/HB3446/2026",
+   "date": "2026-12-23",
+   "source": "New state and federal bills"
+  },
+  {
+   "id": "bill:2108928",
+   "title": "NJ S3394: Requires food service businesses to provide written notice of major food allergens in each menu item.",
+   "what": "Last step: Referred to Senate Budget and Appropriations Committee (2026-10-05)",
+   "url": "https://legiscan.com/NJ/bill/S3394/2026",
+   "date": "2026-12-23",
+   "source": "New state and federal bills"
+  },
+  {
+   "id": "bill:1909108",
+   "title": "NY A01397: Relates to allergy awareness and training in restaurants; requires allergen awareness training; requires certification within thirty days after hire date.",
+   "what": "Last step: referred to health (2026-01-07)",
+   "url": "https://legiscan.com/NY/bill/A01397/2025",
+   "date": "2026-12-23",
+   "source": "New state and federal bills"
+  },
+  {
+   "id": "bill:2025622",
+   "title": "NY S07566: Relates to allergy awareness and training in restaurants; requires allergen awareness training; requires certification within thirty days after hire date.",
+   "what": "Last step: REFERRED TO HEALTH (2026-01-07)",
+   "url": "https://legiscan.com/NY/bill/S07566/2025",
+   "date": "2026-12-23",
+   "source": "New state and federal bills"
+  },
+  {
+   "id": "bill:2070313",
+   "title": "MD HB181: Public Health – Restaurants – Disclosure of Main Food Allergens",
+   "what": "Last step: Hearing 2/03 at 3:00 p.m. (2026-01-22)",
+   "url": "https://legiscan.com/MD/bill/HB181/2026",
+   "date": "2026-12-23",
+   "source": "New state and federal bills"
+  },
+  {
+   "id": "bill:2137050",
+   "title": "NJ A4826: Requires food service businesses to provide written notice of major food allergens in each menu item.",
+   "what": "Last step: Introduced, Referred to Assembly Consumer Affairs Committee (2026-05-04)",
+   "url": "https://legiscan.com/NJ/bill/A4826/2026",
+   "date": "2026-12-23",
+   "source": "New state and federal bills"
+  },
   {
    "id": "rule:2026-23351",
    "title": "Rulemaking To Provide That N-acetyl-L-cysteine Is Not Excluded From the Dietary Supplement Definition",
@@ -80,6 +344,40 @@
   "rule:2026-23351",
   "rule:2026-22273",
   "recall:H-0092-2027",
-  "recall:H-0239-2027"
+  "recall:H-0239-2027",
+  "bill:2118644:law",
+  "bill:2001192",
+  "bill:1949206",
+  "bill:2128886",
+  "bill:2150826",
+  "bill:2003891",
+  "bill:1999331",
+  "bill:2052299",
+  "bill:2158063",
+  "bill:2118295",
+  "bill:2167152",
+  "bill:2146840",
+  "bill:2070300",
+  "bill:1958776",
+  "bill:2144387",
+  "bill:2083606",
+  "bill:2048803",
+  "bill:2146852",
+  "bill:1978923",
+  "bill:1993860:law",
+  "bill:1916623:law",
+  "bill:2064722",
+  "bill:2145713",
+  "bill:2146903",
+  "bill:2095796",
+  "bill:1995433",
+  "bill:1983215",
+  "bill:2036099",
+  "bill:2125137",
+  "bill:2108928",
+  "bill:1909108",
+  "bill:2025622",
+  "bill:2070313",
+  "bill:2137050"
  ]
 }
