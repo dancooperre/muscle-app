@@ -279,7 +279,7 @@ test('one yes, and the week goes in Google Calendar without a button', async ({ 
   await page.route('https://accounts.google.com/gsi/client', (r) => r.fulfill({ contentType: 'text/javascript', body: "window.signins=0;window.google={accounts:{oauth2:{initTokenClient:(c)=>({requestAccessToken(){window.signins++;window.deny?c.error_callback({type:'popup_closed'}):c.callback({access_token:'t'})}})}}}" }))
   await page.route('https://www.googleapis.com/**', (r) => {
     const m = r.request().method(), u = r.request().url()
-    if (!u.endsWith('freeBusy') && m !== 'GET') calls.push(m)
+    if (!u.endsWith('fields=kind') && m !== 'GET') calls.push(m)
     return m === 'DELETE' ? r.fulfill({ status: 204 }) : r.fulfill({ json: m === 'GET' ? { items: [] } : { id: u.split('/events/')[1] ?? `e${++n}` } })
   })
   const quiet = page.getByText('Your workouts are saved to your Google Calendar.')

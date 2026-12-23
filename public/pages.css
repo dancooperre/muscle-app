@@ -1,0 +1,23 @@
+/* The plain pages outside the app: about.html and privacy.html. Same colours as src/index.css. */
+:root{color-scheme:dark light;--bg:#08080a;--surface:#121215;--line:#2a2a31;--text:#f4f4f5;--muted:#a3a3ad;--accent:#b6f23c;--ink:#0b1002}
+@media (prefers-color-scheme:light){:root{--bg:#f6f6f3;--surface:#fff;--line:#d9d9d1;--text:#111113;--muted:#5a5a64;--accent:#416600;--ink:#fff}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:1.0625rem/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main,footer{max-width:44rem;margin:0 auto;padding:0 max(1.25rem,env(safe-area-inset-left))}
+main{padding-top:max(2rem,env(safe-area-inset-top))}
+.brand{display:flex;align-items:center;gap:.75rem;font-weight:700;min-height:44px;color:var(--text);text-decoration:none}
+.brand img{width:44px;height:44px;border-radius:12px}
+h1{font-size:2.25rem;line-height:1.1;letter-spacing:-.02em;margin:1.75rem 0 .75rem;text-wrap:balance}
+h2{font-size:1.35rem;line-height:1.25;margin:2.25rem 0 .5rem}
+p{margin:.5rem 0}
+.lead{font-size:1.2rem;color:var(--muted)}
+.muted{color:var(--muted)}
+ul{padding-left:1.25rem;margin:.5rem 0}
+li{margin:.4rem 0}
+a{color:var(--accent);text-underline-offset:3px}
+.go{display:inline-flex;align-items:center;min-height:52px;padding:0 1.5rem;margin:1rem 0 .5rem;border-radius:999px;background:var(--accent);color:var(--ink);font-weight:700;text-decoration:none}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:1.25rem;padding:.75rem 1.25rem 1rem;margin:2rem 0}
+.box h2{margin-top:.5rem}
+code{overflow-wrap:anywhere;font-size:.9em}
+footer{margin-top:3rem;padding-top:1rem;padding-bottom:max(2rem,env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:0 1.5rem}
+footer a{display:inline-flex;align-items:center;min-height:44px}

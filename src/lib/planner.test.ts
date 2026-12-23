@@ -183,7 +183,7 @@ describe('the week in Google Calendar', () => {
     vi.stubGlobal('window', { google: { accounts: { oauth2: { initTokenClient: (c: any) => ({ requestAccessToken: () => c.callback({ access_token: 't' }) }) } } } })
     vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
       const m = init.method ?? (url.includes('/events?') ? 'LIST' : 'GET'), id = url.split('/events/')[1], bad = fail?.(url, m)
-      if (!url.endsWith('freeBusy')) calls.push(id ? `${m} ${id}` : m)
+      if (!url.endsWith('fields=kind')) calls.push(id ? `${m} ${id}` : m)
       if (bad) return { ok: false, status: bad }
       return { ok: true, status: m === 'DELETE' ? 204 : 200, json: async () => (m === 'LIST' ? { items } : { id: id ?? `new${++n}` }) }
     })

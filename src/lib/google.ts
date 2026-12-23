@@ -4,7 +4,8 @@ import { ymd } from './week'
 // Real Google Calendar connection (Google Identity Services, token kept in memory only).
 /** Our app at Google (Dan, December 23, 2026). Public by design: it only works from our own web address. There is no secret, and none may ever be added here. */
 const CLIENT_ID = '383346809197-6mkjsg124aa2qbmlknmrtge28eshb823.apps.googleusercontent.com'
-const SCOPES = 'https://www.googleapis.com/auth/calendar.freebusy https://www.googleapis.com/auth/calendar.events.owned'
+/** One permission: it reads when they are busy and saves our workouts. Google reviews every extra one, and privacy.html has to name it. */
+const SCOPES = 'https://www.googleapis.com/auth/calendar.events.owned'
 let token: string | null = null
 
 export const getGoogleToken = () => token
@@ -40,13 +41,8 @@ export async function connectGoogle(clientId: string): Promise<void> {
     })
     client.requestAccessToken()
   })
-  // Prove the token works by asking for busy times (free/busy scope).
-  const now = new Date()
-  const res = await fetch('https://www.googleapis.com/calendar/v3/freeBusy', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ timeMin: now.toISOString(), timeMax: new Date(now.getTime() + 864e5).toISOString(), items: [{ id: 'primary' }] }),
-  })
+  // Prove the sign-in works: people can untick a permission on Google's screen.
+  const res = await fetch(`${API}?maxResults=1&fields=kind`, { headers: { Authorization: `Bearer ${token}` } })
   if (!res.ok) { token = null; throw new Error(`verify_${res.status}`) }
 }
 

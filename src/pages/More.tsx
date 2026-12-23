@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { isComplete, useStore } from '../store'
-import { Button, Card, Chip, LinkButton, Row, Screen, SectionTitle, Segmented } from '../components/ui'
+import { Button, btn, Card, Chip, LinkButton, Row, Screen, SectionTitle, Segmented } from '../components/ui'
 import { fmtHeight, fmtWeight } from '../lib/units'
 import { buildIcs, downloadIcs, testEvent } from '../lib/ics'
 import { isOk } from '../lib/connect'
@@ -175,6 +175,7 @@ export default function More() {
 
       <LinkButton to="/code" block>Enter a coupon code</LinkButton>
       <LinkButton to="/credits" block>Sources and credits</LinkButton>
+      <a className={btn('secondary', 'md', true)} href="privacy.html">Privacy policy</a>
 
       <Section id="erase">
         <Card>

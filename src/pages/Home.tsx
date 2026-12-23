@@ -43,7 +43,7 @@ export default function Home() {
       </div>
       <div className="sticky bottom-0 mt-auto bg-gradient-to-t from-bg via-bg to-transparent pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-10">
         <LinkButton to="/quiz" variant="primary" size="lg" block>{started ? 'Continue quiz' : 'Start'}</LinkButton>
-        <p className="mt-2 text-center text-xs text-muted">Takes about 2 minutes. Free.</p>
+        <p className="mt-2 text-center text-xs text-muted">Takes about 2 minutes. Free. <a className="inline-flex min-h-11 items-center underline" href="about.html">About</a> · <a className="inline-flex min-h-11 items-center underline" href="privacy.html">Privacy policy</a></p>
       </div>
     </main>
   )

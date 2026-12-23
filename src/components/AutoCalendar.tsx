@@ -17,6 +17,7 @@ export default function AutoCalendar({ p, onYes }: { p: Partial<Profile>; onYes?
     <div>
       <label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" className="size-6 shrink-0 accent-[var(--color-accent)]" checked={auto} onChange={(e) => { setPlanner({ autoCal: e.target.checked || undefined }); if (e.target.checked) onYes?.() }} />{google ? 'Save my workouts to my Google Calendar every week' : 'Add my workouts to my calendar every Sunday'}</label>
       <p className="text-xs text-muted">{google ? 'It happens by itself, also when your plan changes. Google may ask you to sign in now and then.' : 'When you save your week you get a calendar file. Open it to add the workouts.'}</p>
+      {google && <p className="text-xs text-muted">We read only when you are busy, and change only the workouts we add. <a className="inline-flex min-h-11 items-center underline" href="privacy.html#google">Privacy policy</a></p>}
     </div>
   )
 }
