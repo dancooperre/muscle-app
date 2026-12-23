@@ -18,6 +18,17 @@ export function upperFor(goal: Goal, kcal: number): number {
   return Math.round(r === 'free' ? kcal + 500 : r === 'close' ? kcal * 1.1 : kcal + 100)
 }
 
+/** How the goal of this plan works, in one line under the chart. */
+export const aimText = (goal: Goal): string => ({ free: 'Your plan: reach the goal line. Going over is fine.', close: 'Your plan: land close to the goal line.', stay: 'Your plan: stay on the goal line or just under it, but not far under.' })[roomFor(goal)]
+/** Where the day stands after a meal, for the kind of plan they are on. */
+export function standing(goal: Goal, kcal: number, target: number): string {
+  const r = roomFor(goal), left = target - kcal
+  if (left > target * 0.03) return `${(Math.round(left / 10) * 10).toLocaleString('en-US')} kcal ${r === 'stay' ? 'left' : 'to go'} today.`
+  if (kcal <= target * 1.03) return 'Right on your goal for today.'
+  if (kcal <= upperFor(goal, target)) return r === 'free' ? 'Past your goal, and that is fine on this plan.' : 'Just past your goal, which is close enough.'
+  return r === 'free' ? 'Well past your goal. That is enough for today, because more mostly turns into fat.' : r === 'close' ? 'Over your goal today. One day does not change your results.' : 'Over your goal today. The week counts, not one day, so eat normally tomorrow.'
+}
+
 type Times = Pick<ReminderTimes, 'wake' | 'sleep' | 'shake'>
 export const minsOf = (t: string): number => Number(t.slice(0, 2)) * 60 + Number(t.slice(3))
 export const nowMins = (d: Date): number => d.getHours() * 60 + d.getMinutes()
@@ -37,7 +48,7 @@ const at = (ms: number | undefined, date: string): number | undefined => {
 export function pointsOf(day: FoodDay, meals: Meal[], t: Times, date: string): Point[] {
   const usual = mealTimes(meals.length, t.wake, t.sleep)
   const all = [
-    ...Object.entries(day.meals).map(([id, x]) => { const k = meals.findIndex((m) => m.id === id); return { min: at(x.at, date) ?? (k < 0 ? hoursOf(t).from : minsOf(usual[k])), name: meals[k]?.name ?? 'Meal', kcal: x.kcal, protein: x.protein } }),
+    ...Object.entries(day.meals).map(([id, x]) => { const k = meals.findIndex((m) => m.id === id); return { min: at(x.at, date) ?? (k < 0 ? hoursOf(t).from : minsOf(usual[k])), name: x.what ? `${meals[k]?.name ?? 'Meal'}: ${x.what}` : meals[k]?.name ?? 'Meal', kcal: x.kcal, protein: x.protein } }),
     ...day.log.map((x) => ({ min: at(x.at, date) ?? hoursOf(t).from, name: x.name, kcal: x.kcal, protein: x.protein })),
   ].sort((a, b) => a.min - b.min)
   let kcal = 0, protein = 0

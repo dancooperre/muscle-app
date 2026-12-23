@@ -28,7 +28,7 @@ describe('help covers the whole app', () => {
     }
   })
   it('uses labels that are on the screen', () => {
-    for (const w of ["I'm spent today", 'How are you today?', 'Log a workout or sport', 'Update my plan', 'Start gym mode', 'Start in list view', 'Looks good, start', 'Move to another day', 'Plate calculator', 'Change what I did', 'Add food or a drink', 'Scan a food', 'Shake builder', 'Fill my gap', 'Plan ahead', 'My recipes', 'Shopping list', 'Eating settings', 'Test reminder', 'Edit all my answers', 'Erase all my data', 'Update app', 'Daily Fuel', 'Export', 'Do later'])
+    for (const w of ["I'm spent today", 'How are you today?', 'Log a workout or sport', 'Update my plan', 'Start gym mode', 'Start in list view', 'Looks good, start', 'Move to another day', 'Plate calculator', 'Change what I did', 'Add one food or a drink', 'Scan a food', 'Shake builder', 'Fill my gap', 'Plan ahead', 'My recipes', 'Shopping list', 'Eating settings', 'Test reminder', 'Edit all my answers', 'Erase all my data', 'Update app', 'Daily Fuel', 'Export', 'Do later'])
       expect(code, w).toContain(w)
   })
   it('keeps every card to 2 short sentences', () => {

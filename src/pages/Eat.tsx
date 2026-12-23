@@ -62,7 +62,7 @@ function EatToday({ p }: { p: Profile }) {
       )}
       <DayLine p={p} />
       <AllergyAsk p={p} />
-      {!minor && <LinkButton to="/log" variant="primary" size="lg" block icon="plus">Add food or a drink</LinkButton>}
+      {!minor && <LinkButton to="/log" block icon="plus">Add one food or a drink</LinkButton>}
 
       {care && (
         <Card><h2 className="font-bold">You may not be eating enough</h2><p className="mt-1 text-sm">The last 3 days look very low. If you ate more than you ticked off, that is fine. If food has been hard lately, small meals and shakes can help, and a doctor or dietitian is a good person to talk to.</p><Button size="sm" variant="secondary" className="mt-3" onClick={() => seen('care')}>Okay</Button></Card>
@@ -86,7 +86,8 @@ function EatToday({ p }: { p: Profile }) {
         <Card className="py-2!">
           <ul className="divide-y divide-line">
             {meals.map((m) => {
-              const on = !!day.meals[m.id]
+              const mine = day.meals[m.id], on = !!mine
+              if (mine?.what) return <Had key={m.id} title={m.name} what={mine.what} note={hide ? undefined : `${mine.kcal.toLocaleString()} kcal, ${mine.protein} g protein`} onRemove={() => setFood((f) => toggleMeal(f, date, m))} />
               return <li key={m.id}><Tick on={on} title={m.name} note={hide ? undefined : `about ${(on ? day.meals[m.id].kcal : m.kcal).toLocaleString()} kcal, ${on ? day.meals[m.id].protein : m.protein} g protein`} onClick={() => setFood((f) => toggleMeal(f, date, m, Date.now()))} /></li>
             })}
             <li><Tick on={shakes.length > 0} title={`Shake: ${shakes[0]?.name ?? shake.name}`} note={hide ? undefined : `${(shakes[0]?.kcal ?? Math.round(shake.totals.kcal)).toLocaleString()} kcal, ${shakes[0]?.protein ?? Math.round(shake.totals.protein)} g protein`}
@@ -156,6 +157,16 @@ function Switch({ label, note, on, onClick }: { label: string; note?: string; on
 }
 function Bar({ label, value, max, unit }: { label: string; value: number; max: number; unit: string }) {
   return <div><p className="mb-1 flex justify-between text-sm"><span className="font-semibold">{label}</span><span className="tabular-nums text-muted">{Math.round(value).toLocaleString()} of {max.toLocaleString()} {unit}</span></p><ProgressBar value={Math.min(max, Math.round(value))} max={max} label={label} /></div>
+}
+/** A meal they logged themselves: it is done, and it shows what it was. */
+function Had({ title, what, note, onRemove }: { title: string; what: string; note?: string; onRemove: () => void }) {
+  return (
+    <li className="flex items-center gap-3 py-2">
+      <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-xl border-2 border-accent bg-accent text-accent-ink"><Icon name="check" size={18} /></span>
+      <p className="min-w-0 flex-1"><span className="block font-semibold">{title}</span><span className="block break-words text-sm">{what}</span>{note && <span className="block text-sm text-muted">{note}</span>}</p>
+      <button aria-label={`Remove ${title}`} className="flex size-11 shrink-0 items-center justify-center text-muted" onClick={onRemove}><Icon name="x" size={18} /></button>
+    </li>
+  )
 }
 function Tick({ on, title, note, onClick }: { on: boolean; title: string; note?: string; onClick: () => void }) {
   return (

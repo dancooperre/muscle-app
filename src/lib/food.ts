@@ -12,7 +12,7 @@ import type { Idea } from './library'
 import { cleanRecipe, type Recipe } from './recipe'
 
 /** What someone ate on one day. Ticking meals is the default, logging is optional. */
-export interface Eaten { kcal: number; protein: number; fiber?: number; /** servings of fruit and vegetables */ produce?: number; /** when a meal was ticked */ at?: number }
+export interface Eaten { kcal: number; protein: number; fiber?: number; /** servings of fruit and vegetables */ produce?: number; /** when a meal was ticked */ at?: number; /** what it was, when they logged the meal instead of ticking it */ what?: string }
 export interface FoodEntry extends Eaten { id: string; name: string; kind: 'shake' | 'food' | 'drink' | 'quick' | 'recipe'; at: number; /** which food, and how many grams, so it can be logged again */ food?: string; grams?: number; /** a shake with protein powder in it */ powder?: true }
 export interface FoodDay { /** ticked meals, with what each one stood for at the time */ meals: Record<string, Eaten>; log: FoodEntry[] }
 export interface ShopItem { id: string; name: string; amount?: number; unit?: AmountUnit; done?: boolean }
@@ -61,7 +61,7 @@ const withDay = (f: FoodState, date: string, g: (d: FoodDay) => FoodDay): FoodSt
 export const hadPowder = (f: FoodState, date: string): boolean => dayOf(f, date).log.some((x) => x.powder)
 
 // ---- the meal checklist ----------------------------------------------------------------------
-export interface Meal extends Required<Omit<Eaten, 'at'>> { id: string; name: string }
+export interface Meal extends Required<Omit<Eaten, 'at' | 'what'>> { id: string; name: string }
 const NAMES: Record<number, string[]> = {
   1: ['Main meal'], 2: ['Lunch', 'Dinner'], 3: ['Breakfast', 'Lunch', 'Dinner'], 4: ['Breakfast', 'Lunch', 'Snack', 'Dinner'],
   5: ['Breakfast', 'Morning snack', 'Lunch', 'Afternoon snack', 'Dinner'], 6: ['Breakfast', 'Morning snack', 'Lunch', 'Afternoon snack', 'Dinner', 'Evening snack'],
@@ -83,7 +83,13 @@ export const toggleMeal = (f: FoodState, date: string, m: Meal, now?: number): F
   if (d.meals[m.id]) { const meals = { ...d.meals }; delete meals[m.id]; return { ...d, meals } }
   return { ...d, meals: { ...d.meals, [m.id]: { kcal: m.kcal, protein: m.protein, fiber: m.fiber, produce: m.produce, ...(now ? { at: now } : {}) } } }
 })
-export type Had = Required<Omit<Eaten, 'at'>>
+/** A meal they logged themselves. In a slot it takes the place of our estimate for that meal, so nothing counts twice. Without one it is extra food. */
+export const logMeal = (f: FoodState, date: string, slot: string | undefined, e: Omit<Eaten, 'at' | 'what'> & { what: string }, at: number): FoodState => withDay(f, date, (d) => {
+  if (slot) return { ...d, meals: { ...d.meals, [slot]: { ...e, at } } }
+  const { what, ...n } = e
+  return { ...d, log: [...d.log, { ...n, name: what, kind: 'food', id: newId(), at }] }
+})
+export type Had = Required<Omit<Eaten, 'at' | 'what'>>
 export function eaten(d: FoodDay): Had {
   const t = { kcal: 0, protein: 0, fiber: 0, produce: 0 }
   for (const x of [...Object.values(d.meals), ...d.log]) { t.kcal += x.kcal; t.protein += x.protein; t.fiber += x.fiber ?? 0; t.produce += x.produce ?? 0 }
@@ -171,7 +177,7 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/
 const day = (v: unknown): string | undefined => (typeof v === 'string' && DATE.test(v) ? v : undefined)
 const cleanEaten = (x: Obj): Eaten | undefined => {
   const kcal = n(x.kcal, 20000), protein = n(x.protein, 2000)
-  return kcal === undefined || protein === undefined ? undefined : { kcal, protein, ...(n(x.fiber, 1000) !== undefined ? { fiber: x.fiber as number } : {}), ...(n(x.produce, 100) !== undefined ? { produce: x.produce as number } : {}), ...(n(x.at, 1e14) ? { at: x.at as number } : {}) }
+  return kcal === undefined || protein === undefined ? undefined : { kcal, protein, ...(n(x.fiber, 1000) !== undefined ? { fiber: x.fiber as number } : {}), ...(n(x.produce, 100) !== undefined ? { produce: x.produce as number } : {}), ...(n(x.at, 1e14) ? { at: x.at as number } : {}), ...(text(x.what, 200) ? { what: text(x.what, 200) } : {}) }
 }
 const KINDS = ['shake', 'food', 'drink', 'quick', 'recipe'] as const
 const UNITS = ['ml', 'g', 'tbsp', 'tsp', 'scoop', 'piece']

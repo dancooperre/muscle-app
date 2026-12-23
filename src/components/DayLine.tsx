@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { Food } from '../data/foods'
-import { clock, dayTalk, hoursOf, minsOf, nowMins, paceAt, pointsOf, snacksFor, type Point } from '../lib/dayline'
+import { aimText, clock, dayTalk, hoursOf, minsOf, nowMins, paceAt, pointsOf, snacksFor, type Point } from '../lib/dayline'
 import { DEFAULT_REMIND, mealTimes } from '../lib/reminders'
 import type { Profile } from '../lib/types'
 import { useEat } from '../lib/useEat'
@@ -47,9 +47,11 @@ export default function DayLine({ p }: { p: Profile }) {
         <>
           {!easy && <div className="mt-4"><Segmented label="What the line shows" value={what} onChange={setWhat} options={[{ v: 'kcal', label: 'Calories' }, { v: 'protein', label: 'Protein' }]} /></div>}
           <Line points={points} what={show} goal={target[show]} min={min} times={times} meals={meals.map((m) => m[show])} shake={eat.shake.totals[show]} />
+          {!easy && <p className="mt-1 text-xs font-semibold">{aimText(p.goal)}</p>}
           {points.length > 0 && <Why label="What you had today"><span className="block">{points.map((x, k) => <span key={k} className="block">{clock(x.min)}: {x.name}, {Math.round(x.kcal - (points[k - 1]?.kcal ?? 0)).toLocaleString()} kcal, {Math.round(x.protein - (points[k - 1]?.protein ?? 0))} g protein</span>)}</span></Why>}
         </>
       )}
+      <LinkButton to="/meal" variant="primary" block icon="plus" className="mt-4">Log a meal</LinkButton>
       {snacks.length > 0 && (
         <div className="mt-4 rounded-2xl bg-surface2 p-3">
           <p className="text-sm font-bold">{talk.snackTitle}</p>
