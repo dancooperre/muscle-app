@@ -191,4 +191,10 @@ test('one yes, and the Sunday plan goes in Google Calendar', async ({ page }) =>
   await expect(page).toHaveURL(/plan/)
   expect(added).toHaveLength(4)
   expect((await saved(page)).planner.autoCal).toBe(true)
+  // and from Settings, without looking for next week: this week is new, next week is only updated
+  await page.goto('/#/more')
+  await page.getByRole('button', { name: /workouts (to|in) Google Calendar/ }).click()
+  await expect(page.getByText('8 workouts added to your Google Calendar.')).toBeVisible()
+  expect(added).toHaveLength(8)
+  await fits(page)
 })
