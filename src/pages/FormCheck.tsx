@@ -105,6 +105,7 @@ function Answer({ got, plan, onAgain, onOther }: { got: Taken; plan: FormPlan; o
       </Card>
       {still && <Picture {...still} />}
       {next.length > 0 && <Card><h2 className="font-bold">After that</h2><ul className="mt-2 list-disc space-y-1 pl-5 text-sm">{next.map((x) => x && <li key={x.id}>{x.fix}</li>)}</ul></Card>}
+      {plan.blind && <Card><h2 className="font-bold">Check this yourself</h2><p className="mt-1 text-sm">{plan.blind}</p></Card>}
       {r.fine.length > 0 && <Card><h2 className="font-bold">What went well</h2><ul className="mt-2 list-disc space-y-1 pl-5 text-sm">{r.fine.map((id) => <li key={id}>{of(id)?.good}</li>)}</ul></Card>}
       {again}
       <div>

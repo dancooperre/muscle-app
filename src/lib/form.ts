@@ -49,6 +49,11 @@ export const MEASURE: Record<Quantity, (f: Frame, k: Side, size: number) => numb
   hipHeight: (f, _k, size) => (f.p[27].y + f.p[28].y - f.p[23].y - f.p[24].y) / 2 / size,
   kneeGap: (f) => Math.abs(f.p[25].x - f.p[26].x) / Math.max(1e-6, Math.abs(f.p[27].x - f.p[28].x)),
   stance: (f, _k, size) => Math.abs(f.p[27].x - f.p[28].x) / size,
+  elbowLift: (f, k, size) => (f.p[J.shoulder + k].y - f.p[J.elbow + k].y) / size, // 0 is an elbow as high as the shoulder
+  elbowLifts: (f, _k, size) => (f.p[11].y + f.p[12].y - f.p[13].y - f.p[14].y) / 2 / size,
+  elbowsApart: (f, _k, size) => Math.abs(f.p[11].y - f.p[13].y - f.p[12].y + f.p[14].y) / size,
+  // low in a split squat the front thigh is always the flatter one, also when the follower mixes up the legs
+  frontThigh: (f, _k, size) => Math.min(MEASURE.thigh(f, 0, size), MEASURE.thigh(f, 1, size)),
   hipTilt: (f) => (f.p[23].y - f.p[24].y) / Math.max(1e-6, dist(f.p[23], f.p[24])),
 }
 /** The points a plan has to see: only the closest side of the body from the side, both from the front. */
@@ -65,23 +70,30 @@ export function ready(f: Frame | undefined, plan: FormPlan, view: View): 'yes' |
   return turned(width(f), view) ? view : 'yes'
 }
 
-/** A little calmer: each point is the average of itself and its neighbours in time. */
+/** A little calmer: one odd picture is taken out, then each point is the average of itself and its neighbours in time. */
 function calm(f: Frame[]): Frame[] {
-  return f.map((x, i) => {
-    const by = [f[i - 1], x, f[i + 1]].filter((y): y is Frame => !!y && Math.abs(y.t - x.t) < 0.25)
+  const mid = (a: number, b: number, c: number) => Math.max(Math.min(a, b), Math.min(Math.max(a, b), c))
+  const g = f.map((x, i) => { const a = f[i - 1], b = f[i + 1]; return !a || !b || b.t - a.t > 0.5 ? x : { t: x.t, p: x.p.map((q, j) => ({ x: mid(a.p[j].x, q.x, b.p[j].x), y: mid(a.p[j].y, q.y, b.p[j].y), v: q.v })) } })
+  return g.map((x, i) => {
+    const by = [g[i - 1], x, g[i + 1]].filter((y): y is Frame => !!y && Math.abs(y.t - x.t) < 0.25)
     return { t: x.t, p: x.p.map((q, j) => ({ x: by.reduce((a, y) => a + y.p[j].x, 0) / by.length, y: by.reduce((a, y) => a + y.p[j].y, 0) / by.length, v: q.v })) }
   })
 }
 
-export interface Rep { /** places in the list of pictures: start, the hardest point, end */ from: number; at: number; to: number }
+export interface Rep { /** places in the list of pictures: start, the hardest point, end */ from: number; at: number; to: number; /** with the rest before and after it, at most half a second */ before: number; after: number }
 /** A rep is a number that goes down from its resting place and comes back. */
-export function findReps(n: number[], range: number): Rep[] {
+export function findReps(n: number[], range: number, near = 7): Rep[] {
   const rest = part(n, 0.85), size = rest - Math.min(...n), out: Rep[] = []
   if (!(size >= range)) return out
   const high = rest - size * 0.25, deep = rest - Math.max(range * 0.7, size * 0.5)
   let from = -1, at = -1
   for (let i = 0; i < n.length; i++) {
-    if (n[i] >= high) { if (from >= 0 && at >= 0) out.push({ from, at, to: i }); from = i; at = -1 }
+    if (n[i] >= high) { if (from >= 0 && at >= 0) {
+      let before = from, after = i // the straightest moment comes a little before it leaves its resting place, and after it is back
+      while (before > 0 && from - before < near && n[before - 1] >= high) before--
+      while (after < n.length - 1 && after - i < near && n[after + 1] >= high) after++
+      out.push({ from, at, to: i, before, after })
+    } from = i; at = -1 }
     else if (from >= 0 && n[i] <= deep && (at < 0 || n[i] < n[at])) at = i
   }
   return out
@@ -92,26 +104,27 @@ function look(all: Frame[], plan: FormPlan, view: View) {
   const size = middle(f.map(torso)) || 1
   if (!rep) return { f, k, size, reps: [] as Rep[] }
   const up = rep.rises ? -1 : 1, n = f.map((x) => MEASURE[rep.by](x, k, size) * up), still = J[plan.still] + k
-  // walking to the phone bends the knees too, so the feet, hips or hands must stay where they are
-  return { f, k, size, reps: findReps(n, rep.range).filter((r) => f.slice(r.from, r.to + 1).every((x) => dist(x.p[still], f[r.from].p[still]) < size * 0.35)) }
+  // walking to the phone bends the knees too, so the feet, hips or hands must stay where they are. Now and then the follower
+  // mixes up the left and right foot for a moment, so either place counts, and one picture in five may be off.
+  return { f, k, size, reps: findReps(n, rep.range).filter((r) => { const there = f.slice(r.from, r.to + 1); return there.filter((x) => Math.min(dist(x.p[still], f[r.from].p[J[plan.still]]), dist(x.p[still], f[r.from].p[J[plan.still] + 1])) > size * 0.35).length <= there.length * 0.2 }) }
 }
 export const countReps = (all: Frame[], plan: FormPlan, view: View): number => (all.length < 6 ? 0 : look(all, plan, view).reps.length)
 
 /** One rule on one rep: the number, and the moment that shows it best. */
 function measure(rule: FormRule, f: Frame[], r: Rep, k: Side, size: number): { v: number; t: number } {
-  const g = (x: Frame) => MEASURE[rule.of as Quantity](x, k, size), top = f[r.from], low = f[r.at], end = f[r.to]
+  const g = (x: Frame) => MEASURE[rule.of as Quantity](x, k, size), wide = f.slice(r.before, r.after + 1), rest = () => middle(f.slice(r.before, r.from + 1).map(g)), top = f[r.from], low = f[r.at], end = f[r.to]
   if (rule.of === 'secondsOut') return { v: low.t - top.t, t: low.t }
   if (rule.of === 'secondsBack') return { v: end.t - low.t, t: low.t }
   const best = (list: Frame[], h: (x: Frame) => number) => list.reduce((a, x) => { const v = h(x); return v > a.v ? { v, t: x.t } : a }, { v: -Infinity, t: low.t })
   const inside = f.slice(r.from, r.to + 1), back = f.slice(r.at, r.at + Math.max(2, Math.ceil((r.to - r.at) * 0.6)) + 1)
   switch (rule.at) {
-    case 'start': return { v: g(top), t: top.t }
+    case 'start': return { v: rest(), t: top.t }
     case 'turn': return { v: g(low), t: low.t }
-    case 'most': return best(inside, g)
-    case 'least': { const b = best(inside, (x) => -g(x)); return { v: -b.v, t: b.t } }
+    case 'most': return best(wide, g)
+    case 'least': { const b = best(wide, (x) => -g(x)); return { v: -b.v, t: b.t } }
     case 'leastDeep': { const b = best(f.slice(r.from + Math.ceil((r.at - r.from) / 2), r.at + Math.ceil((r.to - r.at) / 2) + 1), (x) => -g(x)); return { v: -b.v, t: b.t } }
     case 'middle': return { v: middle(inside.map(g)), t: low.t }
-    case 'change': return best(inside, (x) => Math.abs(g(x) - g(top)))
+    case 'change': { const calm = rest(); return best(inside, (x) => Math.abs(g(x) - calm)) }
     case 'moreOnTheWayBack': { const b = best(back, g); return { v: b.v - g(low), t: b.t } }
   }
 }

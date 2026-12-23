@@ -39,9 +39,26 @@ const pushup = ({ deep = 85, lock = 172, sag = 0 } = {}) => (s: number): Pose =>
   const knee: [number, number] = [-1.8, -0.15], hip: [number, number] = [-1, (sh[1] + (knee[1] - sh[1]) * (1 / 1.8)) + sag]
   return both({ 15: wrist, 11: sh, 13: elbow, 23: hip, 25: knee })
 }
+const hinge = ({ lean = 65, knee = 20, tall = 0 } = {}) => (s: number): Pose => {
+  const ankle: [number, number] = [0, 0], shin = 8 + (knee / 2) * s, kn = go(ankle, 0.8, shin), hip = go(kn, 0.8, -8 - (knee + 15) * s)
+  return both({ 27: ankle, 25: kn, 23: hip, 11: go(hip, 1, tall + (lean - tall) * s) })
+}
+/** Bent over (`lean`) or upright, with the elbow going from `low` to `high`, as the angle of the upper arm from straight up. */
+const arms = ({ lean = 50, low = 180, high = 265, swing = 0 } = {}) => (s: number): Pose => {
+  const hip: [number, number] = [0, 0], sh = go(hip, 1, lean + swing * s)
+  return both({ 23: hip, 11: sh, 25: go(hip, 0.8, 150), 13: go(sh, 0.6, low + (high - low) * s) })
+}
+const press = (o = {}) => arms({ lean: 0, low: 130, high: 10, ...o })
+const raise = ({ left = 88, right = left }: { left?: number; right?: number } = {}) => (s: number): Pose => ({
+  23: [0.2, 0], 24: [-0.2, 0], 11: [0.35, -1], 12: [-0.35, -1], 13: go([0.35, -1], 0.6, 170 - (170 - 180 + left) * s), 14: go([-0.35, -1], 0.6, -170 + (170 - 180 + right) * s),
+})
+const split = ({ thigh = 70, lean = 5 } = {}) => (s: number): Pose => {
+  const hip: [number, number] = [0, -1.45 + 0.6 * s * (thigh / 70)], a = 20 + (thigh - 20) * s, front = go(hip, 0.8, 180 - a), rear = go(hip, 0.8, 190)
+  return { 23: hip, 24: hip, 11: go(hip, 1, lean * s), 12: go(hip, 1, lean * s), 25: front, 27: [0.6, 0], 26: rear, 28: [-0.8, 0] }
+}
 const run = (f: Frame[], p: FormPlan, view: View = 'side', aim?: string) => check(f, p, view, aim)
 const faults = (c: Checked) => (c.ok ? c.faults : c.why)
-const { squat: S, curl: C, pushup: P } = PLANS as Record<string, FormPlan>
+const PL = PLANS as Record<string, FormPlan>, { squat: S, curl: C, pushup: P } = PL
 
 describe('good reps', () => {
   it('are counted and get no corrections', () => {
@@ -67,7 +84,7 @@ describe('good reps', () => {
 const POINTS = [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28]
 const track = (name: keyof typeof TRACKS): Frame[] => (TRACKS[name] as number[][]).map(([t, ...n]) => ({ t, p: Array.from({ length: 33 }, (_, i): Point => { const k = POINTS.indexOf(i) * 3; return k < 0 ? { x: 0, y: 0, v: 0 } : { x: n[k], y: n[k + 1], v: n[k + 2] } }) }))
 describe('our own figure, seen by the camera', () => {
-  const of = (name: string) => (name.includes('squat') ? S : name.includes('curl') ? C : P)
+  const of = (name: string) => (name.includes('split') ? PL.split : name.includes('squat') ? S : name.includes('curl') ? C : name.includes('push-up') ? P : name.includes('deadlift') ? PL.hinge : name.includes('row') ? PL.row : name.includes('press') ? PL.press : PL.raise)
   it('gets no corrections, because its form is right', () => {
     for (const name of Object.keys(TRACKS) as (keyof typeof TRACKS)[]) expect(run(track(name), of(name), name.startsWith('front') ? 'front' : 'side'), name).toMatchObject({ ok: true, faults: [] })
   })
@@ -80,12 +97,24 @@ describe('our own figure, seen by the camera', () => {
   })
 })
 
+describe('good reps of the second group', () => {
+  it('no corrections', () => {
+    for (const [f, p, v] of [[film(hinge()), PL.hinge, 'side'], [film(arms()), PL.row, 'side'], [film(press()), PL.press, 'side'], [film(raise({ left: 160 })), PL.press, 'front'], [film(raise()), PL.raise, 'front'], [film(split()), PL.split, 'side']] as [Frame[], FormPlan, View][]) expect(run(f, p, v)).toMatchObject({ ok: true, reps: 3, faults: [] })
+  })
+})
+
 describe('mistakes', () => {
   // every rule in the data has a rep here that breaks it
   const BROKEN: Record<string, [Frame[], FormPlan, View]> = {
     'squat side lean': [film(squat({ lean: 68 })), S, 'side'], 'squat side hips': [film(squat({ lean: 40, late: 45 })), S, 'side'], 'squat side depth': [film(squat({ thigh: 55, shin: 22, lean: 25 })), S, 'side'], 'squat side fast': [film(squat(), { out: 0.35, fps: 30 }), S, 'side'],
     'squat front knees': [film(front({ gap: 0.55 })), S, 'front'], 'squat front tilt': [film(front({ tilt: 0.14 })), S, 'front'], 'squat front fast': [film(front(), { out: 0.35, fps: 30 }), S, 'front'],
     'curl side swing': [film(curl({ swing: 25 })), C, 'side'], 'curl side elbow': [film(curl({ drift: 50 })), C, 'side'], 'curl side bottom': [film(curl({ bottom: 100, top: 40 })), C, 'side'], 'curl side top': [film(curl({ top: 125 })), C, 'side'], 'curl side fast': [film(curl(), { back: 0.35, fps: 30 }), C, 'side'],
+    'hinge side knees': [film(hinge({ knee: 72, lean: 50 })), PL.hinge, 'side'], 'hinge side low': [film(hinge({ lean: 26 })), PL.hinge, 'side'], 'hinge side tall': [film(hinge({ tall: 45, lean: 80 })), PL.hinge, 'side'], 'hinge side fast': [film(hinge(), { out: 0.35, fps: 30 }), PL.hinge, 'side'],
+    'row side swing': [film(arms({ lean: 65, high: 285, swing: -28 })), PL.row, 'side'], 'row side bend': [film(arms({ lean: 15 })), PL.row, 'side'], 'row side high': [film(arms({ high: 235 })), PL.row, 'side'], 'row side fast': [film(arms(), { back: 0.35, fps: 30 }), PL.row, 'side'],
+    'press side back': [film(press({ swing: -22 })), PL.press, 'side'], 'press front top': [film(raise({ left: 88 })), PL.press, 'front'],
+    'press front even': [film(raise({ left: 170, right: 118 })), PL.press, 'front'], 'press front fast': [film(raise({ left: 160 }), { back: 0.35, fps: 30 }), PL.press, 'front'],
+    'raise front high': [film(raise({ left: 125 })), PL.raise, 'front'], 'raise front low': [film(raise({ left: 55 })), PL.raise, 'front'], 'raise front even': [film(raise({ left: 100, right: 68 })), PL.raise, 'front'], 'raise front fast': [film(raise(), { back: 0.35, fps: 30 }), PL.raise, 'front'],
+    'split side lean': [film(split({ lean: 60 })), PL.split, 'side'], 'split side depth': [film(split({ thigh: 45 })), PL.split, 'side'], 'split side fast': [film(split(), { out: 0.35, fps: 30 }), PL.split, 'side'],
     'pushup side sag': [film(pushup({ sag: 0.22 })), P, 'side'], 'pushup side pike': [film(pushup({ sag: -0.3 })), P, 'side'], 'pushup side depth': [film(pushup({ deep: 128 })), P, 'side'], 'pushup side fast': [film(pushup(), { out: 0.35, fps: 30 }), P, 'side'],
   }
   it('every rule finds its own mistake, and nothing else', () => {

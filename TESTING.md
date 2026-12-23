@@ -30,7 +30,7 @@ If you already used the app in Safari, first tap More, Your data, Export there. 
 
 ## 2B. Check my form
 
-Do each one with a squat, a dumbbell curl and a push-up. After every check, tap "Copy the measurements" and keep them, so the rules can be made more exact.
+Do each one with a squat, a dumbbell curl and a push-up, and then a Romanian deadlift, a row, a split squat, a shoulder press and a lateral raise. After every check, tap "Copy the measurements" and keep them, so the rules can be made more exact.
 
 | Check | iPhone | Android |
 | --- | --- | --- |

@@ -10,7 +10,7 @@ import type { Joint, View } from '../lib/form'
  */
 
 /** Things the app can measure in a picture. See MEASURE in src/lib/form.ts. */
-export type Quantity = 'knee' | 'hip' | 'elbow' | 'arm' | 'lean' | 'sway' | 'leanOverShin' | 'thigh' | 'sag' | 'hipHeight' | 'kneeGap' | 'stance' | 'hipTilt'
+export type Quantity = 'knee' | 'hip' | 'elbow' | 'arm' | 'lean' | 'sway' | 'leanOverShin' | 'thigh' | 'sag' | 'hipHeight' | 'kneeGap' | 'stance' | 'hipTilt' | 'elbowLift' | 'elbowLifts' | 'elbowsApart' | 'frontThigh'
 interface Limit { /** wrong when it is more than this */ over?: number; /** wrong when it is less than this */ under?: number }
 export type Moment = /** where the rep starts */ 'start' | /** the hardest point, where it turns around */ 'turn' | 'most' | 'least' | /** the least in the harder half of the rep */ 'leastDeep' | 'middle' | /** the biggest change from the start */ 'change' | /** how much more than at the turn, on the way back */ 'moreOnTheWayBack'
 export interface FormRule extends Limit {
@@ -37,6 +37,8 @@ export interface FormPlan {
   setup: Partial<Record<View, string>>
   /** "Which rep are you trying to fix?" `rule` empty checks everything from that side. */
   aims: { label: string; view: View; rule?: string }[]
+  /** what one camera can not judge here, said honestly with every answer */
+  blind?: string
   /** the most important first */
   rules: FormRule[]
 }
@@ -48,6 +50,12 @@ export const SOURCES = {
   pushup: { name: 'ACE push-up assessment', url: 'https://contentcdn.eacefitness.com/assets/certification/ace-answers/forms/pt/36_Push-up_Assessment_Protocol.pdf' },
   pushupDepth: { name: 'FitnessGram push-up test', url: 'https://leesylvaniaes.pwcs.edu/userfiles/servers/server_408074/file/physical-education/fitnessgram-pushup00e3.pdf' },
   tempo: { name: 'Training technique for muscle growth: a review (Androulakis Korakakis and others, 2024)', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC10801605/' },
+  hinge: { name: 'NSCA: Romanian deadlift', url: 'https://www.nsca.com/education/articles/kinetic-select/romanian-deadlift-rdl/' },
+  row: { name: 'NSCA TSAC exercise technique module', url: 'https://www.nsca.com/contentassets/24f7e187e9aa4a588439c9612231c7fd/tsac-module-3.0--3.3.pdf' },
+  press: { name: 'ACE Exercise Library: overhead press', url: 'https://www.acefitness.org/resources/everyone/exercise-library/45/seated-overhead-press/' },
+  raise: { name: 'ACE Exercise Library: lateral raise', url: 'https://www.acefitness.org/resources/everyone/exercise-library/26/lateral-raise/' },
+  lunge: { name: 'ACE Exercise Library: forward lunge', url: 'https://acefitness.org/resources/everyone/exercise-library/94/forward-lunge/' },
+  splitSquat: { name: 'University of Sussex: split squat', url: 'https://www.sussex.ac.uk/sport/documents/1-split-squat.pdf' },
 } as const
 
 const FAST = 0.45 // seconds. Reviews say 2 to 8 seconds for a whole rep; this is a drop.
@@ -79,7 +87,7 @@ export const PLANS = {
     rules: [
       { id: 'swing', view: 'side', of: 'sway', at: 'change', over: 16, joint: 'shoulder', from: 'curl', fix: 'Keep your body still. If you have to swing, take a lighter weight.', why: 'Your body swung to lift it, so your back helped and your biceps did less.', good: 'Your body stays still.' },
       { id: 'elbow', view: 'side', of: 'arm', at: 'change', over: 32, joint: 'elbow', from: 'curl', fix: 'Keep your elbows at your sides.', why: 'Your elbows moved, so the front of your shoulders helped. At your sides, your biceps do the work.', good: 'Your elbows stay at your sides.' },
-      { id: 'bottom', view: 'side', of: 'elbow', at: 'most', under: 112, joint: 'elbow', from: 'curl', fix: 'Straighten your arms at the bottom.', why: 'You started the next rep early, so your biceps missed the part where they stretch.', good: 'You straighten your arms at the bottom.' },
+      { id: 'bottom', view: 'side', of: 'elbow', at: 'most', under: 118, joint: 'elbow', from: 'curl', fix: 'Straighten your arms at the bottom.', why: 'You started the next rep early, so your biceps missed the part where they stretch.', good: 'You straighten your arms at the bottom.' },
       { id: 'top', view: 'side', of: 'elbow', at: 'turn', over: 118, joint: 'wrist', from: 'curl', fix: 'Curl a little higher.', why: 'You stopped early, so your biceps did not finish the lift.', good: 'You curl all the way up.' },
       { id: 'fast', view: 'side', of: 'secondsBack', at: 'turn', under: FAST, joint: 'wrist', from: 'tempo', fix: 'Lower the weight slower. Count to two.', why: 'You let it drop. Your biceps also work on the way down.', good: 'You lower it with control.' },
     ],
@@ -98,6 +106,78 @@ export const PLANS = {
       { id: 'fast', view: 'side', of: 'secondsOut', at: 'turn', under: FAST, joint: 'elbow', from: 'tempo', fix: 'Go down slower. Count to two.', why: 'You dropped fast, so your chest skipped part of the work.', good: 'You go down with control.' },
     ],
   },
+  hinge: {
+    rep: { side: { by: 'hip', range: 40 } },
+    need: ['shoulder', 'hip', 'knee', 'ankle'], still: 'ankle',
+    setup: { side: 'Put the phone at hip height and stand exactly sideways to it, about 7 feet away.' },
+    aims: [{ label: 'Not sure, check it all', view: 'side' }, { label: 'My knees bend too much', view: 'side', rule: 'knees' }, { label: 'How low I go', view: 'side', rule: 'low' }, { label: 'Standing up all the way', view: 'side', rule: 'tall' }],
+    blind: 'I can not see if your back is round. Keep it flat, and only go as low as it stays flat.',
+    rules: [
+      // the book: the knees stay slightly bent the whole time, and the hips move back
+      { id: 'knees', view: 'side', of: 'knee', at: 'turn', under: 92, joint: 'knee', from: 'hinge', fix: 'Keep your knees almost still, and push your hips back.', why: 'Your knees bent a lot, so it became a squat. Your hamstrings should do the work.', good: 'You move from your hips, not your knees.' },
+      // the book: the bar goes to just below the knees, or as far as the back stays flat
+      { id: 'low', view: 'side', of: 'lean', at: 'turn', under: 32, joint: 'hip', from: 'hinge', fix: 'Push your hips further back, until you feel the back of your legs stretch.', why: 'You stopped early, so your hamstrings and glutes got little stretch.', good: 'You go low enough.' },
+      { id: 'tall', view: 'side', of: 'hip', at: 'most', under: 145, joint: 'hip', from: 'hinge', fix: 'Stand all the way up and squeeze your glutes.', why: 'You stayed bent at the top, so your glutes did not finish the lift.', good: 'You stand up tall.' },
+      { id: 'fast', view: 'side', of: 'secondsOut', at: 'turn', under: FAST, joint: 'hip', from: 'hinge', fix: 'Go down slower. Count to two.', why: 'You dropped fast, so your hamstrings skipped part of the work.', good: 'You go down with control.' },
+    ],
+  },
+  row: {
+    rep: { side: { by: 'elbowLift', range: 0.2, rises: true } },
+    need: ['shoulder', 'elbow', 'hip', 'knee'], still: 'hip',
+    setup: { side: 'Put the phone at hip height and stand exactly sideways to it, about 7 feet away.' },
+    aims: [{ label: 'Not sure, check it all', view: 'side' }, { label: 'I swing my body', view: 'side', rule: 'swing' }, { label: 'I stand too tall', view: 'side', rule: 'bend' }, { label: 'How high I pull', view: 'side', rule: 'high' }],
+    blind: 'I can not see if your back is round. Keep it flat the whole time.',
+    rules: [
+      // the book: swinging the body is a mistake, and the upper body stays still
+      { id: 'swing', view: 'side', of: 'sway', at: 'change', over: 17, joint: 'shoulder', from: 'row', fix: 'Keep your upper body still. If you have to swing, take a lighter weight.', why: 'Your body swung to lift it, so your lower back helped. Your upper back should pull.', good: 'Your body stays still.' },
+      // the book: close to level with the floor. Many people row higher, so only clearly upright is named.
+      { id: 'bend', view: 'side', of: 'lean', at: 'turn', under: 28, joint: 'hip', from: 'row', fix: 'Bend further forward from your hips.', why: 'You stood almost upright, so the tops of your shoulders did the work of your back.', good: 'You bend far enough forward.' },
+      { id: 'high', view: 'side', of: 'elbowLift', at: 'turn', under: -0.25, joint: 'elbow', from: 'row', fix: 'Pull your elbows higher, up to your body.', why: 'You stopped early, so your upper back did not finish the pull.', good: 'You pull all the way up.' },
+      { id: 'fast', view: 'side', of: 'secondsBack', at: 'turn', under: FAST, joint: 'elbow', from: 'tempo', fix: 'Lower the weight slower. Count to two.', why: 'You let it drop. Your back also works on the way down.', good: 'You lower it with control.' },
+    ],
+  },
+  press: {
+    rep: { front: { by: 'elbowLifts', range: 0.2, rises: true }, side: { by: 'elbowLift', range: 0.3, rises: true } },
+    need: ['shoulder', 'elbow', 'hip'], still: 'hip',
+    setup: { front: 'Put the phone at chest height and face it, about 7 feet away.', side: 'Put the phone at chest height, exactly sideways to you, about 7 feet away.' },
+    aims: [{ label: 'Not sure, check it all', view: 'front' }, { label: 'I lean back', view: 'side', rule: 'back' }, { label: 'How high I press', view: 'front', rule: 'top' }, { label: 'One arm goes higher', view: 'front', rule: 'even' }],
+    blind: 'I can not see your hands well enough to judge if your elbows are fully straight at the top. To check if you lean back, pick that and film from the side.',
+    rules: [
+      // the book: no arch in the lower back
+      { id: 'back', view: 'side', of: 'sway', at: 'change', over: 16, joint: 'hip', from: 'press', fix: 'Squeeze your stomach and glutes, and do not lean back. If you still lean, take a lighter weight.', why: 'You leaned back, so your lower back took over and your chest helped. Your shoulders should press.', good: 'Your body stays upright.' },
+      { id: 'top', view: 'front', of: 'elbowLifts', at: 'turn', under: 0.04, joint: 'elbow', from: 'press', fix: 'Press all the way up.', why: 'You stopped early, so your shoulders and triceps did not finish the lift.', good: 'You press all the way up.' },
+      { id: 'even', view: 'front', of: 'elbowsApart', at: 'turn', over: 0.3, joint: 'elbow', from: 'row', fix: 'Press both arms up together.', why: 'One arm went higher than the other, so one shoulder did more of the work.', good: 'Both arms go up together.' },
+      { id: 'fast', view: 'front', of: 'secondsBack', at: 'turn', under: FAST, joint: 'elbow', from: 'press', fix: 'Lower the weight slower. Count to two.', why: 'You let it drop. Your shoulders also work on the way down.', good: 'You lower it with control.' },
+    ],
+  },
+  raise: {
+    rep: { front: { by: 'elbowLifts', range: 0.18, rises: true } },
+    need: ['shoulder', 'elbow', 'hip'], still: 'hip',
+    setup: { front: 'Put the phone at chest height and face it, about 7 feet away.' },
+    aims: [{ label: 'Not sure, check it all', view: 'front' }, { label: 'How high I lift', view: 'front', rule: 'low' }, { label: 'One arm goes higher', view: 'front', rule: 'even' }],
+    blind: 'From the front I can not see if you swing. If you have to swing, take a lighter weight.',
+    rules: [
+      // the book: the arms level with the shoulders
+      { id: 'high', view: 'front', of: 'elbowLifts', at: 'turn', over: 0.25, joint: 'elbow', from: 'raise', fix: 'Stop when your arms are level with your shoulders.', why: 'You went higher, so your neck and upper back took over from the side of your shoulders.', good: 'You stop at the right height.' },
+      { id: 'low', view: 'front', of: 'elbowLifts', at: 'turn', under: -0.26, joint: 'elbow', from: 'raise', fix: 'Lift a little higher, until your arms are about level with your shoulders.', why: 'You stopped low, so the side of your shoulders did less of the work.', good: 'You lift high enough.' },
+      { id: 'even', view: 'front', of: 'elbowsApart', at: 'turn', over: 0.2, joint: 'elbow', from: 'raise', fix: 'Lift both arms to the same height.', why: 'One arm went higher than the other, so one shoulder did more of the work.', good: 'Both arms go equally high.' },
+      { id: 'fast', view: 'front', of: 'secondsBack', at: 'turn', under: FAST, joint: 'elbow', from: 'raise', fix: 'Lower your arms slower. Count to two.', why: 'You let them drop. Your shoulders also work on the way down.', good: 'You lower with control.' },
+    ],
+  },
+  split: {
+    rep: { side: { by: 'hipHeight', range: 0.2 } },
+    need: ['shoulder', 'hip', 'knee', 'ankle'], still: 'ankle',
+    setup: { side: 'Put the phone at hip height and stand exactly sideways to it, about 7 feet away.' },
+    aims: [{ label: 'Not sure, check it all', view: 'side' }, { label: 'How low I go', view: 'side', rule: 'depth' }, { label: 'I lean forward', view: 'side', rule: 'lean' }],
+    blind: 'From the side I can not see if your front knee falls inward. Keep it over your toes.',
+    rules: [
+      // the book: straight down, with no lean at the hips. ACE allows some, so only a clear lean is named.
+      { id: 'lean', view: 'side', of: 'lean', at: 'turn', over: 42, joint: 'shoulder', from: 'splitSquat', fix: 'Keep your chest up, and drop straight down.', why: 'You leaned far forward. That moves work from your thighs to your lower back.', good: 'Your chest stays up.' },
+      // the book: the front thigh level with the floor, or as low as feels good
+      { id: 'depth', view: 'side', of: 'frontThigh', at: 'leastDeep', over: 36, joint: 'hip', from: 'lunge', fix: 'Go a little lower, until your front thigh is about level. Only as low as feels good.', why: 'You stopped high, so your thighs and glutes did less of the work.', good: 'Good depth.' },
+      { id: 'fast', view: 'side', of: 'secondsOut', at: 'turn', under: FAST, joint: 'knee', from: 'tempo', fix: 'Go down slower. Count to two.', why: 'You dropped fast, so your muscles skipped part of the work.', good: 'You go down with control.' },
+    ],
+  },
 } satisfies Record<string, FormPlan>
 export type Move = keyof typeof PLANS
 
@@ -106,6 +186,11 @@ export const FORM_OF: Record<string, Move> = {
   'back-squat': 'squat', 'goblet-squat': 'squat', 'kb-goblet-squat': 'squat', 'bodyweight-squat': 'squat',
   'db-curl': 'curl', 'barbell-curl': 'curl', 'hammer-curl': 'curl',
   'push-up': 'pushup',
+  'romanian-deadlift': 'hinge', 'dumbbell-rdl': 'hinge',
+  'barbell-row': 'row', 'bent-over-db-row': 'row',
+  'overhead-press': 'press', 'db-shoulder-press': 'press',
+  'lateral-raise': 'raise', 'band-lateral-raise': 'raise',
+  'split-squat': 'split', 'bw-split-squat': 'split',
 }
 export const planFor = (id: string): FormPlan | undefined => (Object.hasOwn(FORM_OF, id) ? PLANS[FORM_OF[id]] : undefined)
 
