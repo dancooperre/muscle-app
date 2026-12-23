@@ -23,7 +23,7 @@ const pace = (p: Profile, u: Units): string => {
 /** Every plan next to each other. A tap shows what would change, and nothing changes before "Use this plan". */
 export default function Plans() {
   const nav = useNavigate()
-  const { profile, units, tuning, food, customPlan, setAnswer, setTuning } = useStore()
+  const { profile, units, tuning, food, customPlan, fullPlan, setAnswer, setTuning } = useStore()
   const [open, setOpen] = useState<string>()
   const [undo, setUndo] = useState<{ profile: Partial<Profile>; tuning: Tuning; text: string }>()
   if (!isComplete(profile)) return <Navigate to="/quiz" replace />
@@ -107,6 +107,7 @@ export default function Plans() {
       <div>
         <SectionTitle>More ways to train</SectionTitle>
         <Card className="divide-y divide-line py-1!">
+          <Row title="My full plan" value={fullPlan ? 'In use' : 'Workouts, running, food and size for months ahead'} onClick={() => nav('/full-plan')} />
           <Row title="For a sport and position" value={sportText(p.sport) ?? 'Football, soccer, basketball and more'} onClick={() => nav('/sport')} />
           <Row title="Your own plan" value={customPlan ? 'In use' : 'Build it or import it'} onClick={() => nav('/mine')} />
         </Card>

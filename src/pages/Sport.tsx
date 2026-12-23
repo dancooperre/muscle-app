@@ -1,6 +1,11 @@
 import { useState } from 'react'
 import { Navigate } from 'react-router-dom'
-import { SportFields, pickOf } from '../components/SportPicker'
+import { SeasonFields, SportFields, pickOf, type Draft } from '../components/SportPicker'
+import SeasonExtras from '../components/SeasonExtras'
+import { NEED_CARD, PHASE, WHY, extrasFor, phaseOf, seasonDue } from '../lib/season'
+import { SeasonAsk } from '../components/SeasonCard'
+import { ymd } from '../lib/week'
+import { toast } from '../lib/toast'
 import { Badge, Button, Card, LinkButton, Screen, SectionTitle, Why, cx } from '../components/ui'
 import { hasLoad, usable } from '../lib/program'
 import { NEED_WORD, areasFor, needsFor, positionOf, sizeUp, sportText, type SportPick } from '../lib/sportplan'
@@ -13,9 +18,9 @@ import { isComplete, useStore } from '../store'
 
 /** Their sport and position: what it needs, what to work on, and workouts built for it when they say yes. */
 export default function SportPage() {
-  const { profile, setAnswer, customPlan } = useStore()
+  const { profile, setAnswer, customPlan, units } = useStore()
   const [change, setChange] = useState(false)
-  const [draft, setDraft] = useState<{ id?: string; pos?: string; name?: string }>(profile.sport ?? {})
+  const [draft, setDraft] = useState<Draft>(profile.sport ?? {})
   if (!isComplete(profile)) return <Navigate to="/quiz" replace />
   const p = profile, pick = p.sport, x = positionOf(pick)
   const back = <LinkButton to="/plan" size="sm" icon="back">Plan</LinkButton>
@@ -29,7 +34,7 @@ export default function SportPage() {
       </Screen>
     )
   }
-  const text = sportText(pick)!
+  const text = sportText(pick)!, today = ymd(new Date()), phase = phaseOf(pick, today), told = new Set<string>(phase ? extrasFor(p, phase, { units }).map((x) => x.id) : [])
   return (
     <Screen kicker="Your sport" title={text} subtitle={x.pos.job} action={back}>
       <Card help="sport" tone={pick.on ? 'default' : 'hero'}>
@@ -51,6 +56,23 @@ export default function SportPage() {
         )}
       </Card>
 
+      <div data-help="season">
+        <SectionTitle>Your season</SectionTitle>
+        {seasonDue(pick, today) ? <SeasonAsk pick={pick} today={today} /> : (
+          <Card>
+            <SeasonFields key={`${pick.id}${pick.season}`} value={pick} onChange={(v) => { setAnswer('sport', { ...pick, season: v.season, turn: v.turn }); if (v.season !== pick.season) toast(`${PHASE[phaseOf(v, today)!].label}. Saved.`) }} />
+            {phase && <><p className="mt-3 text-sm"><b>{PHASE[phase].label}.</b> {PHASE[phase].aim}</p>
+              <p className="mt-2 text-sm text-muted">{customPlan ? 'Your own plan stays the way you made it.' : pick.on ? `${phase === 'in' ? 'Your workouts are shorter: 2 sets, at your normal weight.' : phase === 'off' ? 'Big lifts get one more set when it fits your time and level.' : 'Your workouts are the normal size.'} Your workout days stay the same.` : 'Say yes above, and your workouts follow your season too.'}</p>
+              <Why>{WHY[phase].text}</Why></>}
+          </Card>
+        )}
+      </div>
+      {phase && <SeasonExtras p={p} phase={phase} />}
+      <Card>
+        <h2 className="font-bold">See the whole plan</h2><p className="mt-1 text-sm text-muted">Every week from now to your season: workouts, running, food and size.</p>
+        <div className="mt-3 flex flex-wrap gap-2"><LinkButton to="/full-plan" variant="primary" size="sm">My full plan</LinkButton><LinkButton to="/results" size="sm">Test results</LinkButton></div>
+      </Card>
+
       <div>
         <SectionTitle>What to work on</SectionTitle>
         <Card className="divide-y divide-line py-1!">
@@ -58,7 +80,7 @@ export default function SportPage() {
             <div key={n.need} className="py-3">
               <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-bold">{n.label}</h2>
                 <span className="flex items-center gap-2 text-sm text-muted">{NEED_WORD[n.level]}<span aria-hidden className="flex gap-1">{[1, 2, 3].map((i) => <span key={i} className={cx('h-2 w-5 rounded-full', i <= n.level ? 'bg-accent' : 'bg-line')} />)}</span></span></div>
-              <p className="mt-1 text-sm text-muted">{n.train}</p>
+              <p className="mt-1 text-sm text-muted">{told.has(NEED_CARD[n.need] ?? '') ? 'How much and how often is above, under "Next to your lifting".' : n.train}</p>
             </div>
           ))}
         </Card>

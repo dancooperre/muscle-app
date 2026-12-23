@@ -4,7 +4,7 @@ import { weeklyGainRange } from './nutrition'
 import type { Profile } from './types'
 
 /** What they play. `on`: they said yes to workouts built for it. */
-export interface SportPick { id: string; pos: string; /** typed name of a sport that is not in the list */ name?: string; on: boolean }
+export interface SportPick { id: string; pos: string; /** typed name of a sport that is not in the list */ name?: string; on: boolean; /** in season or off season. Missing: not asked yet */ season?: 'off' | 'in'; /** YYYY-MM-DD: the first game when it is off season, the last one when it is in season */ turn?: string }
 type P = Partial<Profile>
 
 export const sportOf = (id?: string): Sport | undefined => SPORTS.find((s) => s.id === id)
@@ -22,13 +22,15 @@ export function sportText(pick?: SportPick | null): string | undefined {
 /** What the workouts put first, when they said yes. */
 export const sportWork = (p: P): Pattern[] | undefined => (p.sport?.on ? positionOf(p.sport)?.pos.work : undefined)
 
+const isDay = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v))
 export function cleanSport(v: unknown): SportPick | null | undefined {
   if (v === null) return null
   if (typeof v !== 'object') return undefined
   const r = v as Record<string, unknown>, pick = { id: String(r.id), pos: String(r.pos) }
   if (!positionOf(pick)) return undefined
   const name = typeof r.name === 'string' ? r.name.trim().slice(0, 40) : ''
-  return { ...pick, ...(name ? { name } : {}), on: r.on === true }
+  const season = r.season === 'off' || r.season === 'in' ? r.season : undefined
+  return { ...pick, ...(name ? { name } : {}), on: r.on === true, ...(season ? { season, ...(isDay(r.turn) ? { turn: r.turn } : {}) } : {}) }
 }
 
 export const NEED_WORD = { 1: 'Helps', 2: 'Matters', 3: 'Matters most' } as const

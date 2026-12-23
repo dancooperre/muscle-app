@@ -1,6 +1,8 @@
 import { liftDays, weeklySchedule, type PlanDay, type Split } from './plan'
 import type { CustomDay } from './plandraft'
-import { deloadSets } from './program'
+import { IN_SEASON_SETS, deloadSets } from './program'
+import { volumeFor } from './season'
+import type { SportPick } from './sportplan'
 import { placeCardio } from './cardio'
 import { goodSlots, groupsOfFocus, overlap, placeWorkouts, type Group, type RestChoice, type Slot } from './restdays'
 import { GENTLE_WEEKS, isHeavyBeginner, stepGoal } from './nutrition'
@@ -57,6 +59,8 @@ export interface PlanProfile {
   focus?: BodyFocus
   /** days they can usually work out (0 = Mon). Missing means any day. */
   availableDays?: number[]
+  age?: number
+  sport?: SportPick | null
 }
 
 export interface DayPlan extends PlanDay {
@@ -196,6 +200,12 @@ export function planWeek(i: WeekInput): { split: Split; days: DayPlan[]; notes: 
   if (i.deload) {
     for (const d of days) d.sets = Object.fromEntries(Object.entries(d.sets).map(([r, n]) => [r, deloadSets(n as number)]))
     notes.push('Deload week: same exercises, but about 60% of the sets (2 sets each), so your body can catch up.')
+  }
+  // in season the workouts are shorter. The days stay where they are.
+  if (!i.customDays?.length) {
+    const less = days.filter((d) => hasLift(d) && volumeFor(p, d.date) === 'less')
+    for (const d of less) d.sets = Object.fromEntries(Object.entries(d.sets).map(([r, n]) => [r, Math.min(IN_SEASON_SETS, n as number)]))
+    if (less.length) notes.push('In season: 2 sets of each exercise at your normal weight. That keeps your strength and saves your legs for games.')
   }
   for (const m of i.moves ?? []) {
     const a = days[m.from], b = days[m.to]

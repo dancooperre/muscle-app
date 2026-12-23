@@ -137,6 +137,7 @@ function Mine({ p }: { p: Profile }) {
         </Card>
       )}
 
+      <LinkButton to="/results" block>Sport tests, like a 40-yard dash</LinkButton>
       <LinkButton to="/body" block>{p.age >= 18 ? 'Measurements and photos' : 'Measurements'}</LinkButton>
 
       {!due && (

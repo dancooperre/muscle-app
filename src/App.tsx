@@ -38,6 +38,8 @@ const Trim = lazy(() => import('./pages/Trim'))
 const DemoCheck = import.meta.env.DEV ? lazy(() => import('./pages/DemoCheck')) : undefined
 const Feedback = lazy(() => import('./pages/Feedback'))
 const Plans = lazy(() => import('./pages/Plans'))
+const FullPlanPage = lazy(() => import('./pages/FullPlan'))
+const ResultsPage = lazy(() => import('./pages/Results'))
 const SportPage = lazy(() => import('./pages/Sport'))
 const LookPage = lazy(() => import('./pages/Look'))
 const Body = lazy(() => import('./pages/Body'))
@@ -68,6 +70,8 @@ function Shell() {
         <Route path="/feedback" element={<Feedback />} />
         <Route path="/plans" element={<Plans />} />
         <Route path="/sport" element={<SportPage />} />
+        <Route path="/full-plan" element={<FullPlanPage />} />
+        <Route path="/results" element={<ResultsPage />} />
         <Route path="/mine" element={<MyPlan />} />
         <Route path="/eat" element={<Eat />} />
         <Route path="/shake" element={<ShakeBuilder />} />

@@ -148,7 +148,7 @@ test('settings save, and every page fits the screen', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
   await page.reload()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
-  for (const path of ['/plan', '/workout', '/eat', '/progress', '/help', '/checkin', '/mine', '/log', '/scan', '/exercises', '/body', '/credits', '/recipes', '/meals', '/form', '/code', '/more']) {
+  for (const path of ['/plan', '/workout', '/eat', '/progress', '/help', '/checkin', '/mine', '/log', '/scan', '/exercises', '/body', '/credits', '/recipes', '/meals', '/form', '/code', '/sport', '/results', '/full-plan', '/more']) {
     await page.goto(`/#${path}`)
     await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
     await fits(page)
@@ -266,4 +266,58 @@ test('free times from the calendar, at the time of day they like, or their own t
   await page.goto('/#/quiz?edit=trainTimes')
   await page.getByRole('button', { name: /Don't care/ }).click()
   await expect(page.getByRole('button', { name: /Morning/ })).toHaveAttribute('aria-pressed', 'false')
+})
+
+test('a football player makes the full plan, adds a 40-yard dash and undoes it', async ({ page }) => {
+  const read = () => page.evaluate(() => JSON.parse(localStorage.getItem('muscle-app')!).state)
+  await open(page, '/full-plan', { profile: { ...person, level: 'intermediate', sex: 'male' } })
+  const make = page.getByRole('button', { name: 'Make my plan', exact: true })
+  await page.getByRole('group', { name: 'Is it for a sport?' }).getByRole('button', { name: 'Yes' }).click()
+  await expect(make).toBeDisabled()
+  await page.getByRole('button', { name: /^Football/ }).click()
+  await page.getByRole('button', { name: /^Linebacker/ }).click()
+  await page.getByRole('button', { name: 'Off season' }).click()
+  const d = new Date(Date.now() + 100 * 864e5).toISOString().slice(0, 10)
+  await page.getByLabel(/first game/).fill(d)
+  await fits(page)
+  await make.click()
+  await expect(page.getByText('This would be your plan')).toBeVisible()
+  for (const t of ['Off season', 'Getting ready', 'In season']) await expect(page.getByRole('button', { name: new RegExp(`^${t}`) })).toBeVisible()
+  await fits(page)
+  const days = (await read()).profile.days
+  await page.getByRole('button', { name: 'Use this plan' }).first().click()
+  await expect(page.getByText('Your workouts and food follow this now.')).toBeVisible()
+  let s = await read()
+  expect(s.profile.sport).toMatchObject({ id: 'football', pos: 'lb', on: true, season: 'off', turn: d })
+  expect(s.profile.days).toEqual(days)
+  await page.getByRole('button', { name: 'Undo' }).click()
+  s = await read()
+  expect(s.profile.sport ?? null).toBeNull(); expect(s.fullPlan).toBeUndefined()
+
+  await page.goto('/#/results')
+  await page.getByRole('button', { name: 'Add a result', exact: true }).click()
+  await page.getByRole('button', { name: '40-yard dash', exact: true }).click()
+  await page.getByLabel(/Your result/).fill('5.10')
+  await fits(page)
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  // the next test is ready, and one tap ends it
+  await page.getByRole('button', { name: "I'm done" }).click()
+  await expect(page.getByText('5.10 s').first()).toBeVisible()
+  await fits(page)
+})
+
+test('under 18 the full plan shows no weight or calories to reach', async ({ page }) => {
+  await open(page, '/full-plan', { profile: { ...person, age: 15, level: 'intermediate', sport: { id: 'soccer', pos: 'cm', on: true, season: 'in' } }, fullPlan: { since: '2026-12-01', kg: 60 } })
+  await expect(page.getByText('look at your growth chart')).toBeVisible()
+  await expect(page.locator('main')).not.toContainText(/kcal|calories|you weighed|would weigh/)
+  await fits(page)
+})
+
+test('the plan tab asks about the season once', async ({ page }) => {
+  await open(page, '/plan', { profile: { ...person, sport: { id: 'soccer', pos: 'cm', on: true } } })
+  await page.getByRole('button', { name: 'In season', exact: true }).click()
+  await expect(page.getByText('Are you in season right now?')).toHaveCount(0)
+  await page.goto('/#/sport')
+  await expect(page.getByText('Practices and games', { exact: true })).toBeVisible()
+  await fits(page)
 })

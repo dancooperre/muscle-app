@@ -3,7 +3,7 @@ import { partOf } from '../data/parts'
 import {
   DEFAULT_MOVE, DEFAULT_REST, LIGHT_REST, blockSeconds, defaultLayout, moveAfter, circuitRest, orderCircuit, resizePlan, unlink, type Block, type Item, type Layout, type LayoutCtx,
 } from './blocks'
-import type { PlannedExercise } from './program'
+import type { GenProfile, PlannedExercise } from './program'
 import { logSet, restAfter, restSeconds, startSession, swapExercise, type ExerciseLog, type SessionLog } from './session'
 import type { Level } from './types'
 
@@ -151,6 +151,14 @@ export function fitRotations(planned: PlannedExercise[], mins: number): PlannedE
     if (!over() || most <= 2) return list
     list = list.map((p) => (p.sets.length === most ? { ...p, sets: p.sets.slice(0, -1) } : p))
   }
+}
+
+/** The extra sets of an off season only stay when they do not push an exercise out of the workout. */
+export function bestVolume(gp: GenProfile, make: (gp: GenProfile) => PlannedExercise[]): PlannedExercise[] {
+  const a = make(gp)
+  if (gp.volume !== 'more') return a
+  const b = make({ ...gp, volume: undefined })
+  return a.length < b.length ? b : a
 }
 
 // ---- ticking exercises on and off ------------------------------------------------------------------

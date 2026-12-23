@@ -1,6 +1,7 @@
 import { isDouble } from '../lib/another'
 import WelcomeBack from '../components/WelcomeBack'
 import BirthdayCard from '../components/BirthdayCard'
+import SeasonCard from '../components/SeasonCard'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { shownParts, type PartId } from '../lib/look'
 import { Navigate } from 'react-router-dom'
@@ -253,6 +254,7 @@ export default function Plan() {
       )}
     </>),
     mine: (<>
+      <LinkButton to="/full-plan" variant="secondary" block icon="target">{store.fullPlan ? 'My full plan' : 'Make my full plan'}</LinkButton>
       <LinkButton to="/plans" variant="secondary" block icon="list">See all plans</LinkButton>
       <LinkButton to="/sport" variant="secondary" block icon="trophy">{sportText(p.sport) ? `Training for ${sportText(p.sport)}` : 'Train for a sport'}</LinkButton>
       <LinkButton to="/mine" variant="secondary" block icon="edit">{customPlan ? 'Your own plan: edit or change' : 'Build my own plan or import one'}</LinkButton>
@@ -271,6 +273,7 @@ export default function Plan() {
       <BirthdayCard />
       <WelcomeBack />
       <TimeBanner compact />
+      <SeasonCard />
 
       {needsCheckin && (
         <Card tone={isSunday ? 'hero' : 'default'}>

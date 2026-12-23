@@ -39,6 +39,8 @@ import RestTimer from '../components/RestTimer'
 import { weekArgs } from '../lib/weekargs'
 import { addDays, parseYmd, planWeek, weekKey, ymd } from '../lib/week'
 import { sportText, sportWork } from '../lib/sportplan'
+import { volumeFor } from '../lib/season'
+import { bestVolume } from '../lib/rotation'
 import { canSwap, generateSession, isDeloadWeek, joinSessions, nextSwap, plan, programWeek, shrinkSets, type GenProfile, type PlannedExercise } from '../lib/program'
 import { isBadDay, trimDay } from '../lib/daycheck'
 import DayCheckCard from '../components/DayCheckCard'
@@ -126,7 +128,7 @@ export default function Workout() {
   // a short gap in their calendar: the 45 or 30 minute version for that day only
   const times = extra ? { warmup: Math.min(5, normal.warmup), workout: Math.min(30, normal.workout), cooldown: 0 } : short && short < totalOf(normal) ? splitTotal(short) : normal
 
-  const gp: GenProfile = { sex: p.sex, weightKg: p.weightKg, level: p.level, focus: p.focus, equipment: p.equipment ?? [], gear: p.gear, injuries: p.injuries ?? [], sessionMins: times.workout, gentle: p.goal === 'cut' && isHeavyBeginner(p) && weekNo <= GENTLE_WEEKS, work: sportWork(p) }
+  const gp: GenProfile = { sex: p.sex, weightKg: p.weightKg, level: p.level, focus: p.focus, equipment: p.equipment ?? [], gear: p.gear, injuries: p.injuries ?? [], sessionMins: times.workout, gentle: p.goal === 'cut' && isHeavyBeginner(p) && weekNo <= GENTLE_WEEKS, work: sportWork(p), volume: volumeFor(p, date) }
   const loadout: Loadout = { units, platesKg: p.platesKg ?? [], dumbbellsKg: p.dumbbellsKg ?? [], kettlebellsKg: p.kettlebellsKg ?? [] }
   const sameBefore = lifting.filter((d) => d.focus === day.focus && d.date < date).length
   const loadableOf = (id: string) => loadableFor(getExercise(id).equipment, loadout)
@@ -149,7 +151,7 @@ export default function Workout() {
   const easyDay = extra || deload || !!day.shrunk || !!day.spent || bad
   const rotate = !cday && prefs.rotate !== false // their own plan is done the way they wrote it
   const suggested = (list: PlannedExercise[]): PlannedExercise[] => {
-    if (easyDay || day.light) return list
+    if (easyDay || day.light || gp.volume === 'less') return list
     const planned = rotate ? rotatedSeconds(list) : list.reduce((n, x) => n + plannedSeconds(x), 0)
     const room = (extra: number) => planned + extra <= times.workout * 60
     return list.map((x) => {
@@ -161,13 +163,13 @@ export default function Workout() {
     })
   }
   const appFocus = cday ? focusOfGroups(groupsOfDay(day)) : (day.focus as Focus)
-  const build = (o: { count?: number; avoid?: ReadonlySet<string> }) => {
+  const build = (o: { count?: number; avoid?: ReadonlySet<string> }) => suggested(bestVolume(gp, (gp) => {
     const make = (focus: Focus, sessionIndex: number) => generateSession(gp, { focus, sessionIndex, deload, swaps, progress, loadout, ...o })
     // two workouts on one day: the big lifts of both come first, and 8 exercises is plenty
     const planned = parts.length && !cday ? joinSessions(parts.map((m) => make(m.focus, m.index))).slice(0, rotate ? 8 : undefined) : make(appFocus, sameBefore)
     const shrunk = day.shrunk ? shrinkSets(planned, 'shrunk') : day.light ? shrinkSets(planned, 'light') : planned
-    return suggested(rotate ? fitRotations(shrunk, times.workout) : fitToMinutes(shrunk, times.workout))
-  }
+    return rotate ? fitRotations(shrunk, times.workout) : fitToMinutes(shrunk, times.workout)
+  }))
   const lctx: LayoutCtx = { gear: cardioGear(p), warmupMins: times.warmup, cooldownMins: times.cooldown }
   const drafted = (planned: PlannedExercise[], pick?: PickId): SessionLog => {
     const plain: SessionLog = { ...startSession(date, day.focus, planned, deload, Date.now()), started: false, ...(extra ? { no } : {}), ...(pick ? { pick } : {}) }

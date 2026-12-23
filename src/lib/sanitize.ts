@@ -2,6 +2,8 @@ import { cleanTrainTimes } from './traintimes'
 import { cleanForm } from './form'
 import { cleanNotes } from './feedback'
 import { cleanSport } from './sportplan'
+import { cleanResults } from './results'
+import { cleanFull } from './fullplan'
 import { cleanSeen } from './milestones'
 import { GOALS, withGoal } from './goals'
 /**
@@ -167,6 +169,8 @@ export function sanitizeState(raw: unknown): Obj {
   s.sessions = Object.fromEntries(Object.entries(plain(raw.sessions, (x) => isObj(x) && ymd(x.date) && Array.isArray(x.exercises) && x.exercises.every((e) => isObj(e) && typeof e.exId === 'string' && Array.isArray(e.sets) && Array.isArray(e.plan)))).map(([k, v]) => [k, cleanSession(v as Obj)]))
   s.progress = plain(raw.progress, isObj)
   s.notes = cleanNotes(raw.notes)
+  if ('results' in raw) s.results = cleanResults(raw.results)
+  if ('fullPlan' in raw) { const f = cleanFull(raw.fullPlan); if (f) s.fullPlan = f; else delete s.fullPlan }
   s.swaps = plain(raw.swaps, (x) => typeof x === 'string')
   s.moves = plain(raw.moves, (x) => typeof x === 'string')
   s.connections = plain(raw.connections, isObj)

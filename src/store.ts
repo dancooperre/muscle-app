@@ -24,6 +24,8 @@ import { ymd } from './lib/week'
 import { EMPTY_FOOD, type FoodState } from './lib/food'
 import type { Note } from './lib/feedback'
 import type { Path } from './lib/path'
+import type { Results } from './lib/results'
+import type { FullPlan } from './lib/fullplan'
 import { NO_TUNING, resetForGoal, type Tuning } from './lib/tuning'
 import type { DayCheck, Measures, PartId } from './lib/daycheck'
 import type { Daily } from './lib/trend'
@@ -87,6 +89,12 @@ interface State {
   typedMax: TypedMax[]
   setWeight: (date: string, kg: number | undefined) => void
   setWaist: (date: string, cm: number | undefined) => void
+  /** sport tests, such as a 40-yard dash */
+  results: Results
+  setResults: (f: (r: Results) => Results) => void
+  /** since when they follow the full plan, and what they weighed then */
+  fullPlan?: FullPlan
+  setFullPlan: (p: FullPlan | undefined) => void
   /** how they felt, by day */
   checks: Record<string, DayCheck>
   setCheck: (date: string, c: DayCheck) => void
@@ -183,6 +191,8 @@ const initial = {
   food: EMPTY_FOOD,
   weights: {} as Daily,
   waists: {} as Daily,
+  results: {} as Results,
+  fullPlan: undefined as FullPlan | undefined,
   look: {} as Look,
   form: {} as Record<string, FormNote>,
   typedMax: [] as TypedMax[],
@@ -231,6 +241,8 @@ export const useStore = create<State>()(
       clearGrown: () => set({ grown: undefined }),
       setWeight: (date, kg) => set((s) => (okDay(date) ? { weights: put(s.weights, date, kg) } : s)),
       setWaist: (date, cm) => set((s) => (okDay(date) ? { waists: put(s.waists, date, cm) } : s)),
+      setResults: (f) => set((s) => ({ results: f(s.results) })),
+      setFullPlan: (fullPlan) => set({ fullPlan }),
       setCheck: (date, c) => set((s) => ({ checks: { ...s.checks, [date]: c } })),
       setMeasure: (id, date, cm) => set((s) => ({ measures: { ...s.measures, [id]: put(s.measures[id] ?? {}, date, cm) } })),
       setTuning: (tuning, profile = {}) => set((s) => ({ ...changed(s, profile), tuning })),

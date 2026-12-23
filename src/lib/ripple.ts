@@ -11,6 +11,7 @@ import type { Target } from './progress'
 import type { PlannerState } from './planner'
 import type { SessionLog } from './session'
 import { canHave, isMinor, personalise, recommend, swapIngredient, swapOptions } from './shakes'
+import { PHASE, phaseOf } from './season'
 import { sportText, sportWork } from './sportplan'
 import { targetsFor } from './tuning'
 import type { Profile, Units } from './types'
@@ -127,6 +128,8 @@ export function whatChanged(a: Saved & { profile: Profile }, b: Saved & { profil
   if (touched(p, q, ['trainTimes'])) out.push(`${likesText(q.trainTimes)} Times you picked yourself stay.`)
   if (sportWork(q) && !same(sportWork(p), sportWork(q))) out.push(`Your workouts now put first what ${sportText(q.sport)} needs.`)
   else if (sportWork(p) && !sportWork(q)) out.push('Your workouts no longer follow your sport.')
+  const phase = (x: Profile) => (x.sport?.on ? phaseOf(x.sport, today) : undefined), now = phase(q)
+  if (now && now !== phase(p)) out.push(`${PHASE[now].label}: ${now === 'in' ? 'your workouts are shorter now, at the same weight.' : 'your workouts are the full size again.'} Your days stay the same.`)
   const w = programWeek(b.programStart ?? key, key), sa = recommend(p, w, a.tuning?.stage?.id).id, sb = recommend(q, w, b.tuning?.stage?.id).id
   if (sa !== sb) out.push(`Your shake: ${shakeById(sb)!.name}.`)
   if (touched(p, q, ['allergies', 'allergyOther'])) {

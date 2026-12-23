@@ -7,8 +7,11 @@ import { BASE_SETS, FOCUS_SETS } from './plan'
 import { loadableFor, nearest, nextBelow, type Loadout } from './loading'
 import type { Target } from './progress'
 import { partOf } from '../data/parts'
+import type { Volume } from './season'
 
 export const BIG_RANGE: [number, number] = [6, 10]
+/** In season: enough to keep strength, as long as the weight stays the same. */
+export const IN_SEASON_SETS = 2
 export const OTHER_RANGE: [number, number] = [8, 12]
 /** Holds (planks) are timed: a new one starts at 20 to 30 seconds, not 8 to 12 reps. */
 export const HOLD_RANGE: [number, number] = [20, 30]
@@ -59,6 +62,8 @@ export interface GenProfile {
   gentle?: boolean
   /** smaller exercises that go first, because their sport needs them most (data/sports.ts) */
   work?: Pattern[]
+  /** their season asks for more or less lifting (lib/season.ts) */
+  volume?: Volume
 }
 
 /** How many sets we suggest and why. `from` is what it was before. */
@@ -144,7 +149,7 @@ export function slotsFor(focus: Focus, work: Pattern[] | undefined, index = 0): 
 
 /** Build one session: exercises, sets, rep ranges and target weights. */
 export function generateSession(p: GenProfile, o: SessionOptions): PlannedExercise[] {
-  const want = o.count ?? exerciseCount(p.sessionMins, p.level)
+  const full = o.count ?? exerciseCount(p.sessionMins, p.level), want = p.volume === 'less' ? Math.min(full, Math.max(5, full - 2)) : full
   const chosen: Exercise[] = []
   for (const slot of slotsFor(o.focus, p.work, o.sessionIndex)) {
     if (chosen.length >= want) break
@@ -221,6 +226,8 @@ export function plan(e: Exercise, p: GenProfile, o: Pick<SessionOptions, 'focus'
   const target: Target = saved ?? { kg: startWeight(e, p, loadable), reps: range[0] }
   const focus = p.focus ?? 'both'
   let n = e.region === 'core' ? BASE_SETS : e.region === focus ? FOCUS_SETS : BASE_SETS
+  if (p.volume === 'more' && e.big) n = Math.min(5, n + 1)
+  if (p.volume === 'less') n = IN_SEASON_SETS
   if (o.deload) n = deloadSets(n)
 
   const sets: PlannedSet[] = []
@@ -231,7 +238,7 @@ export function plan(e: Exercise, p: GenProfile, o: Pick<SessionOptions, 'focus'
       const kg = back < target.kg ? back : nextBelow(loadable, target.kg) ?? target.kg
       sets.push({ reps: target.reps, kg, kind: 'back', rir: 2 })
     } else if (advancedBig) sets.push({ reps: target.reps, kg: target.kg, kind: 'top', rir: 1 })
-    else sets.push({ reps: target.reps, kg: target.kg, kind: 'work', ...(p.level === 'advanced' ? { rir: 1 } : {}) })
+    else sets.push({ reps: target.reps, kg: target.kg, kind: 'work', ...(p.volume === 'less' ? { rir: 2 } : p.level === 'advanced' ? { rir: 1 } : {}) })
   }
   return { exId: e.id, range, sets, target, first: !saved }
 }
