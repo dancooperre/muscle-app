@@ -1,11 +1,12 @@
 import type { Food, FoodCat, Nutri } from '../data/foods'
+import { servingWords } from './barcode'
 import { ALLERGEN_IDS, namedIn, type AllergenId } from './allergens'
 
 /**
  * Turns the words a phone read from a photo of a label into numbers. Reading a photo goes wrong now and then, so nothing
  * is saved before the person has checked it, and what was not on the photo stays empty.
  */
-export interface Label { /** grams or ml the numbers are for */ grams?: number; per?: 'serving' | '100'; n: Partial<Nutri>; has: AllergenId[]; /** calories do not match protein, carbs and fat */ odd: boolean }
+export interface Label { /** grams or ml the numbers are for */ grams?: number; per?: 'serving' | '100'; n: Partial<Nutri>; has: AllergenId[]; /** calories do not match protein, carbs and fat */ odd: boolean; /** "2 scoops", when the label says so next to the grams */ words?: string }
 
 const num = (s: string): number => Number(s.replace(',', '.'))
 /** Letters that a phone takes for digits, only where a number is meant to be: "Og" is 0 g, "l2g" is 12 g. */
@@ -75,11 +76,12 @@ export function readLabel(raw: string): Label {
   const hundred = !!h && (!s || h.index < s.index)
   const size = lines.map((l, k) => (/serv\w*\s*size|portion|serving\s*\(|\bper serving/i.test(l) ? `${l} ${lines[k + 1] ?? ''}` : '')).filter(Boolean).join(' ')
   const inside = /\(\s*(\d+(?:\.\d+)?)\s*(g|ml|q)?\s*\)?/i.exec(size), plain = /(\d+(?:\.\d+)?)\s*(g|ml)\b/i.exec(size)
+  const words = servingWords(/(?:serv\w*\s*size|portion|per\s*serving)\W*(.*)$/i.exec(size)?.[1])
   const clip = (m: RegExpExecArray) => (!m[2] && /\d9$/.test(m[1]) ? num(m[1].slice(0, -1)) : num(m[1]))
   const serving = inside ? clip(inside) : plain ? num(plain[1]) : undefined
   const grams = hundred ? 100 : serving && serving <= 2000 ? serving : undefined
   const energy = best && n.kcal !== undefined && n.fat !== undefined && n.carbs !== undefined && n.protein !== undefined ? best.off : 0
-  return { ...(grams ? { grams, per: hundred ? '100' as const : 'serving' as const } : {}), n, has: allergensOn(raw), odd: energy > Math.max(25, (n.kcal ?? 0) * 0.25) }
+  return { ...(words && grams && !hundred ? { words } : {}), ...(grams ? { grams, per: hundred ? '100' as const : 'serving' as const } : {}), n, has: allergensOn(raw), odd: energy > Math.max(25, (n.kcal ?? 0) * 0.25) }
 }
 const FULL = ['kcal', 'protein', 'carbs', 'fat'] as const
 export const isFull = (l: Label): boolean => !!l.grams && !l.odd && FULL.every((k) => l.n[k] !== undefined)
@@ -89,6 +91,7 @@ export function together(all: Label[]): Label {
   const list = [...all].sort((a, b) => score(b) - score(a)), top = list[0], out: Label = { ...top, n: { ...top.n } }
   for (const l of list.slice(1)) {
     if (!out.grams && l.grams) { out.grams = l.grams; out.per = l.per }
+    if (!out.words && l.words && l.grams === out.grams) out.words = l.words
     for (const [k, v] of Object.entries(l.n) as [keyof Nutri, number][]) out.n[k] ??= v
     out.has = ALLERGEN_IDS.filter((x) => out.has.includes(x) || l.has.includes(x))
   }
@@ -117,5 +120,5 @@ export function namesOn(words: Seen[], most = 5): string {
 /** A food to start the form with. Empty numbers stay empty. */
 export function foodFrom(l: Label, name = '', cat: FoodCat = 'meal'): Food {
   const g = l.grams ?? 0, per = g ? Object.fromEntries(Object.entries(l.n).map(([k, v]) => [k, (v / g) * 100])) : {}
-  return { id: `m${Date.now().toString(36)}`, name, cat, portion: l.per === '100' ? '100 g' : '1 serving', grams: g, per: per as unknown as Nutri, ...(l.has.length ? { has: l.has } : {}) }
+  return { id: `m${Date.now().toString(36)}`, name, cat, portion: l.per === '100' ? '100 g' : l.words ?? '1 serving', grams: g, per: per as unknown as Nutri, ...(l.has.length ? { has: l.has } : {}) }
 }

@@ -2,11 +2,13 @@ import { useState } from 'react'
 import type { Food } from '../data/foods'
 import { allWays, firstWay, wayName, waysFor, weighs } from '../lib/howmuch'
 import { perMeasure, readNumber, showNumber, type Measure } from '../lib/measure'
+import { isLiquid } from '../lib/foods'
+import { fmtAmount } from '../lib/units'
 import { useStore } from '../store'
 import { Chip, IconButton, inputCls } from './ui'
 
 const PARTS: [number, string][] = [[0.25, '¼'], [1 / 3, '⅓'], [0.5, '½'], [1, '1'], [2, '2'], [3, '3']]
-type Of = Pick<Food, 'id' | 'name' | 'cat' | 'portion' | 'grams' | 'per' | 'milky'>
+type Of = Pick<Food, 'id' | 'name' | 'cat' | 'portion' | 'grams' | 'per' | 'milky'> & Partial<Pick<Food, 'code' | 'off' | 'fixed'>>
 
 /** How much of a food: type the exact amount in the measure they use. Under it, the same amount in every other measure. */
 export default function HowMuch({ food, grams, onGrams, label = 'How much did you have?', most = 5000 }: { food: Of; grams: number; onGrams: (g: number) => void; label?: string; most?: number }) {
@@ -30,8 +32,9 @@ export default function HowMuch({ food, grams, onGrams, label = 'How much did yo
       </select>
       {wrong && <p role="status" className="mt-1 text-sm text-danger">Type a number, for example 1.5 or 1/2.</p>}
       {over && <p role="status" className="mt-1 text-sm text-danger">That is more than fits here.</p>}
-      {(m === 'piece' || m === 'cup') && <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Quick amounts">{PARTS.map(([n, t]) => <Chip key={t} on={Math.abs(grams / per - n) < 0.01} onClick={() => { setText(undefined); put(n * per) }} className="px-3!">{t}</Chip>)}</div>}
+      {(m === 'piece' || m === 'cup' || m === 'serving') && <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Quick amounts">{PARTS.map(([n, t]) => <Chip key={t} on={Math.abs(grams / per - n) < 0.01} onClick={() => { setText(undefined); put(n * per) }} className="px-3!">{t}</Chip>)}</div>}
       {all.length > 1 && <p className="mt-2 text-xs text-muted">{all.join(' · ')}</p>}
+      {w.serve && <p className="mt-1 text-xs text-muted">One serving on the label is {food.portion === '1 serving' ? '' : `${food.portion}, `}{fmtAmount(food.grams, isLiquid(food as Food) ? 'ml' : 'g', units)}.</p>}
       {!w.dens && <p className="mt-1 text-xs text-muted">We do not know what a cup of this weighs, so we do not guess it.</p>}
     </div>
   )

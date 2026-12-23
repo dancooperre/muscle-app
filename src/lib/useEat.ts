@@ -4,6 +4,7 @@ import { useStore } from '../store'
 import { dayTarget } from './daytarget'
 import { dayOf, eaten, mealsFor } from './food'
 import { isMinor, personalise, recommend, stageRecipe, totals } from './shakes'
+import { usualOf } from './myshakes'
 import { withUsual } from './ownfood'
 import type { Profile } from './types'
 import { weekdayIndex, ymd } from './week'
@@ -20,7 +21,9 @@ export function useEat(p: Profile, date = ymd(new Date())) {
     const recipe = { amounts: staged.amounts, changed: staged.note ? [...own.changed, staged.note] : own.changed }
     const from = s.food.shake?.from ?? pick.id
     const fav = s.food.favs.find((x) => x.id === from)
-    const amounts: Amounts = s.food.shake ? (isMinor(p) ? personalise(s.food.shake.amounts, p).amounts : s.food.shake.amounts) : recipe.amounts
+    // a shake with a name starts every new day with what they usually put in
+    const mine = s.food.shake && fav && s.food.shake.at && s.food.shake.at !== date ? usualOf(fav) : s.food.shake?.amounts
+    const amounts: Amounts = mine ? (isMinor(p) ? personalise(mine, p).amounts : mine) : recipe.amounts
     const name = fav?.name ?? SHAKES.find((x) => x.id === from)?.name ?? 'My shake'
     const shake = { from, name, amounts, totals: totals(amounts), changed: s.food.shake ? [] : recipe.changed }
     const day = dayOf(s.food, date)

@@ -17,6 +17,8 @@ export interface Ingredient {
   dens?: number
   /** grams in one piece or scoop */
   each?: number
+  /** grams in one serving on the label of theirs. Only known after a scan or a picture. */
+  serve?: number
   /** servings of fruit or vegetables in one unit */
   fruit?: number
   /** what can take its place, best first, and how much of it replaces one unit */
@@ -92,7 +94,7 @@ export function registerOwnIngredients(list: readonly Ingredient[]): void {
 }
 
 /** The numbers of the product they really use, for one unit of an ingredient. Saved with their data. */
-export interface Exact { name: string; /** the scanned food it came from */ food: string; kcal: number; protein: number; carbs: number; fat: number; fiber: number; /** grams in one scoop of theirs */ each?: number; has?: string[] }
+export interface Exact { name: string; /** the scanned food it came from */ food: string; kcal: number; protein: number; carbs: number; fat: number; fiber: number; /** grams in one scoop of theirs */ each?: number; /** grams in one serving on the label */ serve?: number; has?: string[] }
 /** Our own numbers, as they were before any product took their place. */
 export const BASE: Readonly<Record<string, Ingredient>> = Object.fromEntries(LIST.map((x) => [x.id, { ...x }]))
 export function registerExact(all: Readonly<Record<string, Exact>>): void {
@@ -100,7 +102,7 @@ export function registerExact(all: Readonly<Record<string, Exact>>): void {
     const b = BASE[x.id], e = all[x.id]
     for (const k of Object.keys(x)) if (!(k in b)) delete (x as unknown as Record<string, unknown>)[k]
     Object.assign(x, b)
-    if (e) Object.assign(x, { kcal: e.kcal, protein: e.protein, carbs: e.carbs, fat: e.fat, fiber: e.fiber, product: e.name, ...(e.each ? { each: e.each } : {}), ...(e.has ? { has: e.has } : {}) })
+    if (e) Object.assign(x, { kcal: e.kcal, protein: e.protein, carbs: e.carbs, fat: e.fat, fiber: e.fiber, product: e.name, ...(e.each ? { each: e.each } : {}), ...(e.serve ? { serve: e.serve } : {}), ...(e.has ? { has: e.has } : {}) })
   }
 }
 

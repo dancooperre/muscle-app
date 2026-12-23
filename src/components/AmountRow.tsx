@@ -5,6 +5,7 @@ import type { Units } from '../lib/types'
 import { Chip, inputCls } from './ui'
 
 const PARTS: [number, string][] = [[0.25, '¼'], [1 / 3, '⅓'], [0.5, '½'], [0.75, '¾'], [1, '1']]
+const SERVED: [number, string][] = [[0.5, '½'], [1, '1'], [1.5, '1½'], [2, '2'], [3, '3']]
 interface Props { x: Ingredient; amount: number; measure?: Measure; units: Units; max: number; most: number; onAmount: (n: number, exact: boolean) => void; onMeasure: (m: Measure) => void }
 
 /** One ingredient: type the exact amount in the measure they use, or drag the slider. Under it, the same amount in every other measure. */
@@ -26,6 +27,7 @@ export default function AmountRow({ x, amount, measure, units, max, most, onAmou
       {wrong && <p role="status" className="mt-1 text-sm text-danger">Type a number, for example 1.5 or 1/2.</p>}
       {over && <p role="status" className="mt-1 text-sm text-danger">The most here is {showNumber(most / per, m)} {measureName(m)}.</p>}
       {x.unit === 'piece' && <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label={`Part of one ${x.name.toLowerCase()}`}>{PARTS.map(([n, t]) => <Chip key={t} on={Math.abs(amount - n) < 0.01} onClick={() => { setText(undefined); onAmount(n, true) }} className="px-3!">{t}</Chip>)}</div>}
+      {(m === 'serving' || m === 'scoop') && <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label={`How many ${m}s of ${x.name.toLowerCase()}`}>{SERVED.filter(([n]) => n * per <= most + 1e-6).map(([n, t]) => <Chip key={t} on={Math.abs(amount / per - n) < 0.01} onClick={() => { setText(undefined); onAmount(n * per, true) }} className="px-3!">{t}</Chip>)}</div>}
       <input type="range" min={0} max={Math.max(max, amount)} step={x.step} value={amount} aria-label={x.name} aria-valuetext={all[0] ?? '0'} className="mt-1 h-11 w-full accent-[var(--color-accent)]" onChange={(e) => { setText(undefined); onAmount(Number(e.target.value), false) }} />
       {x.product && <p className="text-xs font-semibold text-accent">Numbers from your own: {x.product}</p>}
       {all.length > 1 && <p className="text-xs text-muted">{x.each && (x.unit === 'scoop' || x.unit === 'piece') ? 'About ' : ''}{all.join(' · ')}</p>}

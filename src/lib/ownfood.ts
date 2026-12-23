@@ -4,6 +4,7 @@ import { hasDairy, isLiquid, produceIn, searchFoods, stemWord, words } from './f
 import { blockedBy, listed, safeFor } from './allergens'
 import { readNumber } from './measure'
 import { AGES, isStopped, oldEnough } from './rules'
+import { servingOf } from './serving'
 import { canHave, isMinor, setAmount, teenPowderOn } from './shakes'
 import type { Profile } from './types'
 
@@ -82,7 +83,7 @@ export function fromFood(f: Food): Ingredient {
   return {
     id: idFor(name), name: name.slice(0, 40), unit: isLiquid(f) ? 'ml' : 'g', kcal: r(f.per.kcal / 100), protein: r(f.per.protein / 100), carbs: r(f.per.carbs / 100), fat: r(f.per.fat / 100),
     ...(f.per.fiber ? { fiber: r(f.per.fiber / 100) } : {}), step, max: Math.max(step * 4, Math.ceil((f.grams * 4) / step) * step), start: Math.max(step, Math.round(Math.min(f.grams, 200) / step) * step),
-    ...(isLiquid(f) ? { dens: 1 } : vol ? { dens: r(f.grams / vol) } : {}), ...(one ? { each: f.grams } : {}),
+    ...(isLiquid(f) ? { dens: 1 } : vol ? { dens: r(f.grams / vol) } : {}), ...(one ? { each: f.grams } : {}), ...(servingOf(f) ? { serve: servingOf(f) } : {}),
     ...(f.has?.length ? { has: f.has } : {}),
     group: 'energy', words: [name.toLowerCase(), ...words(name).filter((w) => w.length > 2)], ...(hasDairy(f) ? { dairy: true } : {}), ...(produceIn(f, 100) ? { fruit: r(produceIn(f, 100) / 100) } : {}),
   }
@@ -133,7 +134,7 @@ export function cleanIngredient(x: Record<string, unknown>): Ingredient | undefi
   return {
     id: id.slice(0, 60), name: name.slice(0, 40), unit: unit as Ingredient['unit'], kcal, protein, carbs, fat, step, max, start: start || step, group: x.group === 'flavour' ? 'flavour' : 'energy',
     words: Array.isArray(x.words) ? x.words.filter((w): w is string => typeof w === 'string').slice(0, 10).map((w) => w.slice(0, 40)) : [name.toLowerCase()],
-    ...(num(x.dens, 5) ? { dens: x.dens as number } : {}), ...(num(x.each, 3000) ? { each: x.each as number } : {}),
+    ...(num(x.dens, 5) ? { dens: x.dens as number } : {}), ...(num(x.each, 3000) ? { each: x.each as number } : {}), ...(num(x.serve, 3000) ? { serve: x.serve as number } : {}),
     ...(num(x.fiber, 100) ? { fiber: x.fiber as number } : {}), ...(num(x.fruit, 10) ? { fruit: x.fruit as number } : {}), ...(x.dairy === true ? { dairy: true } : {}), ...(x.uncounted === true ? { uncounted: true } : {}), ...(x.usual === true ? { usual: true } : {}), ...(Array.isArray(x.has) ? { has: x.has.filter((w): w is string => typeof w === 'string').slice(0, 40).map((w) => w.slice(0, 40)) } : {}),
   }
 }

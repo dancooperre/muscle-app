@@ -3,19 +3,22 @@ import { useState } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { AllergyNote } from '../components/Allergy'
 import Icon from '../components/Icon'
-import { Badge, Button, Card, Chip, LinkButton, Screen, SectionTitle, Why, inputCls } from '../components/ui'
-import { INGREDIENTS, INGREDIENT_LIST, type Amounts, type Ingredient } from '../data/shakes'
+import { Badge, Button, Card, Chip, LinkButton, Screen, SectionTitle, Why } from '../components/ui'
+import { INGREDIENTS, INGREDIENT_LIST, SHAKES, type Amounts, type Ingredient } from '../data/shakes'
 import { DishCard, DishGrid, DishSheet, useLibrary } from '../components/Dish'
 import { shakeFits } from '../lib/library'
 import AmountRow from '../components/AmountRow'
 import DrankCard from '../components/DrankCard'
 import { ScanSheet } from '../components/ScanFood'
+import NameShake from '../components/NameShake'
 import OwnIngredient from '../components/OwnIngredient'
 import type { Food } from '../data/foods'
 import { dropExact, setProduct } from '../lib/exact'
+import { drankShake, nameShake, sameShake, undrank, usualOf } from '../lib/myshakes'
+import { toast } from '../lib/toast'
 import { scanToShake } from '../lib/scanadd'
 import { withUsual } from '../lib/ownfood'
-import { addEntry, addShopping, hadPowder, newId, removeEntry, saveOwn, shakeEntry, shakeShopping } from '../lib/food'
+import { addEntry, addShopping, hadPowder, newId, removeEntry, saveOwn, shakeEntry, shakeShopping, type FavShake } from '../lib/food'
 import { byNeed, canHave, capPowder, fillGap, inOrder, isPowder, maxFor, orderShakes, personalise, powderIn, setAmount, setExact, swapIngredient, swapOptions, totals, typedMax, withoutPowder, type Filled } from '../lib/shakes'
 import type { Profile } from '../lib/types'
 import { fmtAmount } from '../lib/units'
@@ -36,14 +39,16 @@ function Builder({ p }: { p: Profile }) {
   const { shake, pick, gap, hide, minor } = eat
   const [params] = useSearchParams()
   const [start] = useState(() => (params.get('fill') ? fillGap(shake.amounts, gap) : undefined))
-  const [a, setA] = useState<Amounts>(start?.amounts ?? shake.amounts)
+  // opened from the name of a shake: it starts with what they usually put in
+  const [my] = useState(() => food.favs.find((x) => x.id === params.get('my')))
+  const [a, setA] = useState<Amounts>(() => start?.amounts ?? (my ? capPowder(personalise(usualOf(my), p).amounts, p) : shake.amounts))
   const [servings, setServings] = useState(start?.servings ?? 1)
-  const [from, setFrom] = useState(shake.from)
-  const [note, setNote] = useState<string | undefined>(() => shake.changed.join('. ') || undefined)
+  const [from, setFrom] = useState(my?.id ?? shake.from)
+  const [note, setNote] = useState<string | undefined>(() => (my ? undefined : shake.changed.join('. ') || undefined))
   const [swapping, setSwapping] = useState<string>()
   const [drank, setDrank] = useState<string>() // a note after "I drank this". Undefined = not tapped.
   const [adding, setAdding] = useState(false), [scan, setScan] = useState(false), [said, setSaid] = useState<{ text: string; /** our ingredient that now counts their product */ back?: string }>()
-  const [naming, setNaming] = useState<string>()
+  const [naming, setNaming] = useState(false), [later, setLater] = useState(false)
   const filled = (r: Filled) => (r.servings > 1 ? `That is a big gap, so split it: ${r.servings} shakes like this, ${Math.round(r.kcal).toLocaleString()} kcal in all.` : `This shake is now ${Math.round(r.kcal).toLocaleString()} kcal, for the ${gap.toLocaleString()} you have left.`)
   const [msg, setMsg] = useState<string | undefined>(() => (start ? filled(start) : undefined))
   const [atTop, setAtTop] = useState(!!start) // after "Fill my gap" on the Eat page the answer shows first
@@ -51,8 +56,12 @@ function Builder({ p }: { p: Profile }) {
   const fav = food.favs.find((x) => x.id === from)
   const name = fav?.name ?? orderShakes(p, pick.id).find((s) => s.id === from)?.name ?? 'My shake'
   // every change is kept, so leaving the page loses nothing
-  const save = (next: Amounts, source = from, n = 1) => { next = capPowder(next, p); setA(next); setFrom(source); setServings(n); setMsg(undefined); setAtTop(false); setFood((f) => ({ ...f, shake: { from: source, amounts: next } })) }
+  const save = (next: Amounts, source = from, n = 1) => { next = capPowder(next, p); setA(next); setFrom(source); setServings(n); setMsg(undefined); setAtTop(false); setFood((f) => ({ ...f, shake: { from: source, amounts: next, at: eat.date } })) }
   const load = (id: string, amounts: Amounts) => { const r = personalise(amounts, p); save(r.amounts, id); setNote(r.changed.join('. ') || undefined); setSwapping(undefined); window.scrollTo({ top: 0 }) }
+  const open = (x: FavShake) => { load(x.id, usualOf(x)); setDrank(undefined); setLater(false); if (!sameShake(usualOf(x), x.amounts)) setNote((n) => [n, 'Set to what you usually put in'].filter(Boolean).join('. ')) }
+  const keep = (n: string) => { setFood((f) => { const g = nameShake(f, `fav-${newId()}`, n, a, eat.date); setFrom(g.shake!.from); return g }); setNaming(false); setLater(false); toast(`${n} is saved. Tap its name next time.`) }
+  // their own mix: not one of ours as it comes, and not saved under a name yet
+  const base = SHAKES.find((s) => s.id === from), own = t.kcal > 0 && (fav ? !sameShake(a, fav.amounts) && !sameShake(a, usualOf(fav)) : !base || ![base.amounts, withUsual(base.amounts, food.mine, p)].some((x) => sameShake(a, capPowder(personalise(x, p).amounts, p))) && !(shake.changed.length && sameShake(a, shake.amounts)))
   const fill = () => { const r = fillGap(a, gap); if (r) { save(r.amounts, from, r.servings); setMsg(filled(r)) } }
   const rows = Object.entries(inOrder(a)).filter(([id]) => INGREDIENTS[id] && !ADDONS.includes(id))
   const put = (x: Ingredient) => { save(setAmount(a, x.id, x.start ?? ADD_AMOUNT[x.id] ?? (x.unit === 'ml' ? 200 : x.unit === 'g' ? 40 : 1))); setAdding(false) }
@@ -83,6 +92,7 @@ function Builder({ p }: { p: Profile }) {
         )}
       </Card>
       {atTop && msg && <p role="status" className="text-sm font-semibold">{msg}</p>}
+      {food.favs.length > 0 && <div><p className="mb-2 text-sm font-semibold" id="my-shakes">Your shakes</p><div role="group" aria-labelledby="my-shakes" className="flex flex-wrap gap-2">{food.favs.map((x) => <Chip key={x.id} on={from === x.id} onClick={() => open(x)}>{x.name}</Chip>)}</div></div>}
       {note && <p className="text-sm">{note}.</p>}
       <Card>
         <ul className="divide-y divide-line *:py-3 first:*:pt-0">
@@ -117,23 +127,23 @@ function Builder({ p }: { p: Profile }) {
       {!atTop && msg && <p role="status" className="rounded-2xl border border-accent/60 bg-accent/10 p-3 text-sm font-semibold">{msg}</p>}
       <div className="grid gap-2">
         {!hide && (gap >= 100 ? <Button variant="secondary" block onClick={fill}>Fill my gap: {gap.toLocaleString()} kcal left today</Button> : <p className="text-sm text-muted">You have reached your calories for today. No gap to fill.</p>)}
-        <Button block icon="check" disabled={t.kcal <= 0} onClick={() => { setFood((f) => addEntry(f, eat.date, shakeEntry(name, second ? withoutPowder(a, p) : a))); setAtTop(false); setMsg(undefined); setDrank(second ? 'Logged without the powder. One scoop a day is the most at your age, so use real food in this one.' : servings > 1 ? 'Logged one. Tap again for the next one.' : '') }}>I drank this{shakes.length ? ` (${shakes.length} today)` : ''}</Button>
-        {drank !== undefined && <DrankCard shakes={shakes} had={eat.had} target={eat.target} hide={hide} note={drank || undefined} onUndo={() => { setFood((f) => removeEntry(f, eat.date, shakes[shakes.length - 1].id)); if (shakes.length < 2) setDrank(undefined) }} onAnother={() => { setDrank(undefined); document.getElementById('all-shakes')?.scrollIntoView({ behavior: 'smooth' }) }} />}
-        <div className="grid grid-cols-2 gap-2">
-          <Button variant="secondary" onClick={() => { setFood((f) => addShopping(f, shakeShopping(inOrder(a), 7))); setAtTop(false); setMsg('Added a week of this shake to your shopping list.') }}>Shop for 7 days</Button>
-          <Button variant="secondary" onClick={() => setNaming(naming === undefined ? `My ${name}` : undefined)}>Save favorite</Button>
-        </div>
-        {naming !== undefined && (
-          <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); const id = `fav-${newId()}`, n = naming.trim().slice(0, 40) || 'My shake'; setFood((f) => ({ ...f, favs: [...f.favs, { id, name: n, amounts: a }], shake: { from: id, amounts: a } })); setFrom(id); setNaming(undefined); setMsg(`Saved as ${n}.`) }}>
-            <input aria-label="Name of your shake" value={naming} maxLength={40} onChange={(e) => setNaming(e.target.value)} className={inputCls} /><Button type="submit">Save</Button>
-          </form>
+        <Button block icon="check" disabled={t.kcal <= 0} onClick={() => { setFood((f) => { const g = addEntry(f, eat.date, shakeEntry(name, second ? withoutPowder(a, p) : a)); return fav ? drankShake(g, fav.id, a) : g }); setAtTop(false); setMsg(undefined); setDrank(second ? 'Logged without the powder. One scoop a day is the most at your age, so use real food in this one.' : servings > 1 ? 'Logged one. Tap again for the next one.' : '') }}>I drank this{shakes.length ? ` (${shakes.length} today)` : ''}</Button>
+        {drank !== undefined && <DrankCard shakes={shakes} had={eat.had} target={eat.target} hide={hide} note={drank || undefined} onUndo={() => { const x = shakes[shakes.length - 1]; setFood((f) => { const g = removeEntry(f, eat.date, x.id), was = f.favs.find((y) => y.name === x.name); return was ? undrank(g, was.id) : g }); if (shakes.length < 2) setDrank(undefined) }} onAnother={() => { setDrank(undefined); document.getElementById('all-shakes')?.scrollIntoView({ behavior: 'smooth' }) }} />}
+        {fav && own && !naming && (
+          <Card className="border-accent/60!"><h2 className="font-bold">You changed {fav.name}</h2><p className="mt-1 text-sm">Just for today is fine too. Do it 3 times, and we fill it in for you.</p>
+            <div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-2"><Button onClick={() => { setFood((f) => nameShake(f, fav.id, fav.name, a, eat.date)); toast(`${fav.name} now starts with these amounts.`) }}>Make it my usual</Button><Button variant="secondary" onClick={() => setNaming(true)}>Save as a new shake</Button></div></Card>
         )}
+        {(naming || (!fav && own && !later)) && <NameShake key={from} taken={food.favs.map((x) => x.name)} onSave={keep} onClose={() => { setNaming(false); setLater(true) }} />}
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-2">
+          <Button variant="secondary" onClick={() => { setFood((f) => addShopping(f, shakeShopping(inOrder(a), 7))); setAtTop(false); setMsg('Added a week of this shake to your shopping list.') }}>Shop for 7 days</Button>
+          {!naming && !fav && (!own || later) && <Button variant="secondary" onClick={() => setNaming(true)}>Name this shake</Button>}
+        </div>
       </div>
 
       {food.favs.length > 0 && (
-        <div><SectionTitle>Your favorites</SectionTitle>
+        <div><SectionTitle>Your shakes</SectionTitle>
           <Card className="py-2!"><ul className="divide-y divide-line">{food.favs.map((x) => (
-            <li key={x.id} className="flex items-center gap-2"><button className="min-h-14 min-w-0 flex-1 text-left font-semibold" onClick={() => load(x.id, x.amounts)}>{x.name}{!hide && <span className="block text-sm font-normal text-muted">{Math.round(totals(x.amounts).kcal).toLocaleString()} kcal, {Math.round(totals(x.amounts).protein)} g protein</span>}</button>
+            <li key={x.id} className="flex items-center gap-2"><button className="min-h-14 min-w-0 flex-1 text-left font-semibold" onClick={() => open(x)}>{x.name}{!hide && <span className="block text-sm font-normal text-muted">{Math.round(totals(usualOf(x)).kcal).toLocaleString()} kcal, {Math.round(totals(usualOf(x)).protein)} g protein</span>}</button>
               <button aria-label={`Delete ${x.name}`} className="flex size-11 items-center justify-center text-muted" onClick={() => setFood((f) => ({ ...f, favs: f.favs.filter((y) => y.id !== x.id) }))}><Icon name="x" size={18} /></button></li>
           ))}</ul></Card></div>
       )}

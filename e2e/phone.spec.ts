@@ -218,6 +218,21 @@ test('the shake builder counts as you move a slider', async ({ page }) => {
   await expect.poll(() => page.locator('main').innerText()).not.toBe(before)
 })
 
+test('a shake gets a name, and one tap has it again', async ({ page }) => {
+  await open(page, '/shake', {})
+  const oats = page.getByRole('slider').first()
+  await oats.focus()
+  for (let i = 0; i < 2; i++) await page.keyboard.press('ArrowRight')
+  await page.getByLabel('Name this shake').fill('Morning shake')
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(page.getByRole('group', { name: 'Your shakes' }).getByRole('button', { name: 'Morning shake' })).toHaveAttribute('aria-pressed', 'true')
+  await fits(page)
+  await page.goto('./#/eat')
+  await page.getByRole('button', { name: 'Add Morning shake again' }).click()
+  await expect(page.getByRole('checkbox', { name: /Shake: Morning shake/ })).toHaveAttribute('aria-checked', 'true')
+  await fits(page)
+})
+
 test('a form check reads the video on the phone and sends nothing', async ({ page, browserName }) => {
   test.skip(browserName === 'webkit', 'Playwright has no video support in WebKit on Linux. TESTING.md covers it on a real iPhone.')
   test.setTimeout(90000)

@@ -1,8 +1,11 @@
 import type { Food } from '../data/foods'
-import { addEntry, logFood, remember, type FoodState } from './food'
+import type { Amounts } from '../data/shakes'
+import { addEntry, hadPowder, logFood, shakeEntry, type FavShake, remember, type FoodState } from './food'
 import { byId, entryFor, suits } from './foods'
 import { withAmount } from './howmuch'
+import { drankShake, usualOf } from './myshakes'
 import { recipeFood } from './recipe'
+import { capPowder, personalise, withoutPowder } from './shakes'
 import { teenLook } from './teenscan'
 import type { Profile, Units } from './types'
 
@@ -10,6 +13,12 @@ import type { Profile, Units } from './types'
 export function againFoods(f: FoodState, p: Profile): Food[] {
   const own = new Map([...f.recipes.map(recipeFood), ...f.products].map((x) => [x.id, x]))
   return Object.keys(f.usual).reverse().flatMap((id) => { const x = own.get(id) ?? byId.get(id); return x && suits(x, p) && !(p.age < 18 && teenLook(x, p).stop) ? [x] : [] })
+}
+/** What goes in a shake with a name today: what they usually put in, without what they can not have. */
+export const shakeToday = (x: FavShake, p: Profile): Amounts => capPowder(personalise(usualOf(x), p).amounts, p)
+export function drinkAgain(f: FoodState, date: string, x: FavShake, p: Profile): FoodState {
+  const a = shakeToday(x, p)
+  return drankShake(addEntry(f, date, shakeEntry(x.name, p.age < 18 && hadPowder(f, date) ? withoutPowder(a, p) : a)), x.id, a)
 }
 /** Put a food on the day. Under 18 only the words are kept, with no numbers. */
 export function eatFood(f: FoodState, date: string, food: Food, grams: number, p: Pick<Profile, 'age'>, units: Units): FoodState {

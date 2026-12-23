@@ -1,4 +1,5 @@
 import type { Food } from '../data/foods'
+import { servingOf } from './serving'
 import { BASE, INGREDIENT_LIST, OWN, type Exact, type Ingredient } from '../data/shakes'
 import { perMeasure } from './measure'
 import type { FoodState } from './food'
@@ -12,14 +13,18 @@ const r = (n: number) => Math.round(n * 1e5) / 1e5
 /** Grams in one unit of the ingredient. A scoop is one serving on the label, when that can be a scoop. */
 export function gramsPer(x: Ingredient, f: Food): number | undefined {
   if (x.unit === 'ml') return 1 // drinks are labelled per 100 ml
+  // "2 scoops (62 g)": one scoop is half of it
+  const scoops = /^(\d+(?:\.\d+)?) scoops?\b/i.exec(f.portion)
+  if (x.unit === 'scoop' && scoops && Number(scoops[1]) > 0 && f.grams / Number(scoops[1]) >= 5) return f.grams / Number(scoops[1])
   if (x.unit === 'scoop') return f.grams >= 10 && f.grams <= 80 ? f.grams : x.each
   return x.unit === 'piece' ? x.each : perMeasure({ ...x }, 'g') ? 1 / perMeasure({ ...x }, 'g')! : undefined
 }
 export function exactFor(id: string, f: Food): Exact | undefined {
   const x = BASE[id], g = x && gramsPer(x, f)
   if (!x || !g || f.per.kcal === undefined || f.per.protein === undefined) return undefined
+  const serve = servingOf(f)
   const v = (n: number | undefined) => r(((n ?? 0) * g) / 100)
-  return { name: f.name.slice(0, 80), food: f.id, kcal: v(f.per.kcal), protein: v(f.per.protein), carbs: v(f.per.carbs), fat: v(f.per.fat), fiber: v(f.per.fiber), ...(x.unit === 'scoop' ? { each: g } : {}), ...(f.has?.length ? { has: f.has } : {}) }
+  return { name: f.name.slice(0, 80), food: f.id, kcal: v(f.per.kcal), protein: v(f.per.protein), carbs: v(f.per.carbs), fat: v(f.per.fat), fiber: v(f.per.fiber), ...(x.unit === 'scoop' ? { each: g } : {}), ...(serve ? { serve } : {}), ...(f.has?.length ? { has: f.has } : {}) }
 }
 export function setProduct(f: FoodState, id: string, food: Food): FoodState {
   const e = exactFor(id, food)
@@ -51,6 +56,6 @@ export function cleanExact(v: unknown): Record<string, Exact> {
   if (typeof v !== 'object' || v === null || Array.isArray(v)) return {}
   const n = (x: unknown, max: number): x is number => typeof x === 'number' && Number.isFinite(x) && x >= 0 && x <= max
   return Object.fromEntries(Object.entries(v as Record<string, Record<string, unknown>>).flatMap(([id, x]) => (BASE[id] && !id.startsWith(OWN) && x && typeof x.name === 'string' && typeof x.food === 'string' && n(x.kcal, 900) && n(x.protein, 100) && n(x.carbs, 100) && n(x.fat, 100) && n(x.fiber, 100)
-    ? [[id, { name: x.name.slice(0, 80), food: x.food.slice(0, 60), kcal: x.kcal, protein: x.protein, carbs: x.carbs, fat: x.fat, fiber: x.fiber, ...(n(x.each, 200) && x.each > 0 ? { each: x.each } : {}), ...(Array.isArray(x.has) ? { has: x.has.filter((y): y is string => typeof y === 'string').slice(0, 40) } : {}) } satisfies Exact]] : [])))
+    ? [[id, { name: x.name.slice(0, 80), food: x.food.slice(0, 60), kcal: x.kcal, protein: x.protein, carbs: x.carbs, fat: x.fat, fiber: x.fiber, ...(n(x.each, 200) && x.each > 0 ? { each: x.each } : {}), ...(n(x.serve, 2000) && x.serve > 0 ? { serve: x.serve } : {}), ...(Array.isArray(x.has) ? { has: x.has.filter((y): y is string => typeof y === 'string').slice(0, 40) } : {}) } satisfies Exact]] : [])))
 }
 

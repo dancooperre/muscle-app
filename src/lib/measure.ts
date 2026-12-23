@@ -2,24 +2,24 @@ import type { Ingredient } from '../data/shakes'
 import type { Units } from './types'
 
 /** Every way people measure food. Amounts are saved in the ingredient's own unit; this turns them into cups, spoons, ounces and back. */
-export type Measure = 'cup' | 'floz' | 'tbsp' | 'tsp' | 'ml' | 'g' | 'oz' | 'scoop' | 'piece'
-export const MEASURES: Measure[] = ['cup', 'floz', 'tbsp', 'tsp', 'ml', 'g', 'oz', 'scoop', 'piece']
+export type Measure = 'serving' | 'cup' | 'floz' | 'tbsp' | 'tsp' | 'ml' | 'g' | 'oz' | 'scoop' | 'piece'
+export const MEASURES: Measure[] = ['serving', 'cup', 'floz', 'tbsp', 'tsp', 'ml', 'g', 'oz', 'scoop', 'piece']
 const LABEL: Record<Measure, [one: string, many: string]> = {
-  cup: ['cup', 'cups'], floz: ['fl oz', 'fl oz'], tbsp: ['tbsp', 'tbsp'], tsp: ['tsp', 'tsp'], ml: ['ml', 'ml'], g: ['g', 'g'], oz: ['oz', 'oz'], scoop: ['scoop', 'scoops'], piece: ['', ''],
+  serving: ['serving', 'servings'],   cup: ['cup', 'cups'], floz: ['fl oz', 'fl oz'], tbsp: ['tbsp', 'tbsp'], tsp: ['tsp', 'tsp'], ml: ['ml', 'ml'], g: ['g', 'g'], oz: ['oz', 'oz'], scoop: ['scoop', 'scoops'], piece: ['', ''],
 }
-export const measureName = (m: Measure): string => ({ cup: 'cups', floz: 'fl oz', tbsp: 'tbsp', tsp: 'tsp', ml: 'ml', g: 'grams', oz: 'oz', scoop: 'scoops', piece: 'pieces' })[m]
+export const measureName = (m: Measure): string => ({ serving: 'servings', cup: 'cups', floz: 'fl oz', tbsp: 'tbsp', tsp: 'tsp', ml: 'ml', g: 'grams', oz: 'oz', scoop: 'scoops', piece: 'pieces' })[m]
 /** US kitchen measures in ml */
 const ML = { cup: 236.588, floz: 29.5735, tbsp: 14.7868, tsp: 4.92892, ml: 1 }
 const G = { g: 1, oz: 28.3495 }
 const isVol = (m: Measure): m is keyof typeof ML => m in ML
 const isWeight = (m: Measure): m is keyof typeof G => m in G
 
-type Of = Pick<Ingredient, 'unit' | 'dens' | 'each'>
+type Of = Pick<Ingredient, 'unit' | 'dens' | 'each' | 'serve'>
 /** How many of the ingredient's own unit is one of this measure. Undefined when we do not know how heavy it is. */
 export function perMeasure(x: Of, m: Measure): number | undefined {
   if (x.unit === m) return 1
   // everything goes through grams
-  const grams = isWeight(m) ? G[m] : isVol(m) ? (x.dens ? ML[m] * x.dens : undefined) : x.each
+  const grams = m === 'serving' ? x.serve : isWeight(m) ? G[m] : isVol(m) ? (x.dens ? ML[m] * x.dens : undefined) : x.each
   if (isVol(m) && isVol(x.unit)) return ML[m] / ML[x.unit]
   const own = x.unit === 'g' ? 1 : isVol(x.unit) ? (x.dens ? ML[x.unit] * x.dens : undefined) : x.each
   if (m === 'scoop' || m === 'piece') return x.each && own && (x.unit === 'g' && m === 'piece') ? x.each / own : undefined
@@ -28,7 +28,7 @@ export function perMeasure(x: Of, m: Measure): number | undefined {
 export const isDrink = (x: Of): boolean => x.unit === 'ml'
 /** The measures that make sense for it, the most useful first. */
 export function measuresFor(x: Of): Measure[] {
-  return MEASURES.filter((m) => perMeasure(x, m) !== undefined && (m !== 'floz' || isDrink(x)) && (m !== 'ml' || isDrink(x)) && (x.unit !== 'piece' && x.unit !== 'scoop' ? true : m === x.unit || isWeight(m) || (m === 'cup' && x.unit === 'piece')))
+  return MEASURES.filter((m) => perMeasure(x, m) !== undefined && (m !== 'floz' || isDrink(x)) && (m !== 'ml' || isDrink(x)) && (x.unit !== 'piece' && x.unit !== 'scoop' ? true : m === x.unit || m === 'serving' || isWeight(m) || (m === 'cup' && x.unit === 'piece')))
 }
 /** What people normally use when they have not chosen yet. */
 export function usualMeasure(x: Of, u: Units): Measure {
@@ -46,7 +46,7 @@ export function readNumber(t: string): number | undefined {
   if (!m || (m[1] === undefined && m[2] === undefined) || Number(m[3]) === 0) return undefined
   return Number(m[1] ?? 0) + (m[2] ? Number(m[2]) / Number(m[3]) : 0)
 }
-const spoon = (m: Measure) => m === 'cup' || m === 'tbsp' || m === 'tsp' || m === 'scoop' || m === 'piece'
+const spoon = (m: Measure) => m === 'serving' || m === 'cup' || m === 'tbsp' || m === 'tsp' || m === 'scoop' || m === 'piece'
 /** The number on its own. Cups and spoons become the nearest kitchen fraction, but only when it is close. */
 export function showNumber(n: number, m: Measure): string {
   if (spoon(m)) {

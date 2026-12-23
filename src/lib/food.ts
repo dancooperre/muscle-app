@@ -3,6 +3,7 @@ import { cleanAmounts, powderIn, totals, type Macros } from './shakes'
 import { fmtAmount, type AmountUnit } from './units'
 import type { Units } from './types'
 import { INGREDIENTS, registerExact, registerOwnIngredients, type Exact, type Ingredient } from '../data/shakes'
+import { TIMES } from './myshakes'
 import { MEASURES, type Measure } from './measure'
 import { cleanIngredient, MAX_OWN } from './ownfood'
 import type { Food } from '../data/foods'
@@ -16,11 +17,12 @@ export interface Eaten { kcal: number; protein: number; fiber?: number; /** serv
 export interface FoodEntry extends Eaten { id: string; name: string; kind: 'shake' | 'food' | 'drink' | 'quick' | 'recipe'; at: number; /** which food, and how many grams, so it can be logged again */ food?: string; grams?: number; /** a shake with protein powder in it */ powder?: true }
 export interface FoodDay { /** ticked meals, with what each one stood for at the time */ meals: Record<string, Eaten>; log: FoodEntry[] }
 export interface ShopItem { id: string; name: string; amount?: number; unit?: AmountUnit; done?: boolean }
-export interface FavShake { id: string; name: string; amounts: Amounts }
+/** A shake with a name. `last` holds what they really put in the last times, the newest first. */
+export interface FavShake { id: string; name: string; amounts: Amounts; last?: Amounts[] }
 export interface FoodState {
   days: Record<string, FoodDay>
   /** the shake in the builder */
-  shake?: { from: string; amounts: Amounts }
+  shake?: { from: string; amounts: Amounts; /** the day they changed it */ at?: string }
   favs: FavShake[]
   shopping: ShopItem[]
   /** foods they typed in or scanned, kept apart from our own list */
@@ -152,7 +154,7 @@ export const saveOwn = (f: FoodState, x: Ingredient): FoodState => ({ ...f, mine
 /** Take it out of the list, the shake and the favorites. */
 export function dropOwn(f: FoodState, id: string): FoodState {
   const cut = (a: Amounts): Amounts => Object.fromEntries(Object.entries(a).filter(([k]) => k !== id))
-  return { ...f, mine: f.mine.filter((x) => x.id !== id), favs: f.favs.map((x) => ({ ...x, amounts: cut(x.amounts) })), ...(f.shake ? { shake: { ...f.shake, amounts: cut(f.shake.amounts) } } : {}) }
+  return { ...f, mine: f.mine.filter((x) => x.id !== id), favs: f.favs.map((x) => ({ ...x, amounts: cut(x.amounts), ...(x.last ? { last: x.last.map(cut) } : {}) })), ...(f.shake ? { shake: { ...f.shake, amounts: cut(f.shake.amounts) } } : {}) }
 }
 
 const flip = (l: string[], id: string) => (l.includes(id) ? l.filter((x) => x !== id) : [id, ...l])
@@ -213,7 +215,7 @@ export function cleanFood(v: unknown): FoodState {
   registerOwnIngredients(mine)
   const exact = cleanExact(v.exact)
   registerExact(exact)
-  const sh = isObj(v.shake) && typeof v.shake.from === 'string' ? { from: v.shake.from, amounts: cleanAmounts(v.shake.amounts) } : undefined
+  const sh = isObj(v.shake) && typeof v.shake.from === 'string' ? { from: v.shake.from, amounts: cleanAmounts(v.shake.amounts), ...(day(v.shake.at) ? { at: v.shake.at as string } : {}) } : undefined
   const ex = isObj(v.extra) ? v.extra : {}, from = day(ex.from), exDays = n(ex.days, 14), exKcal = n(ex.kcal, 250)
   return {
     likes: ids(v.likes), hidden: ids(v.hidden), ideas: rows(v.ideas, 50, (x) => { const id = text(x.id, 40), t = text(x.text, 200); return id && t ? { id, text: t, at: n(x.at, 1e14) ?? 0 } : undefined }),
@@ -221,7 +223,7 @@ export function cleanFood(v: unknown): FoodState {
     planned: map(v.planned, (x, k) => { const l = day(k) ? rows(x, 50, cleanEntry) : []; return l.length ? l : undefined }), compare: Array.isArray(v.compare) ? v.compare.filter((x): x is string => typeof x === 'string').slice(0, 3) : [],
     ...(day(v.easyUntil) ? { easyUntil: v.easyUntil as string } : {}), ...(from && exDays && exKcal ? { extra: { from, days: exDays, kcal: exKcal } } : {}), ...(v.tipsOff === true ? { tipsOff: true } : {}),
     days, ...(v.hideNumbers === true ? { hideNumbers: true } : {}), ...(sh && Object.keys(sh.amounts).length ? { shake: sh } : {}),
-    favs: rows(v.favs, 50, (x) => { const id = text(x.id, 40), name = text(x.name, 40), amounts = cleanAmounts(x.amounts); return id && name && Object.keys(amounts).length ? { id, name, amounts } : undefined }),
+    favs: rows(v.favs, 50, (x) => { const id = text(x.id, 40), name = text(x.name, 40), amounts = cleanAmounts(x.amounts), last = Array.isArray(x.last) ? x.last.map(cleanAmounts).filter((y) => Object.keys(y).length).slice(0, TIMES) : []; return id && name && Object.keys(amounts).length ? { id, name, amounts, ...(last.length ? { last } : {}) } : undefined }),
     shopping: rows(v.shopping, 200, (x) => { const id = text(x.id, 40), name = text(x.name, 60); return id && name ? { id, name, ...(n(x.amount, 1e6) !== undefined && UNITS.includes(x.unit as string) ? { amount: x.amount as number, unit: x.unit as AmountUnit } : {}), ...(x.done === true ? { done: true } : {}) } : undefined }),
   }
 }

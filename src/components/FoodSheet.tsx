@@ -103,7 +103,7 @@ export function NumbersForm({ title, start, code, intro, numbers, onSave, onClos
     if (wrong || !grams) return
     const per = Object.fromEntries(NUM.map(([k]) => [k, read(v[k] ?? '')]).filter(([, x]) => x !== undefined).map(([k, x]) => [k, ((x as number) / grams) * 100])) as unknown as Nutri
     const { staple: _, ...keep } = start ?? { id: '', name: '', cat, portion: '', grams: 0, per }
-    onSave({ ...keep, id: code ? `b${code}` : start?.id ?? `m${Date.now().toString(36)}`, ...(code ? { code } : {}), name: name.trim(), cat, grams, portion: photo?.per === '100' && photo.grams === grams ? '100 g' : start?.grams === grams ? start.portion : '1 serving', ...(photo?.has.length ? { has: photo.has } : {}), per: { ...per, carbs: per.carbs ?? 0, fat: per.fat ?? 0 }, ...(['fruit', 'veg', 'beans', 'nuts'].includes(cat) ? { whole: true } : {}), ...(start ? { fixed: true } : {}) })
+    onSave({ ...keep, id: code ? `b${code}` : start?.id ?? `m${Date.now().toString(36)}`, ...(code ? { code } : {}), name: name.trim(), cat, grams, portion: photo && photo.grams === grams ? (photo.per === '100' ? '100 g' : photo.words ?? '1 serving') : start?.grams === grams ? start.portion : '1 serving', ...(photo?.has.length ? { has: photo.has } : {}), per: { ...per, carbs: per.carbs ?? 0, fat: per.fat ?? 0 }, ...(['fruit', 'veg', 'beans', 'nuts'].includes(cat) ? { whole: true } : {}), ...(start ? { fixed: true } : {}) })
   }
   const fill = (l: Label) => { setPhoto(l); if (l.grams) setSize(String(Math.round(l.grams))); setV((o) => ({ ...o, ...Object.fromEntries(Object.entries(l.n).map(([k, x]) => [k, String(Math.round(x * 10) / 10)])) })) }
   return (
