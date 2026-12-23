@@ -130,6 +130,8 @@ export interface ScheduleInput {
   meals: number; name?: string
   /** no numbers for people under 18, or who hid them */
   plain?: boolean
+  /** another bedtime on some evenings, in minutes from midnight at the start of that day */
+  beds?: Record<string, number>
 }
 const PLAIN_MORNING = 'Hey {name}, today: {workout}. Eat good meals and drink enough.'
 export const startOf = (date: string, slots: Record<string, DaySlot>, start: string): string => (slots[date]?.usual ? undefined : slots[date]?.start) ?? (isTime(start) ? start : '18:00')
@@ -150,7 +152,8 @@ export function buildSchedule(i: ScheduleInput): Reminder[] {
     mealTimes(i.meals, t.wake, t.sleep).forEach((m, k) => add('meal', atTime(d.date, m), `meal${k + 1}`))
     add('shake', atTime(d.date, t.shake))
     // a bedtime after midnight belongs to the evening before it
-    add('bed', atTime(d.date, t.sleep) + (mins(t.sleep) < mins(t.wake) ? 86400_000 : 0) - 30 * 60_000)
+    const bed = i.beds?.[d.date]
+    add('bed', (bed === undefined ? atTime(d.date, t.sleep) + (mins(t.sleep) < mins(t.wake) ? 86400_000 : 0) : atTime(d.date, '00:00') + bed * 60_000) - 30 * 60_000)
     if (weekdayIndex(parseYmd(d.date)) === 6) add('checkin', atTime(d.date, t.checkin))
   }
   // at the same minute the plan for the day comes last, because only the last one is shown

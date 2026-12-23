@@ -9,6 +9,7 @@ import { isComplete, useStore } from '../store'
 import { weekArgs } from '../lib/weekargs'
 import { cardioGear } from '../lib/equipment'
 import { AllergyAsk } from '../components/Allergy'
+import TonightCard from '../components/TonightCard'
 import DayCheckCard from '../components/DayCheckCard'
 import SpentButton from '../components/SpentButton'
 import { customDayFor, summary, type DDay } from '../lib/plandraft'
@@ -273,6 +274,7 @@ export default function Plan() {
       {part(first)}
       <ReminderBanner p={p} />
       {which === 'this' && <CatchUp p={p} today={todayKey} />}
+      {which === 'this' && <TonightCard p={p} />}
       <BirthdayCard />
       <WelcomeBack />
       <TimeBanner compact />

@@ -7,6 +7,7 @@ import { KINDS, type ReminderKind, type ReminderTimes } from './reminders'
 import { groupsOfDay, addDays, parseYmd, weekKey, weekdayIndex, ymd, type DayPlan } from './week'
 import { overlap } from './restdays'
 import { isStarted } from './session'
+import { cleanNights, cleanStarts, type KeptNight, type SleepStart } from './sleepplan'
 import type { Profile } from './types'
 
 /** Reminder times, workout times and the answers to "you missed a workout". */
@@ -23,6 +24,10 @@ export interface PlannerState {
   push?: boolean
   /** put the workouts in their calendar every time they save the week */
   autoCal?: boolean
+  /** work, school, practice and other things they must be on time for */
+  starts?: SleepStart[]
+  /** nights they saved from their calendar, by the day they wake up */
+  nights?: Record<string, KeptNight>
 }
 export const EMPTY_PLANNER: PlannerState = { times: {}, slots: {}, asked: {} }
 
@@ -124,7 +129,7 @@ function cleanAsked(raw: unknown): Record<string, string> {
   return Object.fromEntries([...all.filter(([k]) => !k.startsWith('missed:')).slice(-200), ...missed.slice(-60)])
 }
 export function cleanPlanner(raw: unknown): PlannerState {
-  const r = obj(raw), t = obj(r.times), times: Partial<ReminderTimes> = {}
+  const r = obj(raw), starts = cleanStarts(r.starts), nights = cleanNights(r.nights), t = obj(r.times), times: Partial<ReminderTimes> = {}
   for (const k of ['morning', 'shake', 'checkin', 'quietFrom', 'quietTo', 'wake', 'sleep'] as const) if (isTime(t[k])) times[k] = t[k]
   if (typeof t.lead === 'number' && t.lead >= 0 && t.lead <= 180) times.lead = Math.round(t.lead)
   if (Array.isArray(t.on)) times.on = KINDS.filter((k) => (t.on as unknown[]).includes(k)) as ReminderKind[]
@@ -136,5 +141,6 @@ export function cleanPlanner(raw: unknown): PlannerState {
     times, slots, asked: cleanAsked(r.asked),
     ...(Array.isArray(r.doubles) ? { doubles: [0, 1, 2, 3, 4, 5, 6].filter((d) => (r.doubles as unknown[]).includes(d)) } : {}),
     ...(isDate(r.since) ? { since: r.since } : {}), ...(r.push === true ? { push: true } : {}), ...(r.autoCal === true ? { autoCal: true } : {}),
+    ...(starts.length ? { starts } : {}), ...(Object.keys(nights).length ? { nights } : {}),
   }
 }

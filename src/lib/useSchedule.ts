@@ -2,7 +2,8 @@ import { useMemo } from 'react'
 import { useStore } from '../store'
 import { weekDays } from './daytarget'
 import { extraFor } from './fuel'
-import { buildSchedule, DEFAULT_REMIND, kindsFor, type ScheduleInput } from './reminders'
+import { buildSchedule, DEFAULT_REMIND, kindsFor, startOf, type ScheduleInput } from './reminders'
+import { bedsByEvening, nightsFor, type NightAsk } from './sleepplan'
 import { PUSH_DAYS } from './pushsync'
 import { isMinor } from './shakes'
 import { isStarted } from './session'
@@ -24,7 +25,13 @@ export function useSchedule(p: Profile) {
       days, slots: s.planner.slots, times: s.planner.times, count: p.remindCount ?? 'workouts', start: s.prefs.startTime, meals: p.meals ?? 3, name: p.name,
       plain: isMinor(p) || !!s.food.hideNumbers,
     }
-    const times = { ...DEFAULT_REMIND, ...s.planner.times }
-    return { days, input, times, on: times.on ?? kindsFor(input.count), list: buildSchedule({ ...input, days: days.filter((d) => d.today) }), full: totalOf(activeTimes(p, s.timeOverride, today)) }
+    const times = { ...DEFAULT_REMIND, ...s.planner.times }, full = totalOf(activeTimes(p, s.timeOverride, today))
+    // when to sleep, from what they must be on time for. The page adds their calendar when it is open.
+    const sleep: NightAsk = {
+      dates: days.filter((d) => d.date >= today).map((d) => d.date), wake: times.wake, sleep: s.planner.times.sleep, age: p.age, starts: s.planner.starts, kept: s.planner.nights,
+      workouts: Object.fromEntries(days.filter((d) => d.focus !== 'Rest' && !d.done).map((d) => [d.date, { start: startOf(d.date, input.slots, input.start), mins: s.planner.slots[d.date]?.mins ?? full }])),
+    }
+    if (sleep.starts?.length || Object.keys(sleep.kept ?? {}).length) input.beds = bedsByEvening(nightsFor(sleep))
+    return { days, input, times, sleep, on: times.on ?? kindsFor(input.count), list: buildSchedule({ ...input, days: days.filter((d) => d.today) }), full }
   }, [s, p, today])
 }
