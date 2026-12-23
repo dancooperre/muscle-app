@@ -8,6 +8,7 @@ The rule: once the site is live, nothing in it waits for Claude. Claude is only 
 | --- | --- |
 | The app: plans, workouts, meals, badges, weekly checks, yearly questions | On each person's phone. The Sunday check, the 6-month max offer and the yearly questions are worked out there from the date. |
 | Everybody's data | On their own phone. There is no database to look after. |
+| The form check | On the phone, with rules from src/data/form.ts. No AI service, no cost, no video sent. |
 | Putting a change online | GitHub tests every change on `main` and only then puts it on the site. A change that fails a test never goes live. |
 | Product lookups | Open Food Facts, straight from the phone. |
 | The monthly law and ingredient check | GitHub, first Sunday of the month (`.github/workflows/rule-watch.yml`). |

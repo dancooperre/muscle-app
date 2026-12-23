@@ -129,13 +129,26 @@ test('the shake builder counts as you move a slider', async ({ page }) => {
   await expect.poll(() => page.locator('main').innerText()).not.toBe(before)
 })
 
+test('a form check reads the video on the phone and sends nothing', async ({ page, browserName }) => {
+  test.skip(browserName === 'webkit', 'Playwright has no video support in WebKit on Linux. TESTING.md covers it on a real iPhone.')
+  test.setTimeout(90000)
+  const out: string[] = []
+  page.on('request', (r) => { if (!/^(http:\/\/localhost|blob:|data:)/.test(r.url())) out.push(r.url()) })
+  await open(page, '/form/bodyweight-squat', {})
+  await fits(page)
+  await page.getByLabel('Pick a video').setInputFiles('public/demos/bodyweight-squat.webm')
+  await expect(page.getByRole('button', { name: /again/i }).first()).toBeVisible({ timeout: 75000 })
+  await fits(page)
+  expect(out).toEqual([])
+})
+
 test('settings save, and every page fits the screen', async ({ page }) => {
   await open(page, '/more', {})
   await page.getByRole('button', { name: 'Light', exact: true }).click()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
   await page.reload()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
-  for (const path of ['/plan', '/workout', '/eat', '/progress', '/help', '/checkin', '/mine', '/log', '/scan', '/exercises', '/body', '/credits', '/recipes', '/meals', '/more']) {
+  for (const path of ['/plan', '/workout', '/eat', '/progress', '/help', '/checkin', '/mine', '/log', '/scan', '/exercises', '/body', '/credits', '/recipes', '/meals', '/form', '/code', '/more']) {
     await page.goto(`/#${path}`)
     await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
     await fits(page)

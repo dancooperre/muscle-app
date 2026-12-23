@@ -18,10 +18,10 @@ export async function openReader(): Promise<Reader> {
 }
 
 export type CameraError = 'denied' | 'none' | 'failed'
-export async function openCamera(v: HTMLVideoElement): Promise<MediaStream | CameraError> {
+export async function openCamera(v: HTMLVideoElement, facing: 'environment' | 'user' = 'environment'): Promise<MediaStream | CameraError> {
   if (!navigator.mediaDevices?.getUserMedia) return 'none'
   try {
-    const s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } })
+    const s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: facing }, width: { ideal: 1280 }, height: { ideal: 720 } } })
     v.srcObject = s
     await v.play()
     return s

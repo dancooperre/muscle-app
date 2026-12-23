@@ -26,12 +26,27 @@ for (const f of OCR) {
   if (existsSync(from) && !(existsSync(to) && statSync(to).size === statSync(from).size)) copyFileSync(from, to)
 }
 
+/** The form checker, also from our own site. */
+const POSE = ['vision_wasm_internal.js', 'vision_wasm_internal.wasm']
+for (const f of POSE) {
+  const from = `node_modules/@mediapipe/tasks-vision/wasm/${f}`, to = `public/pose/${f}`
+  if (existsSync(from) && !(existsSync(to) && statSync(to).size === statSync(from).size)) copyFileSync(from, to)
+}
+const COUNTS = 'https://odml.pa.googleapis.com/v1/log'
+
 export default defineConfig({
+  optimizeDeps: { exclude: ['@mediapipe/tasks-vision'] }, // so the plugin below sees it in development too
   define: { __APP_VERSION__: JSON.stringify(version) },
   base: './',
   plugins: [
     react(),
     tailwindcss(),
+    // the form checker would send usage counts to its maker. Nothing about people leaves the phone, so the address is taken out.
+    { name: 'no-usage-counts', enforce: 'pre', transform(code, id) {
+      if (!id.includes('@mediapipe/tasks-vision') || !/\.m?js/.test(id)) return
+      if (!code.includes(COUNTS)) this.error('The form checker changed. Find out where it sends its usage counts now, and take that out.')
+      return { code: code.replaceAll(COUNTS, 'data:,'), map: null }
+    } },
     // never kept offline, so the app can ask the site which version is the newest
     { name: 'version-file', generateBundle() { this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify(version) }) } },
     VitePWA({
@@ -58,7 +73,7 @@ export default defineConfig({
         // reminders while the app is closed
         importScripts: ['push-sw.js'],
         globPatterns: ['**/*.{js,css,html,svg,png,jpg,woff2,woff}', 'demos/*.webp'],
-        globIgnores: ['splash/**', 'ocr/**', 'badges/years-*', 'badges/weeks-[1-9][0-9][0-9]*', 'badges/bests-[1-9][0-9][0-9]*', 'badges/workouts-[1-9][0-9][0-9][0-9]*'], // iPhones fetch the one they need when the app is installed
+        globIgnores: ['splash/**', 'ocr/**', 'pose/**', 'badges/years-*', 'badges/weeks-[1-9][0-9][0-9]*', 'badges/bests-[1-9][0-9][0-9]*', 'badges/workouts-[1-9][0-9][0-9][0-9]*'], // iPhones fetch the one they need when the app is installed
         ignoreURLParametersMatching: [/^utm_/, /^v$/],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
@@ -66,6 +81,8 @@ export default defineConfig({
         runtimeCaching: [
           // the label reader is big, so it is only kept once someone has used it
           { urlPattern: /\/ocr\//, handler: 'CacheFirst', options: { cacheName: 'label-reader', expiration: { maxEntries: 6 } } },
+          // so is the form checker
+          { urlPattern: /\/pose\//, handler: 'CacheFirst', options: { cacheName: 'form-checker', expiration: { maxEntries: 4 } } },
           // badges for later years are kept once they have been seen
           { urlPattern: /\/badges\/.+\.svg/, handler: 'CacheFirst', options: { cacheName: 'badges', expiration: { maxEntries: 120 }, cacheableResponse: { statuses: [200] } } },
           { urlPattern: /\.wasm$/, handler: 'CacheFirst', options: { cacheName: 'barcode-reader', expiration: { maxEntries: 2 } } },

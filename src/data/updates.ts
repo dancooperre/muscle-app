@@ -4,6 +4,7 @@
  */
 export interface Update { n: number; name: string; /** YYYY-MM-DD */ date: string; lines: string[] }
 export const UPDATES: Update[] = [
+  { n: 47, name: 'Watch My Form', date: '2026-12-23', lines: ['New: film a few reps of a squat, curl or push-up, and hear the one thing to fix.', 'It runs on your phone. The video is never sent, and thrown away right after.', 'It is a beta, so tell us when a tip is wrong.'] },
   { n: 46, name: 'Scan It Anywhere', date: '2026-12-23', lines: ['Scan while you log a meal, build a shake or add to a recipe.', 'Tell us how much in cups, spoons, ounces, fluid ounces, grams, milliliters or pieces.', 'A scanned peanut butter or milk counts its own numbers in your shakes.'] },
   { n: 45, name: 'Scan for Everyone', date: '2026-12-23', lines: ['Scan a food now works at every age, on Eat and on Plan.', 'Under 18 you see allergens and what a food is good for, without calories or scores.'] },
   { n: 44, name: 'Smoother Moves', date: '2026-12-23', lines: ['Every exercise animation is recorded again, with arms that bend more naturally.', 'Resistance bands are now one smooth, flat band.', 'Cable ropes hang and bend like a real rope.'] },

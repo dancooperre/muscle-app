@@ -1,3 +1,4 @@
+import type { FormNote } from './lib/form'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { Profile, Units } from './lib/types'
@@ -79,6 +80,9 @@ interface State {
   /** colours, letters, size and the order of the Plan tab */
   look: Look
   /** best sets they typed in themselves */
+  /** the last form check of each exercise, in words only */
+  form: Record<string, FormNote>
+  setForm: (exId: string, n: FormNote) => void
   typedMax: TypedMax[]
   setWeight: (date: string, kg: number | undefined) => void
   setWaist: (date: string, cm: number | undefined) => void
@@ -179,6 +183,7 @@ const initial = {
   weights: {} as Daily,
   waists: {} as Daily,
   look: {} as Look,
+  form: {} as Record<string, FormNote>,
   typedMax: [] as TypedMax[],
   checks: {} as Record<string, DayCheck>,
   measures: {} as Measures,
@@ -248,6 +253,7 @@ export const useStore = create<State>()(
         return { typedMax: [...s.typedMax, x], ...(max ? { maxes: { ...s.maxes, [t.exId]: max } } : {}) }
       }),
       removeTyped: (id) => set((s) => dropTyped(s.typedMax, s.maxes, id)),
+      setForm: (exId, n) => set((s) => ({ form: { ...s.form, [exId]: n } })),
       setLook: (l) => set((s) => ({ look: l ? { ...s.look, ...l } : {} })),
       setMax: (exId, m) => set((s) => ({ maxes: { ...s.maxes, [exId]: m } })),
       setPush: (exId, m) => set((s) => ({ pushes: { ...s.pushes, [exId]: m } })),

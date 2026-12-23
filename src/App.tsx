@@ -32,6 +32,8 @@ const Recipes = lazy(() => import('./pages/Recipes'))
 const Ahead = lazy(() => import('./pages/Ahead'))
 const Credits = lazy(() => import('./pages/Credits'))
 const Exercises = lazy(() => import('./pages/Exercises'))
+const FormCheck = lazy(() => import('./pages/FormCheck'))
+const Code = lazy(() => import('./pages/Code'))
 const Trim = lazy(() => import('./pages/Trim'))
 const DemoCheck = import.meta.env.DEV ? lazy(() => import('./pages/DemoCheck')) : undefined
 const Feedback = lazy(() => import('./pages/Feedback'))
@@ -81,6 +83,9 @@ function Shell() {
         <Route path="/credits" element={<Credits />} />
         <Route path="/exercises" element={<Exercises />} />
         <Route path="/exercises/:id" element={<Exercises />} />
+        <Route path="/form" element={<FormCheck />} />
+        <Route path="/form/:id" element={<FormCheck />} />
+        <Route path="/code" element={<Code />} />
         <Route path="/trim" element={<Trim />} />
         {DemoCheck && <Route path="/dev/demos" element={<DemoCheck />} />}
         <Route path="/progress" element={<Progress />} />

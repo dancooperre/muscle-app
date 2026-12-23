@@ -127,6 +127,8 @@ export const TOPICS: Topic[] = [
   { id: 'road', group: 'Progress', title: 'Your road', text: 'All badges on one line: the ones you have and the ones ahead. "See my whole story" looks back on your big moments.', path: '/badges', target: 'road', words: 'timeline story milestones years' },
   { id: 'yearly', group: 'Progress', title: 'Yearly look at your answers', text: 'Once a year, the Sunday check-in shows your answers and asks if anything has changed.', path: '/answers', words: 'questionnaire quiz anniversary' },
 
+  { id: 'form', group: 'Workout', title: 'Check my form', text: 'Film a few reps, and the app names the one thing to fix. The video stays on your phone and is thrown away right after.', path: '/form', words: 'camera video technique angle correct rep squat curl push-up' },
+  { id: 'code', group: 'Settings', title: 'Enter a coupon code', text: 'The place for coupon codes. There are none yet, and everything is free right now.', path: '/code', words: 'voucher promo gift discount' },
   { id: 'best', group: 'Workout', title: 'Personal bests', text: 'Before a set you see the best you did with that weight. One more clean rep or a heavier weight is a new best. On easy days it stays quiet.', path: '/workout', words: 'record pr pb beat start weight' },
   { id: 'feedback', group: S, title: 'Help make it better', text: 'Write down a problem, an idea, an exercise or a recipe. It stays on your phone until you tap Share.', path: '/feedback', target: 'feedback', words: 'bug report suggest contact testing beta' },
   { id: 'more', group: S, title: 'More tab', text: 'All your settings, this Help page and the exercise library.', path: '/more' },

@@ -171,6 +171,7 @@ export default function More() {
 
       <Testing />
 
+      <LinkButton to="/code" block>Enter a coupon code</LinkButton>
       <LinkButton to="/credits" block>Sources and credits</LinkButton>
 
       <Section id="erase">

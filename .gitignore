@@ -12,6 +12,7 @@ dist
 dist-ssr
 # copied from node_modules by vite.config.ts
 public/ocr
+public/pose/vision_wasm_internal.*
 test-results
 playwright-report
 *.local

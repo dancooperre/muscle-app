@@ -1,3 +1,4 @@
+import { cleanForm } from './form'
 import { cleanNotes } from './feedback'
 import { cleanSport } from './sportplan'
 import { cleanSeen } from './milestones'
@@ -197,6 +198,7 @@ export function sanitizeState(raw: unknown): Obj {
   if ('weights' in raw) s.weights = cleanDaily(raw.weights, 20, 400)
   if ('waists' in raw) s.waists = cleanDaily(raw.waists, 30, 250)
   if ('look' in raw) s.look = cleanLook(raw.look)
+  if ('form' in raw) s.form = cleanForm(raw.form)
   if ('typedMax' in raw) s.typedMax = cleanTyped(raw.typedMax)
   if ('checks' in raw) s.checks = cleanChecks(raw.checks)
   if ('measures' in raw) s.measures = cleanMeasures(raw.measures)

@@ -16,6 +16,7 @@ Everything in CLAUDE.md, steps 1 to 9, is built and live. December 23, 2026, upd
 ## Needs a person or a real phone
 
 - Tick TESTING.md on a real iPhone and a real Android phone: installing, the screen staying on, music, notifications, camera, photos of labels.
+- The form check on real people (TESTING.md, 2B). Its limits were only tried on our own 3D figure and on stick figures.
 - Start and end times for the "Real video" clips: open the app with `/#/trim` at the end of the address.
 - A real product lookup at Open Food Facts, and one more look at their terms before launch.
 - Lighthouse scores of the live site.

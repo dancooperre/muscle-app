@@ -28,12 +28,24 @@ If you already used the app in Safari, first tap More, Your data, Export there. 
 | Leave the app for 10 minutes with the timer running. It asks "Still going?" and logged nothing extra. | [ ] | [ ] |
 | Pick 2 people. Both roles show, and the voice says who does what. | [ ] | [ ] |
 
+## 2B. Check my form
+
+Do each one with a squat, a dumbbell curl and a push-up. After every check, tap "Copy the measurements" and keep them, so the rules can be made more exact.
+
+| Check | iPhone | Android |
+| --- | --- | --- |
+| Film 3 good reps, exactly from the side. It finds nothing to fix. | [ ] | [ ] |
+| Film 3 bad reps on purpose, with no weight: a squat that stops high, elbows that swing forward, hips that sag. It names that mistake. | [ ] | [ ] |
+| Stand at an angle. It says "Turn sideways to the phone." | [ ] | [ ] |
+| The voice is clear from 7 feet away. | [ ] | [ ] |
+
 ## 3. Food
 
 | Check | iPhone | Android |
 | --- | --- | --- |
 | Eat, Scan a food, Open the camera. The camera opens after you allow it. | [ ] | [ ] |
 | Scan a real package. The product shows up, or you can type the numbers in. | [ ] | [ ] |
+| Scan inside Log a meal and the shake builder. It asks how much, in cups, ounces and more. | [ ] | [ ] |
 | Move a slider in the shake builder. The calories change. | [ ] | [ ] |
 
 ## 4. No internet

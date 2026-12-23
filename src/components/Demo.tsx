@@ -3,7 +3,9 @@ import { embedUrl, searchUrl, videoFor, watchUrl, type Demo as DemoInfo } from '
 import type { Exercise } from '../data/exercises'
 import { Sheet } from './food'
 import Icon from './Icon'
-import { Button, Segmented, cx } from './ui'
+import { FORM_OF, planFor } from '../data/form'
+import { useStore } from '../store'
+import { Button, LinkButton, Segmented, cx } from './ui'
 
 type Clip = Extract<DemoInfo, { type: 'clip' }>
 
@@ -80,6 +82,14 @@ function Pick({ ex, clip, name, className }: { ex?: Exercise; clip: Clip; name: 
   )
 }
 
+/** Only for exercises the camera has rules for. */
+function FormLink({ ex }: { ex?: Exercise }) {
+  const note = useStore((s) => (ex ? s.form[ex.id] : undefined))
+  if (!ex || !Object.hasOwn(FORM_OF, ex.id)) return null
+  const fix = planFor(ex.id)?.rules.find((r) => r.id === note?.fix)?.fix
+  return <div className="space-y-2">{fix && <p className="text-sm"><span className="font-semibold">Last form check:</span> {fix}</p>}<LinkButton to={`/form/${ex.id}`} size="sm" block>Check my form with the camera</LinkButton></div>
+}
+
 const Cues = ({ cues, big }: { cues: string[]; big?: boolean }) => (
   <ul className={cx('space-y-1', big ? 'text-lg' : 'text-sm')}>{cues.map((c) => <li key={c} className="flex gap-2"><span aria-hidden className="text-accent">•</span><span>{c}</span></li>)}</ul>
 )
@@ -90,12 +100,12 @@ export default function Demo({ ex, name: given, clip: other, cues: own, compact,
   const demo = ex?.demo ?? other, name = ex?.name ?? given ?? '', cues = own ?? ex?.cues ?? []
   if (!demo) return null
   if (demo.type !== 'clip') return <div className={cx('space-y-2', className)}><Cues cues={cues} big={compact} /><HowTo demo={demo} name={name} /></div>
-  if (!compact) return <div className={cx('space-y-2', className)}><Pick ex={ex} clip={demo} name={name} className="w-full" /><Cues cues={cues} /></div>
+  if (!compact) return <div className={cx('space-y-2', className)}><Pick ex={ex} clip={demo} name={name} className="w-full" /><Cues cues={cues} /><FormLink ex={ex} /></div>
   return (
     <div className={cx('flex items-center gap-3', className)}>
       <DemoClip key={demo.src} clip={demo} name={name} className="w-32 shrink-0" />
       <div className="min-w-0 flex-1"><Cues cues={cues} big /><Button size="sm" variant="ghost" className="mt-1" onClick={() => setBig(true)}>See it bigger</Button></div>
-      {big && <Sheet title={name} onClose={() => setBig(false)}><Pick ex={ex} clip={demo} name={name} className="w-full" /><Cues cues={ex?.cues ?? cues} big /></Sheet>}
+      {big && <Sheet title={name} onClose={() => setBig(false)}><Pick ex={ex} clip={demo} name={name} className="w-full" /><Cues cues={ex?.cues ?? cues} big /><FormLink ex={ex} /></Sheet>}
     </div>
   )
 }
