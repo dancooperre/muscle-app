@@ -179,6 +179,10 @@ test("what's new is shown once after an update", async ({ page }) => {
 /** The test tool's own scripts count as a tap in Chromium. Real phones have none when the app has just opened. */
 const noTapYet = (page: Page) => page.addInitScript(() => Object.defineProperty(navigator, 'userActivation', { value: { isActive: false } }))
 
+test.describe('with a pretend Google', () => {
+// once the service worker runs, Safari fetches past page.route and would load the real Google
+test.use({ serviceWorkers: 'block' })
+
 test('one yes, and the week goes in Google Calendar without a button', async ({ page }) => {
   const calls: string[] = []; let n = 0
   await noTapYet(page)
@@ -266,6 +270,7 @@ test('free times from the calendar, at the time of day they like, or their own t
   await page.goto('/#/quiz?edit=trainTimes')
   await page.getByRole('button', { name: /Don't care/ }).click()
   await expect(page.getByRole('button', { name: /Morning/ })).toHaveAttribute('aria-pressed', 'false')
+})
 })
 
 test('a football player makes the full plan, adds a 40-yard dash and undoes it', async ({ page }) => {
