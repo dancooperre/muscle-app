@@ -308,6 +308,28 @@ test('all maxes are in one place: type them in, then put in a better one', async
   expect(s.maxes['bench-press'].kg).toBeCloseTo(95.25, 1); expect(s.typedMax).toHaveLength(2)
 })
 
+/** A made-up label on a pack, photographed sideways and a little crooked. */
+const labelPhoto = (page: Page) => page.evaluate(() => {
+  const v = document.createElement('canvas'); v.width = 2400; v.height = 3200
+  const x = v.getContext('2d')!
+  x.fillStyle = '#6f7f8f'; x.fillRect(0, 0, 2400, 3200)
+  x.translate(1200, 1600); x.rotate(Math.PI / 2 + 0.06); x.fillStyle = '#f7f5ef'; x.fillRect(-1250, -900, 2500, 1800); x.fillStyle = '#161616'
+  const rows = [['Nutrition Facts', '', 110], ['Serving size', '2 scoops (62g)', 74], ['Calories', '240', 120], ['Total Fat 3g', '4%', 74], ['Saturated Fat 1.5g', '8%', 74], ['Sodium 160mg', '7%', 74], ['Total Carbohydrate 6g', '2%', 74], ['Total Sugars 2g', '', 74], ['Protein 48g', '96%', 74]] as const
+  let y = -720
+  for (const [a, b, h] of rows) { x.font = `bold ${h}px sans-serif`; x.textAlign = 'left'; x.fillText(a, -760, y); x.textAlign = 'right'; x.fillText(b, 760, y); x.fillRect(-760, y + 34, 1520, 5); y += h + 78 }
+  return v.toDataURL('image/jpeg', 0.85).split(',')[1]
+})
+test('a picture of the nutrition facts fills in the numbers', async ({ page }) => {
+  await open(page, '/scan', {})
+  const photo = Buffer.from(await labelPhoto(page), 'base64'), old: string[] = []
+  page.on('worker', (w) => { if (w.url().includes('/ocr/')) old.push(w.url()) })
+  await page.getByLabel('Choose a picture', { exact: true }).setInputFiles({ name: 'label.jpg', mimeType: 'image/jpeg', buffer: photo })
+  await expect(page.getByRole('textbox', { name: /^Calories/ })).toHaveValue('240', { timeout: 60000 })
+  await expect(page.getByRole('textbox', { name: /^Protein/ })).toHaveValue('48')
+  expect(old).toEqual([]) // the good reader did it, not the old one
+  await fits(page)
+})
+
 test('a form check reads the video on the phone and sends nothing', async ({ page, browserName }) => {
   test.skip(browserName === 'webkit', 'Playwright has no video support in WebKit on Linux. TESTING.md covers it on a real iPhone.')
   test.setTimeout(90000)

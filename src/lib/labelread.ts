@@ -12,6 +12,10 @@ const num = (s: string): number => Number(s.replace(',', '.'))
 /** Letters that a phone takes for digits, only where a number is meant to be: "Og" is 0 g, "l2g" is 12 g. */
 const digits = (t: string): string => t.replace(/(?<![A-Za-z])[Oo](?=\s?m?g\b)/g, '0').replace(/(?<![A-Za-z])[Il|](?=\s?m?g\b)/g, '1').replace(/(?<![A-Za-z\d])[Il|](?=\d)/g, '1').replace(/(\d)[Oo](?=\d|\s?m?g\b)/g, '$10').replace(/(\d)\s*[,.]\s*(\d)/g, '$1.$2').replace(/(?<![\d.])0(\d{1,2})(?=\s?m?g\b)/g, '0.$1')
 
+/** Wide and folded labels put many nutrients on one line: "Sodium 125mg 5% Sugars 12g". Each one that has an amount gets its own line. */
+const EACH = /[ ,;.(](?=(?:(?:total|sat(?:urated|\.)?|trans)\s*fat|(?<!(?:total|saturated|trans|sat\.?|from|low|reduced)\s{0,2})fat|of which\s*\w+|cholest\w*|sodium|total\s*carb\w*|dietary\s*fib(?:er|re)|(?<!dietary\s{0,2})fib(?:er|re)|total\s*sugars?|(?<!(?:total|added|which)\s{0,2})sugars?|incl(?:udes?|\.)?|protein|calories|vit(?:amin|\.)|calcium|iron|potas\w*|salt)\b[.:\s]*(?:less than\s*|<\s*)?[\dOo])/gi
+const apart = (t: string): string => t.replace(EACH, '\n')
+
 interface Got { sure?: number; /** a 9 at the end is often a g: "169" can be 16 g */ maybe: number[] }
 function after(line: string, unit: 'g' | 'mg', whole = false): Got | undefined {
   const less = /(?:less than|<)\s*(\d+(?:\.\d+)?)\s*g/i.exec(line)
@@ -37,12 +41,13 @@ const ROWS: [keyof Nutri | 'added' | 'salt', RegExp, 'g' | 'mg'][] = [
 ]
 
 export function readLabel(raw: string): Label {
-  const lines = raw.split(/\n+/).map((l) => digits(l.replace(/[|\\[\]{}]/g, (c) => (c === '|' ? '|' : ' ')).trim())).filter(Boolean), all = lines.join('\n')
+  const lines = apart(raw).split(/\n+/).map((l) => digits(l.replace(/[|\\[\]{}]/g, (c) => (c === '|' ? '|' : ' ')).trim())).filter(Boolean), all = lines.join('\n')
   const got: Partial<Record<keyof Nutri | 'added' | 'salt', Got>> = {}, us = /total\s*(?:sugars|carb)|daily\s*value|amount\s*per\s*serving/i.test(all)
   for (const l of lines) {
     const add = /(?:incl(?:udes?|\.)?\s*)?(\d+(?:\.\d+)?)\s*(g|q|9)?\s*(?:of\s*)?added\s*sug/i.exec(l)
     if (add) { if (!got.added) got.added = add[2] ? { sure: num(add[1]), maybe: [] } : /9$/.test(add[1]) && add[1].length > 1 ? { sure: num(add[1].slice(0, -1)), maybe: [] } : { sure: num(add[1]), maybe: [] }; continue }
     if (/calories from|trans\s*fat|polyunsat|monounsat|sugar alcohol/i.test(l)) continue
+    if (/hydrate\s*choice/i.test(l)) continue
     for (const [k, re, unit] of ROWS) {
       const m = re.exec(l)
       if (!m) continue
@@ -52,14 +57,14 @@ export function readLabel(raw: string): Label {
     }
   }
   // calories: "Energy 2500 kJ / 598 kcal", or the big number after or under "Calories"
-  const kc = /(\d{1,4}(?:\.\d+)?)\s*k?cal\b/i.exec(all.replace(/calories/gi, 'Calorics')), big = /calor[il1]es(?!\s*from)[^\d\n]*(?:\n[^\d\n]*)?(\d{1,4})\b/i.exec(all), kj = /(\d{2,4})\s*kj/i.exec(all)
+  const kc = /(\d{1,4}(?:\.\d+)?)\s*k?cal\b/i.exec(all.replace(/calories/gi, 'Calorics')), big = /amount\s*per\s*serving:?\s+(\d{1,4})\s*\n\s*calor[il1]es\s*(?:\n|$)/i.exec(all) ?? /(?:c|\b)alor[il1]es(?!\s*(?:from|a day))[^\d\n]*(?:\n[^\d\n]*)?(\d{1,4})\b/i.exec(all), kj = /(\d{2,4})\s*kj/i.exec(all)
   const kcal = kc ? num(kc[1]) : big ? num(big[1]) : kj ? Math.round(num(kj[1]) / 4.184) : undefined
 
   // choose between "16 g" and "169" with the calories: 9 for fat, 4 for carbs and protein
   const opts = (k: 'fat' | 'carbs' | 'protein'): (number | undefined)[] => (got[k] ? [...(got[k]!.sure !== undefined ? [got[k]!.sure] : []), ...got[k]!.maybe] : [undefined])
   let best: { fat?: number; carbs?: number; protein?: number; off: number } | undefined
   for (const fat of opts('fat')) for (const carbs of opts('carbs')) for (const protein of opts('protein')) {
-    const off = kcal === undefined ? (fat ?? 0) + (carbs ?? 0) + (protein ?? 0) : Math.abs(9 * (fat ?? 0) + 4 * (carbs ?? 0) + 4 * (protein ?? 0) - kcal)
+    const off = kcal === undefined ? 0 : Math.abs(9 * (fat ?? 0) + 4 * (carbs ?? 0) + 4 * (protein ?? 0) - kcal)
     if (!best || off < best.off - 0.5) best = { fat, carbs, protein, off }
   }
   // what was really read wins when it fits the calories well enough, because labels round
@@ -74,7 +79,7 @@ export function readLabel(raw: string): Label {
   // which amount the numbers are for
   const h = /per\s*100\s*(?:g|ml|q|9)/i.exec(all), s = /per\s*(?:serving|portion)|amount\s*\/?\s*(?:per\s*)?serving/i.exec(all)
   const hundred = !!h && (!s || h.index < s.index)
-  const size = lines.map((l, k) => (/serv\w*\s*size|portion|serving\s*\(|\bper serving/i.test(l) ? `${l} ${lines[k + 1] ?? ''}` : '')).filter(Boolean).join(' ')
+  const size = lines.map((l, k) => (/\w?erv\w*\s*size|portion|serving\s*\(|\bper serving/i.test(l) ? `${l} ${lines[k + 1] ?? ''}` : '')).filter(Boolean).join(' ')
   const inside = /\(\s*(\d+(?:\.\d+)?)\s*(g|ml|q)?\s*\)?/i.exec(size), plain = /(\d+(?:\.\d+)?)\s*(g|ml)\b/i.exec(size)
   const words = servingWords(/(?:serv\w*\s*size|portion|per\s*serving)\W*(.*)$/i.exec(size)?.[1])
   const clip = (m: RegExpExecArray) => (!m[2] && /\d9$/.test(m[1]) ? num(m[1].slice(0, -1)) : num(m[1]))

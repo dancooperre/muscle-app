@@ -38,6 +38,7 @@ export default defineConfig({
   optimizeDeps: { exclude: ['@mediapipe/tasks-vision'] }, // so the plugin below sees it in development too
   define: { __APP_VERSION__: JSON.stringify(version) },
   base: './',
+  worker: { format: 'es' },
   plugins: [
     react(),
     tailwindcss(),
@@ -73,19 +74,19 @@ export default defineConfig({
         // reminders while the app is closed
         importScripts: ['push-sw.js'],
         globPatterns: ['**/*.{js,css,html,svg,png,jpg,woff2,woff}', 'demos/*.webp'],
-        globIgnores: ['splash/**', 'ocr/**', 'pose/**', 'badges/years-*', 'badges/weeks-[1-9][0-9][0-9]*', 'badges/bests-[1-9][0-9][0-9]*', 'badges/workouts-[1-9][0-9][0-9][0-9]*'], // iPhones fetch the one they need when the app is installed
+        globIgnores: ['splash/**', 'ocr/**', 'reader/**', 'pose/**', 'assets/ort-*', 'badges/years-*', 'badges/weeks-[1-9][0-9][0-9]*', 'badges/bests-[1-9][0-9][0-9]*', 'badges/workouts-[1-9][0-9][0-9][0-9]*'], // iPhones fetch the one they need when the app is installed
         ignoreURLParametersMatching: [/^utm_/, /^v$/],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
-        // the barcode reader is big, so it is only kept once someone has scanned
+        // the barcode reader and what runs the label reader are big, so they are only kept once someone has used them
         runtimeCaching: [
           // the label reader is big, so it is only kept once someone has used it
-          { urlPattern: /\/ocr\//, handler: 'CacheFirst', options: { cacheName: 'label-reader', expiration: { maxEntries: 6 } } },
+          { urlPattern: /\/(?:ocr|reader)\//, handler: 'CacheFirst', options: { cacheName: 'label-reader-2', expiration: { maxEntries: 10 } } },
           // so is the form checker
           { urlPattern: /\/pose\//, handler: 'CacheFirst', options: { cacheName: 'form-checker', expiration: { maxEntries: 4 } } },
           // badges for later years are kept once they have been seen
           { urlPattern: /\/badges\/.+\.svg/, handler: 'CacheFirst', options: { cacheName: 'badges', expiration: { maxEntries: 120 }, cacheableResponse: { statuses: [200] } } },
-          { urlPattern: /\.wasm$/, handler: 'CacheFirst', options: { cacheName: 'barcode-reader', expiration: { maxEntries: 2 } } },
+          { urlPattern: /\.wasm$/, handler: 'CacheFirst', options: { cacheName: 'barcode-reader', expiration: { maxEntries: 4 } } },
           // meal pictures are kept once they have been seen
           { urlPattern: /\/meals\/.+\.webp/, handler: 'CacheFirst', options: { cacheName: 'meal-pictures', expiration: { maxEntries: 260 }, cacheableResponse: { statuses: [200] } } },
           // exercise clips are kept once they have been seen, so they also play at a gym with no signal

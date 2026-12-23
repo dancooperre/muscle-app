@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { codeInText } from '../lib/barcode'
-import { isFull, isLabel, namesOn, readLabel, together, type Label } from '../lib/labelread'
+import { isLabel, namesOn, type Label } from '../lib/labelread'
+import { readPack } from '../lib/readpack'
 import { Button } from './ui'
 
 export type PhotoResult = { kind: 'code'; code: string } | { kind: 'label'; label: Label } | { kind: 'name'; name: string }
@@ -10,7 +11,7 @@ const TROUBLE = { numbers: 'We could not find the numbers. Get the whole nutriti
 export default function PhotoRead({ onResult, start, facts }: { onResult: (r: PhotoResult) => void; start?: () => void; /** only the nutrition facts count: a barcode on the same picture is passed over */ facts?: boolean }) {
   const [part, setPart] = useState<number>(), [wrong, setWrong] = useState<keyof typeof TROUBLE>()
   const camera = useRef<HTMLInputElement>(null), library = useRef<HTMLInputElement>(null), here = useRef(true)
-  useEffect(() => { here.current = true; return () => { here.current = false; void import('../lib/ocr').then((m) => m.closeOcr()) } }, [])
+  useEffect(() => { here.current = true; return () => { here.current = false; void import('../lib/ocr').then((m) => m.closeOcr()); void import('../lib/reader').then((m) => m.closeReader()) } }, [])
 
   const read = async (file: File | undefined) => {
     if (!file) return
@@ -21,15 +22,7 @@ export default function PhotoRead({ onResult, start, facts }: { onResult: (r: Ph
       try { img = await createImageBitmap(file, { imageOrientation: 'from-image' }) } catch { return end(undefined, 'picture') }
       const code = facts ? undefined : await (await import('../lib/codephoto')).codeOnPhoto(img)
       if (code) return end({ kind: 'code', code })
-      const m = await import('../lib/ocr'), pic = m.toGrey(img)
-      const tell = (x: number) => { if (here.current) setPart(x) }
-      const first = await m.readWords(pic, tell), reads = [readLabel(first.text)]
-      // the numbers matter, so a label is read again in other ways until it adds up
-      if (!isFull(reads[0]) && (isLabel(reads[0]) || /calor|nutri|serving|energy|protein|hydrate|\bper\s?100/i.test(first.text))) {
-        const ink = m.toInk(pic)
-        for (const block of [true, false]) if (!isFull(together(reads))) reads.push(readLabel((await m.readWords(ink, tell, block)).text))
-      }
-      const label = together(reads)
+      const { first, label } = await readPack(img, (x) => { if (here.current) setPart(x) })
       if (isLabel(label)) return end({ kind: 'label', label })
       if (facts) return end(undefined, 'numbers')
       const under = codeInText(first.text)

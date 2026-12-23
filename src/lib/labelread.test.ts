@@ -9,6 +9,13 @@ import { canHave, totals } from './shakes'
 const US = 'Nutrition Facts\n14 servings per container\nServing size 2 Tbsp (32g)\nAmount per serving\nCalories 190\nTotal Fat 16g 20%\nSaturated Fat 2.5g 13%\nTrans Fat 0g\nCholesterol 0mg 0%\nSodium 135mg 6%\nTotal Carbohydrate 7g 3%\nDietary Fiber 2g 7%\nTotal Sugars 3g\nIncludes 2g Added Sugars 4%\nProtein 8g\nINGREDIENTS: ROASTED PEANUTS, SUGAR, PALM OIL, SALT. CONTAINS PEANUTS. MAY CONTAIN TREE NUTS.'
 const PB = { kcal: 190, fat: 16, sat: 2.5, sodium: 135, carbs: 7, fiber: 2, sugar: 2, protein: 8 }
 describe('reading a label from a photo', () => {
+  it('reads folded and wide labels, with many nutrients on one line', () => {
+    const wide = 'Nutrition Amount/Serving %DV* Amount/Serving %DV* Amount/Serving %DV*\nFacts Total Fat 2g 3% Cholest.0mg 0% Dietary Fiber 3g 11%\nServing Size 1 Bar (40g) Sat. Fat 0.5g 3% Sodium 105mg 5% Sugars 9g\nCalories 150 Trans Fat 0g Total Carb. 28g 10% Protein 5g\nCalories from Fat 20 Vitamin A 5%·Vitamin C 10%'
+    expect(readLabel(wide)).toMatchObject({ grams: 40, odd: false, n: { kcal: 150, fat: 2, sat: 0.5, carbs: 28, fiber: 3, sugar: 9, protein: 5, sodium: 105 } })
+    const row = 'Carbohydrate Choices: 2\nNutrition Facts Serving size: 1 pouch (45g), Amount per serving: Calories 180, Total Fat 4g (5% DV), Sat. Fat 1g\n(5% DV), Trans Fat 0g, Sodium 90mg (4% DV), Total Carb. 30g (11% DV), Fiber 2g (7% DV), Total Sugars 8g (Incl. 6g Added Sugars, 12% DV), Protein 6g, Iron (2% DV)'
+    expect(readLabel(row)).toMatchObject({ grams: 45, odd: false, n: { kcal: 180, fat: 4, sat: 1, carbs: 30, fiber: 2, sugar: 6, protein: 6 } })
+    expect(readLabel('Amount per serving 170\nCalories\n% Daily Value*\nTotal Fat 2g 3%\nTotal Carbohydrate 30g 11%\nProtein 9g').n.kcal).toBe(170)
+  })
   it('reads a label from the US', () => {
     const l = readLabel(US)
     expect(l).toMatchObject({ grams: 32, per: 'serving', odd: false }); expect(l.n).toEqual(PB)
