@@ -143,7 +143,7 @@ export const TOPICS: Topic[] = [
   { id: 'mylook', group: S, title: 'Make it yours', text: 'Pick a color, the letters and the size of everything. Move or hide parts of your Plan tab. One tap brings back the default.', path: '/look', target: 'look-page', words: 'theme font zoom bigger smaller layout order customize colour' },
   set('look', 'Light and dark', 'Auto follows your phone.', 'theme color'),
   set('units', 'Pounds or kilograms', 'Changes every number in the app. Nothing you saved is lost.', 'lb kg feet cm'),
-  set('phone', 'Phone and calendar', 'Pick the phone and calendar you use, so we set up reminders the right way.', 'google apple outlook'),
+  set('phone', 'Phone and calendar', 'Pick the phone and calendar you use. Your workouts can go in your calendar every Sunday, if you switch that on.', 'google apple outlook'),
   set('reminders', 'Reminders', 'Pick how, when and about what we remind you. "Test reminder" shows if it works.', 'notifications alerts quiet hours'),
   set('erase', 'Erase all my data', 'Deletes everything on this phone. It asks twice, because it cannot be undone.', 'delete reset'),
 ]

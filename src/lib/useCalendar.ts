@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { useStore } from '../store'
 import type { Span } from './freetime'
-import { SignedOut, connectGoogle, getGoogleToken, googleClientId, listBusy, saveEvent } from './google'
-import { buildIcs, downloadIcs, type CalEvent } from './ics'
+import { SignedOut, connectGoogle, getGoogleToken, googleClientId, listBusy, syncEvents, type PlannedEvent } from './google'
+import { buildIcs, downloadIcs } from './ics'
 import type { Profile } from './types'
 import { addDays } from './week'
 
@@ -29,17 +29,17 @@ export function useCalendar(p: Partial<Profile>) {
   }
   /** Busy times from now until a week from now, or the end of next week. */
   const check = (days = 8) => run(async () => { const now = Date.now(); known = await listBusy(now, addDays(new Date(), days).getTime(), ours); setBusy(known); return known })
-  /** Puts workouts in the calendar. `events` go by date, so a workout that is already there is moved, not added twice. */
-  const add = async (events: { date: string; start: string; mins?: number; event: CalEvent }[]) => {
+  /**
+   * Puts workouts in the calendar. `events` go by date, so a workout that is already there is moved, not added twice.
+   * With `dates`, our workouts on those days that are not planned any more are taken out of Google Calendar.
+   */
+  const add = async (events: PlannedEvent[], dates: string[] = []) => {
     if (!google) { downloadIcs('muscle-app-workouts.ics', buildIcs(events.map((e) => e.event))); setMsg('Calendar file downloaded. Open it to add the alerts to your calendar.'); return true }
     return !!(await run(async () => {
-      for (const e of events) {
-        const eventId = await saveEvent(e.event, useStore.getState().planner.slots[e.date]?.eventId)
-        setPlanner((x) => ({ slots: { ...x.slots, [e.date]: { start: e.start, ...(e.mins ? { mins: e.mins } : {}), eventId } } }))
-      }
+      await syncEvents(dates, events, () => useStore.getState().planner.slots, (date, slot) => setPlanner((x) => ({ slots: { ...x.slots, [date]: slot } })))
       setMsg(events.length === 1 ? 'Added to your Google Calendar.' : `${events.length} workouts added to your Google Calendar.`)
       return true
     }))
   }
-  return { google, wants: p.calendar !== 'none' && p.calendar !== undefined, busy, working, msg, check, add }
+  return { google, wants: p.calendar !== 'none' && p.calendar !== undefined, /** they said yes to adding every week by itself */ auto: !!planner.autoCal, busy, working, msg, check, add }
 }

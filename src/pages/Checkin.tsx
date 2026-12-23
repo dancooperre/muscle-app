@@ -4,7 +4,7 @@ import { isComplete, useStore } from '../store'
 import { Button, Card, Chip, LinkButton, Screen, Why } from '../components/ui'
 import RestDaysPicker, { restFrom, startPick } from '../components/RestDaysPicker'
 import { ALL_DAYS } from '../components/DayChips'
-import { addDays, logsInWeek, parseYmd, planWeek, weekKey, weekdayIndex, weeklyKcalAdjust } from '../lib/week'
+import { addDays, logsInWeek, parseYmd, planWeek, weekKey, weekdayIndex, weeklyKcalAdjust, type DayPlan } from '../lib/week'
 import { weekArgs } from '../lib/weekargs'
 import { isDeloadWeek, programWeek } from '../lib/program'
 import { greet } from '../lib/name'
@@ -12,6 +12,9 @@ import { weekDays } from '../lib/daytarget'
 import { onTarget, weekOf } from '../lib/fuel'
 import { isMinor } from '../lib/shakes'
 import type { DaySlot } from '../lib/freetime'
+import type { Profile } from '../lib/types'
+import { toast } from '../lib/toast'
+import { useWeekSync } from '../lib/useWeekSync'
 import YearlyCheck from '../components/YearlyCheck'
 import { DoubleOffer } from '../components/AnotherWorkout'
 import WeekTimes from '../components/WeekTimes'
@@ -98,9 +101,20 @@ export default function Checkin() {
       )}
 
       {thisWeek
-        ? <Button size="lg" block disabled={pick.available.length === 0} onClick={() => accept()}>Use this week</Button>
+        ? <UseThisWeek p={p} days={() => planWeek({ ...input, rest: restFrom(input, pick, from, current) }).days.filter((d) => d.day >= from)} disabled={pick.available.length === 0} onAccept={() => accept()} />
         : <WeekTimes p={p} days={next} full={totalOf(suggested)} disabled={pick.available.length === 0} onAccept={accept} />}
       <LinkButton to="/plan" variant="ghost" block>Not now</LinkButton>
     </Screen>
   )
+}
+
+/** Changed days go to Google Calendar too, when they asked for that. The plan is saved either way. */
+function UseThisWeek({ p, days, disabled, onAccept }: { p: Profile; days: () => DayPlan[]; disabled: boolean; onAccept: () => void }) {
+  const cal = useWeekSync(p)
+  const accept = async () => {
+    const ok = !(cal.auto && cal.google) || (await cal.sync(days()))
+    onAccept()
+    if (!ok) toast('Your days are saved, but Google Calendar is not updated yet. Tap the calendar button on Plan to try again.')
+  }
+  return <Button size="lg" block disabled={disabled || cal.working} onClick={() => void accept()}>{cal.working ? 'One moment' : 'Use this week'}</Button>
 }

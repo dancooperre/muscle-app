@@ -175,3 +175,20 @@ test("what's new is shown once after an update", async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Hey Sam' })).toBeVisible()
   await expect(card).toHaveCount(0)
 })
+
+test('one yes, and the Sunday plan goes in Google Calendar', async ({ page }) => {
+  const added: string[] = []
+  // a pretend Google: nothing leaves this computer
+  await page.route('https://accounts.google.com/gsi/client', (r) => r.fulfill({ contentType: 'text/javascript', body: "window.google={accounts:{oauth2:{initTokenClient:(c)=>({requestAccessToken(){c.callback({access_token:'t'})}})}}}" }))
+  await page.route('https://www.googleapis.com/**', (r) => {
+    if (r.request().url().endsWith('/events')) added.push(r.request().postDataJSON().summary)
+    return r.fulfill({ json: { id: `e${added.length}` } })
+  })
+  await open(page, '/checkin', { profile: { ...person, calendar: 'google' } })
+  await page.getByLabel('Add my workouts to my Google Calendar every Sunday').check()
+  await fits(page)
+  await page.getByRole('button', { name: 'Use this plan for next week' }).click()
+  await expect(page).toHaveURL(/plan/)
+  expect(added).toHaveLength(4)
+  expect((await saved(page)).planner.autoCal).toBe(true)
+})

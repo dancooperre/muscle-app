@@ -21,6 +21,8 @@ export interface PlannerState {
   doubles?: number[]
   /** they allowed notifications on this phone */
   push?: boolean
+  /** put the workouts in their calendar every time they save the week */
+  autoCal?: boolean
 }
 export const EMPTY_PLANNER: PlannerState = { times: {}, slots: {}, asked: {} }
 
@@ -133,6 +135,6 @@ export function cleanPlanner(raw: unknown): PlannerState {
   return {
     times, slots, asked: cleanAsked(r.asked),
     ...(Array.isArray(r.doubles) ? { doubles: [0, 1, 2, 3, 4, 5, 6].filter((d) => (r.doubles as unknown[]).includes(d)) } : {}),
-    ...(isDate(r.since) ? { since: r.since } : {}), ...(r.push === true ? { push: true } : {}),
+    ...(isDate(r.since) ? { since: r.since } : {}), ...(r.push === true ? { push: true } : {}), ...(r.autoCal === true ? { autoCal: true } : {}),
   }
 }

@@ -4,22 +4,29 @@ import { clashes, isTime, proposeWeek, slotSpan, timeText, type DaySlot } from '
 import { startOf, workoutEvents } from '../lib/reminders'
 import type { Profile } from '../lib/types'
 import { useCalendar } from '../lib/useCalendar'
+import { googleLink } from '../lib/ics'
+import { toast } from '../lib/toast'
 import { useSchedule } from '../lib/useSchedule'
 import type { DayPlan } from '../lib/week'
-import { Button, Card, Why } from './ui'
+import AutoCalendar from './AutoCalendar'
+import { Button, Card, Why, btn } from './ui'
 
 /** A start time for every workout of next week. `onAccept` gets the times, and the calendar gets the events in the same tap. */
 export default function WeekTimes({ p, days, full, disabled, onAccept }: { p: Profile; days: DayPlan[]; full: number; disabled: boolean; onAccept: (slots: Record<string, DaySlot>) => void }) {
   const { input, times } = useSchedule(p)
   const cal = useCalendar(p)
   const [mine, setMine] = useState<Record<string, string>>({})
-  const [add, setAdd] = useState(false)
+  const byHand = p.calendar === 'google' && !cal.google // no Google sign-in in this version of the app: one button for each workout
   const work = days.filter((d) => d.focus !== 'Rest')
   const found = cal.busy ? proposeWeek(work.map((d) => d.date), { busy: cal.busy, wake: times.wake, sleep: times.sleep, prefer: input.start, full, now: Date.now() }) : undefined
   const slots = Object.fromEntries(work.map((d): [string, DaySlot] => [d.date, mine[d.date] ? { start: mine[d.date] } : found?.slots[d.date] ?? { start: startOf(d.date, {}, input.start) }]))
+  const eventOf = (d: DayPlan) => workoutEvents({ ...input, days: [d], slots, full, alarms: [times.lead, 0] })[0]
   const accept = async () => {
-    if (add && !(await cal.add(work.map((d) => ({ date: d.date, ...slots[d.date], event: workoutEvents({ ...input, days: [d], slots, full, alarms: [times.lead, 0] })[0] })))) && cal.google) return
+    // the plan is always saved, also when the calendar does not answer
+    const ok = !cal.auto || byHand || (await cal.add(work.map((d) => ({ date: d.date, ...slots[d.date], event: eventOf(d) })), days.map((d) => d.date)))
     onAccept(slots)
+    if (!ok) toast('Your week is saved, but not in Google Calendar yet. On Plan, open Next week and tap the calendar button.')
+    else if (cal.auto && cal.google) toast(`Your week is saved, and ${work.length} ${work.length === 1 ? 'workout is' : 'workouts are'} in your Google Calendar.`)
   }
   return (
     <>
@@ -33,12 +40,14 @@ export default function WeekTimes({ p, days, full, disabled, onAccept }: { p: Pr
               return (
                 <li key={d.date} className="flex min-h-14 items-center gap-3 py-2">
                   <span className="min-w-0 flex-1"><span className="block font-semibold">{d.name}</span><span className="block text-sm text-muted">{dayTitle(d)}, {s.mins ?? full} min{bad ? '. Busy at this time' : ''}</span></span>
+                  {byHand && <a className={btn('ghost', 'sm')} href={googleLink(eventOf(d))} target="_blank" rel="noreferrer" aria-label={`Add ${d.name} to Google Calendar`}>Add</a>}
                   <input type="time" aria-label={`Start time on ${d.name}`} value={s.start} onChange={(e) => { const v = e.target.value; if (isTime(v)) setMine((x) => ({ ...x, [d.date]: v })) }} className="min-h-11 rounded-2xl border border-line bg-surface2 px-3 font-semibold" />
                 </li>
               )
             })}
           </ul>
-          {cal.wants && <label className="mt-2 flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" className="size-6 shrink-0 accent-[var(--color-accent)]" checked={add} onChange={(e) => setAdd(e.target.checked)} />Also add them to my calendar</label>}
+          {byHand && <p className="mt-2 text-sm text-muted">Tap Add next to a workout to put it in your Google Calendar.</p>}
+          <div className="mt-2"><AutoCalendar p={p} /></div>
           <Why>{found ? 'These are the free gaps in your calendar closest to your usual time. If a gap is short, we plan a 45 or 30 minute version that keeps the big lifts.' : `Your usual time is ${timeText(startOf('', {}, input.start))}. Change any of them.`}</Why>
         </Card>
       )}

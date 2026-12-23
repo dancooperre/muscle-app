@@ -1,15 +1,18 @@
 import type { CalEvent } from './ics'
-import type { Span } from './freetime'
+import type { DaySlot, Span } from './freetime'
 // Real Google Calendar connection (Google Identity Services, token kept in memory only).
-// Needs VITE_GOOGLE_CLIENT_ID at build time.
+/** Our app at Google (Dan, December 23, 2026). Public by design: it only works from our own web address. There is no secret, and none may ever be added here. */
+const CLIENT_ID = '383346809197-6mkjsg124aa2qbmlknmrtge28eshb823.apps.googleusercontent.com'
 const SCOPES = 'https://www.googleapis.com/auth/calendar.freebusy https://www.googleapis.com/auth/calendar.events.owned'
 let token: string | null = null
 
 export const getGoogleToken = () => token
-export const googleClientId = (): string | undefined => import.meta.env.VITE_GOOGLE_CLIENT_ID || undefined
+export const googleClientId = (): string | undefined => import.meta.env.VITE_GOOGLE_CLIENT_ID || CLIENT_ID || undefined
 
-function loadGis(): Promise<void> {
-  return new Promise((resolve, reject) => {
+let loading: Promise<void> | undefined
+/** Loaded before the tap where we can: phones only open the sign-in window right after a tap. */
+export function loadGis(): Promise<void> {
+  return (loading ??= new Promise<void>((resolve, reject) => {
     if ((window as any).google?.accounts?.oauth2) return resolve()
     const s = document.createElement('script')
     s.src = 'https://accounts.google.com/gsi/client'
@@ -17,7 +20,7 @@ function loadGis(): Promise<void> {
     s.onload = () => resolve()
     s.onerror = () => reject(new Error('script_blocked'))
     document.head.appendChild(s)
-  })
+  }).catch((e) => { loading = undefined; throw e }))
 }
 
 export async function connectGoogle(clientId: string): Promise<void> {
@@ -26,6 +29,7 @@ export async function connectGoogle(clientId: string): Promise<void> {
     const client = (window as any).google.accounts.oauth2.initTokenClient({
       client_id: clientId,
       scope: SCOPES,
+      prompt: '', // Google only asks for permission the first time
       callback: (r: { access_token?: string; error?: string }) => {
         if (r.error || !r.access_token) return reject(new Error(r.error || 'no_token'))
         token = r.access_token
@@ -80,4 +84,25 @@ export async function saveEvent(e: CalEvent, id?: string): Promise<string> {
     catch (x) { if (!(x instanceof Error) || !/_(404|410)$/.test(x.message)) throw x } // they deleted it: make a new one
   }
   return (await call(API, { method: 'POST', body: bodyOf(e) })).id
+}
+async function removeEvent(id: string): Promise<void> {
+  try { await call(`${API}/${encodeURIComponent(id)}`, { method: 'DELETE' }) }
+  catch (x) { if (!(x instanceof Error) || !/_(404|410)$/.test(x.message)) throw x } // already gone
+}
+export interface PlannedEvent { date: string; start: string; mins?: number; event: CalEvent }
+/**
+ * Makes the calendar match the plan for these dates: adds new workouts, moves the ones we added before, and takes out
+ * ours on days that are now rest days. Only touches events we made. `save` runs after every step, so a stop halfway never adds one twice.
+ */
+export async function syncEvents(dates: string[], events: PlannedEvent[], slots: () => Record<string, DaySlot>, save: (date: string, slot: DaySlot) => void): Promise<void> {
+  for (const date of dates) {
+    const old = slots()[date]
+    if (!old?.eventId || events.some((e) => e.date === date)) continue
+    await removeEvent(old.eventId)
+    save(date, { start: old.start, ...(old.mins ? { mins: old.mins } : {}) })
+  }
+  for (const e of events) {
+    const eventId = await saveEvent(e.event, slots()[e.date]?.eventId)
+    save(e.date, { start: e.start, ...(e.mins ? { mins: e.mins } : {}), eventId })
+  }
 }
