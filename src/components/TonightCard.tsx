@@ -3,7 +3,6 @@ import { clock } from '../lib/dayline'
 import { isMinor } from '../lib/shakes'
 import { comingNight, nightsFor, nightTip } from '../lib/sleepplan'
 import type { Profile } from '../lib/types'
-import { useCalendar } from '../lib/useCalendar'
 import { useSchedule } from '../lib/useSchedule'
 import { ymd } from '../lib/week'
 import { useStore } from '../store'
@@ -11,9 +10,9 @@ import { Button, Card, LinkButton } from './ui'
 
 /** When to go to bed tonight. In the evening, or all day when tomorrow starts early or tonight ends late. Asks once to set it up. */
 export default function TonightCard({ p }: { p: Profile }) {
-  const { planner, setPlanner } = useStore(), { busy } = useCalendar(p), { sleep } = useSchedule(p), nav = useNavigate()
+  const { planner, setPlanner } = useStore(), { sleep } = useSchedule(p), nav = useNavigate()
   const now = new Date(), today = ymd(now), h = now.getHours()
-  const set = !!planner.starts?.length || !!Object.keys(planner.nights ?? {}).length || !!busy
+  const set = !!planner.starts?.length || !!Object.keys(planner.nights ?? {}).length || !!sleep.busy
   const no = () => setPlanner((x) => ({ asked: { ...x.asked, sleep: today } }))
   if (!set) return !planner.since || planner.since >= today || planner.asked.sleep ? null : (
     <Card>
@@ -22,7 +21,7 @@ export default function TonightCard({ p }: { p: Profile }) {
       <div className="mt-3 flex flex-wrap gap-2"><Button size="sm" onClick={() => { no(); nav('/sleep') }}>Set it up</Button><Button size="sm" variant="ghost" onClick={no}>No thanks</Button></div>
     </Card>
   )
-  const n = comingNight(nightsFor({ ...sleep, busy }), now)
+  const n = comingNight(nightsFor(sleep), now)
   if (!n || !(h >= 17 || h < 4 || n.early || n.late)) return null
   const tip = nightTip(n), t = (m: number) => clock((m + 1440) % 1440).replace(' ', '\u00a0')
   return (

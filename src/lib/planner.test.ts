@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { EMPTY_FOOD, toggleMeal, type FoodState, type Meal } from './food'
 import { atTime, findSlot, fitLength, freeSpans, proposeWeek, slotSpan, clashes, type SlotAsk } from './freetime'
-import { busyFrom, connectGoogle, eventKey, syncEvents, type PlannedEvent } from './google'
+import { connectGoogle, dropOld, eventKey, openCalendar, syncEvents, syncExtras, type Extra, type Sent, type PlannedEvent } from './google'
 import { cleanPlanner, EMPTY_PLANNER, missedFood, missedWorkout, moveSlots, withMoves, type CatchSource } from './planner'
 import { weekDays } from './daytarget'
 import { pushBody } from './pushsync'
@@ -106,10 +106,6 @@ describe('free time', () => {
     expect(r.slots).toEqual({ [D]: { start: '18:00' } })
     expect(r.full).toEqual(['2026-12-24'])
   })
-  it('reads only real busy times from Google, never our own event', () => {
-    const t = { dateTime: '2026-12-22T18:00:00Z' }, e = { dateTime: '2026-12-22T19:00:00Z' }
-    expect(busyFrom([{ id: 'ours', start: t, end: e }, { id: 'free', transparency: 'transparent', start: t, end: e }, { id: 'day', start: {}, end: {} }, { id: 'x', status: 'cancelled', start: t, end: e }, { id: 'real', start: t, end: e }], ['ours'])).toHaveLength(1)
-  })
 })
 
 const day = (date: string, focus: 'Upper' | 'Rest' = 'Upper') => ({ date, focus, kcal: 3123, protein: 144 })
@@ -190,7 +186,7 @@ describe('the week in Google Calendar', () => {
     await connectGoogle('client')
     return calls
   }
-  const run = async (slots: Record<string, any>, dates: string[], events: PlannedEvent[]) => { await syncEvents(dates, events, () => slots, (d, x) => { slots[d] = x }); return slots }
+  const run = async (slots: Record<string, any>, dates: string[], events: PlannedEvent[]) => { await syncEvents('ours', dates, events, () => slots, (d, x) => { slots[d] = x }); return slots }
   const [MON, TUE, WED] = ['2026-12-28', '2026-12-29', '2026-12-30']
   it('adds new workouts, moves ours, and takes ours off days that became rest days', async () => {
     const calls = await setup()
@@ -222,6 +218,31 @@ describe('the week in Google Calendar', () => {
     const slots = await run({ [TUE]: { start: '07:00', eventId: 'mine' } }, [MON, WED], [ev(MON), ev(WED)])
     expect(calls).toEqual(['LIST', 'PATCH other', 'POST']) // an event that belongs to another day here is not taken
     expect(slots[MON].eventId).toBe('other')
+  })
+  it('makes one calendar of its own, uses it again, and makes a new one when it is deleted', async () => {
+    let calls = await setup()
+    expect(await openCalendar()).toBe('new1'); expect(calls).toEqual(['POST'])
+    calls = await setup(); expect(await openCalendar('mine@group')).toBe('mine@group'); expect(calls).toEqual([])
+    await setup((_, m) => (m === 'LIST' ? 404 : undefined)); expect(await openCalendar('mine@group')).toBe('new1')
+    await setup((_, m) => (m === 'LIST' ? 500 : undefined)); await expect(openCalendar('mine@group')).rejects.toThrow('calendar_500')
+  })
+  it('works only in our own calendar, and old workouts we may not reach do not stop it', async () => {
+    const urls: string[] = []; await setup((u) => { urls.push(u); return undefined })
+    await run({}, [MON], [ev(MON)])
+    expect(urls.length).toBeGreaterThan(1); for (const u of urls) expect(u).toContain('/calendars/ours/events')
+    await setup(() => 403); await dropOld(['a', 'b'])
+  })
+  it('says no when the permission is unticked on the Google screen', async () => {
+    vi.stubGlobal('window', { google: { accounts: { oauth2: { initTokenClient: (c: any) => ({ requestAccessToken: () => c.callback({ access_token: 't', scope: 'openid' }) }) } } } })
+    await expect(connectGoogle('client')).rejects.toThrow('access_denied')
+  })
+  it('typed events and the food plan: added once, changed, taken out, and past days stay', async () => {
+    const calls = await setup(), x = (key: string, title: string): Extra => ({ key, date: key.slice(-10), event: { uid: key, title, start: new Date(atTime(MON, '09:00')), end: new Date(atTime(MON, '10:00')) } })
+    const sent: Sent = {}, go = (want: Extra[], today = MON) => syncExtras('ours', want, () => sent, (k, v) => { if (v) sent[k] = v; else delete sent[k] }, today)
+    await go([x(`mine:a:${MON}`, 'Dentist'), x(`food:${TUE}`, 'Eat')]); await go([x(`mine:a:${MON}`, 'Dentist'), x(`food:${TUE}`, 'Eat')])
+    expect(calls).toEqual(['POST', 'POST'])
+    await go([x(`mine:a:${MON}`, 'Dentist, 2nd floor')]); expect(calls.slice(2)).toEqual(['DELETE new2', 'PATCH new1'])
+    await go([], WED); expect(calls).toHaveLength(4)
   })
   it('a usual time keeps following the usual time', () => {
     expect(startOf(MON, { [MON]: { start: '18:00', usual: true } }, '07:00')).toBe('07:00')

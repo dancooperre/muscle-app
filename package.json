@@ -18,6 +18,8 @@
     "@fontsource-variable/nunito": "^5.3.1",
     "@mediapipe/tasks-vision": "1.5.0",
     "barcode-detector": "^3.2.6",
+    "fflate": "^0.8.4",
+    "ical.js": "^2.2.1",
     "onnxruntime-web": "^1.31.1",
     "qrcode-generator": "^2.0.4",
     "react": "^19.3.1",

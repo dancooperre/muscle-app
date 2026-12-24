@@ -17,7 +17,7 @@ export function pushBody(sub: PushSubscriptionJSON, list: Reminder[], now: numbe
     items: list.filter((r) => r.at > now && r.at < now + PUSH_DAYS * 864e5).slice(0, 200).map((r) => ({ id: r.id, at: r.at, text: r.template })),
   }
 }
-export const PAGE: Record<Reminder['kind'], string> = { morning: 'plan', workout: 'workout', meal: 'eat', shake: 'eat', checkin: 'checkin', bed: 'progress', streak: 'plan' }
+export const PAGE: Record<Reminder['kind'], string> = { morning: 'plan', workout: 'workout', meal: 'eat', shake: 'eat', checkin: 'checkin', bed: 'progress', streak: 'plan', event: 'calendar' }
 
 /** The texts for the service worker, which can not read localStorage. */
 function saveTexts(list: Reminder[]): Promise<void> {

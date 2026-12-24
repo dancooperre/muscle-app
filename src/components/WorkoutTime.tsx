@@ -5,7 +5,7 @@ import { useCalendar } from '../lib/useCalendar'
 import { useSchedule } from '../lib/useSchedule'
 import { useStore } from '../store'
 import TimeChips from './TimeChips'
-import { Button, Card, Why, inputCls } from './ui'
+import { Button, Card, LinkButton, Why, inputCls } from './ui'
 
 /** When today's workout starts, a better time when their calendar is full, and a button to put it in the calendar. */
 export default function WorkoutTime({ p, date }: { p: Profile; date: string }) {
@@ -39,10 +39,10 @@ export default function WorkoutTime({ p, date }: { p: Profile; date: string }) {
       {cal.busy && !clash && <p className="mt-2 text-sm">Your calendar is free at that time.</p>}
       {cal.wants && (
         <div className="mt-3 grid gap-2">
-          {cal.google && <Button size="sm" variant="secondary" disabled={cal.working} onClick={() => void cal.check()}>{cal.working ? 'One moment' : 'Check my Google Calendar'}</Button>}
           {!clash && !(cal.google && cal.auto) && <Button size="sm" variant="secondary" icon="calendar" disabled={cal.working} onClick={() => void add({ start: slot.start, ...(slot.mins ? { mins: slot.mins } : {}) })}>{slot.eventId ? 'Update it in my calendar' : 'Add to my calendar'}</Button>}
         </div>
       )}
+      <LinkButton to="/calendar" size="sm" block className="mt-2">My calendar</LinkButton>
       <p role="status" className="text-sm text-muted">{cal.msg}</p>
     </Card>
   )

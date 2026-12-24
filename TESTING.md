@@ -62,9 +62,10 @@ Do each one with a squat, a dumbbell curl and a push-up, and then a Romanian dea
 | More, Reminders, Calendar alerts. Add the file to your calendar. The workouts show up at the right times with an alert. | [ ] | [ ] |
 | "Test reminder" shows a reminder. | [ ] | [ ] |
 | Later, once the reminder service is running: the morning notification arrives with the app closed. | [ ] | [ ] |
-| Later, once Google Calendar is set up: connect it and add today's workout. | [ ] | [ ] |
-| Then tick "Save my workouts to my Google Calendar every week" under More. This week and next week are in Google Calendar, once, without another button. Change a day with "Change my days": the calendar follows. | [ ] | [ ] |
-| Sunday check-in: tick Morning, tap "Find free times in my Google Calendar". Every time offered is really free, and your own time stays. | [ ] | [ ] |
+| Connect Google Calendar. A calendar named Muscle App appears next to your own, and your own events did not change. | [ ] | [ ] |
+| Tick "Keep my Muscle App calendar in Google Calendar up to date" under More. This week, next week and your food plan are in it, once. Change a day with "Change my days": the calendar follows. | [ ] | [ ] |
+| Plan, My calendar: import a file from your own Google or Apple Calendar. The events are at the right times, also the ones that repeat. | [ ] | [ ] |
+| Add the calendar widget to your home screen. It shows the Muscle App calendar. | [ ] | [ ] |
 
 ## 6. Easy to read
 

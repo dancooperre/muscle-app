@@ -67,8 +67,8 @@ describe('reminder setup uses every chosen option', () => {
   })
   it('reminder count picks the reminder kinds', () => {
     expect(kindsFor('morning')).toEqual(['morning'])
-    expect(kindsFor('workouts')).toEqual(['morning', 'workout', 'checkin'])
-    expect(kindsFor('everything')).toHaveLength(6)
+    expect(kindsFor('workouts')).toEqual(['morning', 'workout', 'checkin', 'event'])
+    expect(kindsFor('everything')).toHaveLength(7)
   })
 })
 

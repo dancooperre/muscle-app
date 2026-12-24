@@ -8,6 +8,9 @@ import { groupsOfDay, addDays, parseYmd, weekKey, weekdayIndex, ymd, type DayPla
 import { overlap } from './restdays'
 import { cleanHolidays, type HolidayPrefs } from './holidays'
 import { isStarted } from './session'
+import type { GroupId } from '../data/moredays'
+import { cleanGroups } from './alldays'
+import { cleanFile, cleanMine, type CalFile, type MyEvent } from './mycal'
 import { cleanNights, cleanStarts, type KeptNight, type SleepStart } from './sleepplan'
 import type { Profile } from './types'
 
@@ -29,8 +32,22 @@ export interface PlannerState {
   starts?: SleepStart[]
   /** nights they saved from their calendar, by the day they wake up */
   nights?: Record<string, KeptNight>
+  /** the calendar we made for them in Google Calendar */
+  gcal?: string
+  /** their own events, typed in */
+  mine?: MyEvent[]
+  /** their own events, from a Google or Apple Calendar file */
+  file?: CalFile
+  /** what else of ours is in that calendar, by our own key: their typed events and the food plan of each day */
+  gx?: Record<string, { id: string; sig: string }>
+  /** kinds of holidays they do not want in the calendar */
+  hideDays?: GroupId[]
   /** which holidays are days off, and the ones they train on anyway */
   holidays?: HolidayPrefs
+}
+const cleanSent = (v: unknown): PlannerState['gx'] => {
+  const list = Object.entries(typeof v === 'object' && v !== null ? v : {}).filter((x): x is [string, { id: string; sig: string }] => typeof x[1]?.id === 'string' && typeof x[1]?.sig === 'string')
+  return list.length ? Object.fromEntries(list.slice(-400).map(([k, x]) => [k, { id: x.id, sig: x.sig }])) : undefined
 }
 export const EMPTY_PLANNER: PlannerState = { times: {}, slots: {}, asked: {} }
 
@@ -132,7 +149,7 @@ function cleanAsked(raw: unknown): Record<string, string> {
   return Object.fromEntries([...all.filter(([k]) => !k.startsWith('missed:')).slice(-200), ...missed.slice(-60)])
 }
 export function cleanPlanner(raw: unknown): PlannerState {
-  const r = obj(raw), starts = cleanStarts(r.starts), nights = cleanNights(r.nights), holidays = cleanHolidays(r.holidays), t = obj(r.times), times: Partial<ReminderTimes> = {}
+  const r = obj(raw), starts = cleanStarts(r.starts), nights = cleanNights(r.nights), holidays = cleanHolidays(r.holidays), mine = cleanMine(r.mine), file = cleanFile(r.file), hideDays = cleanGroups(r.hideDays), gx = cleanSent(r.gx), t = obj(r.times), times: Partial<ReminderTimes> = {}
   for (const k of ['morning', 'shake', 'checkin', 'quietFrom', 'quietTo', 'wake', 'sleep'] as const) if (isTime(t[k])) times[k] = t[k]
   if (typeof t.lead === 'number' && t.lead >= 0 && t.lead <= 180) times.lead = Math.round(t.lead)
   if (Array.isArray(t.on)) times.on = KINDS.filter((k) => (t.on as unknown[]).includes(k)) as ReminderKind[]
@@ -145,5 +162,6 @@ export function cleanPlanner(raw: unknown): PlannerState {
     ...(Array.isArray(r.doubles) ? { doubles: [0, 1, 2, 3, 4, 5, 6].filter((d) => (r.doubles as unknown[]).includes(d)) } : {}),
     ...(isDate(r.since) ? { since: r.since } : {}), ...(r.push === true ? { push: true } : {}), ...(r.autoCal === true ? { autoCal: true } : {}),
     ...(starts.length ? { starts } : {}), ...(Object.keys(nights).length ? { nights } : {}), ...(holidays ? { holidays } : {}),
+    ...(typeof r.gcal === 'string' && r.gcal ? { gcal: r.gcal.slice(0, 300) } : {}), ...(mine.length ? { mine } : {}), ...(file ? { file } : {}), ...(hideDays.length ? { hideDays } : {}), ...(gx ? { gx } : {}),
   }
 }

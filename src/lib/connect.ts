@@ -83,7 +83,7 @@ export async function connectCalendar(rawName: string, deps: Deps): Promise<Conn
     if (!deps.env.online) return make('calendar', name, provider, 'none', 'failed', 'You are offline. Connect to the internet and try again.', deps)
     try {
       await deps.googleConnect(deps.googleClientId)
-      return make('calendar', name, provider, 'google', 'connected', 'Connected to Google Calendar. The app can read busy times and add workouts.', deps)
+      return make('calendar', name, provider, 'google', 'connected', 'Connected. Your workouts go in their own Muscle App calendar in Google Calendar.', deps)
     } catch (e) {
       return make('calendar', name, provider, 'none', 'failed', googleError(e), deps)
     }

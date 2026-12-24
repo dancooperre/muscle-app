@@ -4,6 +4,8 @@ export interface CalEvent {
   description?: string
   start: Date
   end: Date
+  /** a whole day, `end` is not used */
+  allDay?: true
   /** minutes before start; each becomes a VALARM */
   alarmMinutes?: number[]
 }
@@ -11,6 +13,8 @@ export interface CalEvent {
 const pad = (n: number) => String(n).padStart(2, '0')
 export const icsDate = (d: Date) =>
   `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}${pad(d.getUTCSeconds())}Z`
+
+const localDay = (d: Date) => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`
 
 export const escapeText = (s: string) =>
   s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n')
@@ -35,7 +39,7 @@ export function foldLine(line: string): string {
 export function buildIcs(events: CalEvent[], now: Date = new Date()): string {
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Muscle App//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH']
   for (const e of events) {
-    lines.push('BEGIN:VEVENT', `UID:${e.uid}`, `DTSTAMP:${icsDate(now)}`, `DTSTART:${icsDate(e.start)}`, `DTEND:${icsDate(e.end)}`, `SUMMARY:${escapeText(e.title)}`)
+    lines.push('BEGIN:VEVENT', `UID:${e.uid}`, `DTSTAMP:${icsDate(now)}`, ...(e.allDay ? [`DTSTART;VALUE=DATE:${localDay(e.start)}`] : [`DTSTART:${icsDate(e.start)}`, `DTEND:${icsDate(e.end)}`]), `SUMMARY:${escapeText(e.title)}`)
     if (e.description) lines.push(`DESCRIPTION:${escapeText(e.description)}`)
     for (const m of e.alarmMinutes ?? []) {
       lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${escapeText(e.title)}`, `TRIGGER:${m === 0 ? 'PT0S' : `-PT${m}M`}`, 'END:VALARM')

@@ -14,6 +14,7 @@ const Tour = lazy(() => import('./components/Tour'))
 const Celebrate = lazy(() => import('./components/Celebrate'))
 const History = lazy(() => import('./pages/History'))
 const Sleep = lazy(() => import('./pages/Sleep'))
+const Calendar = lazy(() => import('./pages/Calendar'))
 const Safety = lazy(() => import('./pages/Safety'))
 const Maxes = lazy(() => import('./pages/Maxes'))
 const Badges = lazy(() => import('./pages/Badges'))
@@ -107,6 +108,7 @@ function Shell() {
         <Route path="/progress" element={<Progress />} />
         <Route path="/history" element={<History />} />
         <Route path="/sleep" element={<Sleep />} />
+        <Route path="/calendar" element={<Calendar />} />
         <Route path="/safety" element={<Safety />} />
         <Route path="/maxes" element={<Maxes />} />
         <Route path="/badges" element={<Badges />} />

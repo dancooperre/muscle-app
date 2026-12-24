@@ -451,23 +451,27 @@ test.describe('with a pretend Google', () => {
 test.use({ serviceWorkers: 'block' })
 
 test('one yes, and the week goes in Google Calendar without a button', async ({ page }) => {
-  const calls: string[] = []; let n = 0
+  const calls: string[] = []; let n = 0, made = 0
   await noTapYet(page)
   // a pretend Google: nothing leaves this computer
   await page.route('https://accounts.google.com/gsi/client', (r) => r.fulfill({ contentType: 'text/javascript', body: "window.signins=0;window.google={accounts:{oauth2:{initTokenClient:(c)=>({requestAccessToken(){window.signins++;window.deny?c.error_callback({type:'popup_closed'}):c.callback({access_token:'t'})}})}}}" }))
   await page.route('https://www.googleapis.com/**', (r) => {
     const m = r.request().method(), u = r.request().url()
-    if (!u.endsWith('fields=kind') && m !== 'GET') calls.push(m)
+    if (u.endsWith('/calendars')) { made++; return r.fulfill({ json: { id: 'ours' } }) }
+    expect(u).toContain('/calendars/ours/')
+    // the food plan is counted on its own: 7 whole days
+    if (m !== 'GET') calls.push(r.request().postDataJSON()?.start?.date ? 'food' : m)
     return m === 'DELETE' ? r.fulfill({ status: 204 }) : r.fulfill({ json: m === 'GET' ? { items: [] } : { id: u.split('/events/')[1] ?? `e${++n}` } })
   })
-  const quiet = page.getByText('Your workouts are saved to your Google Calendar.')
+  const quiet = page.getByText('Your Muscle App calendar is up to date in Google Calendar.')
   await open(page, '/more', { profile: { ...person, calendar: 'google' } })
   // the yes itself saves this week and next week
-  await page.getByLabel('Save my workouts to my Google Calendar every week').check()
+  await page.getByLabel('Keep my Muscle App calendar in Google Calendar up to date').check()
   await expect(page.getByText('8 workouts added to your Google Calendar.')).toBeVisible()
   await expect(page.getByRole('button', { name: /Only add this week/ })).toHaveCount(0)
   await fits(page)
-  expect(calls).toEqual(Array(8).fill('POST'))
+  expect(calls.splice(0)).toEqual([...Array(8).fill('POST'), ...Array(7).fill('food')])
+  calls.push(...Array(8).fill('POST'))
   // looking at the plan adds nothing twice and shows no button
   await page.goto('/#/plan')
   await expect(quiet).toBeVisible()
@@ -491,6 +495,7 @@ test('one yes, and the week goes in Google Calendar without a button', async ({ 
   await expect(quiet).toBeVisible()
   await page.waitForTimeout(500)
   expect(calls.slice(16)).toEqual(Array(4).fill('PATCH'))
+  expect(made).toBe(1)
 })
 
 test('a closed Google sign-in asks once, then waits', async ({ page }) => {
@@ -506,12 +511,7 @@ test('a closed Google sign-in asks once, then waits', async ({ page }) => {
 })
 
 test('free times from the calendar, at the time of day they like, or their own time', async ({ page }) => {
-  await page.route('https://accounts.google.com/gsi/client', (r) => r.fulfill({ contentType: 'text/javascript', body: "window.google={accounts:{oauth2:{initTokenClient:(c)=>({requestAccessToken(){c.callback({access_token:'t'})}})}}}" }))
   // busy every day from 7:30 to 9:30 in the morning
-  await page.route('https://www.googleapis.com/**', (r) => r.fulfill({ json: { items: Array.from({ length: 16 }, (_, i) => {
-    const t = (h: number, m: number) => { const d = new Date(NOW); d.setDate(d.getDate() + i); d.setHours(h, m, 0, 0); return { dateTime: d.toISOString() } }
-    return { id: `b${i}`, start: t(7, 30), end: t(9, 30) }
-  }) } }))
   await open(page, '/checkin', { profile: { ...person, calendar: 'google' } })
   const likes = page.getByRole('group', { name: 'When do you like to work out?' }), chip = (name: string) => likes.getByRole('button', { name })
   const times = page.getByLabel(/^Start time on/)
@@ -519,7 +519,16 @@ test('free times from the calendar, at the time of day they like, or their own t
   await chip('Morning').click()
   await expect(chip("Don't care")).toHaveAttribute('aria-pressed', 'false')
   await expect(times.first()).toHaveValue('08:00')
-  await page.getByRole('button', { name: 'Find free times in my Google Calendar' }).click()
+  await page.getByRole('button', { name: 'Add or import my events' }).click()
+  await page.getByRole('button', { name: 'Add an event' }).click()
+  await page.getByLabel('What is it?').fill('Work')
+  await page.getByRole('button', { name: 'Every week' }).click()
+  for (const d of ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']) { const c = page.getByRole('group', { name: 'On which days' }).getByRole('button', { name: d }); if ((await c.getAttribute('aria-pressed')) === 'false') await c.click() }
+  await page.getByLabel('Starts', { exact: true }).fill('07:30')
+  await page.getByLabel('Ends', { exact: true }).fill('09:30')
+  await fits(page)
+  await page.getByRole('dialog', { name: 'Add an event' }).getByRole('button', { name: 'Save', exact: true }).click()
+  await page.getByRole('button', { name: 'Close' }).click()
   await expect(times.first()).toHaveValue('09:30')
   const free = page.getByRole('group', { name: /^Free times for/ }).first()
   await free.getByRole('button').last().click()
@@ -656,9 +665,6 @@ test('one tap at the top of Plan or Workout switches the season, and the workout
 })
 
 test('a sleep schedule from work, practice and the calendar', async ({ page }) => {
-  await page.route('https://accounts.google.com/gsi/client', (r) => r.fulfill({ contentType: 'text/javascript', body: "window.google={accounts:{oauth2:{initTokenClient:(c)=>({requestAccessToken(){c.callback({access_token:'t'})}})}}}" }))
-  // the day after tomorrow starts at 5 AM
-  await page.route('https://www.googleapis.com/**', (r) => { const t = (h: number) => { const d = new Date(); d.setDate(d.getDate() + 2); d.setHours(h, 0, 0, 0); return { dateTime: d.toISOString() } }; return r.fulfill({ json: { items: [{ id: 'x', start: t(5), end: t(6) }] } }) })
   await open(page, '/sleep', { profile: { ...person, calendar: 'google' } })
   await page.getByRole('button', { name: 'Add a time' }).click()
   await page.getByRole('button', { name: 'Work', exact: true }).click()
@@ -668,10 +674,15 @@ test('a sleep schedule from work, practice and the calendar', async ({ page }) =
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page.getByRole('button', { name: /Work, 7 AM.*Every day/ })).toBeVisible()
   await expect(page.getByText('Work starts at 7 AM.').first()).toBeVisible()
-  await page.getByRole('button', { name: 'Check my Google Calendar' }).click()
+  // the day after tomorrow starts at 5 AM
+  await page.getByRole('button', { name: 'Add or import my events' }).click()
+  await page.getByRole('button', { name: 'Add an event' }).click()
+  await page.getByLabel('What is it?').fill('Early flight')
+  await page.getByLabel('Day', { exact: true }).fill(await page.evaluate(() => { const d = new Date(); d.setDate(d.getDate() + 2); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }))
+  await page.getByLabel('Starts', { exact: true }).fill('05:00')
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await page.getByRole('button', { name: 'Close' }).click()
   await expect(page.getByText('1 night changes because of your calendar.')).toBeVisible()
-  await page.getByRole('button', { name: 'Keep these nights' }).click()
-  await expect(page.getByRole('button', { name: 'Keep these nights' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Make 6 AM my wake time' }).click()
   await fits(page)
   const planner = await page.evaluate(() => JSON.parse(localStorage.getItem('muscle-app')!).state.planner)
@@ -866,7 +877,7 @@ test('the installed app offers the home screen once, and the page explains it', 
   await open(page, '/plan', ate(3))
   await page.getByRole('link', { name: 'Show me how' }).click()
   await expect(page.getByRole('heading', { name: 'On your home screen', level: 1 })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'A real widget with your workouts' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'The Muscle calendar in a widget' })).toBeVisible()
   await fits(page)
   await page.goto('/#/plan')
   await expect(page.getByText('3-day streak')).toBeVisible()
@@ -901,4 +912,24 @@ test('Default follows the holidays, and a picked color stays', async ({ page }) 
   await colors.getByRole('button', { name: 'Default' }).click()
   await expect.poll(bg).toBe(christmas)
   await fits(page)
+})
+
+test('the calendar: an imported file, a typed event, holidays and the plan together', async ({ page }) => {
+  await open(page, '/calendar', { profile: { ...person, calendar: 'apple' } })
+  await expect(page.getByRole('heading', { name: 'My calendar' })).toBeVisible()
+  await fits(page)
+  const day = await page.evaluate(() => { const d = new Date(), p = (n: number) => String(n).padStart(2, '0'); return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}` })
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'BEGIN:VEVENT', 'UID:x1', `DTSTART:${day}T200000`, `DTEND:${day}T210000`, 'SUMMARY:Choir practice', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n')
+  await page.getByLabel('Choose a calendar file').setInputFiles({ name: 'home.ics', mimeType: 'text/calendar', buffer: Buffer.from(ics) })
+  await expect(page.getByText('1 event is in your Muscle calendar.')).toBeVisible()
+  await expect(page.getByText('Choir practice')).toBeVisible()
+  await page.getByRole('button', { name: 'Plan shopping' }).click()
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(page.getByText('Grocery shopping', { exact: true })).toBeVisible()
+  await page.getByLabel('Choose a calendar file').setInputFiles({ name: 'cat.txt', mimeType: 'text/plain', buffer: Buffer.from('hello') })
+  await expect(page.getByText('That is not a calendar file.')).toBeVisible()
+  await fits(page)
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT, fullPage: true })
+  await page.reload()
+  await expect(page.getByText('Choir practice')).toBeVisible()
 })

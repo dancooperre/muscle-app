@@ -70,9 +70,11 @@ function Ways({ p }: { p: Profile }) {
         )}
 
         <Card>
-          <h2 className="flex items-center gap-2 font-bold"><Icon name="calendar" size={18} className="text-accent" />A real widget with your workouts</h2>
-          <p className="mt-1 text-sm text-muted">Your calendar app has a widget. With your week in the calendar, it shows your next workout.</p>
+          <h2 className="flex items-center gap-2 font-bold"><Icon name="calendar" size={18} className="text-accent" />The Muscle calendar in a widget</h2>
+          <p className="mt-1 text-sm text-muted">Your calendar app has a widget. With your Muscle calendar in it, the widget shows your workouts, food plan and shopping trips next to everything you already had.</p>
           <WeekFile p={p} days={days} />
+          {p.calendar === 'google' && <p className="mt-3 text-sm">In Google Calendar, open the menu and check that <b>Muscle App</b> is ticked. The widget shows every ticked calendar.</p>}
+          <LinkButton to="/calendar" size="sm" className="mt-3">Open my calendar</LinkButton>
           <Steps>{ios ? ['Hold an empty place on your home screen.', 'Tap Edit, then Add Widget.', 'Search for your calendar, pick a size and tap Add Widget.'] : ['Hold an empty place on your home screen.', 'Tap Widgets and find your calendar.', 'Hold the widget and drag it where you want it.']}</Steps>
         </Card>
 

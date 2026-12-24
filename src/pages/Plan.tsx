@@ -2,6 +2,7 @@ import NotMedical from '../components/NotMedical'
 import { isDouble } from '../lib/another'
 import WelcomeBack from '../components/WelcomeBack'
 import BirthdayCard from '../components/BirthdayCard'
+import { TodayBanner } from '../components/DayBanner'
 import HolidayCard from '../components/HolidayCard'
 import RestAsk from '../components/RestAsk'
 import SeasonCard from '../components/SeasonCard'
@@ -245,6 +246,7 @@ export default function Plan() {
           {focus !== 'both' && ` You chose to focus on your ${focus} body, so those exercises get 4 sets instead of 3.`}
           {override?.rest ? ' Your days come from your check-in.' : ''}
         </Why>
+        <LinkButton to="/calendar" block icon="calendar" className="mt-3">My calendar</LinkButton>
         {wantsFile && (
           <WeekFile p={p} days={days.filter((d) => d.date >= todayKey)} />
         )}
@@ -280,6 +282,7 @@ export default function Plan() {
       action={<LinkButton to="/more" variant="secondary" size="sm" aria-label="Settings" icon="more">{''}</LinkButton>}>
       <HomeAsk />
       <HolidayCard p={p} date={todayKey} />
+      <TodayBanner date={todayKey} />
       <SeasonCard />
       {/* what they put first comes first, then anything that needs an answer */}
       {part(first)}

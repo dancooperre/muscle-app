@@ -1,10 +1,9 @@
-import { useEffect } from 'react'
 import { Navigate } from 'react-router-dom'
+import { CalendarButton } from '../components/MyCalendar'
 import SleepStarts from '../components/SleepStarts'
 import { Button, Card, Chip, inputCls, LinkButton, Screen, Why } from '../components/ui'
 import { clock, minsOf } from '../lib/dayline'
 import { isTime } from '../lib/freetime'
-import { getGoogleToken, loadGis } from '../lib/google'
 import { kindsFor, normalizeMethods, type ReminderTimes } from '../lib/reminders'
 import { isMinor } from '../lib/shakes'
 import { bedtimesFor, hhmm, hoursBetween, hoursText, needFor, needText, WAKE_CHOICES } from '../lib/sleep'
@@ -12,7 +11,6 @@ import { comingNight, nightsFor, nightTip, steadyText, usualNeed, type Night } f
 import { shortDate } from '../lib/timeset'
 import { toast } from '../lib/toast'
 import type { Profile } from '../lib/types'
-import { useCalendar } from '../lib/useCalendar'
 import { useSchedule } from '../lib/useSchedule'
 import { addDays, parseYmd, ymd } from '../lib/week'
 import { isComplete, useStore } from '../store'
@@ -26,21 +24,16 @@ export default function Sleep() {
 }
 
 function Schedule({ p }: { p: Profile }) {
-  const { planner, setPlanner } = useStore(), cal = useCalendar(p), { times, sleep } = useSchedule(p)
+  const { planner, setPlanner } = useStore(), { times, sleep } = useSchedule(p)
   const now = new Date(), first = now.getHours() < 4 ? now : addDays(now, 1)
-  const dates = Array.from({ length: 7 }, (_, k) => ymd(addDays(first, k))), nights = nightsFor({ ...sleep, dates, busy: cal.busy })
+  const dates = Array.from({ length: 7 }, (_, k) => ymd(addDays(first, k))), nights = nightsFor({ ...sleep, dates })
   const next = comingNight(nights, now)!, need = needFor(p.age).min, night = hoursBetween(times.sleep, times.wake), choices = bedtimesFor(times.wake, p.age)
   const on = planner.times?.on ?? kindsFor(p.remindCount), reminded = on.includes('bed')
   const methods = normalizeMethods(p.remindMethods), off = !methods.length || methods.includes('off')
   const setTime = (t: Partial<ReminderTimes>) => setPlanner((x) => ({ times: { ...x.times, ...t }, ...(t.on ? {} : { nights: undefined }) }))
   const any = (label: string, k: 'wake' | 'sleep') => <label className="mt-2 block text-sm text-muted">{label}<input type="time" className={`${inputCls} mt-1`} value={times[k]} onChange={(e) => { if (isTime(e.target.value)) setTime({ [k]: e.target.value }) }} /></label>
   const must = usualNeed(planner.starts), better = must !== undefined && must < minsOf(times.wake) - 15 ? must : undefined
-  const found = cal.busy ? nights.filter((n) => n.cal) : [], unsaved = found.some((n) => planner.nights?.[n.date]?.bed !== n.bed || planner.nights[n.date].wake !== n.wake)
-  useEffect(() => { if (!cal.google) return; loadGis().catch(() => {}); if (getGoogleToken() && !cal.busy) void cal.check() }, []) // eslint-disable-line react-hooks/exhaustive-deps
-  const keep = () => {
-    setPlanner((x) => ({ nights: { ...Object.fromEntries(Object.entries(x.nights ?? {}).filter(([d]) => !dates.includes(d))), ...Object.fromEntries(found.map((n) => [n.date, { bed: n.bed, wake: n.wake }])) } }))
-    toast('Saved. Your bedtime reminder follows these nights.')
-  }
+  const found = nights.filter((n) => n.cal).length
   return (
     <Screen title="Sleep schedule" subtitle="When to go to bed and get up" action={<LinkButton to="/progress" size="sm" icon="back">Progress</LinkButton>}>
       <Card tone="hero">
@@ -54,18 +47,12 @@ function Schedule({ p }: { p: Profile }) {
 
       <SleepStarts age={p.age} />
 
-      {cal.google && (
-        <Card>
-          <h2 className="font-bold">Early or late in your calendar?</h2>
-          <p className="mt-1 text-sm text-muted">We look at when you are busy, so an early start or a late evening moves your bedtime. We never see what it is.</p>
-          {cal.busy && <p className="mt-2 text-sm font-semibold">{found.length ? `${found.length} ${found.length === 1 ? 'night changes' : 'nights change'} because of your calendar.` : 'Nothing in your calendar changes your sleep this week.'}</p>}
-          <div className="mt-3 flex flex-wrap gap-2">
-            {found.length > 0 && unsaved && <Button size="sm" onClick={keep}>Keep these nights</Button>}
-            <Button size="sm" variant="secondary" icon="calendar" disabled={cal.working} onClick={() => void cal.check()}>{cal.working ? 'One moment' : cal.busy ? 'Check again' : 'Check my Google Calendar'}</Button>
-          </div>
-          <p role="status" className="mt-2 text-sm text-muted">{cal.msg}</p>
-        </Card>
-      )}
+      <Card>
+        <h2 className="font-bold">Early or late in your calendar?</h2>
+        <p className="mt-1 text-sm text-muted">Add your events, and an early start or a late evening moves your bedtime by itself.</p>
+        {sleep.busy && <p className="mt-2 text-sm font-semibold">{found ? `${found} ${found === 1 ? 'night changes' : 'nights change'} because of your calendar.` : 'Nothing in your calendar changes your sleep this week.'}</p>}
+        <CalendarButton />
+      </Card>
 
       <Card>
         <h2 className="font-bold">Your next 7 nights</h2>

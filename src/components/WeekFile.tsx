@@ -17,5 +17,5 @@ export default function WeekFile({ p, days }: { p: Profile; days: DayPlan[] }) {
       <p role="status" className="mt-1 text-sm text-muted">{cal.msg}</p>
     </>
   )
-  return <Button variant="secondary" block icon="calendar" className="mt-2" onClick={() => downloadIcs(`muscle-app-${dates[0]}.ics`, planIcs({ ...input, days: input.days.filter((d) => dates.includes(d.date)), full }))}>Add this week to my calendar</Button>
+  return <Button variant="secondary" block icon="calendar" className="mt-2" onClick={() => downloadIcs(`muscle-app-${dates[0]}.ics`, planIcs({ ...input, days: input.days.filter((d) => dates.includes(d.date)), full, more: cal.extras.filter((x) => dates.includes(x.date)).map((x) => x.event) }))}>Add this week to my calendar</Button>
 }

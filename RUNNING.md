@@ -31,7 +31,8 @@ The check finds things. It can not judge what a law means, and it can miss a law
 | --- | --- | --- |
 | LegiScan key for the bills of all 50 states: make an account at legiscan.com, then add it on GitHub under Settings, Secrets and variables, Actions as `LEGISCAN_KEY`  (done December 23, 2026) | Free | Runs by itself |
 | Reminder server for messages with the app closed (`server/README.md`) | Free Cloudflare plan to start, paid when many people use it | Runs by itself |
-| Google Calendar client ID and Google's check of the app | Free | Runs by itself |
+| Google Calendar client ID. No review by Google is needed | Free | Runs by itself |
+| Dates of Holi (until 2031) and Diwali (until 2035) in src/data/moredays.ts | Free | Add new years before they run out |
 | A dietitian or pediatrician reads the teen version | Their fee | Again when those rules change |
 | Testing on real phones (`TESTING.md`) | Free | Again after big updates |
 

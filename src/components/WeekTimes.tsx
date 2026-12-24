@@ -1,16 +1,16 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { dayTitle } from '../lib/plan'
 import { clashes, findSlots, isTime, proposeWeek, slotSpan, timeText, type DaySlot } from '../lib/freetime'
 import { startOf, workoutEvents } from '../lib/reminders'
 import type { Profile } from '../lib/types'
 import { useCalendar } from '../lib/useCalendar'
-import { getGoogleToken } from '../lib/google'
 import { useStore } from '../store'
 import { googleLink } from '../lib/ics'
 import { toast } from '../lib/toast'
 import { useSchedule } from '../lib/useSchedule'
 import type { DayPlan } from '../lib/week'
 import AutoCalendar from './AutoCalendar'
+import { CalendarButton } from './MyCalendar'
 import TimeChips from './TimeChips'
 import TrainTimes from './TrainTimes'
 import { Button, Card, Why, btn } from './ui'
@@ -22,8 +22,6 @@ export default function WeekTimes({ p, days, full, disabled, onAccept }: { p: Pr
   const saved = useStore((s) => s.planner.slots)
   // times they already picked for next week stay, until they pick another one
   const [mine, setMine] = useState<Record<string, DaySlot>>(() => Object.fromEntries(days.flatMap((d) => { const s = saved[d.date]; return s && !s.usual ? [[d.date, { start: s.start, ...(s.mins ? { mins: s.mins } : {}) }]] : [] })))
-  // already signed in: look right away, without a button
-  useEffect(() => { if (cal.google && getGoogleToken()) void cal.check(15) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const byHand = p.calendar === 'google' && !cal.google // no Google sign-in in this version of the app: one button for each workout
   const work = days.filter((d) => d.focus !== 'Rest')
   const ask = cal.busy && { busy: cal.busy, wake: times.wake, sleep: times.sleep, prefer: input.start, full, now: Date.now(), likes: p.trainTimes }
@@ -43,7 +41,7 @@ export default function WeekTimes({ p, days, full, disabled, onAccept }: { p: Pr
         <Card>
           <h2 className="text-lg font-bold leading-snug">When will you train?</h2>
           <div className="mt-3"><TrainTimes /></div>
-          {cal.google && <Button size="sm" variant="secondary" block className="mt-3" disabled={cal.working} onClick={() => void cal.check(15)}>{cal.working ? 'One moment' : found ? 'Check my calendar again' : 'Find free times in my Google Calendar'}</Button>}
+          <CalendarButton />
           <ul className="mt-2 divide-y divide-line">
             {work.map((d) => {
               const s = slots[d.date], bad = !!cal.busy && clashes(slotSpan(d.date, s, full), cal.busy)

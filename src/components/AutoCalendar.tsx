@@ -15,9 +15,9 @@ export default function AutoCalendar({ p, onYes }: { p: Partial<Profile>; onYes?
   if (!wants || (p.calendar === 'google' && !google)) return null
   return (
     <div>
-      <label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" className="size-6 shrink-0 accent-[var(--color-accent)]" checked={auto} onChange={(e) => { setPlanner({ autoCal: e.target.checked || undefined }); if (e.target.checked) onYes?.() }} />{google ? 'Save my workouts to my Google Calendar every week' : 'Add my workouts to my calendar every Sunday'}</label>
+      <label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" className="size-6 shrink-0 accent-[var(--color-accent)]" checked={auto} onChange={(e) => { setPlanner({ autoCal: e.target.checked || undefined }); if (e.target.checked) onYes?.() }} />{google ? 'Keep my Muscle App calendar in Google Calendar up to date' : 'Add my workouts to my calendar every Sunday'}</label>
       <p className="text-xs text-muted">{google ? 'It happens by itself, also when your plan changes. Google may ask you to sign in now and then.' : 'When you save your week you get a calendar file. Open it to add the workouts.'}</p>
-      {google && <p className="text-xs text-muted">We read only when you are busy, and change only the workouts we add. <a className="inline-flex min-h-11 items-center underline" href="privacy.html#google">Privacy policy</a></p>}
+      {google && <p className="text-xs text-muted">Your workouts, food plan and the events you type in go in their own calendar, named Muscle App. We can not see or change your other calendars. <a className="inline-flex min-h-11 items-center underline" href="privacy.html#google">Privacy policy</a></p>}
     </div>
   )
 }
@@ -60,7 +60,7 @@ export function AutoSync({ p }: { p: Profile }) {
   }, [key, busy, failed])
   return (
     <>
-      <p role="status" className="mt-3 text-sm text-muted">{busy ? 'Saving to your Google Calendar' : failed ? cal.msg ?? 'Your newest changes are not in your Google Calendar yet.' : key && key !== tried.current ? 'Your plan changed. Your next tap here saves it to your Google Calendar.' : 'Your workouts are saved to your Google Calendar.'}</p>
+      <p role="status" className="mt-3 text-sm text-muted">{busy ? 'Saving to your Google Calendar' : failed ? cal.msg ?? 'Your newest changes are not in your Google Calendar yet.' : key && key !== tried.current ? 'Your plan changed. Your next tap here saves it to your Google Calendar.' : 'Your Muscle App calendar is up to date in Google Calendar.'}</p>
       {failed && !busy && <Button variant="secondary" block icon="calendar" className="mt-2" onClick={() => void go()}>Try again</Button>}
     </>
   )
