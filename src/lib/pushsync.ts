@@ -4,7 +4,9 @@ import type { Reminder } from './reminders'
  * Phone notifications with the app closed. Our small server only gets when to send and words with empty places
  * ("Hey {name}, time for {workout}."). The real text stays in this phone's database, and public/push-sw.js reads it there.
  */
-export const pushServer = (): string | undefined => (import.meta.env.VITE_PUSH_URL as string | undefined)?.replace(/\/$/, '') || undefined
+/** The address of our server (server/README.md). It is public. Empty means reminders with the app closed and calendar links stay off. */
+const SERVER = ''
+export const pushServer = (): string | undefined => ((import.meta.env.VITE_PUSH_URL as string | undefined) || SERVER).replace(/\/$/, '') || undefined
 export const DB = 'muscle-app-reminders'
 /** the server sends for two weeks at most, then forgets someone who stopped opening the app */
 export const PUSH_DAYS = 14

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { cleanItems, handle, isPushAddress, sendDue, type Env, type Row } from './src/index'
-import { b64u, encrypt, unb64u, vapidHeader } from './src/webpush'
+import { cleanItems, handle, isPushAddress, route, sendDue, type Env, type Row } from './src/index'
+import { linkKind } from './src/calhost'
+import { b64u, encrypt, newVapid, unb64u, vapidHeader } from './src/webpush'
 
 const EC = { name: 'ECDH', namedCurve: 'P-256' }
 const jwk = (pub: string, d?: string) => { const p = unb64u(pub); return { kty: 'EC', crv: 'P-256', x: b64u(p.slice(1, 33)), y: b64u(p.slice(33)), ...(d ? { d } : {}) } }
@@ -17,7 +18,7 @@ describe('web push encryption', () => {
     expect(b64u(out)).toBe('DGv6ra1nlYgDCS1FRnbzlwAAEABBBP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A_yl95bQpu6cVPTpK4Mqgkf1CXztLVBSt2Ks3oZwbuwXPXLWyouBWLVWGNWQexSgSxsj_Qulcy4a-fN')
   })
   it('signs for the right push service', async () => {
-    const k = await keys(), h = await vapidHeader('https://fcm.googleapis.com/fcm/send/abc', { ...k, subject: 'https://example.com' }, 1_000_000)
+    const k = await newVapid(), h = await vapidHeader('https://fcm.googleapis.com/fcm/send/abc', { ...k, subject: 'https://example.com' }, 1_000_000)
     const [, t] = /t=([^,]+),/.exec(h)!, [a, b, sig] = t.split('.')
     expect(JSON.parse(atob(b.replace(/-/g, '+').replace(/_/g, '/')))).toEqual({ aud: 'https://fcm.googleapis.com', exp: 1000 + 43200, sub: 'https://example.com' })
     const pub = await crypto.subtle.importKey('raw', unb64u(k.publicKey), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify'])
@@ -25,10 +26,6 @@ describe('web push encryption', () => {
   })
 })
 
-async function keys() {
-  const p = (await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify'])) as CryptoKeyPair
-  return { publicKey: b64u((await crypto.subtle.exportKey('raw', p.publicKey)) as ArrayBuffer), privateKey: ((await crypto.subtle.exportKey('jwk', p.privateKey)) as JsonWebKey).d! }
-}
 /** Just enough of the database to run the four queries. */
 function fakeDb() {
   const rows = new Map<string, Row>()
@@ -49,7 +46,7 @@ function fakeDb() {
   return { rows, prepare }
 }
 async function setup() {
-  const k = await keys(), DB = fakeDb()
+  const k = await newVapid(), DB = fakeDb()
   const env: Env = { DB, VAPID_PUBLIC: k.publicKey, VAPID_PRIVATE: k.privateKey, VAPID_SUBJECT: 'https://example.com', ALLOW_ORIGIN: 'https://app.example' }
   const phone = (await crypto.subtle.generateKey(EC, true, ['deriveBits'])) as CryptoKeyPair
   const subscription = { endpoint: 'https://fcm.googleapis.com/fcm/send/abc', keys: { p256dh: b64u((await crypto.subtle.exportKey('raw', phone.publicKey)) as ArrayBuffer), auth: b64u(crypto.getRandomValues(new Uint8Array(16))) } }
@@ -99,5 +96,42 @@ describe('the reminder server', () => {
     for (const u of ['http://fcm.googleapis.com/x', 'https://fcm.googleapis.com.evil.example/x', 'https://fcm.googleapis.com:8080/', 'https://127.0.0.1/', 7]) expect(isPushAddress(u)).toBe(false)
     expect(isPushAddress('https://web.push.apple.com/abc')).toBe(true)
     expect(cleanItems([{ id: 'x', at: NOW, text: 'a' }, item('shake', NOW + 99 * 864e5), { ...item('shake', NOW + 1), text: 'x'.repeat(201) }, null], NOW)).toEqual([])
+  })
+})
+
+describe('calendar links', () => {
+  const G = 'https://calendar.google.com/calendar/ical/sam%40example.com/private-abc/basic.ics', ORIGIN = 'https://app.example'
+  const setup = { REMINDERS: { idFromName: () => 0, get: () => ({ fetch: async () => new Response('phones') }) }, ALLOW_ORIGIN: ORIGIN, VAPID_SUBJECT: '' }
+  const ask = (url: unknown, get: (u: string) => Response, origin = ORIGIN) => route(new Request('https://s.example/calendar', { method: 'POST', headers: { Origin: origin }, body: JSON.stringify({ url }) }), setup, (async (u: string) => get(u)) as unknown as typeof fetch)
+  const ics = () => new Response('BEGIN:VCALENDAR', { headers: { 'Content-Type': 'text/calendar; charset=UTF-8' } })
+
+  it('knows Google, Apple and Outlook, and nothing that only looks like them', () => {
+    expect(linkKind(G)).toBe('google')
+    expect(linkKind('https://p42-caldav.icloud.com/published/2/abc')).toBe('apple')
+    expect(linkKind('https://outlook.live.com/owa/calendar/a/b/cid-c/calendar.ics')).toBe('outlook')
+    expect(linkKind('https://outlook.office365.com/owa/calendar/a@b.com/c/calendar.ics')).toBe('outlook')
+    for (const u of ['http://calendar.google.com/calendar/ical/x/basic.ics', 'https://calendar.google.com/calendar/u/0?cid=x', 'https://calendar.google.com.evil.example/calendar/ical/x.ics', 'https://evilicloud.com/published/2/a', 'https://calendar.google.com:8443/calendar/ical/x.ics', 'https://a@calendar.google.com/calendar/ical/x.ics', 'https://127.0.0.1/x.ics', 'nope']) expect(linkKind(u), u).toBeUndefined()
+  })
+  it('hands the calendar on, only to our app', async () => {
+    const res = await ask(G, ics)
+    expect([res.status, await res.text(), res.headers.get('Access-Control-Allow-Origin'), res.headers.get('Cache-Control')]).toEqual([200, 'BEGIN:VCALENDAR', ORIGIN, 'no-store'])
+    expect((await ask(G, ics, 'https://evil.example')).status).toBe(403)
+  })
+  it('follows a move to the same company, never to somewhere else', async () => {
+    const to = (l: string) => new Response(null, { status: 302, headers: { Location: l } }), A = 'https://p1-caldav.icloud.com/published/2/a', seen: string[] = []
+    expect((await ask(A, (u) => { seen.push(u); return u === A ? to('https://p2-caldav.icloud.com/published/2/a') : ics() })).status).toBe(200)
+    expect((await ask(A, (u) => { seen.push(u); return to('https://evil.example/') })).status).toBe(400)
+    expect(seen.some((u) => u.includes('evil'))).toBe(false)
+  })
+  it('says when a link is gone, wrong or not a calendar', async () => {
+    expect((await ask(G, () => new Response(null, { status: 404 }))).status).toBe(404)
+    expect((await ask(G, () => new Response(null, { status: 500 }))).status).toBe(502)
+    expect((await ask(G, () => new Response('<html>', { headers: { 'Content-Type': 'text/html' } }))).status).toBe(404)
+    expect((await ask('https://evil.example/x.ics', ics)).status).toBe(400)
+    expect((await ask(undefined, ics)).status).toBe(400)
+  })
+  it('keeps the inside address closed', async () => {
+    expect((await route(new Request('https://s.example/due'), setup)).status).toBe(404)
+    expect(await (await route(new Request('https://s.example/key'), setup)).text()).toBe('phones')
   })
 })

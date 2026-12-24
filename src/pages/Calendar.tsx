@@ -3,6 +3,7 @@ import { Navigate } from 'react-router-dom'
 import DayBanner from '../components/DayBanner'
 import { EventForm, ImportCalendar, spanText } from '../components/MyCalendar'
 import Icon from '../components/Icon'
+import LinkCalendar from '../components/LinkCalendar'
 import Sticker from '../components/Sticker'
 import { Button, Card, Chip, IconButton, LinkButton, Screen, SectionTitle, cx } from '../components/ui'
 import { GROUPS } from '../data/moredays'
@@ -84,6 +85,7 @@ function Month({ p }: { p: Profile }) {
           </div>
         </div>
 
+        <LinkCalendar />
         <ImportCalendar />
 
         <Card>

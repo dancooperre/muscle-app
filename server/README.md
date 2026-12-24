@@ -1,20 +1,19 @@
-# Reminder server
+# Our small server
 
-A small Cloudflare Worker that sends the phone notifications while the app is closed. It is **not deployed yet**: that needs a Cloudflare account (the free plan is enough to start).
+A Cloudflare Worker named `muscle-app`, on the free plan, in Dan's own Cloudflare account. It does two things:
 
-What it stores per phone: the push address the browser made, when to send, and short texts with empty places ("Hey {name}, time for {workout}."). No name, weight, calories or calendar data. The phone fills in the text itself (`public/push-sw.js`). A phone that has not opened the app for two weeks is deleted.
+1. **Reminders while the app is closed.** Per phone it stores the push address the browser made, when to send, and short texts with empty places ("Hey {name}, time for {workout}."). No name, weight, calories or names of events. The phone fills in the text itself (`public/push-sw.js`). A phone that has not opened the app for two weeks is deleted.
+2. **Calendar links.** Browsers may not open the private calendar links of Google, Apple and Outlook, so the server gets them and passes them on. It saves and logs nothing, only opens the addresses in `src/calhost.ts`, and only answers our own app.
 
-It uses a D1 database instead of KV storage, because the free KV plan does not allow looking for due reminders every minute.
+The phones are kept in one Durable Object with a small database inside. It makes its own push keys the first time, so there is no secret to copy anywhere. Never delete the Durable Object: with new keys every phone has to allow notifications again.
 
 ## Switch it on
 
-1. `cd server` and `npx wrangler login`
-2. `npx wrangler d1 create muscle-reminders`, and put the `database_id` in `wrangler.toml`
-3. `npx wrangler d1 execute muscle-reminders --remote --file schema.sql`
-4. `node keys.mjs`. Put the public key in `wrangler.toml`, and the private one in `npx wrangler secret put VAPID_PRIVATE`
-5. `npx wrangler deploy`. It prints the address of the server.
-6. On GitHub: Settings, Secrets and variables, Actions, Variables: add `VITE_PUSH_URL` with that address. The next push to `main` switches the feature on in the app.
+1. In Cloudflare: Compute, Workers, Create, connect the GitHub repository `dancooperre/muscle-app`. Project name `muscle-app`, root directory `server`, no build command, deploy command `npx wrangler deploy`.
+2. Put the address it gets in `SERVER` in `src/lib/pushsync.ts`. The address is public.
 
-To test: allow notifications in the app under Settings, Reminders, tap "Test reminder" and close the app.
+After that every push to `main` that changes this folder updates the server by itself.
 
-On the free plan one run can send 45 reminders, and the rest follow a minute later. With more users than that at the same minute, move to the paid plan and raise `BATCH` in `src/index.ts`.
+To test: allow notifications in the app under More, Reminders, tap "Test reminder" and close the app. For links: Plan, My calendar, Connect your own calendar.
+
+Limits of the free plan: 100,000 requests a day. One run can send 45 reminders, and the rest follow a minute later. Over the limit it stops until the next day and costs nothing. With many users, move to the paid plan and raise `BATCH` in `src/index.ts`.

@@ -8,7 +8,12 @@ export interface FileEvent { t: string; s: number; e: number; /** all day */ day
 export interface CalFile { /** the day they imported it */ at: string; events: FileEvent[] }
 /** One event on one day, from either place. */
 export interface Occ { title: string; start: number; end: number; day?: true; free?: true; lead?: number; /** id of their own event */ id?: string; shop?: true }
-export interface MyCal { mine?: MyEvent[]; file?: CalFile }
+export interface MyCal { mine?: MyEvent[]; file?: CalFile; /** calendars they linked (callinks.ts) */ links?: { events: FileEvent[] }[] }
+/** Everything from their other calendars. One that is in two places, such as a file and a link, shows once. */
+const others = (c: MyCal): FileEvent[] => {
+  const seen = new Set<string>()
+  return [...(c.links ?? []).flatMap((l) => l.events), ...(c.file?.events ?? [])].filter((e) => { const k = `${e.s} ${e.e} ${e.t}`; return !seen.has(k) && !!seen.add(k) })
+}
 
 /** How far ahead a file is read. They import a new one every week or so. */
 export const FILE_WEEKS = 8
@@ -25,12 +30,12 @@ export function eventsOn(c: MyCal, dates: string[]): Occ[] {
   if (!dates.length) return []
   const from = atTime(dates[0], '00:00'), to = atTime(ymd(addDays(parseYmd(dates[dates.length - 1]), 1)), '00:00')
   const mine = dates.flatMap((d) => (c.mine ?? []).filter((e) => (e.date ? e.date === d : e.days?.includes(weekdayIndex(parseYmd(d))))).map((e): Occ => ({ title: e.title, ...spanOf(d, e), id: e.id, ...(e.lead !== undefined ? { lead: e.lead } : {}), ...(e.shop ? { shop: true } : {}) })))
-  const file = (c.file?.events ?? []).filter((e) => e.e > from && e.s < to).map((e): Occ => ({ title: e.t, start: e.s, end: e.e, ...(e.day ? { day: true } : { lead: FILE_LEAD }), ...(e.free ? { free: true } : {}) }))
+  const file = others(c).filter((e) => e.e > from && e.s < to).map((e): Occ => ({ title: e.t, start: e.s, end: e.e, ...(e.day ? { day: true } : { lead: FILE_LEAD }), ...(e.free ? { free: true } : {}) }))
   return [...mine, ...file].sort((a, b) => a.start - b.start || a.end - b.end)
 }
 /** When they are busy. Undefined when they never told us anything, so we do not say they are free. */
 export function busyOf(c: MyCal, dates: string[]): Span[] | undefined {
-  if (!c.mine?.length && !c.file) return undefined
+  if (!c.mine?.length && !c.file && !c.links?.length) return undefined
   return eventsOn(c, dates).filter((e) => !e.day && !e.free).map(({ start, end }) => ({ start, end }))
 }
 /** A file from a week ago misses what is new. */

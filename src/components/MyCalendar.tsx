@@ -1,12 +1,14 @@
 import { useRef, useState } from 'react'
 import { isTime, mins, timeText } from '../lib/freetime'
 import { NotACalendar, eventsOn, icsTexts, isOld, readIcs, type MyEvent, type Occ } from '../lib/mycal'
+import { pushServer } from '../lib/pushsync'
 import { nextDays } from '../lib/reminders'
 import { toast } from '../lib/toast'
 import { addDays, parseYmd, ymd, weekdayIndex } from '../lib/week'
 import { useStore } from '../store'
 import { Sheet } from './food'
 import Icon from './Icon'
+import LinkCalendar from './LinkCalendar'
 import { Button, Card, Chip, Field, inputCls } from './ui'
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
@@ -69,6 +71,8 @@ export function ImportCalendar() {
     } catch (x) { setMsg(x instanceof NotACalendar ? 'That is not a calendar file. It ends in .ics or .zip.' : 'We could not read that file. Try to download it again.') }
     setBusy(false)
   }
+  // with a link there is no need for a file
+  if (planner.links?.length && !planner.file) return null
   const steps: [string, string[]][] = [
     ['Google Calendar', ['On a computer, open calendar.google.com.', 'Tap the gear, Settings, then Import and export.', 'Tap Export. You get a zip file.', 'Open this page on that computer, or send the file to your phone, and choose it here.']],
     ['Apple Calendar', ['On a Mac, open Calendar and click the calendar you want.', 'Choose File, Export, Export.', 'Send the file to your phone, such as with AirDrop, and choose it here.']],
@@ -76,7 +80,7 @@ export function ImportCalendar() {
   ]
   return (
     <Card>
-      <h2 className="font-bold">{planner.file ? 'Your imported calendar' : 'Bring in your own calendar'}</h2>
+      <h2 className="font-bold">{planner.file ? 'Your imported calendar' : pushServer() ? 'Or bring in a file' : 'Bring in your own calendar'}</h2>
       <p className="mt-1 text-sm text-muted">{planner.file ? `From ${parseYmd(planner.file.at).toLocaleDateString(undefined, { month: 'long', day: 'numeric' })}. ${old ? 'It is about a week old, so new events are missing. Choose a new file to update it.' : 'Choose a new file about once a week for new events. It takes the place of the old one.'}` : 'Choose a file from Google, Apple or Outlook, and your next 8 weeks show here next to your workouts. It is read on your phone and never sent.'}</p>
       <input ref={pick} type="file" accept=".ics,.zip,text/calendar,application/zip" className="sr-only" aria-label="Choose a calendar file" onChange={(e) => { void load(e.target.files?.[0]); e.target.value = '' }} />
       <Button block variant={planner.file && !old ? 'secondary' : 'primary'} icon="calendar" className="mt-3" disabled={busy} onClick={() => pick.current?.click()}>{busy ? 'Reading' : planner.file ? 'Update with a new file' : 'Import my calendar'}</Button>
@@ -93,7 +97,7 @@ export function ImportCalendar() {
 /** Opens their events wherever a time or a bedtime is picked. */
 export function CalendarButton() {
   const planner = useStore((s) => s.planner), [open, setOpen] = useState(false), [form, setForm] = useState<MyEvent | true>()
-  const today = ymd(new Date()), has = !!planner.mine?.length || !!planner.file, list = open ? eventsOn(planner, nextDays(today, 14)) : []
+  const today = ymd(new Date()), has = !!planner.mine?.length || !!planner.file || !!planner.links?.length, list = open ? eventsOn(planner, nextDays(today, 14)) : []
   return (
     <>
       <Button size="sm" variant="secondary" block icon="calendar" className="mt-3" onClick={() => setOpen(true)}>{has ? 'My events' : 'Add or import my events'}</Button>
@@ -103,6 +107,7 @@ export function CalendarButton() {
           <Button block icon="plus" onClick={() => setForm(true)}>Add an event</Button>
           {list.length > 0 && <Card className="py-1!"><ul className="divide-y divide-line">{list.map((e, i) => <li key={i} className="flex min-h-12 items-center gap-3 py-1.5"><span className="min-w-0 flex-1 break-words"><b>{e.title}</b><span className="block text-sm text-muted">{new Date(e.start).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}, {spanText(e)}</span></span>
             {e.id && <button className="flex size-11 items-center justify-center text-muted" aria-label={`Change ${e.title}`} onClick={() => setForm(planner.mine!.find((x) => x.id === e.id))}><Icon name="edit" size={18} /></button>}</li>)}</ul></Card>}
+          <LinkCalendar />
           <ImportCalendar />
         </Sheet>
       )}

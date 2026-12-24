@@ -21,6 +21,7 @@ const Badges = lazy(() => import('./pages/Badges'))
 const Story = lazy(() => import('./pages/Story'))
 const Help = lazy(() => import('./pages/Help'))
 const ReminderSync = lazy(() => import('./components/ReminderSync'))
+const LinkSync = lazy(() => import('./components/LinkSync'))
 const Plan = lazy(() => import('./pages/Plan'))
 const More = lazy(() => import('./pages/More'))
 const Checkin = lazy(() => import('./pages/Checkin'))
@@ -124,7 +125,7 @@ function Shell() {
       </Suspense>
       {showTabs && <TabBar />}
       <Toast />
-      <Suspense fallback={null}><ReminderSync /><GlanceSync /><Tour /><Celebrate /></Suspense>
+      <Suspense fallback={null}><ReminderSync /><LinkSync /><GlanceSync /><Tour /><Celebrate /></Suspense>
     </>
   )
 }

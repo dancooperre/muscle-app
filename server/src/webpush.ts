@@ -25,6 +25,10 @@ export async function encrypt(text: string, to: Keys, fixed?: { salt: Uint8Array
 }
 
 export interface Vapid { publicKey: string; privateKey: string; /** a web address or mailto: where a push service can reach the owner */ subject: string }
+export async function newVapid(): Promise<{ publicKey: string; privateKey: string }> {
+  const p = (await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify'])) as CryptoKeyPair
+  return { publicKey: b64u((await crypto.subtle.exportKey('raw', p.publicKey)) as ArrayBuffer), privateKey: ((await crypto.subtle.exportKey('jwk', p.privateKey)) as JsonWebKey).d! }
+}
 export async function vapidHeader(endpoint: string, v: Vapid, now: number): Promise<string> {
   const pub = unb64u(v.publicKey)
   const key = await crypto.subtle.importKey('jwk', { kty: 'EC', crv: 'P-256', d: v.privateKey, x: b64u(pub.slice(1, 33)), y: b64u(pub.slice(33, 65)) }, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign'])

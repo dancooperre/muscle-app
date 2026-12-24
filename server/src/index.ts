@@ -1,8 +1,10 @@
-import { send, unb64u, type Vapid } from './webpush'
+import { readCalendar } from './calendar'
+import { newVapid, send, unb64u, type Vapid } from './webpush'
 
 /**
  * Sends reminders to phones that asked for them. It knows a push address, when to send, and words with empty
- * places such as "Hey {name}". It never gets a name, a weight, calories or anything from a calendar.
+ * places such as "Hey {name}". It never gets a name, a weight or calories. It also hands on calendar links (calendar.ts)
+ * without keeping anything of them.
  */
 interface Statement { bind(...v: unknown[]): Statement; run(): Promise<unknown>; all<T>(): Promise<{ results: T[] }> }
 export interface Env { DB: { prepare(sql: string): Statement }; VAPID_PUBLIC: string; VAPID_PRIVATE: string; VAPID_SUBJECT: string; ALLOW_ORIGIN: string }
@@ -28,8 +30,9 @@ export function cleanItems(raw: unknown, now: number): Item[] {
 }
 const idOf = async (endpoint: string): Promise<string> => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(endpoint)))].map((b) => b.toString(16).padStart(2, '0')).join('')
 
+const cors = (origin: string) => ({ 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'Content-Type', 'Cache-Control': 'no-store', Vary: 'Origin' })
 export async function handle(req: Request, env: Env, now = Date.now()): Promise<Response> {
-  const headers = { 'Access-Control-Allow-Origin': env.ALLOW_ORIGIN, 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'Content-Type', 'Cache-Control': 'no-store', Vary: 'Origin' }
+  const headers = cors(env.ALLOW_ORIGIN)
   const answer = (status: number, body: string | null = null) => new Response(body, { status, headers })
   const { pathname } = new URL(req.url)
   if (req.method === 'OPTIONS') return answer(204)
@@ -79,7 +82,51 @@ export async function sendDue(env: Env, now = Date.now(), get: typeof fetch = fe
   return sent
 }
 
+// ---- how it runs at Cloudflare ----------------------------------------------------------------------------
+interface Sql { exec(q: string, ...v: unknown[]): { toArray(): unknown[] } }
+interface Place { storage: { sql: Sql; get<T>(k: string): Promise<T | undefined>; put(k: string, v: unknown): Promise<void> }; blockConcurrencyWhile<T>(f: () => Promise<T>): Promise<T> }
+interface Setup { REMINDERS: { idFromName(n: string): unknown; get(id: unknown): { fetch(r: Request | string): Promise<Response> } }; ALLOW_ORIGIN: string; VAPID_SUBJECT: string }
+const TABLE = `CREATE TABLE IF NOT EXISTS phones (id TEXT PRIMARY KEY, endpoint TEXT NOT NULL, p256dh TEXT NOT NULL, auth TEXT NOT NULL, items TEXT NOT NULL, next_at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS phones_next ON phones (next_at);`
+const database = (sql: Sql): Env['DB'] => ({
+  prepare(q) {
+    let v: unknown[] = []
+    const st: Statement = { bind: (...x) => { v = x; return st }, run: async () => { sql.exec(q, ...v) }, all: async <T>() => ({ results: sql.exec(q, ...v).toArray() as T[] }) }
+    return st
+  },
+})
+/** The one place that holds the phones, and the key pair it makes for itself the first time. No secret to type in anywhere. */
+export class Reminders {
+  private env!: Env
+  constructor(ctx: Place, setup: Setup) {
+    void ctx.blockConcurrencyWhile(async () => {
+      ctx.storage.sql.exec(TABLE)
+      let keys = await ctx.storage.get<{ publicKey: string; privateKey: string }>('vapid')
+      if (!keys) { keys = await newVapid(); await ctx.storage.put('vapid', keys) }
+      this.env = { DB: database(ctx.storage.sql), VAPID_PUBLIC: keys.publicKey, VAPID_PRIVATE: keys.privateKey, VAPID_SUBJECT: setup.VAPID_SUBJECT, ALLOW_ORIGIN: setup.ALLOW_ORIGIN }
+    })
+  }
+  async fetch(req: Request): Promise<Response> {
+    if (new URL(req.url).pathname === '/due') { await sendDue(this.env); return new Response(null, { status: 204 }) }
+    return handle(req, this.env)
+  }
+}
+const place = (s: Setup) => s.REMINDERS.get(s.REMINDERS.idFromName('all'))
+
+export async function route(req: Request, setup: Setup, get: typeof fetch = fetch): Promise<Response> {
+  const { pathname } = new URL(req.url), headers = cors(setup.ALLOW_ORIGIN)
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers })
+  if (['/key', '/subscribe', '/unsubscribe'].includes(pathname)) return place(setup).fetch(req)
+  if (pathname !== '/calendar' || req.method !== 'POST') return new Response(null, { status: 404, headers })
+  if (req.headers.get('Origin') !== setup.ALLOW_ORIGIN) return new Response(null, { status: 403, headers })
+  const text = await req.text()
+  let url: unknown
+  try { url = text.length < 2000 ? JSON.parse(text)?.url : undefined } catch { /* answered as a bad link */ }
+  const { status, body } = await readCalendar(url, get)
+  return new Response(body ?? null, { status, headers: { ...headers, 'Content-Type': 'text/calendar; charset=utf-8', 'X-Content-Type-Options': 'nosniff' } })
+}
+
 export default {
-  fetch: (req: Request, env: Env) => handle(req, env),
-  scheduled: (_e: unknown, env: Env, ctx: { waitUntil(p: Promise<unknown>): void }) => ctx.waitUntil(sendDue(env)),
+  fetch: (req: Request, setup: Setup) => route(req, setup),
+  scheduled: (_e: unknown, setup: Setup, ctx: { waitUntil(p: Promise<unknown>): void }) => ctx.waitUntil(place(setup).fetch('https://reminders/due')),
 }

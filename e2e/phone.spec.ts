@@ -933,3 +933,43 @@ test('the calendar: an imported file, a typed event, holidays and the plan toget
   await page.reload()
   await expect(page.getByText('Choir practice')).toBeVisible()
 })
+
+test.describe('with a pretend calendar server', () => {
+test.use({ serviceWorkers: 'block' })
+test('a calendar link: a wrong one, a good one, and new events by themselves', async ({ page }) => {
+  test.skip(!process.env.LINKS, 'switched off until our server has an address')
+  let title = 'Choir practice', status = 200
+  let day = ''
+  const asked: string[] = []
+  await page.route('**/calendar', (r) => {
+    if (r.request().method() !== 'POST') return r.fallback()
+    asked.push(r.request().postDataJSON().url)
+    return r.fulfill({ status, headers: { 'Access-Control-Allow-Origin': '*', 'Content-Type': 'text/calendar' }, body: ['BEGIN:VCALENDAR', 'VERSION:2.0', 'X-WR-CALNAME:Home', 'BEGIN:VEVENT', 'UID:x1', `DTSTART:${day}T200000`, `DTEND:${day}T210000`, `SUMMARY:${title}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n') })
+  })
+  await open(page, '/calendar', { profile: { ...person, calendar: 'google' } })
+  day = await page.evaluate(() => new Date().toLocaleDateString('sv').replace(/-/g, ''))
+  const box = page.getByLabel('Your calendar link'), go = page.getByRole('button', { name: 'Connect', exact: true })
+  await box.fill('https://calendar.google.com/calendar/u/0?cid=abc')
+  await go.click()
+  await expect(page.getByText('You need the one called "Secret address in iCal format"')).toBeVisible()
+  expect(asked).toHaveLength(0)
+  await fits(page)
+  await box.fill('https://calendar.google.com/calendar/ical/sam/private-abc/basic.ics')
+  await go.click()
+  await expect(page.getByText('Connected. 1 event is in your Muscle calendar.')).toBeVisible()
+  await expect(page.getByText('Choir practice')).toBeVisible()
+  await expect(page.getByText('Or bring in a file')).toHaveCount(0)
+  await fits(page)
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT, fullPage: true })
+  title = 'Dinner with Alex'
+  await page.getByRole('button', { name: 'Update now' }).click()
+  await expect(page.getByText('Dinner with Alex')).toBeVisible()
+  await expect(page.getByText('Choir practice')).toHaveCount(0)
+  status = 404
+  await page.getByRole('button', { name: 'Update now' }).click()
+  await expect(page.getByText('This link stopped working.')).toBeVisible()
+  await expect(page.getByText('Dinner with Alex')).toBeVisible()
+  await page.getByRole('button', { name: 'Take out Home' }).click()
+  await expect(page.getByText('Dinner with Alex')).toHaveCount(0)
+})
+})
