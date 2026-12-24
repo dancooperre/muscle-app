@@ -99,7 +99,7 @@ Each one is an `.mp4`, a `.webm` and a `.webp` still, all recorded with `tools/d
 | power-clean | Our own animation, player v45 | CC BY 4.0, credit above |
 | power-snatch | Our own animation, player v45 | CC BY 4.0, credit above |
 | pull-up | Our own animation, player v45 | CC BY 4.0, credit above |
-| push-up | Our own animation, player v47 | CC BY 4.0, credit above |
+| push-up | Our own animation, player v50 | CC BY 4.0, credit above |
 | rack-pull | Our own animation, player v45 | CC BY 4.0, credit above |
 | rear-delt-fly | Our own animation, player v45 | CC BY 4.0, credit above |
 | reverse-pec-deck | Our own animation, player v45 | CC BY 4.0, credit above |
@@ -120,7 +120,7 @@ Each one is an `.mp4`, a `.webm` and a `.webp` still, all recorded with `tools/d
 | stationary-cycling | Our own animation, player v45 | CC BY 4.0, credit above |
 | step-up | Our own animation, player v45 | CC BY 4.0, credit above |
 | straight-arm-pulldown | Our own animation, player v45 | CC BY 4.0, credit above |
-| swimming-freestyle | Our own animation, player v47 | CC BY 4.0, credit above |
+| swimming-freestyle | Our own animation, player v50 | CC BY 4.0, credit above |
 | trap-bar-deadlift | Our own animation, player v45 | CC BY 4.0, credit above |
 | triceps-dip | Our own animation, player v45 | CC BY 4.0, credit above |
 | triceps-pushdown | Our own animation, player v45 | CC BY 4.0, credit above |
