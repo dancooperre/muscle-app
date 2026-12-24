@@ -12,5 +12,18 @@ export const SEASON_SOURCES = {
   briggs: { name: 'Young players eat too little on hard days: Briggs and others, 2015', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC4632420/' },
   aap: { name: 'Rest and overuse in young athletes: American Academy of Pediatrics', url: 'https://www.aafp.org/pubs/afp/issues/2007/1201/p1725.html' },
   gain: { name: 'Safe weight gain for young athletes: American Academy of Pediatrics', url: 'https://www.healthychildren.org/English/healthy-living/sports/Pages/Safe-Weight-Loss-and-Weight-Gain-for-Young-Athletes.aspx' },
+  soccerwomen: { name: 'Women\u2019s college soccer test results: Risso and others, 2017', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5466405' },
+  hoops: { name: 'Men\u2019s college basketball test results: Lockie and others, 2020', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC7241640' },
+  lines: { name: 'The basketball line drill: Carvalho and others', url: 'https://baes.uc.pt/bitstream/10316/97564/1/Cross_Validation_and_Reliability_of_the_Line_Drill.32.pdf' },
+  lacrosse: { name: 'Women\u2019s college lacrosse test results: Kulakowski and others, 2020', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC7745897' },
+  softball: { name: 'High school softball test results, 2024', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC11042894/' },
+  missouri: { name: 'Track marks for district meets: Missouri State High School Activities Association, 2026', url: 'https://www.mshsaa.org/resources/Activities/TrackandField/District%20Qualifying%20Standards.pdf' },
+  fatimes: { name: 'Stopwatch times on the track, and meters to miles: NFHS', url: 'https://nfhs.org/resources/sports/converting-times-manual-to-fat-and-from-english-to-metric-distances' },
+  fitnessgram: { name: 'Healthy mile times by age: Connecticut fitness standards', url: 'https://portal.ct.gov/-/media/sde/phys-ed/hr_fitness_standards.pdf' },
+  usaswim: { name: 'Swimming times by age: USA Swimming motivational standards, 2024 to 2028', url: 'https://www.gomotionapp.com/mdhawk/UserFiles/Image/QuickUpload/2024-2028-usa-swim-motivational-time-standards-scy-_054998.pdf' },
+  haugen: { name: 'How sprinters train: Haugen and others, 2019', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC6872694' },
+  codes: { name: 'Sprint training in football, soccer and rugby: a review of studies, 2021', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC8124057' },
+  xcweek: { name: 'A high school cross-country week: NFHS', url: 'https://nfhs.org/stories/structuring-the-14-workout-week-in-high-school-cross-country' },
+  runners: { name: 'Lifting for runners: Blagrove and others, 2018', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5889786' },
 } as const
 export type SourceKey = keyof typeof SEASON_SOURCES

@@ -1,4 +1,5 @@
 import type { SourceKey } from '../data/seasonsources'
+import { drillsFor, type Drill } from '../data/drills'
 import { STAMINA, type Need } from '../data/sports'
 import { safeFor, safeLines } from './allergens'
 import { bmiOf } from './plans'
@@ -45,11 +46,12 @@ export type Volume = 'more' | 'less'
 export function volumeFor(p: P, today: string): Volume | undefined {
   const phase = p.sport?.on ? phaseOf(p.sport, today) : undefined
   if (phase === 'in') return 'less'
+  if (p.sport?.lead === 'stamina') return undefined // the extra sets make room for running
   // new lifters and children grow on the normal amount, and fat loss has little food to recover with
   return phase === 'off' && p.level !== 'new' && (p.age ?? 0) >= 14 && p.goal !== 'cut' ? 'more' : undefined
 }
 
-export interface Extra { id: 'run' | 'speed' | 'jumps' | 'rest'; title: string; times: string; how: string }
+export interface Extra { id: 'run' | 'speed' | 'jumps' | 'rest'; title: string; times: string; how: string; /** what that looks like in their sport */ drill?: Drill }
 /** What a result was below the usual one for their position in (lib/results.ts). */
 export type Behind = ReadonlySet<'speed' | 'power' | 'stamina'>
 const NONE: Behind = new Set()
@@ -62,18 +64,23 @@ export function extrasFor(p: P, phase: Phase, o: { units: Units; week?: number; 
   const yd = (a: number, b: number) => (o.units === 'imperial' ? `${a} to ${b} yards` : `${a} to ${b} meters`)
   const runner = x.sport.stamina === 'runs' && n.stamina === 3
   const sore = p.injuries?.includes('knee') || (!!p.weightKg && !!p.heightCm && (p.age ?? 0) >= 18 && bmiOf({ weightKg: p.weightKg, heightCm: p.heightCm }) >= 30)
-  const out: Extra[] = []
-  const run = (times: string, how: string) => out.push({ id: 'run', title: 'Running and stamina', times, how })
-  const speed = (times: string, how: string) => { if (n.speed && !sore && x.sport.id !== 'swimming') out.push({ id: 'speed', title: 'Sprints', times, how }) }
+  const out: Extra[] = [], by = x.sport.by, d = drillsFor(x.sport.id, x.pos.id), muscle = p.sport?.lead === 'muscle'
+  // the hard workout of their sport goes with the hard days only: never on an easy off season day, and not for children
+  const hard = !child && (phase === 'pre' || (runner && phase === 'in') || (phase === 'off' && p.sport?.lead === 'stamina')) ? d.run : undefined
+  const run = (times: string, how: string) => out.push({ id: 'run', title: by ? 'Stamina' : 'Running and stamina', times, how, ...(hard ? { drill: hard } : {}) })
+  const far = (a: number, b: number) => (d.speed ? 'short sprints' : `sprints of ${yd(a, b)}`)
+  // swimmers, riders and rowers sprint in their own sport
+  const own = by && { swim: '4 to 6 short, fast swims with full rest.', bike: '4 to 6 short, fast efforts on the bike with full rest.', row: '4 to 6 sets of 10 hard strokes with easy rowing between.' }[by]
+  const speed = (times: string, how: string) => { if ((n.speed || p.sport?.lead === 'speed') && (own || !sore)) out.push({ id: 'speed', title: 'Sprints', times, how: own ?? how, ...(d.speed ? { drill: d.speed } : {}) }) }
   const jumps = (times: string, how: string) => { if ((n.power ?? 0) >= 2 && !sore) out.push({ id: 'jumps', title: 'Jumps', times, how }) }
 
   if (phase === 'off') {
-    speed(once(!child && (n.speed === 3 || behind.has('speed')) ? 2 : 1), `4 to 6 short sprints of ${yd(10, 20)}, as fast as you can with good form. Walk back and rest until you feel fresh.`)
+    speed(once(!child && !muscle && (n.speed === 3 || behind.has('speed')) ? 2 : 1), `4 to 6 ${far(10, 20)}, as fast as you can with good form. Walk back and rest until you feel fresh.`)
     jumps(once(!child && (n.power === 3 || behind.has('power')) ? 2 : 1), p.level === 'new' || child ? '3 sets of 3 small jumps with soft landings, before you lift.' : '3 sets of 3 to 5 jumps before you lift. Rest 1 to 2 minutes and land softly.')
     if (runner) run('On your usual days', 'Keep it easy, at a pace where you can talk. Save most hard days for when your season gets close.')
-    else run(once(!child && (n.stamina === 3 || behind.has('stamina')) ? 2 : 1), 'An easy 20 to 30 minutes: run, bike or swim at a pace where you can talk. Enough to keep your base, and it leaves energy to grow.')
+    else run(once(!child && !muscle && (n.stamina === 3 || behind.has('stamina')) ? 2 : 1), hard ? 'One easy day: 20 to 30 minutes of running, cycling or swimming at a pace where you can talk. One harder day, like your sport.' : 'An easy 20 to 30 minutes: run, bike or swim at a pace where you can talk. Enough to keep your base, and it leaves energy to grow.')
   } else if (phase === 'pre') {
-    speed(once(child ? 1 : 2), `5 to 8 sprints of ${yd(10, 40)}, with full rest. Add a few with a turn or a stop.`)
+    speed(once(child ? 1 : 2), `5 to 8 ${far(10, 40)}, with full rest. Add a few with a turn or a stop.`)
     jumps(once(child ? 1 : 2), p.level === 'new' || child ? '3 sets of 3 jumps with soft landings, before you lift.' : '3 to 4 sets of 3 to 5 jumps before you lift.')
     if (runner) run('On your usual days', 'Mostly easy, plus one or two harder days a week. Add no more than about 10% a week.')
     else if (child) run('Once a week', 'Play a game that makes you run, or 20 easy minutes. Your coach adds the rest.')
@@ -81,7 +88,7 @@ export function extrasFor(p: P, phase: Phase, o: { units: Units; week?: number; 
   } else {
     if (runner) run('With your team or your race plan', STAMINA.runs)
     else run('Practices and games', child ? 'They are all the running you need. Rest on the days between.' : `They are most of your running. In a week with few hard practices or little time in the game, add one day of 15 seconds fast and 45 seconds easy, ${behind.has('stamina') ? '8 to 10' : '6 to 8'} times.`)
-    if (!child) speed('Once a week', `3 to 4 sprints of ${yd(10, 30)} after your warm-up, at least 2 days before a game. Skip it when your legs are heavy.`)
+    if (!child) speed('Once a week', `3 to 4 ${far(10, 30)} after your warm-up, at least 2 days before a game. Skip it when your legs are heavy.`)
   }
   out.push({ id: 'rest', title: 'Rest', times: 'At least 1 full day a week', how: phase === 'in' ? 'Lift 2 or more days before a game, not the day before. Tired? Skip the extra running, not your sleep.' : (p.age ?? 0) < 18 ? 'No sport and no lifting that day. Over the year, take 2 to 3 months away from your main sport.' : 'Run and lift on different days, or a few hours apart, so both work better.' })
   return out

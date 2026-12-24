@@ -12,7 +12,7 @@ import { blocksFor, liftText, sizeGoal, weeksOf, weightOn, workWeek, type Block 
 import { openGoals } from '../lib/goals'
 import { GOAL_LABEL, weeklyGainRange } from '../lib/nutrition'
 import { bestPlan } from '../lib/plans'
-import { behindOf, showResult, standing, testsFor } from '../lib/results'
+import { behindOf, showResult, standing, testsFor, timedBy } from '../lib/results'
 import { PHASE, WHY } from '../lib/season'
 import { isMinor } from '../lib/shakes'
 import { sportText } from '../lib/sportplan'
@@ -146,11 +146,11 @@ function BlockCard({ b, first, p, today, hide, custom }: { b: Block; first: bool
 }
 
 function TestsCard({ p }: { p: Profile }) {
-  const { results, units } = useStore(), [open, setOpen] = useState(false), have = testsFor(p.sport, results).flatMap((id) => { const x = standing(id, results[id]); return x ? [`${testOf(id).label} ${showResult(testOf(id), x.last.v, units)}`] : [] })
+  const { results, units } = useStore(), [open, setOpen] = useState(false), have = testsFor(p.sport, results).flatMap((id) => { const x = standing(id, results[id]); return x ? [`${testOf(id).label} ${showResult(testOf(id), x.last.v, units)}${timedBy(testOf(id), x.last) ? ` (${timedBy(testOf(id), x.last)})` : ''}`] : [] })
   return (
     <Card>
       <h2 className="font-bold">Your test results</h2>
-      <p className="mt-1 text-sm text-muted">{have.length ? `${have.join(', ')}. ${behindOf(p, results).size ? 'Your running has extra work for what you can still win.' : 'You are on your way.'}` : 'Know your 40-yard time or your jump? Add it, and we adjust your running and show how you improve.'}</p>
+      <p className="mt-1 text-sm text-muted">{have.length ? `${have.join(', ')}. ${behindOf(p, results).size ? 'Your running has extra work for what you want to win.' : 'You are on your way.'}` : `Know your ${testOf(testsFor(p.sport, {})[0]).label} or another result? Add it, and see what your plan should put first.`}</p>
       <div className="mt-3 flex flex-wrap gap-2"><Button size="sm" variant="secondary" onClick={() => setOpen(true)}>Add my results</Button>{have.length > 0 && <LinkButton to="/results" size="sm">See them all</LinkButton>}</div>
       {open && <ResultSheet sport={p.sport} onClose={() => setOpen(false)} />}
     </Card>

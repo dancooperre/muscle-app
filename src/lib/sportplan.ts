@@ -1,10 +1,13 @@
 import { AREAS, NEEDS, SPORTS, STAMINA, type Common, type Need, type Position, type Sport } from '../data/sports'
 import type { Pattern } from '../data/exercises'
 import { weeklyGainRange } from './nutrition'
-import type { Profile } from './types'
+import type { BodyFocus, Profile } from './types'
 
+/** What their plan puts first: sprints and legs, running, or lifting. Chosen by them, often after looking at their times. */
+export type Lead = 'speed' | 'stamina' | 'muscle'
+export const isLead = (v: unknown): v is Lead => v === 'speed' || v === 'stamina' || v === 'muscle'
 /** What they play. `on`: they said yes to workouts built for it. */
-export interface SportPick { id: string; pos: string; /** typed name of a sport that is not in the list */ name?: string; on: boolean; /** in season or off season. Missing: not asked yet */ season?: 'off' | 'in'; /** YYYY-MM-DD: the first game when it is off season, the last one when it is in season */ turn?: string }
+export interface SportPick { id: string; pos: string; /** typed name of a sport that is not in the list */ name?: string; on: boolean; /** in season or off season. Missing: not asked yet */ season?: 'off' | 'in'; /** YYYY-MM-DD: the first game when it is off season, the last one when it is in season */ turn?: string; /** missing: the normal mix for their position */ lead?: Lead }
 type P = Partial<Profile>
 
 export const sportOf = (id?: string): Sport | undefined => SPORTS.find((s) => s.id === id)
@@ -19,8 +22,21 @@ export function sportText(pick?: SportPick | null): string | undefined {
   const name = x.sport.id === 'other' && pick?.name ? pick.name : x.sport.label
   return x.sport.positions.length > 1 ? `${name}, ${x.pos.label.charAt(0).toLowerCase()}${x.pos.label.slice(1)}` : name
 }
+/** The smaller exercises that carry over to running fast. */
+const FAST: Pattern[] = ['legCurl', 'glute', 'lunge', 'calf']
 /** What the workouts put first, when they said yes. */
-export const sportWork = (p: P): Pattern[] | undefined => (p.sport?.on ? positionOf(p.sport)?.pos.work : undefined)
+export function sportWork(p: P): Pattern[] | undefined {
+  const work = p.sport?.on ? positionOf(p.sport)?.pos.work : undefined
+  return work && p.sport?.lead === 'speed' ? [...new Set([...FAST, ...work])] : work
+}
+/** Speed first gives the legs the extra sets. An area they picked themselves always wins. */
+export const sportFocus = (p: P): BodyFocus | undefined => (p.sport?.on && p.sport.lead === 'speed' && positionOf(p.sport) && (p.focus ?? 'both') === 'both' ? 'lower' : p.focus)
+
+/** The sport in our list that goes by the name they typed. */
+export function knownAs(name: string | undefined): Sport | undefined {
+  const s = name?.trim().toLowerCase() ?? ''
+  return s.length < 3 ? undefined : SPORTS.find((x) => x.id !== 'other' && (x.label.toLowerCase() === s || x.id === s || x.also?.includes(s)))
+}
 
 const isDay = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v))
 export function cleanSport(v: unknown): SportPick | null | undefined {
@@ -30,7 +46,7 @@ export function cleanSport(v: unknown): SportPick | null | undefined {
   if (!positionOf(pick)) return undefined
   const name = typeof r.name === 'string' ? r.name.trim().slice(0, 40) : ''
   const season = r.season === 'off' || r.season === 'in' ? r.season : undefined
-  return { ...pick, ...(name ? { name } : {}), on: r.on === true, ...(season ? { season, ...(isDay(r.turn) ? { turn: r.turn } : {}) } : {}) }
+  return { ...pick, ...(name ? { name } : {}), on: r.on === true, ...(season ? { season, ...(isDay(r.turn) ? { turn: r.turn } : {}) } : {}), ...(isLead(r.lead) ? { lead: r.lead } : {}) }
 }
 
 export const NEED_WORD = { 1: 'Helps', 2: 'Matters', 3: 'Matters most' } as const

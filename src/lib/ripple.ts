@@ -129,7 +129,9 @@ export function whatChanged(a: Saved & { profile: Profile }, b: Saved & { profil
   if (!same(wa, wb)) out.push(n(wa) === n(wb) ? 'Your workout days are new. See the week on the Plan tab.' : `Workouts: ${n(wa)} to ${n(wb)} this week.`)
   if (touched(p, q, [...KIT, ...TIMES, 'focus', 'level'])) out.push('Your next workouts fit the new answer: exercises, sets, weights and time.')
   if (touched(p, q, ['trainTimes'])) out.push(`${likesText(q.trainTimes)} Times you picked yourself stay.`)
-  if (sportWork(q) && !same(sportWork(p), sportWork(q))) out.push(`Your workouts now put first what ${sportText(q.sport)} needs.`)
+  const lead = q.sport?.lead, moved = !!q.sport && lead !== p.sport?.lead
+  if (moved) out.push(lead ? `Your plan now puts ${lead} first. Your days stay the same.` : 'Your plan is back to the normal mix for your sport.')
+  else if (sportWork(q) && !same(sportWork(p), sportWork(q))) out.push(`Your workouts now put first what ${sportText(q.sport)} needs.`)
   else if (sportWork(p) && !sportWork(q)) out.push('Your workouts no longer follow your sport.')
   const phase = (x: Profile) => (x.sport?.on ? phaseOf(x.sport, today) : undefined), now = phase(q)
   if (now && now !== phase(p)) out.push(`${PHASE[now].label}: ${now === 'in' ? 'your workouts are shorter now, at the same weight.' : 'your workouts are the full size again.'} Your days stay the same.`)

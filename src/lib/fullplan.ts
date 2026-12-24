@@ -9,7 +9,7 @@ import type { Target } from './progress'
 import { generateSession, joinSessions, type GenProfile, type PlannedExercise } from './program'
 import { bestVolume, fitRotations, rotationCount } from './rotation'
 import { PRE_DAYS, daysTo, phaseOf, plusDays, volumeFor, type Phase } from './season'
-import { sizeUp, sportWork, type SportPick } from './sportplan'
+import { sizeUp, sportFocus, sportWork, type SportPick } from './sportplan'
 import type { Profile, Units } from './types'
 import { AIM } from './weekcheck'
 import { addDays, parseYmd, weekKey, ymd } from './week'
@@ -66,7 +66,7 @@ export function workWeek(p: Profile, s: WorkSource, phase: Phase | undefined, to
   const sport = p.sport && phase ? { ...p.sport, season: phase === 'in' ? 'in' as const : 'off' as const, turn: undefined } : p.sport
   const volume = phase === 'pre' ? undefined : volumeFor({ ...p, sport }, today)
   const loadout: Loadout = { units: s.units, platesKg: p.platesKg ?? [], dumbbellsKg: p.dumbbellsKg ?? [], kettlebellsKg: p.kettlebellsKg ?? [] }
-  const gp: GenProfile = { sex: p.sex, weightKg: p.weightKg, level: p.level, focus: p.focus, equipment: p.equipment ?? [], gear: p.gear, injuries: p.injuries ?? [], sessionMins: mins, gentle: p.goal === 'cut' && isHeavyBeginner(p), work: sportWork(p), volume }
+  const gp: GenProfile = { sex: p.sex, weightKg: p.weightKg, level: p.level, focus: sportFocus(p), equipment: p.equipment ?? [], gear: p.gear, injuries: p.injuries ?? [], sessionMins: mins, gentle: p.goal === 'cut' && isHeavyBeginner(p), work: sportWork(p), volume }
   const lifts = weekDays({ ...s, moves: {}, logs: [] }, p, key, ymd(parseYmd(today))).days.filter((d) => d.focus !== 'Rest')
   return lifts.map((d) => {
     const make = (g: GenProfile, focus: Focus, sessionIndex: number) => generateSession(g, { focus, sessionIndex, loadout, swaps: s.swaps, progress: s.progress, ...(s.rotate ? { count: rotationCount(mins, p.level) } : {}) })

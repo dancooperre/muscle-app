@@ -1,14 +1,16 @@
 import { useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import { SeasonFields, SportFields, pickOf, type Draft } from '../components/SportPicker'
+import LeadCard from '../components/LeadCard'
 import SeasonExtras from '../components/SeasonExtras'
 import { NEED_CARD, PHASE, WHY, extrasFor, phaseOf, seasonDue } from '../lib/season'
 import { SeasonAsk } from '../components/SeasonCard'
+import { newId } from '../lib/food'
 import { ymd } from '../lib/week'
 import { toast } from '../lib/toast'
 import { Badge, Button, Card, LinkButton, Screen, SectionTitle, Why, cx } from '../components/ui'
 import { hasLoad, usable } from '../lib/program'
-import { NEED_WORD, areasFor, needsFor, positionOf, sizeUp, sportText, type SportPick } from '../lib/sportplan'
+import { NEED_WORD, areasFor, knownAs, needsFor, positionOf, sizeUp, sportText, type SportPick } from '../lib/sportplan'
 import { fmtWeight, kgToLb, lbToKg } from '../lib/units'
 import { useGp } from '../lib/useGp'
 import { ranked, tabOf } from '../lib/picker'
@@ -67,7 +69,9 @@ export default function SportPage() {
           </Card>
         )}
       </div>
+      <LeadCard p={p} onSport />
       {phase && <SeasonExtras p={p} phase={phase} />}
+      {pick.id === 'other' && pick.name && !knownAs(pick.name) && <AddSport name={pick.name} />}
       <Card>
         <h2 className="font-bold">See the whole plan</h2><p className="mt-1 text-sm text-muted">Every week from now to your season: workouts, running, food and size.</p>
         <div className="mt-3 flex flex-wrap gap-2"><LinkButton to="/full-plan" variant="primary" size="sm">My full plan</LinkButton><LinkButton to="/results" size="sm">Test results</LinkButton></div>
@@ -98,6 +102,19 @@ export default function SportPage() {
       <Size p={p} />
       <Button block variant="ghost" onClick={() => { setDraft(pick); setChange(true) }}>Pick another sport or position</Button>
     </Screen>
+  )
+}
+
+/** A sport we do not have. They ask for it, and it comes in an update for everyone. */
+function AddSport({ name }: { name: string }) {
+  const { notes, setNotes } = useStore(), text = `Please add this sport: ${name}`, asked = notes.some((n) => n.text === text)
+  return (
+    <Card>
+      <h2 className="font-bold">We do not have {name} yet</h2>
+      <p className="mt-1 text-sm text-muted">For now your plan follows what matters most in it. Ask us to add it. Then we look up its run tests, its workouts and where people get hurt, and it comes with an update.</p>
+      {asked ? <><p role="status" className="mt-2 text-sm font-semibold">Saved in your notes. Share it, so it reaches us.</p><LinkButton to="/feedback" size="sm" variant="primary" className="mt-3">Share my note</LinkButton></>
+        : <Button size="sm" className="mt-3" onClick={() => setNotes((l) => [{ id: newId(), kind: 'sport', text, date: ymd(new Date()) }, ...l])}>Ask for {name}</Button>}
+    </Card>
   )
 }
 

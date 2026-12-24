@@ -49,7 +49,7 @@ import SeasonCard from '../components/SeasonCard'
 import RestTimer from '../components/RestTimer'
 import { weekArgs } from '../lib/weekargs'
 import { addDays, parseYmd, planWeek, weekKey, ymd } from '../lib/week'
-import { sportText, sportWork } from '../lib/sportplan'
+import { sportFocus, sportText, sportWork } from '../lib/sportplan'
 import { volumeFor } from '../lib/season'
 import { bestVolume } from '../lib/rotation'
 import { canSwap, generateSession, isDeloadWeek, joinSessions, nextSwap, plan, programWeek, shrinkSets, type GenProfile, type PlannedExercise } from '../lib/program'
@@ -142,7 +142,7 @@ export default function Workout() {
   // a short gap in their calendar: the 45 or 30 minute version for that day only
   const times = extra ? { warmup: Math.min(5, normal.warmup), workout: Math.min(30, normal.workout), cooldown: 0 } : short && short < totalOf(normal) ? splitTotal(short) : normal
 
-  const gp: GenProfile = { sex: p.sex, weightKg: p.weightKg, level: p.level, focus: p.focus, equipment: p.equipment ?? [], gear: p.gear, injuries: p.injuries ?? [], sessionMins: times.workout, gentle: p.goal === 'cut' && isHeavyBeginner(p) && weekNo <= GENTLE_WEEKS, work: sportWork(p), volume: volumeFor(p, date) }
+  const gp: GenProfile = { sex: p.sex, weightKg: p.weightKg, level: p.level, focus: sportFocus(p), equipment: p.equipment ?? [], gear: p.gear, injuries: p.injuries ?? [], sessionMins: times.workout, gentle: p.goal === 'cut' && isHeavyBeginner(p) && weekNo <= GENTLE_WEEKS, work: sportWork(p), volume: volumeFor(p, date) }
   const loadout: Loadout = { units, platesKg: p.platesKg ?? [], dumbbellsKg: p.dumbbellsKg ?? [], kettlebellsKg: p.kettlebellsKg ?? [] }
   const sameBefore = lifting.filter((d) => d.focus === day.focus && d.date < date).length
   const loadableOf = (id: string) => loadableFor(getExercise(id).equipment, loadout)

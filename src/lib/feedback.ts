@@ -5,6 +5,7 @@ export const KINDS = {
   problem: { label: 'Report a problem', short: 'Problem', icon: 'info', ask: 'What went wrong, and on which screen?' },
   idea: { label: 'Share an idea', short: 'Idea', icon: 'star', ask: 'What should the app do, or do better?' },
   exercise: { label: 'Suggest an exercise', short: 'Exercise', icon: 'workout', ask: 'Which exercise, and what equipment does it use?' },
+  sport: { label: 'Ask for a sport', short: 'Sport', icon: 'trophy', ask: 'Which sport, and which tests or runs do you do for it?' },
   recipe: { label: 'Suggest a recipe or shake', short: 'Recipe', icon: 'eat', ask: 'What is in it, and how do you make it?' },
 } satisfies Record<string, { label: string; short: string; icon: IconName; ask: string }>
 export type Kind = keyof typeof KINDS

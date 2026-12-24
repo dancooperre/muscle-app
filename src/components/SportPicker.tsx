@@ -1,30 +1,36 @@
 import { useState } from 'react'
-import { SPORTS } from '../data/sports'
-import { positionOf, sportOf, type SportPick } from '../lib/sportplan'
+import { SPORTS, type Sport } from '../data/sports'
+import { knownAs, positionOf, sportOf, type Lead, type SportPick } from '../lib/sportplan'
 import { isDay, plusDays, type Season } from '../lib/season'
 import { ymd } from '../lib/week'
 import { useStore } from '../store'
 import { BottomBar, Button, Chip, Field, cx, inputCls } from './ui'
 
-export interface Draft { id?: string; pos?: string; name?: string; season?: Season; turn?: string }
+export interface Draft { id?: string; pos?: string; name?: string; season?: Season; turn?: string; lead?: Lead }
 export const pickOf = (d: Draft, on: boolean): SportPick | undefined => {
   if (!d.id || !d.pos || !positionOf({ id: d.id, pos: d.pos })) return undefined
   const name = d.id === 'other' ? d.name?.trim() : undefined
-  return { id: d.id, pos: d.pos, ...(name ? { name } : {}), on, ...(d.season ? { season: d.season, ...(d.turn ? { turn: d.turn } : {}) } : {}) }
+  return { id: d.id, pos: d.pos, ...(name ? { name } : {}), on, ...(d.season ? { season: d.season, ...(d.turn ? { turn: d.turn } : {}) } : {}), ...(d.lead ? { lead: d.lead } : {}) }
 }
 
 /** The sport first, then the position with what it does. */
 export function SportFields({ value, onChange }: { value: Draft; onChange: (d: Draft) => void }) {
-  const sport = sportOf(value.id)
+  const sport = sportOf(value.id), known = sport?.id === 'other' ? knownAs(value.name) : undefined
+  const choose = (s: Sport) => onChange({ ...value, ...(value.id === s.id ? {} : { season: undefined, turn: undefined, lead: undefined }), id: s.id, pos: value.id === s.id ? value.pos : s.positions.length === 1 ? s.positions[0].id : undefined })
   return (
     <div className="space-y-5">
       <div role="group" aria-label="Sport" className="flex flex-wrap gap-2">
-        {SPORTS.map((s) => <Chip key={s.id} on={value.id === s.id} onClick={() => onChange({ ...value, ...(value.id === s.id ? {} : { season: undefined, turn: undefined }), id: s.id, pos: value.id === s.id ? value.pos : s.positions.length === 1 ? s.positions[0].id : undefined })}>{s.label}</Chip>)}
+        {SPORTS.map((s) => <Chip key={s.id} on={value.id === s.id} onClick={() => choose(s)}>{s.label}</Chip>)}
       </div>
-      {sport?.id === 'other' && <input className={inputCls} aria-label="Name of your sport" placeholder="Name of your sport" maxLength={40} value={value.name ?? ''} onChange={(e) => onChange({ ...value, name: e.target.value })} />}
+      {sport?.id === 'other' && (
+        <div className="rise">
+          <Field label="What other sport do you do?"><input className={inputCls} maxLength={40} value={value.name ?? ''} onChange={(e) => onChange({ ...value, name: e.target.value })} /></Field>
+          {known && <div role="status" className="mt-2 flex flex-wrap items-center gap-2"><p className="min-w-0 flex-1 text-sm">We have a plan for that.</p><Button size="sm" onClick={() => choose(known)}>Use {known.label}</Button></div>}
+        </div>
+      )}
       {sport && sport.positions.length > 1 && (
         <div role="group" aria-label={sport.id === 'other' ? 'What matters most in it' : 'Position'} className="rise space-y-2">
-          <p className="font-semibold">{sport.id === 'other' ? 'What matters most in it?' : ['track', 'swimming', 'combat'].includes(sport.id) ? 'Which one do you do?' : 'What position do you play?'}</p>
+          <p className="font-semibold">{sport.id === 'other' ? 'What matters most in it?' : ['track', 'swimming', 'combat', 'cheer', 'cycling'].includes(sport.id) ? 'Which one do you do?' : 'What position do you play?'}</p>
           {sport.positions.map((x) => (
             <button key={x.id} aria-pressed={value.pos === x.id} onClick={() => onChange({ ...value, pos: x.id })} className={cx('block min-h-14 w-full rounded-2xl border px-4 py-2 text-left transition active:scale-[.99]', value.pos === x.id ? 'border-accent bg-accent/15' : 'border-line bg-surface2')}>
               <span className={cx('block font-semibold', value.pos === x.id && 'text-accent')}>{x.label}</span><span className="block text-sm text-muted">{x.job}</span>
