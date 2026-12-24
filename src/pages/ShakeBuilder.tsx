@@ -6,7 +6,7 @@ import Icon from '../components/Icon'
 import { Badge, Button, Card, Chip, LinkButton, Screen, SectionTitle, Why } from '../components/ui'
 import { INGREDIENTS, INGREDIENT_LIST, SHAKES, shakeById, type Amounts, type Ingredient } from '../data/shakes'
 import { DishCard, DishGrid, DishSheet, useLibrary } from '../components/Dish'
-import { shakeFits } from '../lib/library'
+import { shakeFor } from '../lib/library'
 import AmountRow from '../components/AmountRow'
 import DrankCard from '../components/DrankCard'
 import { ScanSheet } from '../components/ScanFood'
@@ -82,8 +82,8 @@ function Builder({ p }: { p: Profile }) {
   }
   const more = [...food.mine, ...INGREDIENT_LIST].filter((x) => !ADDONS.includes(x.id) && !(a[x.id] !== undefined) && canHave(x, p) && !(isPowder(x) && powderIn(a) >= powderCap(p))).sort(byNeed)
   const lib = useLibrary(), nav = useNavigate()
-  const extra = (lib?.shakes ?? []).filter((x) => shakeFits(x, p) && !food.hidden.includes(x.id)).sort((x, y) => Number(food.likes.includes(y.id)) - Number(food.likes.includes(x.id)) || Number(!!y.pic) - Number(!!x.pic))
-  const recipe = lib?.shakes.find((x) => x.id === params.get('r') && shakeFits(x, p))
+  const extra = (lib?.shakes ?? []).flatMap((x) => (food.hidden.includes(x.id) ? [] : shakeFor(x, p) ?? [])).sort((x, y) => Number(food.likes.includes(y.id)) - Number(food.likes.includes(x.id)) || Number(!!y.pic) - Number(!!x.pic))
+  const asked = lib?.shakes.find((x) => x.id === params.get('r')), recipe = asked && shakeFor(asked, p)
   const shakes = eat.day.log.filter((x) => x.kind === 'shake')
   const had = hadPowder(food, eat.date), today = powderToday(a, p, had), less = powderIn(a) - powderIn(today)
   return (

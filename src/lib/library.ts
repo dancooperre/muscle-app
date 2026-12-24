@@ -1,6 +1,7 @@
 import { AGES, STOPPED } from './rules'
 import { modeOf, type Item, type LibShake, type Meal } from '../data/library'
-import { hasAllergy, namedIn, safeFor } from './allergens'
+import { namedIn, picky, safeFor } from './allergens'
+import { animalIn, dietBlocks, isVegan } from './diet'
 import { matchFood } from './recipe'
 import { stemWord, words } from './foods'
 import { dislikesAny, isMinor } from './shakes'
@@ -19,7 +20,7 @@ export const LARGE_FROM = 600
 export const sizeOf = (m: Pick<Meal, 'snack' | 'kcal'>): Size => (m.snack ? 'snack' : m.kcal >= LARGE_FROM ? 'large' : 'regular')
 
 // ---- who can have what ---------------------------------------------------------------------------------------
-type Eater = Partial<Pick<Profile, 'age' | 'dairyFree' | 'dislikes' | 'goal' | 'budget' | 'allergies' | 'allergyOther'>>
+type Eater = Partial<Pick<Profile, 'age' | 'dairyFree' | 'eats' | 'dislikes' | 'goal' | 'budget' | 'allergies' | 'allergyOther'>>
 const textOf = (d: Pick<Meal, 'name' | 'items' | 'lines'>): string => [d.name, ...(d.items?.map((i) => i[0]) ?? []), ...(d.lines ?? [])].join(' ')
 const WORDS = new WeakMap<object, string[]>()
 const wordsOf = (d: Pick<Meal, 'name' | 'items' | 'lines'>): string[] => { let w = WORDS.get(d); if (!w) WORDS.set(d, (w = [...new Set(words(textOf(d)))])); return w }
@@ -31,24 +32,73 @@ function disliked(d: Pick<Meal, 'name' | 'items' | 'lines' | 'contains'>, p: Eat
   return dislikesAny(p.dislikes, [...w, ...pairs, ...d.contains.flatMap((c) => ALSO_CALLED[c] ?? [c])])
 }
 /** An allergy leaves out the whole recipe, also when one ingredient could be swapped: that is the safe choice. */
-export const allergySafe = (d: Pick<Meal, 'name' | 'items' | 'lines' | 'contains' | 'steps'>, p: Eater): boolean => (!hasAllergy(p) && !STOPPED.length) || safeFor([d.name, ...(d.items?.map((i) => i[0]) ?? []), ...(d.lines ?? [])].join(' ; '), p, [...d.contains, ...namedIn(d.steps.join(' '))])
+export const allergySafe = (d: Pick<Meal, 'name' | 'items' | 'lines' | 'contains' | 'steps'>, p: Eater): boolean => (!picky(p) && !STOPPED.length) || safeFor([d.name, ...(d.items?.map((i) => i[0]) ?? []), ...(d.lines ?? [])].join(' ; '), p, [...d.contains, ...namedIn(d.steps.join(' '))])
 const POWDER = /protein powder|creatine/i
 /** Swaps to show this person. Under 18 never one with protein powder, and never one they are allergic to. */
 export const swapsFor = (list: string[], p: Eater): string[] => list.filter((s) => !(isMinor(p) && POWDER.test(s)) && safeFor(s.split(' → ')[1] ?? '', p))
-/** Dairy-free people only see what is dairy-free, or what has a swap for every bit of dairy. */
-export function mealFits(m: Meal, p: Eater): boolean {
-  if (disliked(m, p) || !allergySafe(m, p)) return false
-  if (!p.dairyFree || !m.contains.includes('dairy')) return true
-  return !!m.diet && m.diet.dairy.swaps.length > 0 && swapsFor(m.diet.dairy.swaps, p).length === m.diet.dairy.swaps.length
+/**
+ * Swaps that make the same dish with another ingredient. A swap that is not here is not a real one (yeast is not melted
+ * cheese, and "leave out" is no swap), so that dish is left out and people get one that fits as it is.
+ * per 100 g: kcal and protein of the old and the new one (USDA). `g`: grams in one unit of the new one.
+ */
+const REAL: { from: RegExp; to: RegExp; name: string; old: [number, number]; new: [number, number]; g: Record<string, number>; adds?: string[] }[] = [
+  { from: /greek yogurt/i, to: /soy yogurt/i, name: 'plain soy yogurt', old: [59, 10.2], new: [66, 4], g: { cup: 245 }, adds: ['soy'] },
+  { from: /^2% milk/i, to: /soy milk/i, name: 'unsweetened soy milk', old: [50, 3.3], new: [33, 2.9], g: { cup: 244 }, adds: ['soy'] },
+  { from: /^butter/i, to: /olive oil/i, name: 'olive oil', old: [717, 0.9], new: [884, 0], g: { tbsp: 13.5 } },
+  { from: /grated parmesan/i, to: /nutritional yeast/i, name: 'nutritional yeast', old: [420, 28.4], new: [375, 50], g: { tbsp: 5 } },
+  { from: /paneer/i, to: /extra-firm tofu/i, name: 'extra-firm tofu', old: [320, 20], new: [91, 10], g: { block: 397 }, adds: ['soy'] },
+  { from: /(?:cottage cheese|ricotta)/i, to: /silken tofu/i, name: 'silken tofu', old: [84, 11], new: [55, 5], g: { block: 340 }, adds: ['soy'] },
+  { from: /dry milk powder/i, to: /silken tofu/i, name: 'silken tofu', old: [362, 36], new: [55, 5], g: { block: 340 }, adds: ['soy'] },
+  { from: /dry milk powder/i, to: /pea protein/i, name: 'pea protein powder', old: [362, 36], new: [385, 75], g: { scoop: 30 } },
+  { from: /whey protein/i, to: /pea protein/i, name: 'pea protein powder', old: [400, 80], new: [385, 75], g: { scoop: 30 } },
+  { from: /chocolate chips/i, to: /dairy-free chocolate/i, name: 'dairy-free dark chocolate chips', old: [540, 6], new: [540, 6], g: { cup: 170, tbsp: 11, same: 1 } },
+  { from: /^honey/i, to: /maple syrup/i, name: 'maple syrup', old: [304, 0.3], new: [260, 0], g: { tbsp: 20, tsp: 6.7 } },
+]
+/** The recipe with every swap worked in: ingredients, allergens, calories and protein. Undefined when one is not a real swap. */
+export function adapt<T extends Meal | LibShake>(d: T, swaps: readonly string[], p: Eater): T | undefined {
+  if (!swaps.length || !d.items || swapsFor([...swaps], p).length < swaps.length) return undefined
+  const items = [...d.items], adds: string[] = [], said: string[] = [], serves = 'serves' in d ? d.serves : 1
+  let kcal = 0, protein = 0
+  for (const s of swaps) {
+    const [from, to = ''] = s.split(' → '), r = REAL.find((x) => x.from.test(from) && x.to.test(to)), k = r ? items.findIndex((i) => r.from.test(i[0])) : -1
+    if (!r || k < 0 || items.some((i, j) => j !== k && r.from.test(i[0]))) return undefined
+    const m = /^(?:(\d+) )?(?:(\d+)\/(\d+)|(\d+)) (cup|tbsp|tsp|blocks?|scoops?)\b/.exec(to), was = items[k]
+    let next: Item
+    if (m) {
+      const n = Number(m[1] ?? 0) + (m[2] ? Number(m[2]) / Number(m[3]) : Number(m[4])), unit = m[5].replace(/s$/, ''), g = r.g[unit]
+      if (!g) return undefined
+      next = [r.name, n, unit, Math.round(n * g * 10) / 10]
+    } else if (r.g.same) next = [r.name, was[1], was[2], was[3]]
+    else return undefined
+    kcal += (next[3] * r.new[0] - was[3] * r.old[0]) / 100; protein += (next[3] * r.new[1] - was[3] * r.old[1]) / 100
+    items[k] = next; adds.push(...(r.adds ?? [])); said.push(`${next[0]} instead of ${was[0].replace(/,.*$/, '')}`)
+  }
+  const dk = Math.round(kcal / serves), dp = Math.round(protein / serves)
+  const name = d.name.replace(/\bprotein shake\b/, 'plant protein shake')
+  const out: T = { ...d, name, items, contains: [...new Set([...d.contains.filter((x) => x !== 'dairy'), ...adds])], kcal: d.kcal + dk, protein: d.protein + dp, swapped: said }
+  if ('modes' in out && out.modes) out.modes = Object.fromEntries(Object.entries(out.modes).map(([k, [a, b]]) => [k, [a + dk, b + dp]])) as Meal['modes']
+  // a name that promises cheese, or milk that is still in it, means it is another dish now
+  return animalIn(`${name} ; ${items.map((i) => i[0]).join(' ; ')}`).includes('dairy') ? undefined : out
 }
+/** The meal as this person can have it: as written, or without dairy with real swaps. Undefined when it is not for them. */
+export function mealFor(m: Meal, p: Eater): Meal | undefined {
+  if (disliked(m, p) || !allergySafe(m, p)) return undefined
+  if (!p.dairyFree || !m.contains.includes('dairy')) return m
+  const out = adapt(m, m.diet?.dairy.swaps ?? [], p)
+  return out && !disliked(out, p) && allergySafe(out, p) ? out : undefined
+}
+export const mealFits = (m: Meal, p: Eater): boolean => !!mealFor(m, p)
 const BANDS: [string, number, number][] = [['9-13', 9, 13], ['14-18', 14, 18], ['19-50', 19, 50], ['51-65', 51, 65], ['65+', 65, 130]]
 /** Shakes made for this age. Creatine, powder and caffeine are for adults only, whatever the list says. */
-export function shakeFits(s: LibShake, p: Eater): boolean {
+export const shakeFits = (s: LibShake, p: Eater): boolean => !!shakeFor(s, p)
+/** The same for a shake. Vegans get it with plant milk, soy yogurt and maple syrup, which make the same shake. */
+export function shakeFor(s: LibShake, p: Eater): LibShake | undefined {
   const age = p.age ?? 0
-  if ((s.creatine && age < AGES.creatine) || (s.caffeine && age < AGES.caffeine) || (s.powder && age < 18)) return false
-  if (!s.ages.some((b) => { const x = BANDS.find((y) => y[0] === b); return !!x && age >= (x[0] === '19-50' ? 18 : x[1]) && age <= x[2] })) return false
-  if (disliked(s, p) || !allergySafe(s, p)) return false
-  return !p.dairyFree || !s.contains.includes('dairy') || (s.dairyFree.length > 0 && swapsFor(s.dairyFree, p).length === s.dairyFree.length)
+  if ((s.creatine && age < AGES.creatine) || (s.caffeine && age < AGES.caffeine) || (s.powder && age < 18)) return undefined
+  if (!s.ages.some((b) => { const x = BANDS.find((y) => y[0] === b); return !!x && age >= (x[0] === '19-50' ? 18 : x[1]) && age <= x[2] })) return undefined
+  const ok = (x: LibShake | undefined) => (x && !disliked(x, p) && allergySafe(x, p) ? x : undefined)
+  if (isVegan(p) && dietBlocks(textOf(s), p, s.contains).length) return ok(adapt(s, s.vegan, p))
+  return p.dairyFree && s.contains.includes('dairy') ? ok(adapt(s, s.dairyFree, p)) : ok(s)
 }
 
 // ---- "Other": what they made themselves teaches the app what they like ----------------------------------------
@@ -80,7 +130,7 @@ export function ideaHelp(text: string): string {
   const foods = parts.flatMap((x) => matchFood(x) ?? [])
   const rich = foods.find((f) => f.per.protein >= 9 && f.per.protein * 4 >= f.per.kcal * 0.2)
   if (rich) return `Good one. The ${rich.name.replace(/,.*$/, '').toLowerCase()} gives you protein, which builds muscle.`
-  if (foods.length) return 'Nice. Add a protein food to it, such as chicken, eggs, beans or Greek yogurt, and it builds muscle too.'
+  if (foods.length) return 'Nice. Add a protein food to it, and it builds muscle too.'
   return 'Got it. We will look for food like this first.'
 }
 
@@ -91,7 +141,8 @@ export interface Taste { likes: readonly string[]; hidden: readonly string[]; id
 export function pickMeals(list: readonly Meal[], p: Eater, t: Taste, f: Filter = {}): Meal[] {
   const mode = modeOf(p.goal), liked = list.filter((m) => t.likes.includes(m.id)), fromLikes = new Set(liked.map((m) => m.cuisine).filter(Boolean)), q = f.q?.trim()
   return list.flatMap((m, i) => {
-    if (t.hidden.includes(m.id) || !mealFits(m, p)) return []
+    const mine = t.hidden.includes(m.id) ? undefined : mealFor(m, p)
+    if (!mine) return []
     if (f.effort && effortOf(m) !== f.effort) return []
     if (f.size && sizeOf(m) !== f.size) return []
     if (f.liked && !t.likes.includes(m.id)) return []
@@ -99,7 +150,7 @@ export function pickMeals(list: readonly Meal[], p: Eater, t: Taste, f: Filter =
     if (q && !hit) return []
     const idea = Math.min(4, t.ideas.reduce((n, x) => Math.max(n, match(m, x.text)), 0))
     const n = hit * 20 + (t.likes.includes(m.id) ? 6 : 0) + idea * 1.5 + (fromLikes.has(m.cuisine) ? 1 : 0) + (m.fits?.includes(mode) ? 2 : 0) + (p.budget === 'low' ? Math.max(0, 3 - m.cost) : 0) + (m.pic ? 1.5 : 0)
-    return [{ m, n, i }]
+    return [{ m: mine, n, i }]
   }).sort((a, b) => b.n - a.n || a.i - b.i).map((x) => x.m)
 }
 /** A few for the Eat tab, other ones every day, never three of the same kitchen. */

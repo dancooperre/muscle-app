@@ -12,6 +12,8 @@ interface Dish {
   items?: Item[]
   /** the oldest recipes have their ingredients as plain lines */
   lines?: string[]
+  /** what we swapped for this person, in words. Never in the file */
+  swapped?: string[]
   /** there is a picture in public/meals */
   pic?: true
 }

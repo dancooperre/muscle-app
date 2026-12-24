@@ -23,7 +23,7 @@ export default function TeenPowder({ p }: { p: Profile }) {
   const on = teenPowderOn(p), young = needsParent(p)
   const doctor = <><p className="mt-3 text-sm font-semibold">See a doctor first if you have</p><p className="mt-1 text-sm">kidney disease, a milk allergy, or an eating disorder, now or in the past.</p></>
   const why = <Why>Powders are not checked before they are sold, and some hold things the label does not list. That is why a tested one matters. Creatine and other supplements stay 18 and older in this app.</Why>
-  const list = <ul className="mt-1 space-y-1 text-sm">{[...safeLines(CHOOSE, p).length < CHOOSE.length ? ['A plain powder without the foods you are allergic to. Read the whole label.'] : [], ...safeLines(CHOOSE, p)].map((t) => <li key={t} className="flex gap-2"><span aria-hidden className="text-accent">•</span>{t}</li>)}</ul>
+  const list = <ul className="mt-1 space-y-1 text-sm">{[...safeLines(CHOOSE, p).length < CHOOSE.length ? ['A plain powder without the foods you leave out. Read the whole label.'] : [], ...safeLines(CHOOSE, p)].map((t) => <li key={t} className="flex gap-2"><span aria-hidden className="text-accent">•</span>{t}</li>)}</ul>
   if (on) return (
     <Card>
       <h2 className="font-bold">Protein powder: {young ? 'one scoop' : 'up to 2 scoops'} a day</h2>

@@ -9,7 +9,7 @@ import { Navigate } from 'react-router-dom'
 import { isComplete, useStore } from '../store'
 import { weekArgs } from '../lib/weekargs'
 import { cardioGear } from '../lib/equipment'
-import { AllergyAsk } from '../components/Allergy'
+import { AllergyAsk, EatsAsk } from '../components/Allergy'
 import TonightCard from '../components/TonightCard'
 import DayCheckCard from '../components/DayCheckCard'
 import SpentButton from '../components/SpentButton'
@@ -178,6 +178,7 @@ export default function Plan() {
     </>),
     log: (<>
       <AllergyAsk p={p} />
+      <EatsAsk p={p} />
       {todayPlan && !store.sessions[todayPlan.date]?.finishedAt && <DayCheckCard workout={!restDay && !todayPlan.doneBy} />}
 
       {todayPlan && <div data-help="spent"><SpentButton /></div>}

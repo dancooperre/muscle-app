@@ -1,5 +1,6 @@
+import { isVegan } from './diet'
 import { INGREDIENTS, SHAKES, type Amounts, type Ingredient } from '../data/shakes'
-import { allergensIn, avoids, avoidText, fromTags, hasAllergy, safeFor } from './allergens'
+import { allergensIn, avoids, avoidText, fromTags, hasAllergy, noMilk, picky, safeFor } from './allergens'
 import { AGES, oldEnough } from './rules'
 import type { Profile } from './types'
 
@@ -13,7 +14,7 @@ export function totals(a: Amounts): Macros {
 }
 
 // ---- who can have what -----------------------------------------------------------------------
-type Eater = Partial<Pick<Profile, 'dairyFree' | 'dislikes' | 'age' | 'appetite' | 'budget' | 'goal' | 'level' | 'teenPowder' | 'allergies' | 'allergyOther'>>
+type Eater = Partial<Pick<Profile, 'dairyFree' | 'eats' | 'dislikes' | 'age' | 'appetite' | 'budget' | 'goal' | 'level' | 'teenPowder' | 'allergies' | 'allergyOther'>>
 export const isMinor = (p: Eater): boolean => p.age !== undefined && p.age < 18
 /** Plain protein powder: from 14 anyone can have it, under 14 a parent says it is OK first. */
 export const needsParent = (p: Eater): boolean => isMinor(p) && p.age! < AGES.proteinPowder
@@ -132,9 +133,8 @@ export function personalise(a: Amounts, who: Eater): { amounts: Amounts; changed
 // ---- which one first ---------------------------------------------------------------------------
 export function recommend(p: Eater, week = 1, stage?: ShakeStage): { id: string; why: string } {
   const r = suggest(p, week, stage)
-  return hasAllergy(p) && !safeFor(r.why, p) ? { ...r, why: `This one fits your goal, and we made it without ${avoidText(p)}.` } : r
+  return picky(p) && !safeFor(r.why.replace(/ and no dairy/, ''), p) ? { ...r, why: hasAllergy(p) ? `This one fits your goal, and we made it without ${avoidText(p)}.` : 'This one fits your goal and how you eat.' } : r
 }
-const noMilk = (p: Eater) => !!p.dairyFree || !!p.allergies?.includes('milk')
 function suggest(p: Eater, week: number, stage?: ShakeStage): { id: string; why: string } {
   const plain = pick(p, week)
   if (p.goal === 'cut' || p.goal === 'same' || noMilk(p) || isMinor(p)) return plain
@@ -143,6 +143,7 @@ function suggest(p: Eater, week: number, stage?: ShakeStage): { id: string; why:
   return plain
 }
 function pick(p: Eater, week: number): { id: string; why: string } {
+  if (isVegan(p)) return { id: 'dairy-free', why: 'You eat vegan, so this one is made with soy milk and plants only.' }
   if (noMilk(p)) return { id: 'dairy-free', why: 'You asked for dairy-free food, so this one has soy milk and no dairy.' }
   if (teenPowderOn(p)) return { id: 'starter', why: 'Protein powder and milk first, then a banana and peanut butter. ' + capText(p) }
   if (isMinor(p)) return { id: 'budget', why: 'Real food builds muscle, so your shake starts with milk, oats and peanut butter. No powder needed.' }

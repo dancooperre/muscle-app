@@ -170,7 +170,7 @@ const ORDER: Hard[] = ['unsure', 'missed', 'hungry', 'out', 'busy', 'sleep', 'no
 /** Never a tip with a food they are allergic to. */
 export function stallFix(i: CheckInput, picked: Hard[]): Fix | undefined {
   const f = fixFor(i, picked)
-  return f && { ...f, tips: safeLines(f.tips, i.p) }
+  return f && { ...f, tips: safeLines(f.tips, i.p).slice(0, 4) }
 }
 function fixFor(i: CheckInput, picked: Hard[]): Fix | undefined {
   const { p, tuning: t, date } = i
@@ -183,9 +183,9 @@ function fixFor(i: CheckInput, picked: Hard[]): Fix | undefined {
       ...((p.workoutMins ?? 45) >= 35 ? [{ id: 'shorter', label: '15 minutes shorter', change: { workoutMins: (p.workoutMins ?? 45) - 15 } }] : []),
       ...(p.daysPerWeek > 2 ? [{ id: 'fewer', label: 'One workout less a week', change: { daysPerWeek: p.daysPerWeek - 1 } }] : []),
       ...((p.workoutMins ?? 45) < 35 && p.daysPerWeek <= 2 ? [same('Keep it, I will try again')] : [])] }
-    case 'hungry': return { id, title: 'More filling food, same calories', tips: ['Start each meal with vegetables or soup.', 'Have protein at every meal: eggs, chicken, fish, beans or yogurt.', 'Have protein on every plate, before the rice or potatoes.', 'Swap juice and soda for water or fruit.'], choices: [same('I will try this')] }
+    case 'hungry': return { id, title: 'More filling food, same calories', tips: ['Start each meal with vegetables or soup.', 'Have protein at every meal: eggs, chicken, fish, beans or yogurt.', 'Beans, lentils and tofu fill you up for few calories.', 'Have protein on every plate, before the rice or potatoes.', 'Swap juice and soda for water or fruit.'], choices: [same('I will try this')] }
     case 'out': return { id, title: 'Simple swaps when you eat out', tips: ['Pick grilled over fried.', 'Get the sauce on the side.', 'Drink water or a diet drink.'], choices: [same('I will try this')] }
-    case 'busy': return { id, title: 'Quick meals for busy days', tips: ['Rotisserie chicken with a bag of salad and microwave rice.', 'Greek yogurt with fruit and oats.', 'Canned tuna and beans in a wrap.'], choices: [same('I will try this')] }
+    case 'busy': return { id, title: 'Quick meals for busy days', tips: ['Rotisserie chicken with a bag of salad and microwave rice.', 'Greek yogurt with fruit and oats.', 'Canned tuna and beans in a wrap.', 'Canned beans with salsa and microwave rice.', 'Tofu and frozen vegetables in one pan.'], choices: [same('I will try this')] }
     case 'sleep': return { id, title: 'Make sleep the goal this week', tips: ['Same bedtime every night, 7 to 9 hours.', 'No caffeine after lunch.', 'Your calories stay the same.'], choices: [same('Sleep is my goal this week')] }
     case 'nothing': return { id, title: 'Change one thing', tips: ['You did everything right. Pick one, and we look again in 2 weeks.'], choices: [
       ...(targetsFor(p, t, date).kcal - CUT_STEP_KCAL >= floorFor(p) ? [{ id: 'kcal', label: moreFood(-CUT_STEP_KCAL), change: { kcal: t.kcal - CUT_STEP_KCAL } }] : []),

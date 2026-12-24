@@ -1,7 +1,7 @@
 """Turns the recipe library into the app's data file and pictures.
 Usage: python3 -I tools/recipes.py <recipes folder>   (needs Pillow; run it again when new pictures are ready)
 Writes src/data/library.json and public/meals/*.webp. Pictures marked "to be redone" are left out."""
-import json, os, re, sys
+import importlib.util, json, os, re, sys
 from PIL import Image
 
 src, app = sys.argv[1], os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -66,6 +66,10 @@ for im in load('images/manifest.json')['images']:
 for f in os.listdir(out):
     if not known.get(f[:-5], {}).get('pic'):
         os.remove(os.path.join(out, f))
-with open(os.path.join(app, 'src', 'data', 'library.json'), 'w', encoding='utf-8') as f:
-    f.write('{"meals":[\n' + ',\n'.join(json.dumps(x, ensure_ascii=False, separators=(',', ':')) for x in meals) + '\n],"shakes":[\n' + ',\n'.join(json.dumps(x, ensure_ascii=False, separators=(',', ':')) for x in shakes) + '\n]}\n')
+# our own recipes for diets and allergies the library has too few meals for
+spec = importlib.util.spec_from_file_location('more_meals', os.path.join(app, 'tools', 'more_meals.py'))
+extra = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(extra)
+m, s = extra.more()
+extra.write(meals + m, shakes + s)
 print(len(meals), 'meals,', len(shakes), 'shakes,', sum('pic' in x for x in known.values()), 'pictures')

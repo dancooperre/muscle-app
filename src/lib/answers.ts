@@ -13,7 +13,7 @@ export const SECTION: Record<string, string> = {
   goal: 'Training', level: 'Training', focus: 'Training', days: 'Training', available: 'Training', trainTimes: 'Training', warmMins: 'Training', workMins: 'Training', coolMins: 'Training', checkTimes: 'Training',
   active: 'Your sport', activities: 'Your sport', activityOther: 'Your sport', sport: 'Your sport',
   equipment: 'Equipment', plates: 'Equipment', dumbbells: 'Equipment', kettlebells: 'Equipment', injuries: 'Equipment',
-  appetite: 'Food', meals: 'Food', budget: 'Food', diet: 'Food', allergies: 'Food', allergyOther: 'Food', dislikes: 'Food',
+  appetite: 'Food', meals: 'Food', budget: 'Food', eats: 'Food', diet: 'Food', allergies: 'Food', allergyOther: 'Food', dislikes: 'Food',
   phone: 'Reminders', phoneOther: 'Reminders', calendar: 'Reminders', calendarOther: 'Reminders', remindMethods: 'Reminders', remindOther: 'Reminders', remindCount: 'Reminders',
 }
 export const sectionOf = (id: string) => SECTION[id] ?? 'Setup'

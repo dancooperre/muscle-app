@@ -1,6 +1,6 @@
 import { FOODS, type Food } from '../data/foods'
 import { dayOf, eaten, fiberTarget, PRODUCE_TARGET, type Had, type FoodState } from './food'
-import { safeLines, type Allergic } from './allergens'
+import { noMilk, safeLines, type Allergic } from './allergens'
 import { entryFor, STAPLES, suits } from './foods'
 import type { Profile } from './types'
 import { addDays, parseYmd, ymd } from './week'
@@ -86,7 +86,7 @@ export function dailyTip(f: FoodState, today: string, days: WeekDay[], p: Pick<P
   if (f.tipsOff || f.seen.tip === today) return undefined
   const past = days.filter((d) => d.date < today && d.logged), last3 = past.slice(-3)
   const run = (g: (d: WeekDay) => boolean) => last3.length === 3 && last3.every(g)
-  if (run((d) => d.had.protein < d.goal.protein * 0.8)) return { title: 'Protein was low 3 days in a row. Here are 3 quick fixes.', lines: safeLines([p.dairyFree || p.allergies?.includes('milk') ? 'Add a pea protein or soy milk shake.' : 'Add a tub of Greek yogurt.', 'Start with the protein on your plate.', 'Keep canned tuna, eggs or beans at home.', 'Cook extra chicken or lentils, so there is some for tomorrow.', 'Have your shake every day this week.'], p).slice(0, 3) }
+  if (run((d) => d.had.protein < d.goal.protein * 0.8)) return { title: 'Protein was low 3 days in a row. Here are 3 quick fixes.', lines: safeLines([noMilk(p) ? 'Add a pea protein or soy milk shake.' : 'Add a tub of Greek yogurt.', 'Start with the protein on your plate.', 'Keep canned tuna, eggs or beans at home.', 'Keep canned beans, lentils or tofu at home.', 'Cook extra chicken or lentils, so there is some for tomorrow.', 'Have your shake every day this week.'], p).slice(0, 3) }
   if (p.goal !== 'cut' && run((d) => d.had.kcal < d.goal.kcal * 0.85)) return { title: 'You have been a bit under your calories.', lines: safeLines(['Drink some of them: a shake takes less room than a meal.', 'Add a spoon of olive oil or peanut butter to food you already eat.', 'Add a spoon of olive oil to food you already eat.', p.appetite === 'small' ? 'Try five small meals instead of three big ones.' : 'Add one snack at the same time every day.'], p).filter((x, i, a) => !(x.startsWith('Add a spoon') && a[i - 1]?.startsWith('Add a spoon'))) }
   if (run((d) => d.had.produce < 3)) return { title: 'Fruit and vegetables were low 3 days in a row.', lines: safeLines(['Put a banana or berries in your shake.', 'Frozen vegetables count, and take 3 minutes.', 'Beans count too, and bring protein.', 'Add one more vegetable to dinner.'], p).slice(0, 3) }
   const y = days.find((d) => d.date === ymd(addDays(parseYmd(today), -1)))

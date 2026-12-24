@@ -114,7 +114,7 @@ export const SHAKES: Shake[] = [
   { id: 'hard', name: 'Hard gainer', best: 'Skinny build, struggles to gain', amounts: { 'whole-milk': 250, honey: 2, oats: 40, whey: 2, 'peanut-butter': 2, 'greek-yogurt': 150, 'olive-oil': 1, banana: 0.5 } },
   { id: 'full', name: "Can't eat more", best: 'Feels full fast', amounts: { 'whole-milk': 200, whey: 1, 'peanut-butter': 2, 'olive-oil': 2, honey: 2 } },
   { id: 'budget', name: 'Budget', best: 'No whey, low cost', amounts: { 'whole-milk': 500, oats: 80, 'peanut-butter': 2, banana: 1 } },
-  { id: 'dairy-free', name: 'Dairy-free', best: 'Lactose intolerant or vegan', amounts: { 'soy-milk': 300, 'pea-protein': 2, oats: 40, 'almond-butter': 2, banana: 1 } },
+  { id: 'dairy-free', name: 'Dairy-free', best: 'No milk, only plants', amounts: { 'soy-milk': 300, 'pea-protein': 2, oats: 40, 'almond-butter': 2, banana: 1 } },
   { id: 'bed', name: 'Before bed', best: 'Overnight protein', amounts: { 'whole-milk': 250, casein: 1, 'greek-yogurt': 200, 'peanut-butter': 1, cocoa: 1 } },
 ]
 export const shakeById = (id: string): Shake | undefined => SHAKES.find((s) => s.id === id)

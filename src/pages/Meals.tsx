@@ -4,7 +4,7 @@ import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { DishCard, DishGrid, DishSheet, useLibrary } from '../components/Dish'
 import { Button, Card, Chip, Field, IconButton, LinkButton, Screen, SectionTitle, inputCls } from '../components/ui'
 import { newId, toggleHidden, toggleLike } from '../lib/food'
-import { EFFORT, SIZE, ideaHelp, pickMeals, shakeFits, type Effort, type Filter, type Size } from '../lib/library'
+import { EFFORT, SIZE, ideaHelp, mealFor, pickMeals, shakeFor, type Effort, type Filter, type Size } from '../lib/library'
 import { shakeList, type ShakeItem } from '../lib/shakelist'
 import { useEat } from '../lib/useEat'
 import { warnAbout } from '../lib/ownfood'
@@ -36,7 +36,9 @@ function All({ p }: { p: Profile }) {
   const both = !f.size && !f.effort && (!!f.q?.trim() || !!f.liked)
   const drinks = useMemo(() => (shakes || both ? shakeList(p, food, lib?.shakes ?? [], best, { likes: f.liked ? likes : first, hidden }, f) : []), [shakes, both, p, food, lib, best, likes, first, hidden, f])
   const meals = shakes ? [] : list
-  const open = lib?.meals.find((m) => m.id === params.get('r')) ?? lib?.shakes.find((s) => s.id === params.get('r') && shakeFits(s, p))
+  const asked = lib?.meals.find((m) => m.id === params.get('r')), drink = lib?.shakes.find((s) => s.id === params.get('r'))
+  // the way this person can have it. A saved link to one that no longer fits still opens, with the warning on it
+  const open = asked ? mealFor(asked, p) ?? asked : drink && shakeFor(drink, p)
   // Back from the shake builder ends up at the shakes again
   const openShake = (x: ShakeItem) => { if (!x.recipe) nav('/meals?size=shake', { replace: true }); nav(x.recipe ? x.to : `${x.to}&back=1`) }
   const put = (x: Filter) => { setF((y) => ({ ...y, ...x })); setN(PAGE) }

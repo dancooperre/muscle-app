@@ -8,7 +8,7 @@ import { useStore } from '../store'
 import { Button, Card, LinkButton, Row } from './ui'
 
 /** Shown first. The rest is one tap away, so the check stays short. */
-const FIRST = ['goal', 'level', 'height', 'days', 'available', 'workMins', 'equipment', 'injuries', 'allergies', 'diet', 'dislikes']
+const FIRST = ['goal', 'level', 'height', 'days', 'available', 'workMins', 'equipment', 'injuries', 'allergies', 'eats', 'diet', 'dislikes']
 /** Once a year, on the first Sunday after the anniversary: their answers, and "Has anything changed?" */
 export default function YearlyCheck() {
   const nav = useNavigate()

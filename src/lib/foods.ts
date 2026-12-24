@@ -1,12 +1,12 @@
 import { AGES } from './rules'
 import { ALSO, FOODS, type Food, type FoodCat, type Nutri } from '../data/foods'
-import { safeFor } from './allergens'
+import { noMilk, safeFor } from './allergens'
 import type { FoodEntry } from './food'
 import { foodScore } from './foodScore'
 import { dislikesAny, isMinor } from './shakes'
 import type { Goal, Profile } from './types'
 
-type Eater = Partial<Pick<Profile, 'age' | 'dairyFree' | 'dislikes' | 'allergies' | 'allergyOther'>>
+type Eater = Partial<Pick<Profile, 'age' | 'dairyFree' | 'eats' | 'dislikes' | 'allergies' | 'allergyOther'>>
 export const byId = new Map(FOODS.map((f) => [f.id, f]))
 const lower = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 export const words = (s: string): string[] => lower(s).split(/[^a-z0-9%]+/).filter(Boolean)
@@ -67,7 +67,7 @@ const drink = (n: string) => FOODS.find((f) => f.name === n)!
 export function drinksFor(p: Eater): Food[] {
   const list = DRINK_NAMES.map(drink).filter((f) => suits(f, p))
   const soy = list.findIndex((f) => f.name.startsWith('Soy'))
-  if ((p.dairyFree || p.allergies?.includes('milk')) && soy > 0) list.splice(1, 0, ...list.splice(soy, 1))
+  if (noMilk(p) && soy > 0) list.splice(1, 0, ...list.splice(soy, 1))
   return canDrink(p) ? [...list, ...FOODS.filter((f) => f.cat === 'alcohol' && suits(f, p))] : list
 }
 

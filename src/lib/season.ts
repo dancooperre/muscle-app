@@ -1,6 +1,6 @@
 import type { SourceKey } from '../data/seasonsources'
 import { STAMINA, type Need } from '../data/sports'
-import { safeLines } from './allergens'
+import { safeFor, safeLines } from './allergens'
 import { bmiOf } from './plans'
 import { positionOf, type SportPick } from './sportplan'
 import type { Profile, Units } from './types'
@@ -93,6 +93,7 @@ export const NEED_CARD: Partial<Record<Need, Extra['id']>> = { speed: 'speed', p
 /** Eating for this part of the year. Numbers only for adults, and foods they are allergic to are left out. */
 export function foodFor(p: P, phase: Phase, hide: boolean): string[] {
   const kg = p.weightKg ?? 0, teen = (p.age ?? 0) < 18, g = (x: number) => Math.round((kg * x) / 10) * 10
+  const or = (a: string, b: string) => (safeFor(a, p) ? a : b)
   const lines = phase === 'in' ? [
     'Eat more on practice and game days than on rest days. Many players eat too little on exactly those days.',
     'Have a full meal 3 to 4 hours before a game. Choose foods you know, with plenty of carbs.',
@@ -104,7 +105,7 @@ export function foodFor(p: P, phase: Phase, hide: boolean): string[] {
     ...(p.goal === 'cut' ? ['Losing weight during a season costs energy and speed. Think about waiting until it is over.'] : []),
   ] : [
     'Eat 3 meals and 2 or 3 snacks, every day. Skipping breakfast makes it hard to grow.',
-    'Have protein at every meal.', 'Eggs, yogurt or milk at breakfast.', 'Chicken, fish, meat or beans at lunch and dinner.',
+    'Have protein at every meal.', or('Eggs, yogurt or milk at breakfast.', 'Tofu, soy yogurt or peanut butter at breakfast.'), or('Chicken, fish, meat or beans at lunch and dinner.', 'Beans, lentils, tofu or tempeh at lunch and dinner.'),
     phase === 'pre' ? 'Your running goes up now, so eat a little more on those days.' : 'You run less now, so the extra food can go to muscle.',
     ...(teen ? ['Food first: you do not need powders to grow.'] : []),
   ]

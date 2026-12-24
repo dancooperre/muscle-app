@@ -671,3 +671,17 @@ test('the health check comes before the first workout, and one tick means asking
   await page.goto('/#/safety')
   await expect(page.getByRole('heading', { name: 'Not medical advice' })).toBeVisible()
 })
+
+test('someone who eats vegan gets vegan shakes and meals after one tap', async ({ page }) => {
+  await open(page, '/eat', { profile: { ...person, allergies: [] } })
+  await expect(page.getByRole('heading', { name: 'How do you eat?' })).toBeVisible()
+  await page.getByRole('button', { name: 'Vegan', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'You eat vegan' })).toBeVisible()
+  await page.goto('/#/meals?size=regular')
+  const cards = page.getByRole('list').getByRole('listitem')
+  await expect(cards.first()).toBeVisible()
+  expect((await cards.allInnerTexts()).join(' ')).not.toMatch(/chicken|beef|turkey|salmon|cheese|yogurt/i)
+  await page.goto('/#/shake')
+  await expect(page.getByText('Soy milk', { exact: true }).first()).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+})

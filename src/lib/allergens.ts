@@ -1,3 +1,4 @@
+import { dietBlocks, hasDiet, isVegan } from './diet'
 import { isStopped } from './rules'
 import type { Profile } from './types'
 
@@ -27,7 +28,7 @@ export const ALLERGENS = {
 export type AllergenId = keyof typeof ALLERGENS
 export const ALLERGEN_IDS = Object.keys(ALLERGENS) as AllergenId[]
 
-export type Allergic = Partial<Pick<Profile, 'allergies' | 'allergyOther'>>
+export type Allergic = Partial<Pick<Profile, 'allergies' | 'allergyOther' | 'eats'>>
 
 type Rule = [RegExp, AllergenId[]]
 const W: AllergenId[] = ['wheat', 'gluten'], ASIAN: AllergenId[] = ['soy', 'wheat', 'gluten']
@@ -210,7 +211,12 @@ export function blockedBy(text: string, p: Allergic, tags: readonly string[] = [
   for (const t of readTyped(p.allergyOther)) if (t.words.some((w) => hasWords(list, w)) && !out.includes(t.text.toLowerCase()) && !t.ids.some((x) => out.includes(ALLERGENS[x].has))) out.push(t.text.toLowerCase())
   return [...new Set(out)]
 }
-export const safeFor = (text: string, p: Allergic, tags?: readonly string[]): boolean => !isStopped(text) && blockedBy(text, p, tags).length === 0
+/** Fine to suggest: no allergy, and it fits how they eat. */
+export const safeFor = (text: string, p: Allergic, tags?: readonly string[]): boolean => !isStopped(text) && blockedBy(text, p, tags).length === 0 && dietBlocks(text, p, tags).length === 0
+/** An allergy or a way of eating that leaves foods out. */
+export const picky = (p: Allergic): boolean => hasAllergy(p) || hasDiet(p)
+/** No milk in anything, whichever answer said so. */
+export const noMilk = (p: Allergic & { dairyFree?: boolean }): boolean => !!p.dairyFree || isVegan(p) || !!p.allergies?.includes('milk')
 /** Tips without the ones that name something they can not have. */
 export const safeLines = (lines: readonly string[], p: Allergic): string[] => lines.filter((x) => safeFor(x, p))
 export const listed = (xs: readonly string[]): string => (xs.length < 2 ? xs[0] ?? '' : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`)

@@ -59,7 +59,7 @@ export function DishSheet({ d, p, date, hide, onClose }: { d: AnyDish; p: Profil
     ? [['No dairy', meal.diet?.dairy.swaps ?? []], ['No meat', meal.diet?.veg.swaps ?? []], ['Vegan', meal.diet?.vegan.swaps ?? []]]
     : [['No dairy', shake!.dairyFree], ['Vegan', shake!.vegan]]) as [string, string[]][]
   // a swap that needs powder is left out under 18, and half a set of swaps would mislead
-  const shown = swaps.filter(([, l]) => l.length && swapsFor(l, p).length === l.length).filter(([, l], i, all) => !all.slice(0, i).some(([, m]) => m.join() === l.join()))
+  const shown = (d.swapped ? [] : swaps).filter(([, l]) => l.length && swapsFor(l, p).length === l.length).filter(([, l], i, all) => !all.slice(0, i).some(([, m]) => m.join() === l.join()))
   const tip = meal && goalTip(meal, p, hide)
   return (
     <Sheet title={d.name} onClose={onClose}>
@@ -70,6 +70,7 @@ export function DishSheet({ d, p, date, hide, onClose }: { d: AnyDish; p: Profil
         {shake?.creatine && <Badge>Creatine, optional</Badge>}{shake?.caffeine && <Badge>Has caffeine</Badge>}
       </div>
       {!hide && <p className="text-sm text-muted">For one serving. The numbers are estimates.</p>}
+      {d.swapped && <Card className="border-accent/60!"><h2 className="font-bold">Changed for you</h2><ul className="mt-1 list-disc space-y-1 pl-5 text-sm">{d.swapped.map((x) => <li key={x}>{x[0].toUpperCase() + x.slice(1)}</li>)}</ul><p className="mt-2 text-sm text-muted">Use these where the steps name the old one.{!hide && ' The numbers count them.'}</p></Card>}
       <Card>
         <div className="flex items-center justify-between gap-2"><h2 className="font-bold">Ingredients</h2>
           {d.items && <div className="flex items-center gap-1"><IconButton icon="minus" label="Fewer servings" disabled={times <= 0.5} onClick={() => setTimes(times <= 1 ? 0.5 : times - 1)} /><span aria-live="polite" className="text-sm font-semibold">{serves % 1 ? serves.toFixed(1) : serves} {serves === 1 ? 'serving' : 'servings'}</span><IconButton icon="plus" label="More servings" disabled={times >= 4} onClick={() => setTimes(times < 1 ? 1 : times + 1)} /></div>}

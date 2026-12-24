@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Navigate } from 'react-router-dom'
-import { AllergyAsk, AllergyInfo } from '../components/Allergy'
+import { AllergyAsk, AllergyInfo, EatsAsk, EatsInfo } from '../components/Allergy'
 import { safeLines } from '../lib/allergens'
 import EatAgain from '../components/EatAgain'
 import DayLine from '../components/DayLine'
@@ -64,6 +64,7 @@ function EatToday({ p }: { p: Profile }) {
       )}
       <DayLine p={p} />
       <AllergyAsk p={p} />
+      <EatsAsk p={p} />
       {!minor && <LinkButton to="/log" block icon="plus">Add one food or a drink</LinkButton>}
 
       <EatAgain p={p} date={date} hide={hide} />
@@ -117,6 +118,7 @@ function EatToday({ p }: { p: Profile }) {
         <Why>{pick.why}</Why>
       </Card>
 
+      <EatsInfo p={p} />
       <AllergyInfo p={p} />
       {minor && <TeenPowder p={p} />}
 

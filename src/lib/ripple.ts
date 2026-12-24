@@ -1,7 +1,8 @@
 import { likesText } from './traintimes'
 import { getExercise } from '../data/exercises'
 import { INGREDIENT_LIST, SHAKES, shakeById, type Amounts } from '../data/shakes'
-import { avoidText, blockedBy, hasAllergy, listed } from './allergens'
+import { dietBlocks, dietText, hasDiet } from './diet'
+import { avoidText, blockedBy, listed, picky, hasAllergy } from './allergens'
 import { weekDays, type PlanSource } from './daytarget'
 import { newId, type FoodState, type ShopItem } from './food'
 import { GOAL_LABEL } from './nutrition'
@@ -33,7 +34,7 @@ const KIT: (keyof Profile)[] = ['equipment', 'gear', 'injuries', ...LOADS]
 const TIMES: (keyof Profile)[] = ['warmupMins', 'workoutMins', 'cooldownMins']
 const DAYS: (keyof Profile)[] = ['daysPerWeek', 'availableDays', 'level', 'goal']
 const TRAINING: (keyof Profile)[] = [...KIT, ...TIMES, ...DAYS, 'focus', 'weightKg', 'sex', 'age', 'sport']
-const TASTE: (keyof Profile)[] = ['dairyFree', 'dislikes', 'allergies', 'allergyOther', 'age', 'teenPowder']
+const TASTE: (keyof Profile)[] = ['dairyFree', 'eats', 'dislikes', 'allergies', 'allergyOther', 'age', 'teenPowder']
 const PICKS: (keyof Profile)[] = [...TASTE, 'goal', 'appetite', 'budget', 'level']
 
 const known = (id: string) => { try { return !!getExercise(id) } catch { return false } }
@@ -60,11 +61,11 @@ function freshShopping(list: ShopItem[], before: P, after: P): ShopItem[] {
   })
 }
 
-const mayHarm = (x: { name: string; food?: string }, f: FoodState, p: P): string[] => { const r = f.recipes.find((y) => y.id === x.food); return blockedBy(r ? `${x.name} ; ${r.items.map((i) => i.name).join(' ; ')}` : x.name, p, f.products.find((y) => y.id === x.food)?.has) }
+const mayHarm = (x: { name: string; food?: string }, f: FoodState, p: P): string[] => { const r = f.recipes.find((y) => y.id === x.food); const text = r ? `${x.name} ; ${r.items.map((i) => i.name).join(' ; ')}` : x.name, has = f.products.find((y) => y.id === x.food)?.has; return [...blockedBy(text, p, has), ...dietBlocks(text, p, has)] }
 function freshFood(s: Saved, before: P, after: P, today: string): FoodState {
   let f = s.food
   if (touched(before, after, TASTE)) f = { ...f, shopping: freshShopping(f.shopping, before, after) }
-  if (touched(before, after, ['allergies', 'allergyOther']) && hasAllergy(after)) {
+  if (touched(before, after, ['allergies', 'allergyOther', 'eats']) && picky(after)) {
     // food planned for today or later that they can not have comes off the plan. What they ate stays.
     const planned = Object.fromEntries(Object.entries(f.planned).map(([d, l]) => [d, d < today ? l : l.filter((x) => !mayHarm(x, f, after).length)]).filter(([, l]) => l.length))
     if (!same(planned, f.planned)) f = { ...f, planned }
@@ -134,8 +135,9 @@ export function whatChanged(a: Saved & { profile: Profile }, b: Saved & { profil
   if (now && now !== phase(p)) out.push(`${PHASE[now].label}: ${now === 'in' ? 'your workouts are shorter now, at the same weight.' : 'your workouts are the full size again.'} Your days stay the same.`)
   const w = programWeek(b.programStart ?? key, key), sa = recommend(p, w, a.tuning?.stage?.id).id, sb = recommend(q, w, b.tuning?.stage?.id).id
   if (sa !== sb) out.push(`Your shake: ${shakeById(sb)!.name}.`)
-  if (touched(p, q, ['allergies', 'allergyOther'])) {
-    out.push(hasAllergy(q) ? `Shakes, meals and tips now leave out ${avoidText(q)}. Always check the label too.` : 'No allergies now, so all shakes, meals and tips are back.')
+  if (touched(p, q, ['eats'])) out.push(hasDiet(q) ? `Shakes, meals, snacks and tips now leave out ${dietText(q)}.` : 'Shakes, meals, snacks and tips now use every kind of food.')
+  if (touched(p, q, ['allergies', 'allergyOther'])) out.push(hasAllergy(q) ? `Shakes, meals and tips now leave out ${avoidText(q)}. Always check the label too.` : 'No allergies now, so all shakes, meals and tips are back.')
+  if (touched(p, q, ['allergies', 'allergyOther', 'eats'])) {
     const gone = Object.entries(a.food.planned).filter(([d]) => d >= today).flatMap(([, l]) => l.map((x) => x.name)).filter((n) => !Object.entries(b.food.planned).some(([d, l]) => d >= today && l.some((x) => x.name === n)))
     if (gone.length) out.push(`Taken off your food plan: ${listed([...new Set(gone)])}.`)
   }

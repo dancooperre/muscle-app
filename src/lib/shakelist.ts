@@ -2,7 +2,7 @@ import type { LibShake } from '../data/library'
 import { INGREDIENTS, type Amounts } from '../data/shakes'
 import type { FoodState } from './food'
 import { shakeToday } from './again'
-import { match, shakeFits, type Taste } from './library'
+import { match, shakeFor, type Taste } from './library'
 import { orderShakes, personalise, totals } from './shakes'
 import type { Profile } from './types'
 
@@ -24,7 +24,7 @@ export function shakeList(p: Profile, food: Pick<FoodState, 'favs'>, recipes: re
   const all: { item: ShakeItem; lines: string[] }[] = [
     ...food.favs.map((x) => mixed(x.id, x.name, 'Your shake', `/shake?my=${x.id}`, shakeToday(x, p))),
     ...orderShakes(p, best).map((s) => mixed(MIX + s.id, s.name, s.id === best ? 'Best for you' : s.best, `/shake?mix=${s.id}`, personalise(s.amounts, p).amounts)),
-    ...recipes.filter((s) => shakeFits(s, p)).map((s) => ({ item: { id: s.id, name: s.name, say: 'Shake recipe', to: `/meals?r=${s.id}`, kcal: s.kcal, protein: s.protein, recipe: s }, lines: s.items?.map((i) => i[0]) ?? s.lines ?? [] })),
+    ...recipes.flatMap((s) => shakeFor(s, p) ?? []).map((s) => ({ item: { id: s.id, name: s.name, say: 'Shake recipe', to: `/meals?r=${s.id}`, kcal: s.kcal, protein: s.protein, recipe: s }, lines: s.items?.map((i) => i[0]) ?? s.lines ?? [] })),
   ]
   const q = f.q?.trim()
   return all.flatMap(({ item, lines }, i) => {

@@ -63,6 +63,8 @@ export interface Profile {
   budget: 'low' | 'medium' | 'high'
   /** under 18: they use protein powder. Under 14 a parent said it is OK first. */
   teenPowder: boolean
+  /** how they eat. Never asked = undefined */
+  eats?: import('./diet').Eats
   dairyFree: boolean
   dislikes: string
   /** food allergies they ticked. Not there yet means we never asked, and [] means none. */

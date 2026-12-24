@@ -45,6 +45,7 @@ export function sanitizeProfile(raw: unknown): Obj {
   set('level', oneOf(raw.level, ['new', 'beginner', 'intermediate', 'advanced'] as const))
   set('focus', oneOf(raw.focus, ['upper', 'lower', 'both'] as const))
   set('appetite', oneOf(raw.appetite, ['small', 'normal', 'big'] as const))
+  set('eats', oneOf(raw.eats, ['all', 'fish', 'vegetarian', 'vegan'] as const))
   set('budget', oneOf(raw.budget, ['low', 'medium', 'high'] as const))
   set('phone', oneOf(raw.phone, ['iphone', 'android', 'other'] as const))
   set('calendar', oneOf(raw.calendar, ['google', 'apple', 'outlook', 'none', 'other'] as const))

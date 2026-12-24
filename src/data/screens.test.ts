@@ -20,7 +20,7 @@ describe('quiz screens', () => {
   it('groups the related questions', () => {
     expect(screenOf('age')?.members.map((m) => m.id)).toEqual(['age', 'name', 'units'])
     expect(screenOf('units')?.id).toBe('start')
-    expect(screenOf('diet')?.members.map((m) => m.id)).toEqual(['appetite', 'meals', 'budget', 'diet', 'dislikes'])
+    expect(screenOf('diet')?.members.map((m) => m.id)).toEqual(['appetite', 'meals', 'budget', 'eats', 'diet', 'dislikes'])
     expect(screenOf('calendar')?.members.map((m) => m.id)).toEqual(['phone', 'calendar'])
     expect(screenOf('remindCount')?.members.map((m) => m.id)).toEqual(['remindMethods', 'remindCount'])
   })

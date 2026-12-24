@@ -1,5 +1,5 @@
 import type { Food } from '../data/foods'
-import { ALLERGENS, blockedBy, fromTags, listed } from './allergens'
+import { ALLERGENS, blockedBy, fromTags, listed, safeFor } from './allergens'
 import { hasLiquor, isPowderName, warnFor } from './ownfood'
 import { capText } from './shakes'
 import type { Profile } from './types'
@@ -23,7 +23,7 @@ export function teenLook(f: Food, p: Partial<Profile>): TeenLook {
   ]
   if (isPowderName(f.name)) return { good, text: capText(p) }
   const text = good.includes('protein') ? 'Protein helps your muscles grow and recover after training.'
-    : good.includes('energy') ? 'It gives you energy to train and grow. Add milk, yogurt, eggs, meat or beans for the protein.'
+    : good.includes('energy') ? `It gives you energy to train and grow. Add ${safeFor('milk, yogurt, eggs, meat', p) ? 'milk, yogurt, eggs, meat or beans' : 'a protein food'} for the protein.`
       : good.length ? 'A good one to have next to your meals.' : 'Fine to enjoy. For training and growing, have a real meal or a snack with protein too.'
   return { good, text }
 }
