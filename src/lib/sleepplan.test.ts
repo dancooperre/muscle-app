@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { atTime } from './freetime'
 import { cleanPlanner } from './planner'
 import { buildSchedule } from './reminders'
-import { bedsByEvening, cleanNights, cleanStarts, comingNight, nightsFor, nightTip, steadyText, usualNeed, type NightAsk, type SleepStart } from './sleepplan'
+import { HIGH_START } from '../data/schooltimes'
+import { bedsByEvening, bellSearch, stillOn, timeProblem, typicalSchool, cleanNights, cleanStarts, comingNight, nightsFor, nightTip, steadyText, usualNeed, type NightAsk, type SleepStart } from './sleepplan'
 import { needFor } from './sleep'
 
 // 2026-12-21 is a Monday
@@ -36,6 +37,34 @@ describe('the sleep schedule', () => {
     const busy = make({ starts: [game, s({ days: [5], start: '06:00' })] })[5]
     expect(busy).toMatchObject({ bed: 0, wake: 300, hours: 5, short: true })
     expect(nightTip(busy)).toMatch(/nap/)
+  })
+  it('has school with sport before and after it, and a late game on one day', () => {
+    const l = make({ age: 15, wake: '08:30', starts: [s({ kind: 'school', start: '08:00', end: '15:00' }), s({ id: 'b', kind: 'sport', when: 'before', days: [0, 2], start: '06:30', end: '07:30' }), s({ id: 'c', kind: 'sport', when: 'after', days: [0, 1], start: '15:30', end: '18:00' }),
+      s({ id: 'd', kind: 'sport', when: 'game', days: [], date: WEEK[4], start: '19:30', end: '23:00' }), s({ id: 'e', kind: 'sport', when: 'game', days: [], date: WEEK[2], start: '20:00', end: '23:00' })] })
+    expect(l[0]).toMatchObject({ wake: 330, hours: 9, why: ['Before-school sport starts at 6:30 AM.'] })
+    expect(l[1]).toMatchObject({ wake: 420, hours: 9 })
+    // a game the evening before school: bed late, and school still sets the wake time
+    expect(l[3]).toMatchObject({ bed: 0, wake: 420, short: true, why: ['Game ends at 11 PM.', 'School starts at 8 AM.'] })
+    // a game on Friday: they sleep in on Saturday
+    expect(l[5]).toMatchObject({ bed: 0, wake: 555, short: false })
+    expect(l[6].late).toBeUndefined()
+    // going back to the normal bedtime needs no warning
+    expect(nightTip(l[6], l[5])).toBeUndefined()
+    expect(stillOn([s({ date: WEEK[2], days: [] }), s({})], WEEK[3])).toEqual([s({})])
+  })
+  it('leaves school out during a break', () => {
+    const l = make({ age: 15, wake: '08:30', starts: [s({ kind: 'school', start: '07:30', from: WEEK[2] })] })
+    expect(l.map((n) => n.wake)).toEqual([510, 510, 390, 390, 390, 510, 510])
+  })
+  it('helps with the school time without making one up', () => {
+    expect(Object.keys(HIGH_START)).toHaveLength(51)
+    expect(typicalSchool('Texas', 15)).toBe('08:05'); expect(typicalSchool('', 13)).toBe('08:10'); expect(typicalSchool('', 15)).toBeUndefined()
+    for (const k of Object.keys(HIGH_START)) expect(typicalSchool(k, 16), k).toMatch(/^0[789]:[0-5][05]$/)
+    expect(bellSearch(' Oak High & Co ')).toBe('https://www.google.com/search?q=Oak%20High%20%26%20Co%20bell%20schedule%20start%20time')
+    const school = s({ kind: 'school', start: '08:00', end: '15:00' })
+    expect(timeProblem({ kind: 'sport', when: 'before', start: '18:00' }, school)).toMatch(/AM and PM/)
+    expect(timeProblem({ kind: 'sport', when: 'after', start: '03:30' }, school)).toMatch(/AM and PM/)
+    expect(timeProblem({ kind: 'sport', when: 'before', start: '06:00' }, school)).toBeUndefined()
   })
   it('puts sleep after a night shift', () => {
     const l = make({ starts: [s({ days: [0, 1], start: '22:00', end: '06:00' })] })
@@ -72,6 +101,8 @@ describe('the sleep schedule', () => {
   it('uses saved nights when the calendar is not open, and keeps only good data', () => {
     expect(make({ kept: { [WEEK[1]]: { bed: -180, wake: 330 } } })[1]).toMatchObject({ bed: -180, wake: 330, hours: 8.5 })
     expect(cleanStarts([s({}), { ...s({}), start: '25:00' }, { ...s({}), days: [] }, { ...s({}), kind: 'x' }, null])).toEqual([s({})])
+    const game = s({ kind: 'sport', when: 'game', days: [], date: WEEK[1] }), school = s({ kind: 'school', from: WEEK[3], guess: true })
+    expect(cleanStarts([game, school])).toEqual([game, school])
     expect(cleanNights({ [WEEK[1]]: { bed: -180, wake: 330 }, x: { bed: 1, wake: 2 }, [WEEK[2]]: { bed: 300, wake: 200 } })).toEqual({ [WEEK[1]]: { bed: -180, wake: 330 } })
     expect(cleanPlanner({ starts: [s({})], nights: {} }).starts).toEqual([s({})])
     expect(cleanPlanner({})).not.toHaveProperty('starts')

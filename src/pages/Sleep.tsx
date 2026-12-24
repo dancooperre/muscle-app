@@ -52,7 +52,7 @@ function Schedule({ p }: { p: Profile }) {
         {reminded && off && <p className="mt-2 text-sm">Your reminders are off. Switch them on under More, then Reminders.</p>}
       </Card>
 
-      <SleepStarts minor={isMinor(p)} />
+      <SleepStarts age={p.age} />
 
       {cal.google && (
         <Card>

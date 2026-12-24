@@ -4,6 +4,7 @@
  */
 export interface Update { n: number; name: string; /** YYYY-MM-DD */ date: string; lines: string[] }
 export const UPDATES: Update[] = [
+  { n: 78, name: 'Before and After School', date: '2026-12-23', lines: ['Add practice before school, sports after school and late games, each with its own time.', 'A late game moves your bedtime, and lets you sleep in when the next morning is free.', 'Not sure when school starts? Search for it, or use the usual time in your state.'] },
   { n: 77, name: 'Your Sleep Schedule', date: '2026-12-23', lines: ['Add when work, school, practice or games start, and get a bedtime for every night.', 'Early mornings, late games and night shifts all count, and so does your own workout.', 'With Google Calendar, one tap finds your early and late days. Find it under Progress.'] },
   { n: 76, name: 'More Sleep Times', date: '2026-12-23', lines: ['Pick your wake time and your bedtime from a full list, under Progress, Your sleep.', 'Every bedtime shows how many hours of sleep it gives you. The best one is marked.', 'The daily check has every half hour from 3 to 12 hours.'] },
   { n: 75, name: 'Fix Any Workout', date: '2026-12-23', lines: ['Made a mistake? Change the exercise, sets, reps, weight or day of any workout you did.', 'Workouts you log yourself now count in your total for the week, on any day.', 'Find them all under Progress, My workouts. You can add a forgotten one there too.'] },
