@@ -37,6 +37,20 @@ describe('the streak', () => {
   it('an empty day and a day in the future do not count', () => {
     expect(streakOf({ ...src([D(3)]), food: { days: { [D(0)]: { meals: {}, log: [] }, [D(3)]: { meals: { lunch: meal }, log: [] } } } } as StreakSource, D(0)).now).toBe(0)
   })
+  it('nights, workouts and meals filled in for earlier days count for the day they were typed', () => {
+    const now = parseYmd(D(8)).getTime() + 12 * 3600_000, id = `${now.toString(36)}abcd`
+    const nights = Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map((n) => [D(n), { hours: 8, on: D(8) }]))
+    const logs = [{ id, date: D(0), lift: { what: 'Upper' } }] as never
+    const food = { days: { [D(7)]: { meals: { lunch: { ...meal, at: now } }, log: [] } } } as never
+    expect(streakOf(src([], { checks: nights, logs, food }), D(8))).toMatchObject({ now: 1, best: 1, today: true })
+  })
+  it('nights saved before we knew when they were typed do not count, and a daily check does', () => {
+    const checks = { [D(0)]: { hours: 8 }, [D(1)]: { bed: '22:00', up: '06:00', hours: 7.5 }, [D(2)]: { hours: 8, sleep: 'good' as const } }
+    expect(streakOf(src([], { checks }), D(2)).now).toBe(1)
+  })
+  it('nothing before the day they set up the app counts', () => {
+    expect(streakOf(src([D(0), D(1), D(2), D(3)], { planner: { since: D(2) } }), D(3))).toMatchObject({ now: 2, best: 2 })
+  })
   it('never blames anyone', () => {
     for (const s of [{ now: 0, best: 9 }, { now: 0, best: 0 }, { now: 4, best: 9, last: true }, { now: 1, best: 9, today: true }, { now: 4, best: 4 }]) expect(streakText({ today: false, last: false, ...s })).not.toMatch(/lost|broke|fail|miss|shame/i)
   })

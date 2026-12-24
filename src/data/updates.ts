@@ -4,6 +4,7 @@
  */
 export interface Update { n: number; name: string; /** YYYY-MM-DD */ date: string; lines: string[] }
 export const UPDATES: Update[] = [
+  { n: 98, name: 'Honest Streak', date: '2026-12-24', lines: ['Your streak now counts only days you used the app and logged something.', 'Sleep or workouts you fill in for earlier days no longer make it longer.', 'Your number may go down once. Nothing you logged is gone.'] },
   { n: 97, name: 'My Calendar', date: '2026-12-24', lines: ['Plan, My calendar: your events, workouts, meals and shopping in one place.', 'Add events or import a Google, Apple or Outlook file. We plan around them.', 'About 90 holidays with their own picture and color. Your other calendars never change.'] },
   { n: 96, name: 'Burpees and Nordics', date: '2026-12-24', lines: ['New in Exercises: burpees, Nordic curls and Bayesian cable curls, each with an animation.', 'Search for one, or add it to any workout yourself. The app never plans them for you.'] },
   { n: 95, name: 'Into the Pool', date: '2026-12-24', lines: ['Swimming has a real pool now: a dive off the block, then down the lane.', 'Push-up, side plank, ab wheel, cable crunch and pec deck animations are redone.', 'Hands lie flat, knees stay on the floor and the weight stack moves.'] },

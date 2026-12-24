@@ -22,7 +22,7 @@ export default function StreakRow({ days, today }: { days: DayPlan[]; today: str
             <span className="sr-only">{d.name}: {did ? 'done' : d.date > today ? 'still to come' : 'nothing logged'}</span>
           </li>) })}
       </ul>
-      <Why>A workout, a meal, a shake or the daily check makes a day count. Rest days never break your streak: it only starts over after 4 days in a row with nothing. Holidays you have off are not counted. A second workout on one day adds nothing, because muscle grows while you rest.</Why>
+      <Why>Only days you opened the app and logged something count: a workout, a meal, a shake or the daily check. Something you fill in later for an earlier day counts for the day you typed it. Rest days never break your streak: it only starts over after 4 days in a row with nothing. Holidays you have off are not counted. A second workout on one day adds nothing, because muscle grows while you rest.</Why>
     </div>
   )
 }

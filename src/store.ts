@@ -251,7 +251,11 @@ export const useStore = create<State>()(
       setWaist: (date, cm) => set((s) => (okDay(date) ? { waists: put(s.waists, date, cm) } : s)),
       setResults: (f) => set((s) => ({ results: f(s.results) })),
       setFullPlan: (fullPlan) => set({ fullPlan }),
-      setCheck: (date, c) => set((s) => ({ checks: { ...s.checks, [date]: c } })),
+      setCheck: (date, c) => set((s) => {
+        // the streak counts the day they typed it, not the night it is about
+        const was = s.checks[date], today = ymd(new Date()), on = was?.on ?? (!was || date === today ? today : undefined)
+        return { checks: { ...s.checks, [date]: { ...c, ...(on ? { on } : {}) } } }
+      }),
       setMeasure: (id, date, cm) => set((s) => ({ measures: { ...s.measures, [id]: put(s.measures[id] ?? {}, date, cm) } })),
       setTuning: (tuning, profile = {}) => set((s) => ({ ...changed(s, profile), tuning })),
       setHelp: (h) => set((s) => ({ help: { ...s.help, ...h } })),

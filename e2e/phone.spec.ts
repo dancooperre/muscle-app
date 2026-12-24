@@ -973,3 +973,17 @@ test('a calendar link: a wrong one, a good one, and new events by themselves', a
   await expect(page.getByText('Dinner with Alex')).toHaveCount(0)
 })
 })
+
+test('filling in sleep for earlier nights does not make the streak longer', async ({ page }) => {
+  await open(page, '/plan', ate(1))
+  await expect(page.getByText('1-day streak')).toBeVisible()
+  await page.goto('/#/progress')
+  const nights = page.getByRole('button', { name: /: not filled in$/ })
+  for (let i = 0; i < 3; i++) {
+    await nights.first().click()
+    await page.getByRole('button', { name: /^8( h|$)/ }).first().click()
+    await page.getByRole('button', { name: 'Done', exact: true }).click()
+  }
+  await page.goto('/#/plan')
+  await expect(page.getByText('2-day streak')).toBeVisible() // today, once
+})

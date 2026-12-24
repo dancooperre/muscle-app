@@ -1,25 +1,34 @@
 import { holidayOff, type HolidayPrefs } from './holidays'
-import { trainedDays } from './history'
+import { entries, type Entry } from './history'
 import type { DayCheck } from './daycheck'
 import type { FoodState } from './food'
 import type { SessionLog } from './session'
 import { addDays, parseYmd, ymd, type ActivityLog } from './week'
 
 /**
- * Days they showed up: a workout, a meal, a shake or the daily check. Rest days never break it, so it never asks anyone
+ * Days they really used the app: the day they entered a workout, a meal, a shake or the daily check. Something filled in
+ * later for an earlier day counts for the day they typed it, and nothing before their first day counts. Rest days never break it, so it never asks anyone
  * to train on a rest day, and a second workout on one day adds nothing. Weigh-ins do not count, on purpose.
  */
 /** This many days in a row with nothing at all, and it starts over. The longest gap in our plans is 3 rest days. */
 export const QUIET = 4
-export interface StreakSource { sessions: Record<string, SessionLog>; logs: readonly ActivityLog[]; food: Pick<FoodState, 'days'>; checks: Record<string, DayCheck>; planner: { holidays?: HolidayPrefs } }
+export interface StreakSource { sessions: Record<string, SessionLog>; logs: readonly ActivityLog[]; food: Pick<FoodState, 'days'>; checks: Record<string, DayCheck>; planner: { holidays?: HolidayPrefs; /** the day they set up the app */ since?: string } }
 export interface Streak { /** days they showed up without a long gap */ now: number; best: number; /** today is in it */ today: boolean; /** tomorrow is too late */ last: boolean }
 
 const next = (date: string, n = 1) => ymd(addDays(parseYmd(date), n))
+/** The day of a saved moment. Things without one (older data) keep the day they are for. */
+const FIRST = Date.UTC(2025, 0, 1), LAST = Date.UTC(2100, 0, 1)
+const dayAt = (at: number | undefined, date: string) => (at && at > FIRST && at < LAST ? ymd(new Date(at)) : date)
+/** The id of a logged workout starts with the moment it was typed in (`addLog`, ActivityLogCard). */
+const typedOn = (e: Entry) => dayAt(e.session ? e.session.startedAt : parseInt(e.log!.id.slice(0, 8), 36), e.date)
+/** Sleep can be filled in for the past 7 nights. Before `on` was saved, only how they felt proves they were here that day. */
+const checkedOn = (d: string, c: DayCheck) => (c.on && Object.keys(c).length > 1 ? c.on : c.sleep || c.sore ? d : undefined)
 export function activeDays(s: StreakSource): Set<string> {
-  const out = trainedDays(s)
-  for (const [d, x] of Object.entries(s.food.days)) if (x.log.length || Object.keys(x.meals).length) out.add(d)
-  for (const [d, c] of Object.entries(s.checks)) if (Object.keys(c).length) out.add(d)
-  return out
+  const out = new Set(entries(s).filter((e) => e.counts).map(typedOn))
+  for (const [d, x] of Object.entries(s.food.days)) for (const e of [...Object.values(x.meals), ...x.log]) out.add(dayAt(e.at, d))
+  for (const [d, c] of Object.entries(s.checks)) { const on = checkedOn(d, c); if (on) out.add(on) }
+  const since = s.planner.since
+  return since ? new Set([...out].filter((d) => d >= since)) : out
 }
 /** Days between two dates that had nothing on them. Holidays they have off are not counted. Stops at the limit. */
 function quietDays(after: string, before: string, h?: HolidayPrefs): number {
