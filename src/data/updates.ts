@@ -4,6 +4,7 @@
  */
 export interface Update { n: number; name: string; /** YYYY-MM-DD */ date: string; lines: string[] }
 export const UPDATES: Update[] = [
+  { n: 82, name: 'All New Animations', date: '2026-12-24', lines: ['Every exercise animation is new. Arms, shoulders and knees look and move more naturally.', 'Each step of a move now flows into the next one, so it is easier to follow.'] },
   { n: 81, name: 'Snacks and Desserts', date: '2026-12-24', lines: ['40 desserts to make, all with little added sugar. Many without milk, eggs, gluten or nuts.', 'Log any snack or dessert during the day with one tap. It counts with meals and shakes.', 'Good picks for you every day, and many more real pictures. Find it on the Eat tab.'] },
   { n: 80, name: 'Meals for Everyone', date: '2026-12-24', lines: ['Pick vegetarian, vegan or fish but no meat. Shakes, meals, snacks and tips follow it.', '60 new meals and 4 shakes for vegans, no milk, no gluten and many allergies.', 'Dairy-free recipes now show the real ingredients to buy, with the right numbers.'] },
   { n: 79, name: 'Safety First', date: '2026-12-23', lines: ['A short health check before your first workout. It says when to ask your doctor first.', 'The Dairy-free shake never gets milk in it now, also when you are under 18.', 'New page under More: Health, safety and terms. This app is not medical advice.'] },
