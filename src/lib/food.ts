@@ -14,7 +14,7 @@ import { cleanRecipe, type Recipe } from './recipe'
 
 /** What someone ate on one day. Ticking meals is the default, logging is optional. */
 export interface Eaten { kcal: number; protein: number; fiber?: number; /** servings of fruit and vegetables */ produce?: number; /** when a meal was ticked */ at?: number; /** what it was, when they logged the meal instead of ticking it */ what?: string }
-export interface FoodEntry extends Eaten { id: string; name: string; kind: 'shake' | 'food' | 'drink' | 'quick' | 'recipe'; at: number; /** which food, and how many grams, so it can be logged again */ food?: string; grams?: number; /** a shake with protein powder in it */ powder?: true | number }
+export interface FoodEntry extends Eaten { id: string; name: string; kind: 'shake' | 'food' | 'drink' | 'quick' | 'recipe'; at: number; /** which food, and how many grams, so it can be logged again */ food?: string; grams?: number; /** a shake with protein powder in it */ powder?: true | number; /** how many pieces of what, with the numbers for one, so the amount can be changed later */ piece?: { of: string; one: string; n: number; kcal: number; protein: number } }
 export interface FoodDay { /** ticked meals, with what each one stood for at the time */ meals: Record<string, Eaten>; log: FoodEntry[] }
 export interface ShopItem { id: string; name: string; amount?: number; unit?: AmountUnit; done?: boolean }
 /** A shake with a name. `last` holds what they really put in the last times, the newest first. */
@@ -195,9 +195,14 @@ const cleanEaten = (x: Obj): Eaten | undefined => {
 }
 const KINDS = ['shake', 'food', 'drink', 'quick', 'recipe'] as const
 const UNITS = ['ml', 'g', 'tbsp', 'tsp', 'scoop', 'piece']
+const cleanPiece = (v: unknown): FoodEntry['piece'] => {
+  if (!isObj(v)) return undefined
+  const of = text(v.of), one = text(v.one, 40), many = n(v.n, 10000), kcal = n(v.kcal, 20000), protein = n(v.protein, 2000)
+  return of && one && many && kcal !== undefined && protein !== undefined ? { of, one, n: many, kcal, protein } : undefined
+}
 const cleanEntry = (x: Obj): FoodEntry | undefined => {
   const e = cleanEaten(x), name = text(x.name), id = text(x.id, 40)
-  return e && name && id && KINDS.includes(x.kind as never) ? { ...e, id, name, kind: x.kind as FoodEntry['kind'], at: n(x.at, 1e14) ?? 0, ...(x.powder === true || n(x.powder, 100) ? { powder: x.powder as true | number } : {}), ...(text(x.food) ? { food: x.food as string } : {}), ...(n(x.grams, 10000) ? { grams: x.grams as number } : {}) } : undefined
+  return e && name && id && KINDS.includes(x.kind as never) ? { ...e, id, name, kind: x.kind as FoodEntry['kind'], at: n(x.at, 1e14) ?? 0, ...(x.powder === true || n(x.powder, 100) ? { powder: x.powder as true | number } : {}), ...(text(x.food) ? { food: x.food as string } : {}), ...(n(x.grams, 10000) ? { grams: x.grams as number } : {}), ...(cleanPiece(x.piece) ? { piece: cleanPiece(x.piece) } : {}) } : undefined
 }
 /** Keep every valid day and drop only what would break the screen. */
 export function cleanFood(v: unknown): FoodState {

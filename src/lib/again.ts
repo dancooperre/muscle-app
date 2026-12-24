@@ -4,6 +4,7 @@ import { addEntry, hadPowder, logFood, shakeEntry, type FavShake, remember, type
 import { byId, entryFor, suits } from './foods'
 import { withAmount } from './howmuch'
 import { drankShake, usualOf } from './myshakes'
+import { foodPiece, piecesText } from './pieces'
 import { recipeFood } from './recipe'
 import { capPowder, personalise, powderToday } from './shakes'
 import { teenLook } from './teenscan'
@@ -21,7 +22,8 @@ export function drinkAgain(f: FoodState, date: string, x: FavShake, p: Profile):
   return drankShake(addEntry(f, date, shakeEntry(x.name, powderToday(a, p, hadPowder(f, date)))), x.id, a)
 }
 /** Put a food on the day. Under 18 only the words are kept, with no numbers. */
-export function eatFood(f: FoodState, date: string, food: Food, grams: number, p: Pick<Profile, 'age'>, units: Units): FoodState {
+export function eatFood(f: FoodState, date: string, food: Food, grams: number, p: Pick<Profile, 'age'>, units: Units, /** they picked pieces: half a brownie */ byPiece = false): FoodState {
   if (p.age >= 18) return logFood(f, date, entryFor(food, grams))
-  return remember(addEntry(f, date, { name: withAmount(food, grams, f.measures[food.id], units), kind: 'food', kcal: 0, protein: 0 }), food.id, grams)
+  const x = foodPiece(food), n = grams / x.grams
+  return remember(addEntry(f, date, { name: byPiece || food.noSize ? `${food.name.slice(0, 40)}, ${piecesText(n, x.one)}` : withAmount(food, grams, f.measures[food.id], units), kind: 'food', kcal: 0, protein: 0, piece: { of: food.name, one: x.one, n, kcal: 0, protein: 0 } }), food.id, grams)
 }

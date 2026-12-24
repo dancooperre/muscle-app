@@ -11,8 +11,8 @@ export default function TabBar() {
     <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-bg/90 backdrop-blur-xl" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
       <ul className="mx-auto flex h-[var(--tab-h)] max-w-md md:max-w-3xl">
         {TABS.map((t) => (
-          <li key={t.to} className="min-w-0 flex-1">
-            <NavLink to={t.to} aria-current={UNDER[pathname] === t.to ? 'page' : undefined} className={({ isActive: at }) => { const isActive = at || UNDER[pathname] === t.to; return `relative flex h-full flex-col items-center justify-center gap-1 text-[min(.75rem,3.2vw)] font-semibold transition ${isActive ? 'text-accent' : 'text-muted'}` }}>
+          <li key={t.to} className="min-w-11 flex-auto">
+            <NavLink to={t.to} aria-current={UNDER[pathname] === t.to ? 'page' : undefined} className={({ isActive: at }) => { const isActive = at || UNDER[pathname] === t.to; return `relative flex h-full flex-col items-center justify-center gap-1 text-[min(.75rem,3vw)] font-semibold transition ${isActive ? 'text-accent' : 'text-muted'}` }}>
               {({ isActive: at }) => { const isActive = at || UNDER[pathname] === t.to; return (
                 <>
                   {isActive && <span aria-hidden className="absolute top-0 h-0.5 w-8 rounded-full bg-accent" />}

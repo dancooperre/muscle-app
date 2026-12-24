@@ -1,16 +1,18 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { libraryNow, loadLibrary, picOf, type Library, type LibShake, type Meal } from '../data/library'
 import { eatDish } from '../lib/bites'
+import { dishPiece } from '../lib/pieces'
 import { toast } from '../lib/toast'
 import { addShopping, toggleHidden, toggleLike } from '../lib/food'
 import { recipeMeasures } from '../lib/measure'
-import { EFFORT, containsText, effortOf, goalTip, itemText, qtyText, stepText, swapText, swapsFor, toShop } from '../lib/library'
+import { EFFORT, containsText, effortOf, goalTip, itemText, stepText, swapText, swapsFor, toShop } from '../lib/library'
 import type { Profile } from '../lib/types'
 import { useStore } from '../store'
 import { Sheet } from './food'
 import { AllergyNote } from './Allergy'
+import HowMany from './HowMany'
 import Icon from './Icon'
-import { Badge, Button, Card, Chip, IconButton, cx } from './ui'
+import { Badge, Button, Card, IconButton, cx } from './ui'
 
 /** The recipe library, loaded the first time a screen asks for it. */
 export function useLibrary(): Library | undefined {
@@ -55,8 +57,9 @@ export function DishSheet({ d, p, date, hide, onClose }: { d: AnyDish; p: Profil
   const { units, setFood } = useStore()
   const meal = isMeal(d) ? d : undefined, shake = isMeal(d) ? undefined : d
   const [times, setTimes] = useState(1)
-  const [msg, setMsg] = useState<string>(), [ate, setAte] = useState(1)
+  const [msg, setMsg] = useState<string>(), { one, per, makes } = dishPiece(d), [ate, setAte] = useState(per) // in pieces
   const serves = (meal?.serves ?? 1) * times
+  const line = (n: number) => `${Math.round((d.kcal * n) / per).toLocaleString()} kcal, ${Math.round((d.protein * n) / per)} g protein`
   const swaps: [string, string[]][] = (meal
     ? [['No dairy', meal.diet?.dairy.swaps ?? []], ['No meat', meal.diet?.veg.swaps ?? []], ['Vegan', meal.diet?.vegan.swaps ?? []]]
     : [['No dairy', shake!.dairyFree], ['Vegan', shake!.vegan]]) as [string, string[]][]
@@ -89,10 +92,9 @@ export function DishSheet({ d, p, date, hide, onClose }: { d: AnyDish; p: Profil
       </Card>}
       <p role="status" className="text-sm font-semibold empty:hidden">{msg}</p>
       <Card>
-        <p className="font-semibold" id="how-much">{shake ? 'Did you drink it?' : 'Did you eat it?'} How many servings?</p>
-        <div role="group" aria-labelledby="how-much" className="mt-2 flex flex-wrap gap-2">{[0.5, 1, 1.5, 2].map((x) => <Chip key={x} on={ate === x} onClick={() => setAte(x)}>{qtyText(x)}</Chip>)}</div>
-        {!hide && <p className="mt-2 text-sm text-muted">{Math.round(d.kcal * ate).toLocaleString()} kcal, {Math.round(d.protein * ate)} g protein</p>}
-        <Button block className="mt-3" icon="check" onClick={() => { setFood((f) => eatDish(f, date, d, ate, p)); toast(`${d.name} added to today.`); onClose() }}>{shake ? 'I drank this' : 'I ate this'}</Button>
+        <HowMany label={shake ? 'How much did you drink?' : 'How much did you eat?'} n={ate} one={one} onChange={setAte} total={hide ? undefined : line(ate)}
+          about={`One whole ${one}${hide ? '' : ` is about ${line(1)}`}${makes > 1 ? `${hide ? ' is' : ', and'} ${hide ? '1 of the' : 'the recipe makes'} ${makes}${hide ? ' the recipe makes' : ''}` : hide ? ' is what the recipe makes' : ''}.`} />
+        <Button block className="mt-3" icon="check" onClick={() => { setFood((f) => eatDish(f, date, d, ate / per, p)); toast(`${d.name} added to today.`); onClose() }}>{shake ? 'I drank this' : 'I ate this'}</Button>
       </Card>
       <div className="grid gap-2">
         <Button block variant="secondary" onClick={() => { setFood((f) => addShopping(f, toShop(d, times))); setMsg('The ingredients are on your shopping list.') }}>Add to shopping list</Button>

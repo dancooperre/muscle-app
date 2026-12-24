@@ -3,6 +3,7 @@ import { ALSO, FOODS, type Food, type FoodCat, type Nutri } from '../data/foods'
 import { noMilk, safeFor } from './allergens'
 import type { FoodEntry } from './food'
 import { foodScore } from './foodScore'
+import { foodPiece } from './pieces'
 import { dislikesAny, isMinor } from './shakes'
 import type { Goal, Profile } from './types'
 
@@ -50,9 +51,10 @@ export function searchFoods(q: string, p: Eater, extra: Food[] = [], max = 30): 
 const scale = (n: number, g: number) => (n * g) / 100
 /** Servings of fruit and vegetables: 80 g, or 30 g when dried. */
 export const produceIn = (f: Pick<Food, 'cat' | 'whole' | 'per'>, g: number): number => (f.whole && ['fruit', 'veg', 'beans'].includes(f.cat) ? g / (f.cat === 'fruit' && f.per.kcal > 200 ? 30 : 80) : 0)
+const entryPiece = (f: Food, grams: number): FoodEntry['piece'] => { const p = foodPiece(f); return { of: f.name, one: p.one, n: grams / p.grams, kcal: scale(f.per.kcal, p.grams), protein: scale(f.per.protein, p.grams) } }
 export const entryFor = (f: Food, grams = f.grams): Omit<FoodEntry, 'id' | 'at'> => ({
   name: f.name, kind: f.plants !== undefined ? 'recipe' : f.cat === 'drink' || f.cat === 'alcohol' ? 'drink' : 'food', food: f.id, grams,
-  kcal: Math.round(scale(f.per.kcal, grams)), protein: Math.round(scale(f.per.protein, grams)), fiber: scale(f.per.fiber ?? 0, grams), produce: f.plants !== undefined ? (f.plants * grams) / f.grams : produceIn(f, grams),
+  kcal: Math.round(scale(f.per.kcal, grams)), protein: Math.round(scale(f.per.protein, grams)), fiber: scale(f.per.fiber ?? 0, grams), produce: f.plants !== undefined ? (f.plants * grams) / f.grams : produceIn(f, grams), piece: entryPiece(f, grams),
 })
 /** "2 slices", "1.5 × 1 cup": the usual portion times something. */
 export const portionText = (f: Food, grams: number): string => {
@@ -125,7 +127,7 @@ export function cleanUserFood(v: unknown): Food | undefined {
   return {
     id: v.id.slice(0, 60), name: v.name.slice(0, 80), cat: CATS.includes(v.cat as FoodCat) ? (v.cat as FoodCat) : 'meal', portion: typeof v.portion === 'string' && v.portion ? v.portion.slice(0, 40) : '1 portion', grams, per,
     ...(v.whole === true ? { whole: true } : {}), ...(v.goodFat === true ? { goodFat: true } : {}), ...(v.milky === true ? { milky: true } : {}), ...(typeof v.kind === 'string' ? { kind: v.kind.slice(0, 20) } : {}),
-    ...(typeof v.code === 'string' && /^\d{8,14}$/.test(v.code) ? { code: v.code } : {}), ...(v.off === true ? { off: true } : {}), ...(num(v.at, 1e14) !== undefined ? { at: v.at as number } : {}), ...(num(v.pack, 1e5) !== undefined ? { pack: v.pack as number } : {}), ...(v.fixed === true ? { fixed: true } : {}),
+    ...(typeof v.code === 'string' && /^\d{8,14}$/.test(v.code) ? { code: v.code } : {}), ...(v.off === true ? { off: true } : {}), ...(num(v.at, 1e14) !== undefined ? { at: v.at as number } : {}), ...(num(v.pack, 1e5) !== undefined ? { pack: v.pack as number } : {}), ...(v.fixed === true ? { fixed: true } : {}), ...(v.noSize === true ? { noSize: true as const } : {}), ...(v.noKcal === true ? { noKcal: true as const } : {}),
     ...(Array.isArray(v.has) ? { has: v.has.filter((x): x is string => typeof x === 'string').slice(0, 40).map((x) => x.slice(0, 40)) } : {}),
   }
 }

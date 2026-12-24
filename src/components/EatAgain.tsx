@@ -63,6 +63,6 @@ function Again({ title, rows }: { title: string; rows: ReactNode[] }) {
   )
 }
 
-export function Plus({ label, n, onClick }: { label: string; n?: number; onClick: () => void }) {
-  return <button aria-label={label} onClick={onClick} className={cx('flex size-11 shrink-0 items-center justify-center rounded-full border transition active:scale-95', n ? 'border-accent bg-accent text-accent-ink' : 'border-line bg-surface2')}>{n ? <span className="flex items-center text-sm font-bold"><Icon name="check" size={16} />{n > 1 && n}</span> : <Icon name="plus" size={20} />}</button>
+export function Plus({ label, n, open, onClick }: { label: string; n?: number; /** it opens a question under it */ open?: boolean; onClick: () => void }) {
+  return <button aria-label={label} aria-expanded={open} onClick={onClick} className={cx('flex size-11 shrink-0 items-center justify-center rounded-full border transition active:scale-95', n ? 'border-accent bg-accent text-accent-ink' : 'border-line bg-surface2')}>{n ? <span className="flex items-center text-sm font-bold"><Icon name="check" size={16} />{n > 1 && n}</span> : <Icon name="plus" size={20} />}</button>
 }

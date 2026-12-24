@@ -5,6 +5,7 @@ import { safeLines } from '../lib/allergens'
 import EatAgain from '../components/EatAgain'
 import DayLine from '../components/DayLine'
 import Icon from '../components/Icon'
+import Logged from '../components/Logged'
 import FoodSheet from '../components/FoodSheet'
 import TeenPowder from '../components/TeenPowder'
 import { FuelRing } from '../components/food'
@@ -12,7 +13,7 @@ import { Badge, Button, Card, LinkButton, ProgressBar, Screen, SectionTitle, Why
 import type { Food } from '../data/foods'
 import MealIdeas from '../components/MealIdeas'
 import { SMALL_APPETITE_TIPS } from '../data/meals'
-import { addEntry, eatPlanned, hadPowder, removeEntry, shakeEntry, toggleMeal, type FoodEntry } from '../lib/food'
+import { addEntry, eatPlanned, hadPowder, removeEntry, shakeEntry, toggleMeal } from '../lib/food'
 import { extrasOf, sumOf } from '../lib/bites'
 import { teenIdeas } from '../lib/foods'
 import { onTarget } from '../lib/fuel'
@@ -99,7 +100,7 @@ function EatToday({ p }: { p: Profile }) {
             })}
             <li><Tick on={shakes.length > 0} title={`Shake: ${shakes[0]?.name ?? shake.name}`} note={hide ? undefined : `${(shakes[0]?.kcal ?? Math.round(shake.totals.kcal)).toLocaleString()} kcal, ${shakes[0]?.protein ?? Math.round(shake.totals.protein)} g protein`}
               onClick={() => (shakes.length ? setFood((f) => removeEntry(f, date, shakes[0].id)) : drink())} /></li>
-            {shakes.slice(1).map((x) => <Extra key={x.id} x={x} hide={hide} onRemove={() => setFood((f) => removeEntry(f, date, x.id))} />)}
+            {shakes.slice(1).map((x) => <Logged key={x.id} x={x} date={date} hide={hide} />)}
           </ul>
         </Card>
       </div>
@@ -109,7 +110,7 @@ function EatToday({ p }: { p: Profile }) {
           <SectionTitle>Snacks, desserts and extras</SectionTitle>
           <Card className="py-2!">
             {!hide && <p className="pt-2 text-sm font-semibold">Together {extras.kcal.toLocaleString()} kcal and {extras.protein} g protein, counted in today.</p>}
-            <ul className="divide-y divide-line">{others.map((x) => <Extra key={x.id} x={x} hide={hide} onRemove={() => setFood((f) => removeEntry(f, date, x.id))} />)}</ul>
+            <ul className="divide-y divide-line">{others.map((x) => <Logged key={x.id} x={x} date={date} hide={hide} />)}</ul>
           </Card>
         </div>
       )}
@@ -171,14 +172,6 @@ function Bar({ label, value, max, unit }: { label: string; value: number; max: n
   return <div><p className="mb-1 flex justify-between text-sm"><span className="font-semibold">{label}</span><span className="tabular-nums text-muted">{Math.round(value).toLocaleString()} of {max.toLocaleString()} {unit}</span></p><ProgressBar value={Math.min(max, Math.round(value))} max={max} label={label} /></div>
 }
 /** Something they had besides the meals and the shake. */
-function Extra({ x, hide, onRemove }: { x: FoodEntry; hide: boolean; onRemove: () => void }) {
-  return (
-    <li className="flex items-center gap-3 py-2">
-      <p className="min-w-0 flex-1 break-words font-semibold">{x.name}{!hide && <span className="block text-sm font-normal text-muted">{x.kcal.toLocaleString()} kcal, {x.protein} g protein</span>}</p>
-      <button aria-label={`Remove ${x.name}`} className="flex size-11 shrink-0 items-center justify-center text-muted" onClick={onRemove}><Icon name="x" size={18} /></button>
-    </li>
-  )
-}
 /** A meal they logged themselves: it is done, and it shows what it was. */
 function Had({ title, what, note, onRemove }: { title: string; what: string; note?: string; onRemove: () => void }) {
   return (

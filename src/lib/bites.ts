@@ -5,6 +5,7 @@ import type { FoodDay, FoodEntry, FoodState } from './food'
 import { addEntry } from './food'
 import { produceIn, suits } from './foods'
 import { sizeOf } from './library'
+import { dishPiece, pieceName } from './pieces'
 import { matchFood } from './recipe'
 import { isMinor } from './shakes'
 import type { Profile } from './types'
@@ -40,13 +41,12 @@ export function plantsIn(d: Pick<Meal, 'items'> & { serves?: number }): { fiber:
   const s = d.serves ?? 1
   return { fiber: Math.round((fiber / s) * 10) / 10, produce: Math.round((produce / s) * 10) / 10 }
 }
-const HALF: Record<string, string> = { '0.5': 'half a serving', '1.5': '1½ servings' }
 /** Put a recipe on the day. Under 18 only the words are kept, with no numbers. */
 export function eatDish(f: FoodState, date: string, d: Meal | LibShake, servings: number, p: Pick<Profile, 'age'>): FoodState {
-  const meal = 'mins' in d, name = `${d.name}${servings === 1 ? '' : `, ${HALF[servings] ?? `${servings} servings`}`}`.slice(0, 80), kind = meal ? 'recipe' as const : 'shake' as const
-  if (p.age < 18) return addEntry(f, date, { name, kind, kcal: 0, protein: 0 })
+  const meal = 'mins' in d, { one, per } = dishPiece(d), count = Math.round(servings * per * 100) / 100, name = pieceName(d.name, count, one, per), kind = meal ? 'recipe' as const : 'shake' as const
+  if (p.age < 18) return addEntry(f, date, { name, kind, kcal: 0, protein: 0, piece: { of: d.name, one, n: count, kcal: 0, protein: 0 } })
   const more = plantsIn(d)
-  return addEntry(f, date, { name, kind, kcal: Math.round(d.kcal * servings), protein: Math.round(d.protein * servings), fiber: more.fiber * servings, produce: more.produce * servings, ...(!meal && d.powder ? { powder: servings === 1 ? true as const : servings } : {}) })
+  return addEntry(f, date, { name, kind, kcal: Math.round(d.kcal * servings), protein: Math.round(d.protein * servings), fiber: more.fiber * servings, produce: more.produce * servings, piece: { of: d.name, one, n: count, kcal: d.kcal / per, protein: d.protein / per }, ...(!meal && d.powder ? { powder: servings === 1 ? true as const : servings } : {}) })
 }
 
 export interface GoodPick { m: Meal; why: string }

@@ -5,6 +5,7 @@ export const TABS: { to: string; label: string; icon: IconName }[] = [
   { to: '/plan', label: 'Plan', icon: 'plan' },
   { to: '/workout', label: 'Workout', icon: 'workout' },
   { to: '/exercises', label: 'Exercises', icon: 'list' },
+  { to: '/maxes', label: 'Maxes', icon: 'trophy' },
   { to: '/eat', label: 'Eat', icon: 'eat' },
   { to: '/progress', label: 'Progress', icon: 'progress' },
   { to: '/more', label: 'More', icon: 'more' },

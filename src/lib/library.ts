@@ -4,6 +4,7 @@ import { namedIn, picky, safeFor } from './allergens'
 import { animalIn, dietBlocks, isVegan } from './diet'
 import { matchFood } from './recipe'
 import { stemWord, words } from './foods'
+import { qtyText } from './plain'
 import { dislikesAny, isMinor } from './shakes'
 import type { Profile, Units } from './types'
 import { fmtAmount } from './units'
@@ -164,13 +165,7 @@ export function mealsOfTheDay(sorted: readonly Meal[], day: number, n = 4): Meal
 }
 
 // ---- words on screen -------------------------------------------------------------------------------------------
-const FRACTIONS: [number, string][] = [[0.125, '⅛'], [0.25, '¼'], [1 / 3, '⅓'], [0.375, '⅜'], [0.5, '½'], [0.625, '⅝'], [2 / 3, '⅔'], [0.75, '¾'], [0.875, '⅞']]
-export function qtyText(n: number): string {
-  const whole = Math.floor(n + 0.02), rest = n - whole
-  if (rest < 0.03) return String(whole)
-  const f = FRACTIONS.find(([v]) => Math.abs(v - rest) < 0.03)
-  return f ? `${whole || ''}${f[1]}` : String(Math.round(n * 10) / 10)
-}
+export { qtyText }
 /** "bananas, sliced" becomes "banana, sliced" when there is only one. */
 const oneOf = (what: string) => what.replace(/^([^,(]*?)(tomato|potato)es\b/, '$1$2').replace(/\bleaves\b/, 'leaf').replace(/^([^,(]*?\w[^s\W])s(?=$|[,(])/, '$1')
 /** "crumbled feta → leave out" in plain words. */

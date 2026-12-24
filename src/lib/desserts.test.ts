@@ -74,7 +74,7 @@ describe('what they ate counts for the day', () => {
     expect(extrasOf(day)).toHaveLength(2)
     expect(sumOf(extrasOf(day)).kcal).toBe(Math.round(pie.kcal * 1.5) + cook)
     expect(eaten(day).kcal).toBe(Math.round(pie.kcal * 1.5) + cook)
-    expect(day.log[0].name).toBe('Lime pie jars, 1½ servings')
+    expect(day.log[0].name).toBe('Lime pie jars, 1½ jars')
   })
   it('counts the fruit in it', () => {
     const crisp = ours.find((m) => m.id === 'd018')!, x = plantsIn(crisp)
@@ -83,7 +83,7 @@ describe('what they ate counts for the day', () => {
   })
   it('keeps only the words under 18', () => {
     const x = dayOf(eatDish(EMPTY_FOOD, DAY, pie, 2, P({ age: 15 })), DAY).log[0]
-    expect(x).toMatchObject({ name: 'Lime pie jars, 2 servings', kcal: 0, protein: 0 }); expect(x.fiber).toBeUndefined()
+    expect(x).toMatchObject({ name: 'Lime pie jars, 2 jars', kcal: 0, protein: 0 }); expect(x.fiber).toBeUndefined()
   })
   it('a recipe shake is a shake, and its powder counts', () => {
     const s = shakes.find((y) => y.powder)!, x = dayOf(eatDish(EMPTY_FOOD, DAY, s, 2, P({})), DAY)

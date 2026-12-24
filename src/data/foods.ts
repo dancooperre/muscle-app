@@ -29,6 +29,10 @@ export interface Food {
   at?: number
   /** allergens the label names, as Open Food Facts writes them. An empty list means the label was not entered. */
   has?: string[]
+  /** typed in without a label: the grams are only a stand-in for one piece, so no weight is ever shown */
+  noSize?: true
+  /** nobody knows the calories, so it says so and counts nothing */
+  noKcal?: true
   /** grams in the whole package */
   pack?: number
   /** the user corrected the numbers, so a new lookup never replaces them */

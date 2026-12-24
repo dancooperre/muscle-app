@@ -4,6 +4,7 @@
  */
 export interface Update { n: number; name: string; /** YYYY-MM-DD */ date: string; lines: string[] }
 export const UPDATES: Update[] = [
+  { n: 84, name: 'Half a Brownie', date: '2026-12-24', lines: ['Say how much of a snack or dessert you had: a quarter, half, one whole or more.', 'Not on the list? Tap Add something else. Logged too much? Tap minus or the X.', 'Maxes now has its own tab in the bar at the bottom.'] },
   { n: 83, name: 'Power Cleans', date: '2026-12-24', lines: ['Power clean, hang clean, power snatch and clean and jerk are in, each with its own max.', 'Machines and bands no longer have a max. Use the most weight you can do for the reps.', 'The new lifts are in Exercises. Add them to any workout yourself.'] },
   { n: 82, name: 'All New Animations', date: '2026-12-24', lines: ['Every exercise animation is new. Arms, shoulders and knees look and move more naturally.', 'Each step of a move now flows into the next one, so it is easier to follow.'] },
   { n: 81, name: 'Snacks and Desserts', date: '2026-12-24', lines: ['40 desserts to make, all with little added sugar. Many without milk, eggs, gluten or nuts.', 'Log any snack or dessert during the day with one tap. It counts with meals and shakes.', 'Good picks for you every day, and many more real pictures. Find it on the Eat tab.'] },

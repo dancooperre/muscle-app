@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import Icon from '../components/Icon'
 import { Day } from '../components/QuickAdd'
-import { Button, Card, Field, IconButton, LinkButton, Screen, SectionTitle, inputCls } from '../components/ui'
+import { Button, Card, Field, IconButton, Screen, SectionTitle, inputCls } from '../components/ui'
 import type { Exercise } from '../data/exercises'
 import { countText } from '../data/mainlifts'
 import { loadableFor } from '../lib/loading'
@@ -47,7 +47,7 @@ export default function Maxes() {
     })}</ul></Card>
   )
   return (
-    <Screen title="Maxes" subtitle="The heaviest weight you lifted once with clean form." action={<LinkButton to="/progress" size="sm" icon="back">Progress</LinkButton>}>
+    <Screen title="Maxes" subtitle="The heaviest weight you lifted once with clean form.">
       <p className="text-sm">{have.length ? 'Lifted more? Tap the lift and type your new max.' : 'Know some of your maxes? Tap a lift and type it in. Skip the ones you do not know.'}</p>
       {have.length > 0 && <section><SectionTitle>Your maxes</SectionTitle>{list(have)}</section>}
       {none.length > 0 && <section><SectionTitle>{have.length ? 'No max yet' : 'Main lifts'}</SectionTitle>{list(none)}</section>}

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Food } from '../data/foods'
 import { foodScore, noScoreWhy, type Label } from '../lib/foodScore'
 import { isLiquid, portionText } from '../lib/foods'
+import { foodPiece, piecesText } from '../lib/pieces'
 import type { Goal, Units } from '../lib/types'
 import { fmtAmount } from '../lib/units'
 import { FoodAllergy } from './Allergy'
@@ -15,8 +16,8 @@ export function ScoreBadge({ food, goal, hide }: { food: Food; goal: Goal; hide?
   return s ? <span className={cx('inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold tabular-nums', TONE[s.label])}>{!hide && <span>{s.score}</span>}{s.label}</span> : null
 }
 export const scoreWhy = (f: Food, goal: Goal): string => foodScore(f, goal)?.why ?? noScoreWhy(f)
-export const amountOf = (f: Food, grams: number, u: Units): string => { const p = portionText(f, grams), a = fmtAmount(grams, isLiquid(f) ? 'ml' : 'g', u); return p && p !== '100 g' ? `${p} (${a})` : a }
-export const kcalLine = (f: Food, grams: number): string => `${Math.round((f.per.kcal * grams) / 100).toLocaleString()} kcal, ${Math.round((f.per.protein * grams) / 100)} g protein`
+export const amountOf = (f: Food, grams: number, u: Units): string => { if (f.noSize) return piecesText(grams / foodPiece(f).grams, foodPiece(f).one); const p = portionText(f, grams), a = fmtAmount(grams, isLiquid(f) ? 'ml' : 'g', u); return p && p !== '100 g' ? `${p} (${a})` : a }
+export const kcalLine = (f: Food, grams: number): string => f.noKcal ? 'not counted, we do not know the calories' : `${Math.round((f.per.kcal * grams) / 100).toLocaleString()} kcal, ${Math.round((f.per.protein * grams) / 100)} g protein`
 
 /** One food: tap the name for details, tap + to add the usual portion and stay on the list. */
 export function FoodRow({ food, grams, units, goal, hide, onOpen, onAdd, added }: { food: Food; grams: number; units: Units; goal: Goal; hide?: boolean; onOpen: () => void; onAdd: () => void; added?: number }) {

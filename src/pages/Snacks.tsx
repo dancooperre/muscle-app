@@ -4,16 +4,17 @@ import { FoodAllergy } from '../components/Allergy'
 import { DishCard, DishGrid, DishSheet, useLibrary } from '../components/Dish'
 import { Plus } from '../components/EatAgain'
 import FoodSheet from '../components/FoodSheet'
-import Icon from '../components/Icon'
 import { ScanSheet } from '../components/ScanFood'
 import TeenFood from '../components/TeenFood'
+import { FoodPieces } from '../components/HowMany'
+import Logged from '../components/Logged'
+import SomethingElse from '../components/SomethingElse'
 import { amountOf, kcalLine, useAdded } from '../components/food'
 import { Button, Card, LinkButton, Screen, SectionTitle, Segmented, Why, inputCls } from '../components/ui'
 import type { Food } from '../data/foods'
 import { againFoods, eatFood } from '../lib/again'
 import { BITES, extrasOf, goodBites, grabList, sumOf, type Bite } from '../lib/bites'
 import { standing } from '../lib/dayline'
-import { removeEntry } from '../lib/food'
 import { isLiquid, searchFoods, suits } from '../lib/foods'
 import { mealFor, pickMeals, sizeOf } from '../lib/library'
 import { recipeFood } from '../lib/recipe'
@@ -38,6 +39,7 @@ function All({ p }: { p: Profile }) {
   const want = params.get('kind'), kind: Bite = isBite(want) ? want : 'all'
   const [q, setQ] = useState(''), [n, setN] = useState(PAGE), [every, setEvery] = useState(false)
   const [open, setOpen] = useState<Food>(), [scan, setScan] = useState(false)
+  const [ask, setAsk] = useState<{ id: string; grams: number }>(), [other, setElse] = useState(false) // which one asks how much
   const { added, bump } = useAdded()
   const { likes, hidden, ideas } = food
   const [first] = useState(likes) // a new star does not shuffle the cards while they look
@@ -50,9 +52,11 @@ function All({ p }: { p: Profile }) {
   const okay = (f: Food) => suits(f, p) && !(minor && teenLook(f, p).stop)
   const own = [...food.recipes.map(recipeFood), ...food.products]
   const [before] = useState(() => againFoods(food, p).filter((f) => !isLiquid(f)).map((f) => f.id)) // what they had before comes first
-  const grab = find ? searchFoods(find, p, own, 12).filter((f) => !minor || okay(f)) : grabList(kind, p).filter(okay).map((f, i) => ({ f, i, had: before.indexOf(f.id) })).sort((a, b) => (a.had < 0 ? 999 : a.had) - (b.had < 0 ? 999 : b.had) || a.i - b.i).map((x) => x.f)
+  const theirs = food.products.filter((f) => before.includes(f.id) && (kind === 'all' ? f.cat === 'snack' || f.cat === 'sweet' : f.cat === (kind === 'dessert' ? 'sweet' : 'snack')))
+  const grab = find ? searchFoods(find, p, own, 12).filter((f) => !minor || okay(f)) : [...theirs, ...grabList(kind, p)].filter(okay).map((f, i) => ({ f, i, had: before.indexOf(f.id) })).sort((a, b) => (a.had < 0 ? 999 : a.had) - (b.had < 0 ? 999 : b.had) || a.i - b.i).map((x) => x.f)
   const grams = (f: Food) => food.usual[f.id] ?? f.grams
-  const add = (f: Food) => { setFood((s) => eatFood(s, date, f, grams(f), p, units)); bump(f.id); toast(`${f.name} added to today.`) }
+  const done = (f: Food) => { bump(f.id); toast(`${f.name} added to today.`) }
+  const add = (f: Food, g: number) => { setFood((s) => eatFood(s, date, f, g, p, units, true)); setAsk(undefined); done(f) }
   const extras = extrasOf(eat.day), sum = sumOf(extras)
   const asked = lib?.meals.find((m) => m.id === params.get('r')), dish = asked && (mealFor(asked, p) ?? asked)
   const here = (x: Record<string, string>) => new URLSearchParams({ ...(kind === 'all' ? {} : { kind }), ...x }).toString()
@@ -60,16 +64,16 @@ function All({ p }: { p: Profile }) {
   const look = (id: string) => nav(`/snacks?${here({ r: id })}`)
 
   return (
-    <Screen title="Snacks and desserts" subtitle="Tap + when you eat one, and it counts for today" action={<LinkButton to="/eat" size="sm" icon="back">Eat</LinkButton>}>
+    <Screen title="Snacks and desserts" subtitle="Tap + when you eat one, and say how much" action={<LinkButton to="/eat" size="sm" icon="back">Eat</LinkButton>}>
       <Segmented label="What to show" value={kind} onChange={(k) => { setParams(k === 'all' ? {} : { kind: k }, { replace: true }); setN(PAGE); setEvery(false) }} options={(Object.keys(BITES) as Bite[]).map((v) => ({ v, label: BITES[v] }))} />
       <input type="search" aria-label="Search snacks and desserts" placeholder="What did you have?" className={inputCls} value={q} onChange={(e) => { setQ(e.target.value); setN(PAGE) }} />
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-2"><Button variant="secondary" size="sm" icon="barcode" onClick={() => setScan(true)}>Scan a package</Button><LinkButton to="/meal?extra=1" size="sm" icon="edit">Type it yourself</LinkButton></div>
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-2"><Button variant="secondary" size="sm" icon="barcode" onClick={() => setScan(true)}>Scan a package</Button><Button variant="secondary" size="sm" icon="edit" onClick={() => setElse(true)}>Add something else</Button></div>
 
       {extras.length > 0 && !find && (
         <Card tone="hero" help="snacks-today">
           <h2 className="font-bold">Extra food today</h2>
           {!hide && <p className="mt-1 text-sm"><b>{sum.kcal.toLocaleString()} kcal, {sum.protein} g protein.</b> With your meals and shake you are at {Math.round(eat.had.kcal).toLocaleString()} of {eat.target.kcal.toLocaleString()} kcal. {standing(p.goal, eat.had.kcal, eat.target.kcal)}</p>}
-          <ul className="mt-1 divide-y divide-line">{extras.map((x) => <li key={x.id} className="flex items-center gap-2"><p className="min-w-0 flex-1 break-words py-2 text-sm font-semibold">{x.name}{!hide && <span className="block font-normal text-muted">{x.kcal.toLocaleString()} kcal, {x.protein} g protein</span>}</p><button aria-label={`Remove ${x.name}`} className="flex size-11 shrink-0 items-center justify-center text-muted" onClick={() => setFood((f) => removeEntry(f, date, x.id))}><Icon name="x" size={18} /></button></li>)}</ul>
+          <ul className="mt-1 divide-y divide-line">{extras.map((x) => <Logged key={x.id} x={x} date={date} hide={hide} />)}</ul>
         </Card>
       )}
 
@@ -86,14 +90,16 @@ function All({ p }: { p: Profile }) {
           <SectionTitle>{find ? 'Foods' : 'Grab one'}</SectionTitle>
           <Card className="py-2!">
             <ul className="divide-y divide-line">{(every || find ? grab : grab.slice(0, FEW)).map((f) => (
-              <li key={f.id} className="flex items-center gap-2 py-1.5">
+              <li key={f.id} className="py-1.5"><div className="flex items-center gap-2">
                 <button className="min-h-14 min-w-0 flex-1 break-words text-left" onClick={() => setOpen(f)}><span className="block font-semibold">{f.name}</span><span className="block text-sm text-muted">{amountOf(f, grams(f), units)}{!hide && `, ${kcalLine(f, grams(f))}`}</span><FoodAllergy food={f} /></button>
-                <Plus label={`Add ${f.name}`} n={added[f.id]} onClick={() => add(f)} />
+                <Plus label={`Add ${f.name}`} n={added[f.id]} open={ask?.id === f.id} onClick={() => setAsk(ask?.id === f.id ? undefined : { id: f.id, grams: grams(f) })} /></div>
+                {ask?.id === f.id && <div className="rise my-2 rounded-2xl bg-surface2 p-3"><FoodPieces food={f} grams={ask.grams} hide={hide} onGrams={(g) => setAsk({ id: f.id, grams: g })} /><Button block className="mt-3" icon="check" onClick={() => add(f, ask.grams)}>{isLiquid(f) ? 'I drank this' : 'I ate this'}</Button></div>}
               </li>
             ))}</ul>
             {!every && !find && grab.length > FEW && <Button variant="ghost" size="sm" block onClick={() => setEvery(true)}>Show all {grab.length}</Button>}
           </Card>
-          <p className="mt-2 text-sm text-muted">Tap a name to change how much.</p>
+          <p className="mt-2 text-sm text-muted">Tap a name to see everything about it.</p>
+          <Button block variant="secondary" className="mt-3" icon="edit" onClick={() => setElse(true)}>Not here? Add something else</Button>
         </section>
       )}
 
@@ -105,10 +111,11 @@ function All({ p }: { p: Profile }) {
           {recipes.length > n && <Button block variant="secondary" className="mt-3" onClick={() => setN(n + PAGE)}>Show more</Button>}
         </section>
       )}
-      {find && lib && !grab.length && !recipes.length && <Card><p className="text-sm">We do not have that one. Scan the package, or type it yourself.</p></Card>}
+      {find && lib && !grab.length && !recipes.length && <Card><p className="text-sm">We do not have that one yet.</p><Button block className="mt-3" icon="edit" onClick={() => setElse(true)}>Add “{find}”</Button></Card>}
 
       {dish && <DishSheet key={dish.id} d={dish} p={p} date={date} hide={hide} onClose={close} />}
-      {open && (minor ? <TeenFood food={open} p={p} date={date} onClose={() => setOpen(undefined)} /> : <FoodSheet food={open} p={p} date={date} hide={hide} onClose={() => setOpen(undefined)} onAdded={(f) => { bump(f.id); toast(`${f.name} added to today.`) }} />)}
+      {open && (minor ? <TeenFood food={open} p={p} date={date} onClose={() => setOpen(undefined)} /> : <FoodSheet food={open} p={p} date={date} hide={hide} onClose={() => setOpen(undefined)} onAdded={done} />)}
+      {other && <SomethingElse first={find} sweet={kind === 'dessert'} p={p} date={date} hide={hide} onClose={() => setElse(false)} onAdded={(f) => { setElse(false); setQ(''); done(f) }} />}
       {scan && <ScanSheet hide={hide} onClose={() => setScan(false)} onFood={(f) => { setScan(false); setOpen(f) }} />}
     </Screen>
   )
