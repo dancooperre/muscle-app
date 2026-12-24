@@ -1,3 +1,4 @@
+import NotMedical from '../components/NotMedical'
 import { isDouble } from '../lib/another'
 import WelcomeBack from '../components/WelcomeBack'
 import BirthdayCard from '../components/BirthdayCard'
@@ -311,6 +312,7 @@ export default function Plan() {
       {rest.map(part)}
 
       <LinkButton to="/look" variant="ghost" size="sm" block icon="edit">Make it yours: colors, size and order</LinkButton>
+      <NotMedical />
     </Screen>
   )
 }

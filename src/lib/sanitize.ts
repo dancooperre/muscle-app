@@ -16,6 +16,7 @@ import { isGearId } from './equipment'
 import { cleanChecks, cleanMeasures } from './daycheck'
 import { cleanFood } from './food'
 import { cleanPath } from './path'
+import { cleanHealth } from './health'
 import { cleanDaily, cleanTuning } from './tuning'
 import { cleanAllergies } from './allergens'
 import { cleanLook } from './look'
@@ -211,6 +212,7 @@ export function sanitizeState(raw: unknown): Obj {
   if ('typedMax' in raw) s.typedMax = cleanTyped(raw.typedMax)
   if ('checks' in raw) s.checks = cleanChecks(raw.checks)
   if ('measures' in raw) s.measures = cleanMeasures(raw.measures)
+  if ('health' in raw) { const h = cleanHealth(raw.health); if (h) s.health = h; else delete s.health }
   if ('path' in raw) s.path = cleanPath(raw.path)
   if ('tuning' in raw) s.tuning = cleanTuning(raw.tuning)
   if ('grown' in raw && raw.grown !== 14 && raw.grown !== 18) delete s.grown

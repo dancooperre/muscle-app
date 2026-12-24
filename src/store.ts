@@ -25,6 +25,7 @@ import { ymd } from './lib/week'
 import { EMPTY_FOOD, type FoodState } from './lib/food'
 import type { Note } from './lib/feedback'
 import type { Path } from './lib/path'
+import type { HealthCheck } from './lib/health'
 import type { Results } from './lib/results'
 import type { FullPlan } from './lib/fullplan'
 import { NO_TUNING, resetForGoal, type Tuning } from './lib/tuning'
@@ -120,6 +121,9 @@ interface State {
   badgesSeen?: string[]
   setBadgesSeen: (ids: string[]) => void
   setPath: (path: Path) => void
+  /** the health check before the first workout. Never which answer they ticked. */
+  health?: HealthCheck
+  setHealth: (h: HealthCheck) => void
   /** they just turned 14 or 18: said once on the Plan tab */
   grown?: StepUp
   setBirth: (birth: string) => void
@@ -207,6 +211,7 @@ const initial = {
   notes: [] as Note[],
   badgesSeen: undefined as string[] | undefined,
   grown: undefined as StepUp | undefined,
+  health: undefined as HealthCheck | undefined,
   backupAt: undefined as string | undefined,
 }
 const put = (d: Daily, date: string, v: number | undefined): Daily => { const out = { ...d }; if (v === undefined) delete out[date]; else out[date] = v; return out }
@@ -239,6 +244,7 @@ export const useStore = create<State>()(
       }),
       setNotes: (f) => set((s) => ({ notes: f(s.notes) })),
       setPath: (path) => set({ path }),
+      setHealth: (health) => set({ health }),
       setBadgesSeen: (badgesSeen) => set({ badgesSeen }),
       clearGrown: () => set({ grown: undefined }),
       setWeight: (date, kg) => set((s) => (okDay(date) ? { weights: put(s.weights, date, kg) } : s)),

@@ -3,6 +3,7 @@ import { Navigate } from 'react-router-dom'
 import { useStore, isComplete } from '../store'
 import { Button, LinkButton } from '../components/ui'
 import Testing from '../components/Testing'
+import NotMedical from '../components/NotMedical'
 import DataCard from '../components/DataCard'
 import Icon, { type IconName } from '../components/Icon'
 import { cleanName, greet } from '../lib/name'
@@ -38,6 +39,7 @@ export default function Home() {
         ))}
       </ul>
       <div className="mt-4"><Testing /></div>
+      <div className="mt-4"><NotMedical /></div>
       <div className="mt-4">
         {moving ? <DataCard importOnly /> : <Button variant="ghost" block onClick={() => setMoving(true)}>Used the app before? Import your backup</Button>}
       </div>

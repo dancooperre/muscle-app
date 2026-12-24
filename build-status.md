@@ -12,6 +12,8 @@ Everything in CLAUDE.md, steps 1 to 9, is built and live. December 23, 2026, upd
 6. **Where feedback notes should go**. Until then people choose themselves who they share a note with.
 7. **Photos of food without a label**: a paid AI service and a small server.
 8. **Watches and rings**: a developer account with each maker, and a server. Apple Health needs a real iPhone app.
+9. Terms of Use and a support email (src/data/legal.ts): Dan and a lawyer. The page /safety says they are not ready yet.
+10. Health check wording (src/lib/health.ts): a doctor should review it before launch.
 
 ## Needs a person or a real phone
 

@@ -16,7 +16,7 @@ async function open(page: Page, path: string, state?: object) {
   await page.clock.install({ time: NOW })
   if (state) {
     await page.addInitScript((s) => { if (!localStorage.getItem('muscle-app')) localStorage.setItem('muscle-app', s) },
-      JSON.stringify({ state: { done: true, units: 'imperial', unitsSet: true, step: 0, programStart: '2026-12-07', strength: {}, profile: person, help: { asked: 'no', tips: TIPS, seen: 999 }, ...state }, version: 7 }))
+      JSON.stringify({ state: { done: true, units: 'imperial', unitsSet: true, step: 0, programStart: '2026-12-07', strength: {}, health: { at: '2026-12-01', see: false }, profile: person, help: { asked: 'no', tips: TIPS, seen: 999 }, ...state }, version: 7 }))
   }
   await page.goto(`/#${path}`)
 }
@@ -649,4 +649,25 @@ test('school with practice before it and a late game', async ({ page }) => {
   const { starts } = (await saved(page)).planner
   expect(starts.map((s: { kind: string; when?: string }) => s.when ?? s.kind)).toEqual(['school', 'before', 'game'])
   expect(starts[0]).toMatchObject({ guess: true, start: '08:05' })
+})
+
+test('the health check comes before the first workout, and one tick means asking a doctor first', async ({ page }) => {
+  await open(page, '/workout', { health: undefined })
+  await page.getByRole('button', { name: 'Start in list view' }).click()
+  await expect(page.getByRole('heading', { name: 'Is any of this true for you?' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Continue' })).toBeDisabled()
+  await page.getByRole('checkbox', { name: /An injury/ }).click()
+  await page.getByRole('button', { name: 'Continue' }).click()
+  await expect(page.getByRole('heading', { name: 'Talk to your doctor first', level: 1 })).toBeVisible()
+  await page.getByRole('button', { name: 'I will ask my doctor first' }).click()
+  // the page stays usable, and starting asks again
+  await expect(page.getByRole('heading', { name: 'Talk to your doctor first' })).toBeVisible()
+  await page.getByRole('button', { name: 'Start in list view' }).click()
+  await expect(page.getByRole('dialog', { name: 'Health check' })).toBeVisible()
+  await page.getByRole('dialog', { name: 'Health check' }).getByRole('button', { name: 'My doctor said it is OK' }).click()
+  await expect(page.getByRole('dialog', { name: 'Health check' })).toHaveCount(0)
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('muscle-app')!).state.health)
+  expect(Object.keys(saved).sort()).toEqual(['at', 'ok', 'see'])
+  await page.goto('/#/safety')
+  await expect(page.getByRole('heading', { name: 'Not medical advice' })).toBeVisible()
 })

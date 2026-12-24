@@ -19,7 +19,7 @@ import { toast } from '../lib/toast'
 import { scanToShake } from '../lib/scanadd'
 import { withUsual } from '../lib/ownfood'
 import { addEntry, addShopping, hadPowder, newId, removeEntry, saveOwn, shakeEntry, shakeShopping, type FavShake } from '../lib/food'
-import { byNeed, canHave, capPowder, capText, fillGap, inOrder, isPowder, maxFor, orderShakes, personalise, powderCap, powderIn, powderToday, setAmount, setExact, swapIngredient, swapOptions, teenPowderOn, totals, typedMax, type Filled } from '../lib/shakes'
+import { byNeed, canHave, capPowder, capText, fillGap, honestFrom, inOrder, isPowder, maxFor, orderShakes, personalise, powderCap, powderIn, powderToday, setAmount, setExact, swapIngredient, swapOptions, teenPowderOn, totals, typedMax, type Filled } from '../lib/shakes'
 import type { Profile } from '../lib/types'
 import { fmtAmount } from '../lib/units'
 import { useEat } from '../lib/useEat'
@@ -61,7 +61,7 @@ function Builder({ p }: { p: Profile }) {
   const fav = food.favs.find((x) => x.id === from)
   const name = fav?.name ?? orderShakes(p, pick.id).find((s) => s.id === from)?.name ?? 'My shake'
   // every change is kept, so leaving the page loses nothing
-  const save = (next: Amounts, source = from, n = 1) => { next = capPowder(next, p); setA(next); setFrom(source); setServings(n); setMsg(undefined); setAtTop(false); setFood((f) => ({ ...f, shake: { from: source, amounts: next, at: eat.date } })); if (minor && !teenPowderOn(p) && powderIn(next) > 0) { setAnswer('teenPowder', true); setScoop(true) } }
+  const save = (next: Amounts, source = from, n = 1) => { next = capPowder(next, p); source = honestFrom(source, next); setA(next); setFrom(source); setServings(n); setMsg(undefined); setAtTop(false); setFood((f) => ({ ...f, shake: { from: source, amounts: next, at: eat.date } })); if (minor && !teenPowderOn(p) && powderIn(next) > 0) { setAnswer('teenPowder', true); setScoop(true) } }
   const load = (id: string, amounts: Amounts) => { const r = personalise(amounts, p); save(r.amounts, id); setNote(r.changed.join('. ') || undefined); setSwapping(undefined); window.scrollTo({ top: 0 }) }
   const open = (x: FavShake) => { load(x.id, usualOf(x)); setDrank(undefined); setLater(false); if (!sameShake(usualOf(x), x.amounts)) setNote((n) => [n, 'Set to what you usually put in'].filter(Boolean).join('. ')) }
   const keep = (n: string) => { setFood((f) => { const g = nameShake(f, `fav-${newId()}`, n, a, eat.date); setFrom(g.shake!.from); return g }); setNaming(false); setLater(false); toast(`${n} is saved. Tap its name next time.`) }

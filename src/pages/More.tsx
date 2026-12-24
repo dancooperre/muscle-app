@@ -174,6 +174,7 @@ export default function More() {
       <Testing />
 
       <LinkButton to="/code" block>Enter a coupon code</LinkButton>
+      <LinkButton to="/safety" block>Health, safety and terms</LinkButton>
       <LinkButton to="/credits" block>Sources and credits</LinkButton>
       <a className={btn('secondary', 'md', true)} href="privacy.html">Privacy policy</a>
 

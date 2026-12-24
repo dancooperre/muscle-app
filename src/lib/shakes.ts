@@ -1,5 +1,5 @@
 import { INGREDIENTS, SHAKES, type Amounts, type Ingredient } from '../data/shakes'
-import { allergensIn, avoids, avoidText, hasAllergy, safeFor } from './allergens'
+import { allergensIn, avoids, avoidText, fromTags, hasAllergy, safeFor } from './allergens'
 import { AGES, oldEnough } from './rules'
 import type { Profile } from './types'
 
@@ -30,13 +30,19 @@ export const powderIn = (a: Amounts): number => list(a).reduce((n, [x, v]) => n 
 const rank = (x: Ingredient) => (isPowder(x) ? 0 : x.group === 'base' ? 1 : 2)
 export const byNeed = (x: Ingredient, y: Ingredient): number => rank(x) - rank(y)
 export const inOrder = (a: Amounts): Amounts => Object.fromEntries(Object.entries(a).filter(([id]) => INGREDIENTS[id]).sort(([x], [y]) => byNeed(INGREDIENTS[x], INGREDIENTS[y])))
+/** Milk in any form: ours, a scanned product with milk on its label, or something they typed. */
+export const hasMilk = (x: Ingredient): boolean => !!x.dairy || allergensIn(x.name).includes('milk') || fromTags(x.has ?? []).includes('milk')
+export const milkIn = (a: Amounts): boolean => list(a).some(([x]) => hasMilk(x))
+/** The shake that promises there is no milk in it. With milk it gets another name, see `honestFrom`. */
+export const MILKLESS = 'dairy-free'
+export const honestFrom = (from: string, a: Amounts): string => (from === MILKLESS && milkIn(a) ? 'mine' : from)
 /** The most of this ingredient this person can put in one glass. */
 export const maxFor = (x: Ingredient, p: Eater): number => (isPowder(x) ? Math.min(x.max, powderCap(p)) : x.max)
 const wordsOf = (dislikes = ''): string[] => dislikes.toLowerCase().split(/[,;\n]|\band\b/).map((x) => x.trim()).filter((x) => x.length > 2)
 const stem = (w: string) => w.replace(/(ies)$/, 'y').replace(/(es|s)$/, '')
 export const dislikesAny = (dislikes: string | undefined, words: string[]): boolean => wordsOf(dislikes).some((d) => words.some((w) => stem(w) === stem(d)))
 /** False when they cannot have it (an allergy, dairy, their age) or said they dislike it. */
-export const canHave = (x: Ingredient, p: Eater): boolean => !(p.dairyFree && x.dairy) && !(x.adult && (isPowder(x) ? !powderOk(p) : !oldEnough(p.age, 'creatine'))) && !dislikesAny(p.dislikes, x.words) && safeFor(x.name, p, x.has)
+export const canHave = (x: Ingredient, p: Eater): boolean => !(p.dairyFree && hasMilk(x)) && !(x.adult && (isPowder(x) ? !powderOk(p) : !oldEnough(p.age, 'creatine'))) && !dislikesAny(p.dislikes, x.words) && safeFor(x.name, p, x.has)
 /** May we put it in a shake for them? Powder under 18 only once they use it. They can always add it themselves. */
 export const weOffer = (x: Ingredient, p: Eater): boolean => canHave(x, p) && !(isPowder(x) && isMinor(p) && !teenPowderOn(p))
 
@@ -103,7 +109,9 @@ export const powderToday = (a: Amounts, p: Eater, had: number): Amounts => {
   return powderIn(a) <= left ? a : left > 0 ? capPowder(a, p, left) : withoutPowder(a, p)
 }
 /** The recipe with everything they cannot have or dislike swapped, or left out when nothing fits. */
-export function personalise(a: Amounts, p: Eater): { amounts: Amounts; changed: string[] } {
+export function personalise(a: Amounts, who: Eater): { amounts: Amounts; changed: string[] } {
+  // a shake without milk never gets milk as a swap
+  const p = milkIn(a) ? who : { ...who, dairyFree: true }
   let out = { ...a }
   const changed: string[] = []
   for (const [x, n] of list(a)) {
@@ -170,8 +178,8 @@ export function stageRecipe(a: Amounts, stage: ShakeStage | undefined, p: Eater)
     return Object.keys(out).length < Object.keys(a).length ? { amounts: out, note: 'No honey or oil, because you gained fast' } : { amounts: a }
   }
   if (stage === 'heavier') {
-    const id = (isMinor(p) ? undefined : Object.keys(a).find((k) => INGREDIENTS[k]?.adult && INGREDIENTS[k].group === 'protein')) ?? (isMinor(p) ? 'milk-powder' : 'whey'), x = INGREDIENTS[id]
-    const n = x.unit === 'scoop' ? 0.5 : 15
+    const id = (isMinor(p) ? undefined : Object.keys(a).find((k) => INGREDIENTS[k]?.adult && INGREDIENTS[k].group === 'protein')) ?? (milkIn(a) ? (isMinor(p) ? 'milk-powder' : 'whey') : isMinor(p) ? 'silken-tofu' : 'pea-protein'), x = INGREDIENTS[id]
+    const n = x.unit === 'scoop' ? 0.5 : id === 'silken-tofu' ? 75 : 15
     if (!canHave(x, p) || (a[id] ?? 0) + n > x.max) return { amounts: a }
     return { amounts: { ...a, [id]: (a[id] ?? 0) + n }, note: `More ${x.name.toLowerCase()}, because you are heavier now` }
   }

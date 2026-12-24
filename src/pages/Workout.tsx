@@ -21,6 +21,8 @@ import { unratedTargets, withLiftLogs } from '../lib/fix'
 import { trainedDays } from '../lib/history'
 import { cardioGear, normalizeGear } from '../lib/equipment'
 import type { Equipment } from '../lib/types'
+import HealthCheck, { HealthWait } from '../components/HealthCheck'
+import { mayStart } from '../lib/health'
 import InstallCard from '../components/InstallCard'
 import { unlockAudio } from '../lib/audio'
 import { ASSUMED_SET_SECONDS, fmtMinutes, plannedSeconds, fitToMinutes, layoutOf, tableMode, type Layout, type LayoutCtx } from '../lib/blocks'
@@ -402,10 +404,12 @@ export default function Workout() {
       {!extra && <TimeBanner short={times !== normal ? times : undefined} />}
       {!session && Object.keys(sessions).length === 0 && <InstallCard />}
 
-      {starting && <StartScreen session={view} layout={layout} prefs={prefs} units={units} loadable={loadableOf} onPrefs={setPrefs} onCancel={() => setStarting(undefined)} onStart={begin}
+      {!session && <HealthWait />}
+      {starting && !mayStart(s.health, todayStr) && <HealthCheck minor={p.age < 18} onOk={() => toast('Thanks. Here is your workout.')} onClose={() => setStarting(undefined)} />}
+      {starting && mayStart(s.health, todayStr) && <StartScreen session={view} layout={layout} prefs={prefs} units={units} loadable={loadableOf} onPrefs={setPrefs} onCancel={() => setStarting(undefined)} onStart={begin}
         onStay={(id) => setPush(id, { ...pushes[id], quiet: inTwoWeeks(date) })}
         me={p.name ?? ''} partners={partners}
-        coach={{ gp, age: p.age, date, easyDay, history, progress, pushes, maxes, strength, logFor: (id, from) => ({ ...toLog(plan(getExercise(id), gp, { focus: day.focus as Focus, deload, progress, loadout }), from.swappedFrom ?? from.exId), ...(from.alts ? { alts: from.alts } : {}), ...(from.home ? { home: from.home } : {}) }) }} />}
+        coach={{ gp, age: p.age, date, easyDay, history, progress, pushes, maxes, strength: s.health?.see ? undefined : strength, logFor: (id, from) => ({ ...toLog(plan(getExercise(id), gp, { focus: day.focus as Focus, deload, progress, loadout }), from.swappedFrom ?? from.exId), ...(from.alts ? { alts: from.alts } : {}), ...(from.home ? { home: from.home } : {}) }) }} />}
 
       {!session && !day.doneBy && !customPlan && !easyDay && (!strength ? Object.keys(sessions).length > 0 && (
         <Card tone="hero">

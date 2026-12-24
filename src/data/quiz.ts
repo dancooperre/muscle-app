@@ -89,7 +89,7 @@ export const steps: Step[] = [
   { id: 'meals', kind: 'choice', key: 'meals', num: true, title: 'How many meals a day do you eat?', options: [2, 3, 4, 5, 6].map((n) => ({ value: String(n), label: `${n} meals` })) },
   { id: 'budget', kind: 'choice', key: 'budget', title: 'What is your food budget?', options: [
     { value: 'low', label: 'Low' }, { value: 'medium', label: 'Medium' }, { value: 'high', label: 'No limit' }] },
-  { id: 'diet', kind: 'choice', key: 'dairyFree', bool: true, title: 'Do you need dairy-free food?', hint: 'Lactose intolerant or vegan.', options: [{ value: 'no', label: 'No, dairy is fine' }, { value: 'yes', label: 'Yes, dairy-free' }] },
+  { id: 'diet', kind: 'choice', key: 'dairyFree', bool: true, title: 'Do you need dairy-free food?', hint: 'We leave out milk, cheese, yogurt and butter.', options: [{ value: 'no', label: 'No, dairy is fine' }, { value: 'yes', label: 'Yes, dairy-free' }] },
   { id: 'dislikes', kind: 'text', key: 'dislikes', title: 'Any foods you dislike?', hint: 'Optional. Separate with commas.', placeholder: 'e.g. bananas, oats' },
   { id: 'phone', kind: 'choice', key: 'phone', title: 'Which phone do you use?', hint: 'So reminders work the right way.', options: [{ value: 'iphone', label: 'iPhone' }, { value: 'android', label: 'Android' }, { value: 'other', label: 'Other', hint: 'Type its name' }] },
   { id: 'phoneOther', kind: 'connect', key: 'phoneOther', target: 'phone', when: (p) => p.phone === 'other', title: 'Which phone is it?', hint: 'We check it can show notifications.', label: 'Phone make or model', placeholder: 'e.g. Fairphone 5' },
