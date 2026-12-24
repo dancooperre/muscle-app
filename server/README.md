@@ -12,7 +12,7 @@ The phones are kept in one Durable Object with a small database inside. It makes
 1. In Cloudflare: Compute, Workers, Create, connect the GitHub repository `dancooperre/muscle-app`. Project name `muscle-app`, root directory `server`, no build command, deploy command `npx wrangler deploy`.
 2. Put the address it gets in `SERVER` in `src/lib/pushsync.ts`. The address is public.
 
-After that every push to `main` that changes this folder updates the server by itself.
+Done on December 24, 2026: https://muscle-app.dancooperre.workers.dev. Cloudflare may only use this one repository. Every push to `main` now updates the server by itself.
 
 To test: allow notifications in the app under More, Reminders, tap "Test reminder" and close the app. For links: Plan, My calendar, Connect your own calendar.
 

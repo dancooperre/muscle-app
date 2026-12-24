@@ -937,7 +937,6 @@ test('the calendar: an imported file, a typed event, holidays and the plan toget
 test.describe('with a pretend calendar server', () => {
 test.use({ serviceWorkers: 'block' })
 test('a calendar link: a wrong one, a good one, and new events by themselves', async ({ page }) => {
-  test.skip(!process.env.LINKS, 'switched off until our server has an address')
   let title = 'Choir practice', status = 200
   let day = ''
   const asked: string[] = []

@@ -4,6 +4,7 @@
  */
 export interface Update { n: number; name: string; /** YYYY-MM-DD */ date: string; lines: string[] }
 export const UPDATES: Update[] = [
+  { n: 99, name: 'Live Calendars', date: '2026-12-24', lines: ['Paste your Google, Apple or Outlook link once, and new events come over by themselves.', 'Look under Plan, My calendar. Nothing ever changes in your own calendar.', 'Notifications can now arrive while the app is closed: More, Reminders.'] },
   { n: 98, name: 'Honest Streak', date: '2026-12-24', lines: ['Your streak now counts only days you used the app and logged something.', 'Sleep or workouts you fill in for earlier days no longer make it longer.', 'Your number may go down once. Nothing you logged is gone.'] },
   { n: 97, name: 'My Calendar', date: '2026-12-24', lines: ['Plan, My calendar: your events, workouts, meals and shopping in one place.', 'Add events or import a Google, Apple or Outlook file. We plan around them.', 'About 90 holidays with their own picture and color. Your other calendars never change.'] },
   { n: 96, name: 'Burpees and Nordics', date: '2026-12-24', lines: ['New in Exercises: burpees, Nordic curls and Bayesian cable curls, each with an animation.', 'Search for one, or add it to any workout yourself. The app never plans them for you.'] },
