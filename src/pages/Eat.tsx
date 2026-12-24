@@ -7,6 +7,7 @@ import DayLine from '../components/DayLine'
 import Icon from '../components/Icon'
 import Logged from '../components/Logged'
 import FoodSheet from '../components/FoodSheet'
+import { DefaultAsk, PickShake } from '../components/TodayShake'
 import TeenPowder from '../components/TeenPowder'
 import { FuelRing } from '../components/food'
 import { Badge, Button, Card, LinkButton, ProgressBar, Screen, SectionTitle, Why, cx, inputCls } from '../components/ui'
@@ -18,6 +19,7 @@ import { extrasOf, sumOf } from '../lib/bites'
 import { teenIdeas } from '../lib/foods'
 import { onTarget } from '../lib/fuel'
 import { greet } from '../lib/name'
+import { drankShake } from '../lib/myshakes'
 import { powderToday } from '../lib/shakes'
 import type { Profile } from '../lib/types'
 import { addDays, parseYmd, ymd } from '../lib/week'
@@ -39,7 +41,7 @@ function EatToday({ p }: { p: Profile }) {
   const cut = (p.goal === 'cut' || p.goal === 'same') && !minor
   const shakes = day.log.filter((x) => x.kind === 'shake')
   const others = extrasOf(day), extras = sumOf(others)
-  const drink = () => setFood((f) => addEntry(f, date, shakeEntry(shake.name, powderToday(shake.amounts, p, hadPowder(f, date)))))
+  const drink = () => setFood((f) => { const g = addEntry(f, date, shakeEntry(shake.name, powderToday(shake.amounts, p, hadPowder(f, date)))); return g.favs.some((x) => x.id === shake.from) ? drankShake(g, shake.from, shake.amounts) : g })
   const left = food.shopping.filter((x) => !x.done).length
   return (
     <Screen title="Eat" kicker={greet(p.name)}>
@@ -115,12 +117,14 @@ function EatToday({ p }: { p: Profile }) {
         </div>
       )}
 
-      <Card>
-        <div className="flex items-start justify-between gap-2"><h2 className="font-bold">Your shake: {shake.name}</h2>{shake.from === pick.id && <Badge tone="accent">Best for you</Badge>}</div>
+      <DefaultAsk date={date} />
+      <Card help="today-shake">
+        <div className="flex items-start justify-between gap-2"><h2 className="font-bold">Today's shake: {shake.name}</h2>{shake.from === food.main ? <Badge tone="accent">Your default</Badge> : shake.from === pick.id && <Badge tone="accent">Best for you</Badge>}</div>
         {!hide && <p className="mt-1 text-sm text-muted">{Math.round(shake.totals.kcal).toLocaleString()} kcal, {Math.round(shake.totals.protein)} g protein</p>}
         {shake.changed.length > 0 && <p className="mt-1 text-sm">{shake.changed.join('. ')}.</p>}
         <div className="mt-3 grid gap-2">
           <LinkButton to="/shake" variant="primary" block>Open the shake builder</LinkButton>
+          <PickShake p={p} date={date} now={shake.from} best={pick.id} hide={hide} />
           {!hide && gap >= 100 && <LinkButton to="/shake?fill=1" block>Fill my gap: {gap.toLocaleString()} kcal left</LinkButton>}
         </div>
         <Why>{pick.why}</Why>

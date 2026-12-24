@@ -60,7 +60,12 @@ function Ways({ p }: { p: Profile }) {
           <Card>
             <h2 className="font-bold">One-tap buttons</h2>
             <Steps>{['Hold the app icon on your home screen.', 'You see Log a meal, My shake and Workout.', 'Drag one next to the icon. It is now a button of its own.']}</Steps>
-            <p className="mt-2 text-xs text-muted">Not there yet? They come with the installed app and can take a few days on an app you installed earlier.</p>
+            <details className="mt-3 rounded-2xl bg-surface2 px-4 py-1">
+              <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-sm font-semibold">You only see Site settings?<Icon name="down" size={16} /></summary>
+              <p className="text-sm">Then your phone still has the app from when you installed it. Android gets the new one by itself while the app is closed and your phone is charging on Wi-Fi, about once a day. To have it now:</p>
+              <Steps>{['Save a backup first, to be safe.', 'Hold the app icon and tap Uninstall. If it offers to clear your data, say no.', 'Open this site in Chrome, tap the three dots, then Install.']}</Steps>
+              <LinkButton to="/more" size="sm" className="my-3">Save a backup</LinkButton>
+            </details>
           </Card>
         )}
 

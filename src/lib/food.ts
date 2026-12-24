@@ -23,6 +23,8 @@ export interface FoodState {
   days: Record<string, FoodDay>
   /** the shake in the builder */
   shake?: { from: string; amounts: Amounts; /** the day they changed it */ at?: string }
+  /** the id of their default shake: every new day starts with it */
+  main?: string
   favs: FavShake[]
   shopping: ShopItem[]
   /** foods they typed in or scanned, kept apart from our own list */
@@ -230,6 +232,7 @@ export function cleanFood(v: unknown): FoodState {
     planned: map(v.planned, (x, k) => { const l = day(k) ? rows(x, 50, cleanEntry) : []; return l.length ? l : undefined }), compare: Array.isArray(v.compare) ? v.compare.filter((x): x is string => typeof x === 'string').slice(0, 3) : [],
     ...(day(v.easyUntil) ? { easyUntil: v.easyUntil as string } : {}), ...(from && exDays && exKcal ? { extra: { from, days: exDays, kcal: exKcal } } : {}), ...(v.tipsOff === true ? { tipsOff: true } : {}),
     days, ...(v.hideNumbers === true ? { hideNumbers: true } : {}), ...(sh && Object.keys(sh.amounts).length ? { shake: sh } : {}),
+    ...(text(v.main, 40) ? { main: text(v.main, 40)! } : {}),
     favs: rows(v.favs, 50, (x) => { const id = text(x.id, 40), name = text(x.name, 40), amounts = cleanAmounts(x.amounts), last = Array.isArray(x.last) ? x.last.map(cleanAmounts).filter((y) => Object.keys(y).length).slice(0, TIMES) : []; return id && name && Object.keys(amounts).length ? { id, name, amounts, ...(last.length ? { last } : {}) } : undefined }),
     shopping: rows(v.shopping, 200, (x) => { const id = text(x.id, 40), name = text(x.name, 60); return id && name ? { id, name, ...(n(x.amount, 1e6) !== undefined && UNITS.includes(x.unit as string) ? { amount: x.amount as number, unit: x.unit as AmountUnit } : {}), ...(x.done === true ? { done: true } : {}) } : undefined }),
   }

@@ -1,11 +1,9 @@
 import { useState, type ReactNode } from 'react'
-import { useNavigate } from 'react-router-dom'
 import type { Food } from '../data/foods'
-import { againFoods, drinkAgain, eatFood, shakeToday } from '../lib/again'
+import { againFoods, eatFood } from '../lib/again'
 import { isLiquid } from '../lib/foods'
 import { toast } from '../lib/toast'
 import type { Profile } from '../lib/types'
-import { totals } from '../lib/shakes'
 import { useStore } from '../store'
 import { FoodAllergy } from './Allergy'
 import FoodSheet from './FoodSheet'
@@ -18,13 +16,13 @@ const FEW = 5
 /** Every food they logged before. One tap adds the same amount again, a tap on the name changes it first. */
 export default function EatAgain({ p, date, hide }: { p: Profile; date: string; hide?: boolean }) {
   const { food, setFood, units } = useStore()
-  const { added, bump } = useAdded(), nav = useNavigate()
+  const { added, bump } = useAdded()
   const [open, setOpen] = useState<Food>()
   const list = againFoods(food, p)
   // rows stay where they are while people tap, or the next tap lands on the wrong food
   const [first] = useState(() => list.map((f) => f.id))
   const rank = (f: Food) => first.indexOf(f.id), rows = [...list].sort((a, b) => rank(a) - rank(b))
-  if (!rows.length && !food.favs.length) return null
+  if (!rows.length) return null
   const grams = (f: Food) => food.usual[f.id] ?? f.grams
   const add = (f: Food) => { setFood((s) => eatFood(s, date, f, grams(f), p, units)); bump(f.id); toast(`${f.name} added to today.`) }
   const row = (f: Food) => (
@@ -33,22 +31,16 @@ export default function EatAgain({ p, date, hide }: { p: Profile; date: string; 
       <Plus label={`Add ${f.name} again`} n={added[f.id]} onClick={() => add(f)} />
     </li>
   )
-  const shakes = food.favs.map((x) => { const t = totals(shakeToday(x, p)); return (
-    <li key={x.id} className="flex items-center gap-2 py-1.5">
-      <button className="min-h-14 min-w-0 flex-1 break-words text-left" onClick={() => nav(`/shake?my=${x.id}`)}><span className="block font-semibold">{x.name}</span><span className="block text-sm text-muted">Your shake{!hide && `, ${Math.round(t.kcal).toLocaleString()} kcal, ${Math.round(t.protein)} g protein`}</span></button>
-      <Plus label={`Add ${x.name} again`} n={added[x.id]} onClick={() => { setFood((s) => drinkAgain(s, date, x, p)); bump(x.id); toast(`${x.name} added to today.`) }} />
-    </li>
-  ) })
   return (
     <div data-help="again" className="space-y-5">
-      <Again title="Drink it again" rows={[...shakes, ...rows.filter(isLiquid).map(row)]} />
+      <Again title="Drink it again" rows={rows.filter(isLiquid).map(row)} />
       <Again title="Eat it again" rows={rows.filter((f) => !isLiquid(f)).map(row)} />
       {open && (p.age < 18 ? <TeenFood food={open} p={p} date={date} onClose={() => setOpen(undefined)} /> : <FoodSheet food={open} p={p} date={date} hide={hide} onClose={() => setOpen(undefined)} />)}
     </div>
   )
 }
 
-/** You drink a shake and you eat a meal (Dan, December 23, 2026), so each has its own list. */
+/** You drink milk and you eat a meal (Dan, December 23, 2026), so each has its own list. Shakes are not here: they pick one a day (TodayShake.tsx). */
 function Again({ title, rows }: { title: string; rows: ReactNode[] }) {
   const [all, setAll] = useState(false)
   if (!rows.length) return null

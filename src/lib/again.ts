@@ -1,12 +1,12 @@
 import type { Food } from '../data/foods'
 import type { Amounts } from '../data/shakes'
-import { addEntry, hadPowder, logFood, shakeEntry, type FavShake, remember, type FoodState } from './food'
+import { addEntry, logFood, type FavShake, remember, type FoodState } from './food'
 import { byId, entryFor, suits } from './foods'
 import { withAmount } from './howmuch'
-import { drankShake, usualOf } from './myshakes'
+import { usualOf } from './myshakes'
 import { foodPiece, piecesText } from './pieces'
 import { recipeFood } from './recipe'
-import { capPowder, personalise, powderToday } from './shakes'
+import { capPowder, personalise } from './shakes'
 import { teenLook } from './teenscan'
 import type { Profile, Units } from './types'
 
@@ -17,10 +17,6 @@ export function againFoods(f: FoodState, p: Profile): Food[] {
 }
 /** What goes in a shake with a name today: what they usually put in, without what they can not have. */
 export const shakeToday = (x: FavShake, p: Profile): Amounts => capPowder(personalise(usualOf(x), p).amounts, p)
-export function drinkAgain(f: FoodState, date: string, x: FavShake, p: Profile): FoodState {
-  const a = shakeToday(x, p)
-  return drankShake(addEntry(f, date, shakeEntry(x.name, powderToday(a, p, hadPowder(f, date)))), x.id, a)
-}
 /** Put a food on the day. Under 18 only the words are kept, with no numbers. */
 export function eatFood(f: FoodState, date: string, food: Food, grams: number, p: Pick<Profile, 'age'>, units: Units, /** they picked pieces: half a brownie */ byPiece = false): FoodState {
   if (p.age >= 18) return logFood(f, date, entryFor(food, grams))

@@ -242,10 +242,25 @@ test('a shake gets a name, and one tap has it again', async ({ page }) => {
   await page.getByRole('link', { name: 'Meals' }).click()
   await expect(shakes).toBeVisible()
   await page.goto('/#/eat')
-  await expect(page.getByRole('region', { name: 'Drink it again' }).getByText('Morning shake')).toBeVisible(); await expect(page.getByText('Eat it again')).toHaveCount(0)
-  await page.getByRole('button', { name: 'Add Morning shake again' }).click()
+  await expect(page.getByText('Drink it again')).toHaveCount(0) // no list of past shakes
+  await page.getByRole('button', { name: 'Pick a different shake today' }).click()
+  await page.getByRole('list', { name: 'Shakes for today' }).getByRole('button', { name: /^Morning shake/ }).click()
+  await expect(page.getByRole('heading', { name: "Today's shake: Morning shake" })).toBeVisible()
+  await page.getByRole('checkbox', { name: /^Shake: Morning shake/ }).click()
   await expect(page.getByRole('checkbox', { name: /Shake: Morning shake/ })).toHaveAttribute('aria-checked', 'true')
   await fits(page)
+})
+
+test('the same shake again and again becomes the default when they say yes, and another one still fits in', async ({ page }) => {
+  const log = (d: string) => ({ [d]: { meals: {}, log: [{ id: `s${d}`, name: 'Lean bulk', kind: 'shake', kcal: 650, protein: 60 }] } })
+  await open(page, '/eat', { food: { days: { ...log('2026-12-26'), ...log('2026-12-27'), ...log('2026-12-28') }, favs: [], shopping: [] } }, new Date('2026-12-28T10:00:00'))
+  await page.getByRole('button', { name: 'Yes, make it my default' }).click()
+  await expect(page.getByRole('heading', { name: "Today's shake: Lean bulk" })).toBeVisible()
+  await page.getByRole('button', { name: 'Pick a different shake today' }).click()
+  await page.getByRole('list', { name: 'Shakes for today' }).getByRole('button', { name: /^Budget/ }).click()
+  await expect(page.getByRole('heading', { name: "Today's shake: Budget" })).toBeVisible()
+  await fits(page)
+  expect((await saved(page)).food.main).toBe('lean')
 })
 
 /** A photo of a made-up pack on a table: 12 megapixels, a small barcode, held a little crooked, with uneven light. */

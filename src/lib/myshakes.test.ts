@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { Food } from '../data/foods'
 import { BASE, INGREDIENTS, registerExact } from '../data/shakes'
-import { drinkAgain, shakeToday } from './again'
+import { shakeToday } from './again'
 import { exactFor } from './exact'
-import { cleanFood, dayOf, EMPTY_FOOD, type FavShake } from './food'
+import { cleanFood, EMPTY_FOOD, type FavShake } from './food'
 import { allWays, firstWay, inWay, waysFor, weighs } from './howmuch'
 import { foodFrom, readLabel } from './labelread'
 import { allMeasures, measuresFor, perMeasure } from './measure'
@@ -34,9 +34,8 @@ describe('a shake with a name', () => {
     expect(f.favs[0].last).toHaveLength(5); expect(now()).toEqual(mix)
     expect(undrank(drankShake(f, 'fav-1', more), 'fav-1').favs[0].last!.every((a) => sameShake(a, mix))).toBe(true)
   })
-  it('is one tap on the Eat tab, and keeps to the powder limit under 18', () => {
-    const x: FavShake = { id: 'fav-1', name: 'Mine', amounts: { ...mix, whey: 2 } }, f = drinkAgain({ ...EMPTY_FOOD, favs: [x] }, D, x, P)
-    expect(dayOf(f, D).log[0]).toMatchObject({ name: 'Mine', kind: 'shake' }); expect(f.favs[0].last).toHaveLength(1)
+  it('keeps to the powder limit under 18 and to what they can have', () => {
+    const x: FavShake = { id: 'fav-1', name: 'Mine', amounts: { ...mix, whey: 2 } }
     expect(shakeToday(x, { ...P, age: 15 }).whey ?? 0).toBe(0)
     const dairyFree = shakeToday(x, { ...P, dairyFree: true }); expect(dairyFree['whole-milk']).toBeUndefined()
   })
