@@ -4,6 +4,7 @@
  */
 export interface Update { n: number; name: string; /** YYYY-MM-DD */ date: string; lines: string[] }
 export const UPDATES: Update[] = [
+  { n: 87, name: 'Real Knees and Elbows', date: '2026-12-24', lines: ['All 107 exercise animations are recorded again.', 'Knees and elbows bend much more like real ones, in squats, presses, hip thrusts and more.'] },
   { n: 86, name: 'Words Under 18', date: '2026-12-24', lines: ['Under 18, the Plan tab now says how to eat in words, like the rest of the app.', 'Hide all numbers now works on the Plan tab and in the Sunday check-in too.'] },
   { n: 85, name: 'Know Your Speed', date: '2026-12-24', lines: ['Your sport shows its own run times: a 40, 100 meters, a mile, a 5K, down and backs.', 'Say stopwatch or lasers. Your times show if speed, stamina or muscle should go first.', '10 more sports, each with sprint and running workouts. Not there? Ask us to add it.'] },
   { n: 84, name: 'Half a Brownie', date: '2026-12-24', lines: ['Say how much of a snack or dessert you had: a quarter, half, one whole or more.', 'Not on the list? Tap Add something else. Logged too much? Tap minus or the X.', 'Maxes now has its own tab in the bar at the bottom.'] },
