@@ -16,7 +16,7 @@ Each one is an `.mp4`, a `.webm` and a `.webp` still, all recorded with `tools/d
 
 | Clip | Source | License of the figure |
 | --- | --- | --- |
-| ab-wheel-rollout | Our own animation, player v45 | CC BY 4.0, credit above |
+| ab-wheel-rollout | Our own animation, player v47 | CC BY 4.0, credit above |
 | arnold-press | Our own animation, player v46 | CC BY 4.0, credit above |
 | back-extension | Our own animation, player v45 | CC BY 4.0, credit above |
 | band-chest-press | Our own animation, player v45 | CC BY 4.0, credit above |
@@ -37,7 +37,7 @@ Each one is an `.mp4`, a `.webm` and a `.webp` still, all recorded with `tools/d
 | bodyweight-reverse-lunge | Our own animation, player v45 | CC BY 4.0, credit above |
 | bodyweight-split-squat | Our own animation, player v45 | CC BY 4.0, credit above |
 | bodyweight-squat | Our own animation, player v45 | CC BY 4.0, credit above |
-| cable-crunch | Our own animation, player v45 | CC BY 4.0, credit above |
+| cable-crunch | Our own animation, player v47 | CC BY 4.0, credit above |
 | cable-curl | Our own animation, player v45 | CC BY 4.0, credit above |
 | cable-fly | Our own animation, player v45 | CC BY 4.0, credit above |
 | cable-lateral-raise | Our own animation, player v45 | CC BY 4.0, credit above |
@@ -91,12 +91,12 @@ Each one is an `.mp4`, a `.webm` and a `.webp` still, all recorded with `tools/d
 | one-arm-dumbbell-row | Our own animation, player v45 | CC BY 4.0, credit above |
 | overhead-dumbbell-triceps-extension | Our own animation, player v45 | CC BY 4.0, credit above |
 | overhead-press | Our own animation, player v46 | CC BY 4.0, credit above |
-| pec-deck | Our own animation, player v45 | CC BY 4.0, credit above |
+| pec-deck | Our own animation, player v47 | CC BY 4.0, credit above |
 | plank | Our own animation, player v45 | CC BY 4.0, credit above |
 | power-clean | Our own animation, player v45 | CC BY 4.0, credit above |
 | power-snatch | Our own animation, player v45 | CC BY 4.0, credit above |
 | pull-up | Our own animation, player v45 | CC BY 4.0, credit above |
-| push-up | Our own animation, player v45 | CC BY 4.0, credit above |
+| push-up | Our own animation, player v47 | CC BY 4.0, credit above |
 | rack-pull | Our own animation, player v45 | CC BY 4.0, credit above |
 | rear-delt-fly | Our own animation, player v45 | CC BY 4.0, credit above |
 | reverse-pec-deck | Our own animation, player v45 | CC BY 4.0, credit above |
@@ -108,7 +108,7 @@ Each one is an `.mp4`, a `.webm` and a `.webp` still, all recorded with `tools/d
 | seated-calf-raise | Our own animation, player v45 | CC BY 4.0, credit above |
 | seated-dumbbell-shoulder-press | Our own animation, player v46 | CC BY 4.0, credit above |
 | seated-leg-curl | Our own animation, player v45 | CC BY 4.0, credit above |
-| side-plank | Our own animation, player v45 | CC BY 4.0, credit above |
+| side-plank | Our own animation, player v47 | CC BY 4.0, credit above |
 | single-arm-pushdown | Our own animation, player v45 | CC BY 4.0, credit above |
 | skull-crusher | Our own animation, player v45 | CC BY 4.0, credit above |
 | split-squat | Our own animation, player v45 | CC BY 4.0, credit above |
@@ -117,7 +117,7 @@ Each one is an `.mp4`, a `.webm` and a `.webp` still, all recorded with `tools/d
 | stationary-cycling | Our own animation, player v45 | CC BY 4.0, credit above |
 | step-up | Our own animation, player v45 | CC BY 4.0, credit above |
 | straight-arm-pulldown | Our own animation, player v45 | CC BY 4.0, credit above |
-| swimming-freestyle | Our own animation, player v45 | CC BY 4.0, credit above |
+| swimming-freestyle | Our own animation, player v47 | CC BY 4.0, credit above |
 | trap-bar-deadlift | Our own animation, player v45 | CC BY 4.0, credit above |
 | triceps-dip | Our own animation, player v45 | CC BY 4.0, credit above |
 | triceps-pushdown | Our own animation, player v45 | CC BY 4.0, credit above |

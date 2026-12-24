@@ -17,6 +17,9 @@ const SIDE = /squat|deadlift|good-morning|rack-pull|row$|barbell-row|bench-press
 /** Angles where the working muscle would be hidden otherwise. */
 const VIEW = { 'step-up': -40, 'clean-and-jerk': -35, 'concentration-curl': 8, 'dead-bug': -90, 'reverse-pec-deck': 160, 'incline-push-up': 50, 'side-plank': 40, 'band-pull-apart': -150, ...JSON.parse(process.env.VIEW || '{}') }
 
+/** Moves that travel through the scene: from `lead` seconds before the step that is `before` ahead of the first repetition, `reps` of them, with a camera that goes along. */
+const WHOLE = { 'swimming-freestyle': { before: 2, lead: .7, reps: 3, wide: 2.8, yaw: 70, up: .3 } }
+
 const PATCH = [
   ['requestAnimationFrame(frame)}\npick(cur)', 'if(!window.__skip)R.render(S,C)}\npick(cur)'],
   ['R.render(S,C);if(!window.__skip)', 'if(!window.__skip)'],
@@ -49,10 +52,22 @@ async function main() {
   fs.mkdirSync(out, { recursive: true })
   for (const id of ids) {
     const t0 = Date.now()
-    const info = await p.evaluate(({ id, side, yaw }) => {
+    const info = await p.evaluate(({ id, side, yaw, whole }) => {
+      window.__follow = null
       const reps = window.__segs(id).filter((s) => s.work)
       // the second of three reps starts and ends in the same pose
       const seg = reps.length > 2 ? reps[1] : reps[0]
+      if (whole) {
+        const all = window.__segs(id), I = window.__int, work = all.filter((x) => x.work), first = { t0: all[all.indexOf(work[0]) - whole.before].t0 - whole.lead }, last = work[whole.reps - 1], end = last.t0 + last.d
+        window.__loop = 3.6; window.__camOv = null; window.__seek(id, first.t0, 's', false); window.__skip = true
+        // where the middle of the body is over time, smoothed, so the camera glides along
+        const N = 200, v = new window.THREE.Vector3(), at = []
+        for (let i = 0; i <= N; i++) { window.__set(first.t0 + (end - first.t0) * Math.min(.9999, i / N)); window.__step(40); const c = new window.THREE.Vector3(); I.body.updateMatrixWorld(true); for (const bn of I.body.skeleton.bones) c.add(v.setFromMatrixPosition(bn.matrixWorld)); at.push(c.divideScalar(I.body.skeleton.bones.length)) }
+        const soft = at.map((_, i) => { const c = new window.THREE.Vector3(); let n = 0; for (let j = Math.max(0, i - 14); j <= Math.min(N, i + 14); j++) { c.add(at[j]); n++ } return c.divideScalar(n) })
+        const cam = window.__cam, d = whole.wide / 2 / Math.tan(cam.fov * Math.PI / 360), a = whole.yaw * Math.PI / 180
+        window.__follow = (t) => { const c = soft[Math.min(N, Math.max(0, Math.round((t - first.t0) / (end - first.t0) * N)))]; window.__camOv = { p: [c.x + Math.sin(a) * d, c.y + d * whole.up, c.z + Math.cos(a) * d], l: [c.x, c.y + .1, c.z] } }
+        return { t0: first.t0, d: end - first.t0 }
+      }
       const I = window.__int, THREE = window.THREE
       window.__loop = seg.d; window.__camOv = null; window.__seek(id, seg.t0, side ? 's' : 'q', false); window.__skip = true
       if (id !== 'rack-pull' && !I.A[id].bench && !(I.A[id].props || []).some((q) => q.nm === 'bench')) I.rackG.clear() // he has stepped away from the rack by now
@@ -69,14 +84,14 @@ async function main() {
       const cam = window.__cam, d = Math.max(wide, high) / 2 / Math.tan(cam.fov * Math.PI / 360) + .25
       window.__camOv = { p: [c.x + Math.sin(a) * d, Math.max(.35, c.y + d * .16), c.z + Math.cos(a) * d], l: [c.x, c.y + .03, c.z] }
       return seg
-    }, { id, side: SIDE.test(id), yaw: VIEW[id] })
+    }, { id, side: SIDE.test(id), yaw: VIEW[id], whole: WHOLE[id] })
     const n = Math.max(24, Math.round(info.d * FPS))
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'clip-'))
     const grab = (k, show) => p.evaluate(({ t, c, show }) => {
-      window.__set(t); window.__clock(c); window.__skip = !show; window.__step(1000 / 24)
+      window.__set(t); window.__clock(c); if (window.__follow) window.__follow(t); window.__skip = !show; window.__step(1000 / 24)
       return show ? window.__canvas.toDataURL('image/jpeg', .95).slice(23) : ''
     }, { t: info.t0 + info.d * Math.min(.9999, (k % n) / n), c: (k / n) * info.d, show })
-    for (let k = 0; k < n; k++) await grab(k, false) // one silent rep, so glow and grip have settled
+    if (!WHOLE[id]) for (let k = 0; k < n; k++) await grab(k, false) // one silent rep, so glow and grip have settled
     const want = STILLS ? Array.from({ length: STILLS }, (_, i) => n + Math.floor((i * n) / STILLS)) : Array.from({ length: n }, (_, i) => n + i)
     for (let k = n, j = 0; k < 2 * n; k++) if (want.includes(k)) fs.writeFileSync(path.join(dir, `${String(j++).padStart(4, '0')}.jpg`), Buffer.from(await grab(k, true), 'base64')); else await grab(k, false)
     const ff = (...a) => execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', ...a])
