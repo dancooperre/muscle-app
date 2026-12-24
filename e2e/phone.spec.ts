@@ -312,6 +312,7 @@ test('all maxes are in one place: type them in, then put in a better one', async
   await page.getByLabel('Weight for 1 rep in lb').fill('200')
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page.getByRole('button', { name: /squat.*Type your max/i }).first()).toHaveAttribute('aria-expanded', 'true') // the next empty one is ready
+  await expect(page.getByRole('button', { name: /^Power clean/ })).toBeVisible(); await expect(page.getByRole('button', { name: /machine|leg press/i })).toHaveCount(0)
   const bench = page.getByRole('button', { name: /^Barbell bench press.*Your max.*200 lb/i })
   await expect(bench).toBeVisible()
   await fits(page)

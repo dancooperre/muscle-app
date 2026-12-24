@@ -245,7 +245,7 @@ export default function StartScreen({ session, layout, prefs, units, coach, me, 
                 <Chip on={!testing1} onClick={() => setTestPick(false)}>Not today</Chip>
               </div>
             </>}
-            {needHelp.length > 0 && <p className="mt-2 text-sm">{needHelp.map((i) => getExercise(s.exercises[i].exId).name).join(', ')}: a max needs a spotter or safety bars. Nobody there? Use dumbbells or a machine, or test it another day.</p>}
+            {needHelp.length > 0 && <p className="mt-2 text-sm">{needHelp.map((i) => getExercise(s.exercises[i].exId).name).join(', ')}: a max needs a spotter or safety bars. Nobody there? Use dumbbells, or test it another day.</p>}
             <Why>Sets at a percentage of your max fit you better than a guess. Studies find it works at least as well for strength as picking a weight by feel or by reps, and that a one-rep max is a reliable test for beginners and older people too. For kids and teens it is safe when they know the move and a trained adult is next to them. <Link className="font-semibold text-accent underline" to="/credits">Sources</Link></Why>
           </section>
         )}

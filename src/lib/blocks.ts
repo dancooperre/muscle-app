@@ -166,7 +166,7 @@ export function defaultLayout(s: SessionLog, c: LayoutCtx): Layout {
 export const layoutOf = (s: SessionLog, c: LayoutCtx): Layout => s.layout ?? defaultLayout(s, c)
 
 // ---- circuits -------------------------------------------------------------------------
-const loadScore = (e: ExerciseLog): number => (getExercise(e.exId).big ? 1000 : 0) + e.target.kg
+const loadScore = (e: ExerciseLog): number => (getExercise(e.exId).power ? 2000 : getExercise(e.exId).big ? 1000 : 0) + e.target.kg
 /** Heaviest press or lift first in each round. */
 export function orderCircuit(items: Item[], s: SessionLog): Item[] {
   const score = (it: Item) => (it.type === 'lift' && s.exercises[it.ex] ? loadScore(s.exercises[it.ex]) : -1)

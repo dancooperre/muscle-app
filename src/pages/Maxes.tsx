@@ -51,7 +51,7 @@ export default function Maxes() {
       <p className="text-sm">{have.length ? 'Lifted more? Tap the lift and type your new max.' : 'Know some of your maxes? Tap a lift and type it in. Skip the ones you do not know.'}</p>
       {have.length > 0 && <section><SectionTitle>Your maxes</SectionTitle>{list(have)}</section>}
       {none.length > 0 && <section><SectionTitle>{have.length ? 'No max yet' : 'Main lifts'}</SectionTitle>{list(none)}</section>}
-      <p className="text-sm text-muted">Only the main lifts have a max. On cables, bands and other extra exercises, use the most weight you can do for the reps.</p>
+      <p className="text-sm text-muted">Only free-weight main lifts have a max. On machines, cables, bands and small exercises, use the most weight you can do for the reps.</p>
     </Screen>
   )
 }
@@ -85,11 +85,11 @@ function Lift({ ex, onSaved }: { ex: Exercise; onSaved: () => void }) {
         <Day value={date} onChange={setDate} />
         <Button type="submit" block disabled={!okDay(date)}>{old === undefined ? 'Save' : 'Save new max'}</Button>
       </form>
-      {!body && <p className="text-sm text-muted">Still have to try it? Warm up with lighter sets, stop when your form breaks{ex.equipment === 'barbell' && ex.spot !== 'none' ? ', and have a spotter or safety bars' : ''}{needsAdult(profile.age ?? 0) ? ', with a trained adult next to you' : ''}.</p>}
+      {!body && <p className="text-sm text-muted">Still have to try it? Warm up with lighter sets, stop when your form breaks{ex.equipment === 'barbell' && ex.spot !== 'none' ? ', and have a spotter or safety bars' : ''}{ex.power ? ', and let a missed bar fall in front of you' : ''}{needsAdult(profile.age ?? 0) ? ', with a trained adult next to you' : ''}.</p>}
       {!body && m?.kg !== undefined && (
         <div className="rounded-2xl bg-surface2 p-3">
           <p className="font-bold">What it means for your sets</p>
-          <ul className="mt-1 divide-y divide-line text-sm">{TABLE.map((r) => <li key={r} className="flex justify-between gap-3 py-1 tabular-nums"><span>{r} {r === 1 ? 'rep' : 'reps'}, {Math.round(pctFor(r) * 100)}%</span><b>{fmtWeight(floorLoad(list, m.kg! * pctFor(r)), units)}</b></li>)}</ul>
+          <ul className="mt-1 divide-y divide-line text-sm">{TABLE.filter((r) => !ex.power || r <= rangeFor(ex)[1]).map((r) => <li key={r} className="flex justify-between gap-3 py-1 tabular-nums"><span>{r} {r === 1 ? 'rep' : 'reps'}, {Math.round(pctFor(r) * 100)}%</span><b>{fmtWeight(floorLoad(list, m.kg! * pctFor(r)), units)}</b></li>)}</ul>
           <p className="mt-2 text-sm text-muted">These are the most you could do. Your workouts start lower, at 70 to 75%, so you leave a few reps and can build up.</p>
         </div>
       )}

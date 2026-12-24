@@ -92,7 +92,8 @@ export function buildTest(e: ExerciseLog, c: TestCtx): ExerciseLog {
   // a normal working weight leaves about 3 reps, so that tells us where to aim
   const guess = c.maxes[e.exId]?.kg ?? estimateMax(e.target.kg, e.range[0], 3)
   const step = (reps: number, pct: number): PlannedSet => ({ reps, kg: near(list, guess * pct), kind: 'ramp' })
-  const ramp = [step(8, 0.5), step(3, 0.7), step(1, 0.85)]
+  const few = getExercise(e.exId).power // tired reps teach bad ones on the explosive lifts
+  const ramp = [step(few ? 3 : 8, 0.5), step(few ? 2 : 3, 0.7), step(1, 0.85)]
   const kg = above(list, ramp[2].kg, guess * 0.95)
   const plan: PlannedSet[] = [...ramp, { reps: 1, kg, kind: 'test', rir: 0 }, ...afterTest(e, list, guess, c.level)]
   return { ...e, plan, target: { kg, reps: 1 }, test: { reps: 1, rir: 0, hard: true, at: ramp.length, was: e.test?.was ?? e.base ?? { kg: e.target.kg, reps: e.target.reps } } }

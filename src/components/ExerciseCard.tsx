@@ -161,7 +161,7 @@ export default function ExerciseCard({ log, units, level, loadable, platesKg, lo
           : log.first
           ? `First time with this exercise, so this is an estimate: about ${Math.round(ex.startPct * 100)}% of your body weight for your level, rounded to what you own. Change it if it is too heavy or light. Your ratings tune it from here.`
           : `Your target from last time: ${ex.big ? 'big lift' : 'accessory'}, reps first, then weight when every set hits ${log.range[1]} reps.`}
-        {' '}Rep range {log.range[0]}-{log.range[1]}: {ex.big ? 'heavier big lifts' : 'lighter accessory work'}.{!isMain(ex) && !noLoadLabel(eq, first.kg) ? ' No max on this one: use the most weight you can do for these reps with clean form.' : ''}
+        {' '}Rep range {log.range[0]}-{log.range[1]}: {ex.power ? 'few reps, so every one is fast' : ex.big ? 'heavier big lifts' : 'lighter accessory work'}.{!isMain(ex) && !noLoadLabel(eq, first.kg) ? ' No max on this one: use the most weight you can do for these reps with clean form.' : ''}
       </Why>
 
       <details className="mt-1" open={level === 'new'}>

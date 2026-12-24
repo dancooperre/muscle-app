@@ -3,12 +3,13 @@ import { getExercise, type Exercise } from './exercises'
 
 /**
  * The lifts that have a max (Dan, December 23, 2026): one clean rep at the heaviest weight, for every age and level.
+ * Free weights only (Dan, December 24, 2026): machines, cables and bands never have one. The explosive lifts do.
  * Every other exercise has no max: there you use the most weight you can do for the reps.
  * A new main lift is one id here.
  */
 export const MAIN_LIFTS = [
   'bench-press', 'back-squat', 'deadlift', 'overhead-press', 'trap-bar-deadlift', 'incline-bench-press', 'floor-press', 'hip-thrust',
-  'db-bench-press', 'incline-db-press', 'db-shoulder-press', 'leg-press', 'machine-chest-press', 'machine-shoulder-press',
+  'power-clean', 'hang-power-clean', 'power-snatch', 'clean-and-jerk', 'db-bench-press', 'incline-db-press', 'db-shoulder-press',
 ]
 export const isMain = (e: Pick<Exercise, 'id'>): boolean => MAIN_LIFTS.includes(e.id)
 /** A barbell that can pin you: a max on it needs a spotter or safety bars. */

@@ -69,6 +69,7 @@ export const EXERCISE_NEEDS: Record<string, Need[]> = {
   'skull-crusher': [['ez-bar', 'barbell'], BENCH],
   plank: [], 'side-plank': [], 'weighted-plank': [], 'dead-bug': [], 'russian-twist': [], 'cable-crunch': ['cables'], 'hanging-leg-raise': ['pullup'], 'ab-wheel-rollout': ['ab-wheel'],
   'floor-press': ['barbell', 'rack'], 'trap-bar-deadlift': ['barbell', 'trap-bar'], 'rack-pull': ['barbell', 'rack', 'safety-bars'], 'landmine-press': ['barbell', 'landmine'],
+  'power-clean': ['barbell'], 'hang-power-clean': ['barbell'], 'power-snatch': ['barbell'], 'clean-and-jerk': ['barbell'],
   'arnold-press': ['dumbbells'], 'triceps-dip': ['dip-bars'], 'cable-woodchop': ['cables'], 'wrist-curl': ['dumbbells'], 'reverse-wrist-curl': ['dumbbells'],
   'prone-y-raise': [], 'single-leg-rdl': [], 'sliding-leg-curl': [],
   'band-squat': ['bands'], 'band-good-morning': ['bands'], 'band-chest-press': ['bands'], 'band-row': ['bands'], 'band-pulldown': ['bands'],

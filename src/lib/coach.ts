@@ -127,7 +127,7 @@ export function setNote(e: ExerciseLog, k: number): { label: string; text: strin
   if (!p) return undefined
   const one = e.test?.reps === 1
   if (p.kind === 'ramp' && one) return { label: `Warm-up ${k + 1} of ${e.plan.filter((x) => x.kind === 'ramp').length}`, text: p.reps === 1 ? 'One smooth rep. Then rest 3 minutes.' : 'Easy on purpose. It gets you ready for your max.' }
-  if (p.kind === 'test' && one) return { label: 'Max: one rep', text: `One clean rep. Stop if your form breaks or something hurts.${needsHelp(e.exId) ? ' Spotter or safety bars ready?' : ''}` }
+  if (p.kind === 'test' && one) return { label: 'Max: one rep', text: `One clean rep. Stop if your form breaks or something hurts.${needsHelp(e.exId) ? ' Spotter or safety bars ready?' : getExercise(e.exId).power ? ' Missed it? Let the bar fall in front of you and step back. Never try to save it.' : ''}` }
   if (p.kind === 'ramp') return k === 0 ? { label: 'Light step', text: 'Easy. This gets you ready for the test.' } : { label: 'Medium step', text: 'Smooth and strong. Then rest 2 to 3 minutes.' }
   if (p.kind === 'test') return {
     label: 'Test set',

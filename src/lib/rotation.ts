@@ -44,7 +44,7 @@ const cost = (ids: string[]): number => ids.reduce((n, a, i) => n + ids.slice(i 
 /** Split exercises into rotations that do not compete. Positions in the list come back, biggest lifts leading. */
 export function groupUp(ids: string[]): number[][] {
   const sizes = groupSizes(ids.length)
-  const big = (i: number) => (getExercise(ids[i]).big ? 0 : 1)
+  const big = (i: number) => { const e = getExercise(ids[i]); return e.power ? -1 : e.big ? 0 : 1 } // explosive lifts while they are fresh
   const order = ids.map((_, i) => i).sort((a, b) => big(a) - big(b) || a - b)
   const groups = sizes.map((_, g) => [order[g]])
   for (const i of order.slice(sizes.length)) {

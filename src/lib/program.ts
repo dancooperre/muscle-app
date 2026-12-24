@@ -12,10 +12,12 @@ import type { Volume } from './season'
 export const BIG_RANGE: [number, number] = [6, 10]
 /** In season: enough to keep strength, as long as the weight stays the same. */
 export const IN_SEASON_SETS = 2
+/** Explosive lifts: few reps, so every one of them is fast (NSCA). */
+export const POWER_RANGE: [number, number] = [3, 5]
 export const OTHER_RANGE: [number, number] = [8, 12]
 /** Holds (planks) are timed: a new one starts at 20 to 30 seconds, not 8 to 12 reps. */
 export const HOLD_RANGE: [number, number] = [20, 30]
-export const rangeFor = (e: Exercise): [number, number] => (isHold(e) ? HOLD_RANGE : e.big ? BIG_RANGE : OTHER_RANGE)
+export const rangeFor = (e: Exercise): [number, number] => (isHold(e) ? HOLD_RANGE : e.power ? POWER_RANGE : e.big ? BIG_RANGE : OTHER_RANGE)
 
 // ---- deload ------------------------------------------------------------------------
 /** Week 1 is the week the program started. */
@@ -105,7 +107,7 @@ export const GENTLE_IDS = new Set([
 ])
 
 export function score(e: Exercise, slot: Pick<Slot, 'big'>, p: GenProfile): number {
-  let s = 0
+  let s = e.power ? -50 : 0 // needs practice, so it is never the app's own pick
   if (p.gentle && GENTLE_IDS.has(e.id)) s += 6
   if (!!slot.big === e.big) s += 3
   if (p.level === 'new') s += e.simple ? 4 : 0
@@ -247,7 +249,7 @@ export function plan(e: Exercise, p: GenProfile, o: Pick<SessionOptions, 'focus'
 export function alternatives(exId: string, p: GenProfile, exclude: string[] = []): Exercise[] {
   const cur = getExercise(exId)
   if (cur.custom) return [] // a user's own exercise has no known muscles to match on
-  return EXERCISES.filter((e) => e.id !== exId && !exclude.includes(e.id) && e.primary[0] === cur.primary[0] && usable(e, p))
+  return EXERCISES.filter((e) => e.id !== exId && !exclude.includes(e.id) && e.primary[0] === cur.primary[0] && (!e.power || !!cur.power) && usable(e, p))
     .map((e) => ({ e, s: (e.pattern === cur.pattern ? 4 : 0) + (e.big === cur.big ? 2 : 0) + (p.level === 'new' && e.simple ? 2 : 0) + (e.equipment === cur.equipment ? 1 : 0) }))
     .sort((a, b) => b.s - a.s)
     .map((x) => x.e)

@@ -36,6 +36,8 @@ export interface Exercise {
   cues?: string[]
   demo?: Demo
   spot: Spot
+  /** explosive Olympic lift: 3 to 5 fast reps, first in the workout, and only when they pick it themselves */
+  power?: boolean
   /** in the library and as a swap, but never planned by itself */
   extra?: boolean
   /** the user's own exercise from an imported plan (not in the library) */
@@ -49,10 +51,10 @@ const SPOTTER = new Set(['bench-press', 'incline-bench-press', 'db-bench-press',
 const SAFETY = new Set(['back-squat'])
 const spotFor = (id: string): Spot => (SPOTTER.has(id) ? 'spotter' : SAFETY.has(id) ? 'safety' : 'none')
 
-interface Opts { big?: boolean; simple?: boolean; avoid?: Injury[]; start?: number; sec?: Muscle[]; extra?: boolean }
+interface Opts { big?: boolean; simple?: boolean; avoid?: Injury[]; start?: number; sec?: Muscle[]; extra?: boolean; power?: boolean }
 const x = (id: string, name: string, pattern: Pattern, equipment: Equipment, primary: Muscle[], o: Opts, steps: string[], tips: string[]): Exercise => ({
   id, name, pattern, equipment, region: regionOf(pattern), primary, secondary: o.sec ?? [],
-  big: !!o.big, simple: !!o.simple, avoid: o.avoid ?? [], startPct: o.start ?? 0, steps, tips, cues: tips.slice(0, 3), demo: demoFor(id), spot: spotFor(id), ...(o.extra ? { extra: true } : {}),
+  big: !!o.big, simple: !!o.simple, avoid: o.avoid ?? [], startPct: o.start ?? 0, steps, tips, cues: tips.slice(0, 3), demo: demoFor(id), spot: spotFor(id), ...(o.extra ? { extra: true } : {}), ...(o.power ? { power: true } : {}),
 })
 
 export const EXERCISES: Exercise[] = [
@@ -361,6 +363,18 @@ export const EXERCISES: Exercise[] = [
   x('rack-pull', 'Rack pull', 'hinge', 'barbell', ['upper back', 'glutes', 'hamstrings'], { extra: true, big: true, avoid: ['lower back'], start: 0.9, sec: ['traps', 'forearms'] },
     ['Set the bar on the safety bars, just below or above your knees.', 'Hinge at the hips with a flat back, grip the bar and brace.', 'Drive your hips forward to stand tall, then lower it back onto the bars.'],
     ['Stand tall at the top, but do not lean back.', 'Set the bar down softly each time.']),
+  x('power-clean', 'Power clean', 'hinge', 'barbell', ['glutes', 'quads', 'hamstrings'], { extra: true, power: true, big: true, avoid: ['lower back', 'wrist', 'knee', 'shoulder'], start: 0.25, sec: ['traps', 'shoulders', 'upper back', 'calves'] },
+    ['Set up like a deadlift: bar over your feet, hands just outside your legs, back flat.', 'Push the floor away. When the bar passes your knees, jump up with your hips and shrug.', 'Drop under it a little, whip your elbows forward and catch the bar on the front of your shoulders. Stand up tall.'],
+    ['Keep the bar close to your body.', 'Fast elbows: catch it on your shoulders, not in your hands.', 'If you miss, let the bar fall in front of you and step back.']),
+  x('hang-power-clean', 'Hang clean', 'hinge', 'barbell', ['glutes', 'hamstrings', 'quads'], { extra: true, power: true, big: true, avoid: ['lower back', 'wrist', 'knee', 'shoulder'], start: 0.25, sec: ['traps', 'shoulders', 'upper back', 'calves'] },
+    ['Stand tall with the bar at your thighs, hands just outside your legs.', 'Push your hips back until the bar is just above your knees, then jump up and shrug.', 'Whip your elbows forward, catch the bar on the front of your shoulders and stand up tall.'],
+    ['The power comes from your hips, not your arms.', 'Easier to learn than from the floor, so start here.', 'If you miss, let the bar fall in front of you and step back.']),
+  x('power-snatch', 'Power snatch', 'hinge', 'barbell', ['glutes', 'hamstrings', 'shoulders'], { extra: true, power: true, big: true, avoid: ['lower back', 'wrist', 'knee', 'shoulder'], start: 0.2, sec: ['traps', 'quads', 'upper back', 'triceps'] },
+    ['Take a wide grip on the bar with your back flat and your hips low.', 'Push the floor away. When the bar passes your knees, jump up with your hips and shrug.', 'Pull yourself under the bar and catch it overhead with straight arms. Stand up tall.'],
+    ['One smooth move from the floor to overhead.', 'Learn it with an empty bar and a coach.', 'If you miss, let the bar fall in front of you and step back.']),
+  x('clean-and-jerk', 'Clean and jerk', 'hinge', 'barbell', ['glutes', 'quads', 'shoulders'], { extra: true, power: true, big: true, avoid: ['lower back', 'wrist', 'knee', 'shoulder'], start: 0.25, sec: ['hamstrings', 'traps', 'triceps', 'core'] },
+    ['Clean the bar from the floor to the front of your shoulders and stand up tall.', 'Take a breath, dip a little by bending your knees, then drive the bar up with your legs.', 'Catch it overhead with straight arms and soft knees. Stand tall before you lower it.'],
+    ['Learn the clean first, then the jerk.', 'Your legs do the work, your arms finish it.', 'If you miss, let the bar fall in front of you and step back.']),
   x('landmine-press', 'Landmine press', 'vPush', 'barbell', ['shoulders', 'chest'], { extra: true, start: 0.3, sec: ['triceps', 'core'] },
     ['Put one end of the bar in the landmine and hold the other end at your chest.', 'Lean in a little and press up and forward until your arms are straight.', 'Lower slowly back to your chest.'],
     ['Keep your ribs down, do not arch your back.', 'The slanted path is easier on the shoulders than pressing straight up.']),
@@ -572,6 +586,10 @@ export const NICKNAMES: Record<string, string[]> = {
   'triceps-dip': ['tricep dip', 'triceps dips', 'upright dip'],
   'floor-press': ['floor press', 'bb floor press'],
   'trap-bar-deadlift': ['hex bar deadlift', 'trap bar dl', 'hex deadlift'],
+  'power-clean': ['power cleans', 'bb power clean', 'barbell power clean'],
+  'hang-power-clean': ['hang power clean', 'hang cleans', 'hang power cleans', 'barbell hang clean'],
+  'power-snatch': ['power snatches', 'barbell power snatch'],
+  'clean-and-jerk': ['clean & jerk', 'clean jerk', 'c&j', 'cleans and jerks'],
   'rack-pull': ['rack pulls', 'block pull', 'rack deadlift'],
   'landmine-press': ['landmine shoulder press', 'angled press'],
   'arnold-press': ['arnold presses', 'db arnold press', 'dumbbell arnold press'],

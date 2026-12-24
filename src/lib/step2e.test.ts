@@ -4,11 +4,12 @@ import { acceptPush, applyPushSet, inTwoWeeks, pushOffers, pushSetFor, rememberS
 import { MACHINE_IDS } from '../data/gear'
 import { fixWorkout, targetAfter } from './fix'
 import { isLoadable, loadableFor, type Loadout } from './loading'
-import { generateSession, plan, type GenProfile } from './program'
+import { alternatives, generateSession, plan, rangeFor, type GenProfile } from './program'
+import { groupUp } from './rotation'
 import { sanitizeState } from './sanitize'
 import { finishSession, logSet, rateExercise, restAfter, undoSet, startSession, toLog, type ExerciseLog, type SessionLog } from './session'
 import { aloneSwap, barsTip, effortText, needsSpot, spotExercise, spotOf, swapFirst } from './spot'
-import { MAIN_LIFTS, countText } from '../data/mainlifts'
+import { MAIN_LIFTS, countText, isMain } from '../data/mainlifts'
 import { liftHistory } from './records'
 import { answerFelt, answerTry, applyMax, buildTest, cancelTest, estimateMax, needsAdult, isHeavyPick, learnMax, pickTests, startFromMax, testQuestion, testWeekOn, waitsForHelp, type TestCtx } from './strength'
 import type { GearId } from '../data/gear'
@@ -152,10 +153,26 @@ describe('find your max', () => {
     }
     expect(needsAdult(17)).toBe(true); expect(needsAdult(18)).toBe(false)
   })
+  it('explosive lifts have a max: few reps on the way up, no spotter, first in a rotation, and never picked by the app', () => {
+    for (const id of ['power-clean', 'hang-power-clean', 'power-snatch', 'clean-and-jerk']) {
+      const s = one(ex(id, 60))
+      expect(MAIN_LIFTS, id).toContain(id); expect(getExercise(id)).toMatchObject({ extra: true, spot: 'none' })
+      expect(rangeFor(getExercise(id)), id).toEqual([3, 5])
+      expect(pickTests(s, 'neither', tctx()), id).toEqual([0])
+      const t = buildTest(s.exercises[0], tctx())
+      expect(t.plan.slice(0, 4).map((p) => p.reps), id).toEqual([3, 2, 1, 1]); expect(t.test!.reps).toBe(1)
+      expect(effortText(id, 'neither')).toMatch(/fall in front/)
+      expect(groupUp(['back-squat', id, 'db-curl'])[0][0], id).toBe(1)
+    }
+    for (const id of ['deadlift', 'hip-thrust', 'back-squat']) expect(alternatives(id, gp()).some((e) => e.power), id).toBe(false)
+  })
+  it('machines, cables and bands never have a max', () => {
+    for (const e of EXERCISES.filter((x) => ['machines', 'cables', 'bands'].includes(x.equipment))) { expect(isMain(e), e.id).toBe(false); expect(pickTests(one(ex(e.id, 40)), 'spotter', tctx()), e.id).toEqual([]) }
+  })
   it('only main lifts have a max, and never one that hits a sore spot', () => {
     for (const id of ['db-curl', 'lat-pulldown', 'seated-cable-row', 'band-row', 'pull-up', 'leg-extension']) expect(pickTests(one(ex(id, 40)), 'spotter', tctx()), id).toEqual([])
     expect(pickTests(one(ex('back-squat', 80)), 'spotter', tctx({ injuries: ['knee'] }))).toEqual([])
-    for (const id of MAIN_LIFTS) { expect(getExercise(id).big, id).toBe(true); expect(['barbell', 'dumbbells', 'machines'], id).toContain(getExercise(id).equipment); expect(countText(getExercise(id), 'imperial'), id).toBeTruthy() }
+    for (const id of MAIN_LIFTS) { expect(getExercise(id).big, id).toBe(true); expect(['barbell', 'dumbbells'], id).toContain(getExercise(id).equipment); expect(countText(getExercise(id), 'imperial'), id).toBeTruthy() }
   })
   it('for dumbbells it says to count one', () => {
     expect(countText(getExercise('db-bench-press'), 'imperial')).toBe('Count one dumbbell. With 40 lb in each hand you lift 80 in total, but you write down 40 lb.')

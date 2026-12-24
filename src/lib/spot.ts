@@ -56,6 +56,7 @@ export const swapFirst = (level: Level) => level === 'intermediate' || level ===
 /** How close to the limit to go today, in plain words. */
 export function effortText(exId: string, spot: SpotAnswer | undefined): string | undefined {
   const ex = getExercise(exId)
+  if (ex.power) return 'Every rep fast and clean. Stop when the bar slows down. Missed it? Let it fall in front of you and step back.'
   if (ex.spot === 'none') return ex.equipment === 'barbell' && ex.pattern === 'hinge' ? "Put the bar down if you can't finish." : undefined
   if (spot === 'spotter') return 'Stop with about 1 good rep left.'
   if (spot === 'safety') return 'Stop with about 2 good reps left.'

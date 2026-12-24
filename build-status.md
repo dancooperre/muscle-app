@@ -31,5 +31,5 @@ A ticked box is proven by an automatic test. The open ones are in the two lists 
 ## Pictures
 
 Meals: 153 pictures are in (December 24, 2026). When more are ready, run `python3 -I tools/recipes.py <recipes folder>`.
-Exercises: 97 of 116 have our own animation. The others show a YouTube how-to or a search.
+Exercises: 101 of 120 have our own animation. The others show a YouTube how-to or a search.
 - The 40 desserts (d001 to d043) get pictures after the recipes and shakes. The 60 meals and 4 shakes from tools/more_meals.py have none planned yet. Until then they show an icon.
