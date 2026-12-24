@@ -18,6 +18,7 @@ import ReminderSettings from '../components/ReminderSettings'
 import TimeSettings from '../components/TimeSettings'
 import { testWeekOn } from '../lib/strength'
 import { erasePhotos } from '../lib/photos'
+import { stopGlance } from '../lib/glance'
 import { disablePush } from '../lib/pushsync'
 import { ymd } from '../lib/week'
 import UpdateCard from '../components/UpdateApp'
@@ -70,6 +71,7 @@ export default function More() {
       <Section id="plan">
         <Card><Row title="Make me a plan, build my own, or import one" value={customPlan ? 'Using your own plan' : 'Using the plan we make'} onClick={() => nav('/mine')} />
           <Row title="All plans" value="See them next to each other" onClick={() => nav('/plans')} />
+          <Row title="On your home screen" value="Streak and today's list outside the app" onClick={() => nav('/home-screen')} />
           <Row title="Holidays" value="Off days and holiday looks" onClick={() => nav('/holidays')} />
           <Row title="Your sport" value={sportText(p.sport) ?? 'Pick your sport and position'} onClick={() => nav('/sport')} /></Card>
       </Section>
@@ -96,6 +98,8 @@ export default function More() {
             <input type="checkbox" className="size-6 shrink-0 accent-[var(--color-accent)]" checked={prefs.dayCheck !== false} onChange={(e) => setPrefs({ dayCheck: e.target.checked })} /></label>
           <label className="flex min-h-11 items-center justify-between gap-3 text-sm"><span>Show my badges and celebrate new ones</span>
             <input type="checkbox" className="size-6 shrink-0 accent-[var(--color-accent)]" checked={prefs.streaks !== false} onChange={(e) => setPrefs({ streaks: e.target.checked })} /></label>
+          <label className="flex min-h-11 items-center justify-between gap-3 text-sm"><span>Show my streak</span>
+            <input type="checkbox" className="size-6 shrink-0 accent-[var(--color-accent)]" checked={prefs.streak !== false} onChange={(e) => setPrefs({ streak: e.target.checked })} /></label>
         </Card>
       </Section>
 
@@ -192,7 +196,7 @@ export default function More() {
                 <Button variant="secondary" className="flex-1" onClick={() => setConfirm(0)}>Cancel</Button>
                 {confirm === 1
                   ? <Button key="1" variant="danger" className="flex-1" onClick={() => setConfirm(2)}>Yes, go on</Button>
-                  : <Button key="2" variant="danger" className="flex-1" onClick={() => { reset(); void erasePhotos(); void disablePush(); nav('/') }}>Erase it all</Button>}
+                  : <Button key="2" variant="danger" className="flex-1" onClick={() => { reset(); void erasePhotos(); void disablePush(); void stopGlance(); nav('/') }}>Erase it all</Button>}
               </div>
             </div>
           )}

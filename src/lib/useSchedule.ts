@@ -5,6 +5,7 @@ import { extraFor } from './fuel'
 import { buildSchedule, DEFAULT_REMIND, kindsFor, startOf, type ScheduleInput } from './reminders'
 import { bedsByEvening, nightsFor, type NightAsk } from './sleepplan'
 import { PUSH_DAYS } from './pushsync'
+import { streakOf } from './streak'
 import { isMinor } from './shakes'
 import { isStarted } from './session'
 import { activeTimes, totalOf } from './timeset'
@@ -25,6 +26,10 @@ export function useSchedule(p: Profile) {
       days, slots: s.planner.slots, times: s.planner.times, count: p.remindCount ?? 'workouts', start: s.prefs.startTime, meals: p.meals ?? 3, name: p.name,
       plain: isMinor(p) || !!s.food.hideNumbers,
     }
+    const st = streakOf(s, today)
+    input.had = Object.fromEntries(Object.entries(s.food.days).filter(([d]) => d >= today).map(([d, x]) => [d, [...Object.keys(x.meals), ...(x.log.some((e) => e.kind === 'shake') ? ['shake'] : [])]]))
+    // a few evenings only: someone who stopped is not asked for two weeks
+    if (st.now > 1 && s.prefs.streak !== false) input.streak = { n: st.now, dates: [0, 1, 2].slice(st.today ? 1 : 0).map((n) => ymd(addDays(parseYmd(today), n))) }
     const times = { ...DEFAULT_REMIND, ...s.planner.times }, full = totalOf(activeTimes(p, s.timeOverride, today))
     // when to sleep, from what they must be on time for. The page adds their calendar when it is open.
     const sleep: NightAsk = {

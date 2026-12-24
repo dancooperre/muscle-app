@@ -771,7 +771,7 @@ test('a snack that is not on the list is typed in, estimated, and one tap away n
 })
 
 test('Maxes is always one tap away in the bar at the bottom', async ({ page }) => {
-  await open(page, '/eat')
+  await open(page, '/eat', {})
   await page.getByRole('navigation').getByRole('link', { name: 'Maxes' }).click()
   await expect(page.getByRole('heading', { name: /max/i }).first()).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
@@ -810,4 +810,25 @@ test('holiday looks can be tried on and switched off, and off days are theirs to
   await page.getByRole('checkbox', { name: 'Season and holiday looks' }).uncheck()
   const s = await saved(page)
   expect(s.planner.holidays.off).toContain('halloween'); expect(s.look.festive).toBe(false)
+})
+
+// ---- the streak, and today outside the app ----
+const ate = (n: number) => ({ food: { days: Object.fromEntries(Array.from({ length: n }, (_, i) => { const d = new Date(NOW); d.setDate(d.getDate() - n + i); return [`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, { meals: { lunch: { kcal: 700, protein: 40 } }, log: [] }] })) } })
+test('one tap on a meal makes the streak a day longer', async ({ page }) => {
+  await open(page, '/plan', ate(3))
+  await expect(page.getByText('3-day streak')).toBeVisible()
+  await page.getByRole('button', { name: 'Breakfast', exact: true }).click()
+  await expect(page.getByText('4-day streak')).toBeVisible()
+  await fits(page)
+})
+test('the installed app offers the home screen once, and the page explains it', async ({ page }) => {
+  await page.addInitScript(() => { const real = window.matchMedia.bind(window); window.matchMedia = (q) => (q.includes('standalone') ? { ...real('all'), matches: true, addEventListener() {}, removeEventListener() {} } as unknown as MediaQueryList : real(q)) })
+  await open(page, '/plan', ate(3))
+  await page.getByRole('link', { name: 'Show me how' }).click()
+  await expect(page.getByRole('heading', { name: 'On your home screen', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'A real widget with your workouts' })).toBeVisible()
+  await fits(page)
+  await page.goto('/#/plan')
+  await expect(page.getByText('3-day streak')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Show me how' })).toHaveCount(0)
 })

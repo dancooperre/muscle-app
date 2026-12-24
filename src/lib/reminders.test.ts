@@ -68,7 +68,7 @@ describe('reminder setup uses every chosen option', () => {
   it('reminder count picks the reminder kinds', () => {
     expect(kindsFor('morning')).toEqual(['morning'])
     expect(kindsFor('workouts')).toEqual(['morning', 'workout', 'checkin'])
-    expect(kindsFor('everything')).toHaveLength(5)
+    expect(kindsFor('everything')).toHaveLength(6)
   })
 })
 
@@ -86,7 +86,7 @@ describe('name in reminders', () => {
   })
   it('fills the template on the phone', () => {
     expect(reminderText('morning', 'Dan', { workout: 'Upper workout', kcal: 3070, protein: 122 })).toBe('Hey Dan, today: Upper workout. Aim for 3070 kcal and 122 g protein.')
-    expect(reminderText('shake', '')).toBe('Hey there, shake time.')
+    expect(reminderText('shake', '')).toBe('Hey there, did you drink your shake yet?')
     expect(reminderText('checkin', 'Dan')).toMatch(/^Hey Dan, .*Sunday check-in/)
   })
   it('templates keep the name placeholder so a server never needs the name', () => {

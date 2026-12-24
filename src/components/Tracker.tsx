@@ -10,6 +10,7 @@ import { addDays, parseYmd, ymd, type DayPlan } from '../lib/week'
 import { weekTrend } from '../lib/trend'
 import { isComplete, useStore } from '../store'
 import { TrackBar, useBadges } from './badges'
+import StreakRow from './Streak'
 import { MaxButton, WeighButton } from './QuickAdd'
 import { Button, Card, LinkButton } from './ui'
 
@@ -52,6 +53,7 @@ export default function Tracker({ p, days }: { p: Profile; days: DayPlan[] }) {
     <Card tone="hero" help="tracker">
       <h2 className="sr-only">Your tracker</h2>
       <div className={`grid gap-3 ${rings.length > 2 ? 'grid-cols-3' : 'grid-cols-2'}`}>{rings}</div>
+      {prefs.streak !== false && <StreakRow days={days} today={today} />}
       {prefs.streaks !== false && <div className="mt-5"><TrackBar track={badges.workouts} title="Your next badge" /><LinkButton to="/badges" size="sm" variant="ghost" className="mt-2">See my road</LinkButton></div>}
       <div className="mt-5 flex items-center justify-between gap-3 border-t border-line pt-4">
         <div className="min-w-0"><p className="font-bold">{last ? fmtWeight(weights[last], units) : 'No weigh-in yet'}{change !== undefined && Math.abs(change) >= 0.05 && !late && <span className="ml-2 text-sm font-semibold text-muted">{change > 0 ? 'up' : 'down'} {fmtWeight(Math.abs(change), units)} this week</span>}</p>

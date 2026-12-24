@@ -24,18 +24,14 @@ import { addDays, logsInWeek, parseYmd, planWeek, weekKey, weekdayIndex, weeklyK
 import { isDeloadWeek, programWeek } from '../lib/program'
 import { fmtWeight } from '../lib/units'
 import { greet } from '../lib/name'
-import { planIcs } from '../lib/reminders'
 import { googleClientId } from '../lib/google'
-import { AutoSync } from '../components/AutoCalendar'
-import { useWeekSync } from '../lib/useWeekSync'
-import { downloadIcs } from '../lib/ics'
+import WeekFile from '../components/WeekFile'
+import { HomeAsk } from '../components/HomeScreen'
 import { isStarted } from '../lib/session'
 import { extraFor } from '../lib/fuel'
 import { inWords } from '../lib/plain'
 import { isMinor } from '../lib/shakes'
 import { sportText } from '../lib/sportplan'
-import { useSchedule } from '../lib/useSchedule'
-import type { Profile } from '../lib/types'
 import { trainedDays } from '../lib/history'
 import Tracker from '../components/Tracker'
 import DayLine from '../components/DayLine'
@@ -290,6 +286,7 @@ export default function Plan() {
       <BirthdayCard />
       <WelcomeBack />
       <TimeBanner compact />
+      <HomeAsk />
 
       {needsCheckin && (
         <Card tone={isSunday ? 'hero' : 'default'}>
@@ -326,17 +323,4 @@ export default function Plan() {
       <NotMedical />
     </Screen>
   )
-}
-
-/** The week in Google Calendar when it is connected, or as a calendar file with an alert for every reminder they chose. */
-function WeekFile({ p, days }: { p: Profile; days: DayPlan[] }) {
-  const { input, full } = useSchedule(p), cal = useWeekSync(p), dates = days.map((d) => d.date)
-  if (cal.google && cal.auto) return <AutoSync p={p} />
-  if (cal.google) return (
-    <>
-      <Button variant="secondary" block icon="calendar" className="mt-2" disabled={cal.working} onClick={() => void cal.sync(days)}>{cal.working ? 'One moment' : cal.has(dates) ? 'Update this week in my Google Calendar' : 'Add this week to my Google Calendar'}</Button>
-      <p role="status" className="mt-1 text-sm text-muted">{cal.msg}</p>
-    </>
-  )
-  return <Button variant="secondary" block icon="calendar" className="mt-2" onClick={() => downloadIcs(`muscle-app-${dates[0]}.ics`, planIcs({ ...input, days: input.days.filter((d) => dates.includes(d.date)), full }))}>Add this week to my calendar</Button>
 }

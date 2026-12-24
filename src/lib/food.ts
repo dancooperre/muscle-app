@@ -68,15 +68,17 @@ const NAMES: Record<number, string[]> = {
   1: ['Main meal'], 2: ['Lunch', 'Dinner'], 3: ['Breakfast', 'Lunch', 'Dinner'], 4: ['Breakfast', 'Lunch', 'Snack', 'Dinner'],
   5: ['Breakfast', 'Morning snack', 'Lunch', 'Afternoon snack', 'Dinner'], 6: ['Breakfast', 'Morning snack', 'Lunch', 'Afternoon snack', 'Dinner', 'Evening snack'],
 }
+export const mealNames = (n = 3): string[] => NAMES[Math.min(6, Math.max(1, Math.round(n)))]
+export const mealId = (name: string): string => name.toLowerCase().replace(/ /g, '-')
 export const fiberTarget = (kcal: number) => Math.min(38, Math.round((kcal * 14) / 1000))
 export const PRODUCE_TARGET = 5
 /** The day split over the meals. Snacks are half a meal, and the daily shake is taken off first. */
 export function mealsFor(target: { kcal: number; protein: number }, shake: Pick<Macros, 'kcal' | 'protein'> | undefined, n = 3): Meal[] {
-  const names = NAMES[Math.min(6, Math.max(1, Math.round(n)))]
+  const names = mealNames(n)
   const w = names.map((x) => (/snack/i.test(x) ? 0.5 : 1)), sum = w.reduce((a, b) => a + b, 0)
   const kcal = Math.max(0, target.kcal - (shake?.kcal ?? 0)), protein = Math.max(0, target.protein - (shake?.protein ?? 0))
   return names.map((name, k) => ({
-    id: name.toLowerCase().replace(/ /g, '-'), name,
+    id: mealId(name), name,
     kcal: Math.round((kcal * w[k]) / sum / 10) * 10, protein: Math.round((protein * w[k]) / sum),
     fiber: (fiberTarget(target.kcal) * w[k]) / sum, produce: (PRODUCE_TARGET * w[k]) / sum,
   }))

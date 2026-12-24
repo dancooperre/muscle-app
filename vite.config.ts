@@ -64,6 +64,12 @@ export default defineConfig({
         display: 'standalone',
         background_color: '#08080a',
         theme_color: '#08080a',
+        // hold the app icon on Android. It shows the first three, and each can be dragged onto the home screen
+        shortcuts: [
+          { name: 'Log a meal', short_name: 'Meal', url: './#/meal', icons: [{ src: 'shortcut-meal.png', sizes: '192x192', type: 'image/png' }] },
+          { name: 'My shake', short_name: 'Shake', url: './#/eat', icons: [{ src: 'shortcut-shake.png', sizes: '192x192', type: 'image/png' }] },
+          { name: 'Workout', url: './#/workout', icons: [{ src: 'shortcut-workout.png', sizes: '192x192', type: 'image/png' }] },
+        ],
         icons: [
           { src: 'logo-v2-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'logo-v2-512.png', sizes: '512x512', type: 'image/png' },
