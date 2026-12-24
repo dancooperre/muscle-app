@@ -4,6 +4,7 @@
  */
 export interface Update { n: number; name: string; /** YYYY-MM-DD */ date: string; lines: string[] }
 export const UPDATES: Update[] = [
+  { n: 88, name: 'Picture Menu', date: '2026-12-24', lines: ['All but 3 of our 192 library recipes now show a picture of the finished dish.', '38 new ones today, from lasagna roll-ups to jerk chicken. Look under Eat, Meals.'] },
   { n: 87, name: 'Real Knees and Elbows', date: '2026-12-24', lines: ['All 107 exercise animations are recorded again.', 'Knees and elbows bend much more like real ones, in squats, presses, hip thrusts and more.', 'Shoulder presses go up and down at an even pace.'] },
   { n: 86, name: 'Words Under 18', date: '2026-12-24', lines: ['Under 18, the Plan tab now says how to eat in words, like the rest of the app.', 'Hide all numbers now works on the Plan tab and in the Sunday check-in too.'] },
   { n: 85, name: 'Know Your Speed', date: '2026-12-24', lines: ['Your sport shows its own run times: a 40, 100 meters, a mile, a 5K, down and backs.', 'Say stopwatch or lasers. Your times show if speed, stamina or muscle should go first.', '10 more sports, each with sprint and running workouts. Not there? Ask us to add it.'] },
