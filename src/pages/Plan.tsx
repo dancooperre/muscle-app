@@ -30,6 +30,7 @@ import { useWeekSync } from '../lib/useWeekSync'
 import { downloadIcs } from '../lib/ics'
 import { isStarted } from '../lib/session'
 import { extraFor } from '../lib/fuel'
+import { inWords } from '../lib/plain'
 import { isMinor } from '../lib/shakes'
 import { sportText } from '../lib/sportplan'
 import { useSchedule } from '../lib/useSchedule'
@@ -110,6 +111,8 @@ export default function Plan() {
   const todayKey = ymd(today), extra = todayPlan && !isMinor(p) ? extraFor(store.food, todayKey) : 0
   const dayKcal = (todayPlan ?? days[0]).kcal + extra
   const dayProtein = (todayPlan ?? days[0]).protein ?? protein.grams
+  // under 18, or with numbers hidden: words only, the same as on Eat, Plans and the Sunday check-in
+  const quiet = isMinor(p) || !!store.food.hideNumbers
   const restDay = !!todayPlan && todayPlan.focus === 'Rest'
   const sportDay = !!todayPlan?.busy
   const gentle = heavy && weekNo <= GENTLE_WEEKS
@@ -129,7 +132,7 @@ export default function Plan() {
           {restDay ? (
             <>
               <h2 className="mt-1 text-2xl font-extrabold">{todayCardio ? `${todayCardio.title}, ${todayCardio.mins} min` : sportDay ? 'Sport day' : 'Rest day'}</h2>
-              <p className="mt-1 text-sm text-muted">{todayCardio ? `${todayCardio.options.join(', ')}. ${todayCardio.how}` : sportDay ? `Enjoy your ${mine || 'activity'}. Eat well around it.` : 'Muscle grows while you recover. Hit your calories and protein.'}</p>
+              <p className="mt-1 text-sm text-muted">{todayCardio ? `${todayCardio.options.join(', ')}. ${todayCardio.how}` : sportDay ? `Enjoy your ${mine || 'activity'}. Eat well around it.` : `Muscle grows while you recover. ${quiet ? 'Eat all your meals today too.' : 'Hit your calories and protein.'}`}</p>
               {cut && todayPlan.steps && <p className="mt-2 text-sm font-semibold">Step goal: {todayPlan.steps.toLocaleString()} steps</p>}
             </>
           ) : (
@@ -143,7 +146,13 @@ export default function Plan() {
         </Card>
       )}
     </>),
-    targets: (<>
+    targets: quiet ? (
+      <Card>
+        <h2 className="font-bold">Eating today</h2>
+        <p className="mt-1 text-sm text-muted">{cut ? 'Your meals are planned a little smaller, with plenty of protein. Do not skip any.' : same ? 'Eat until you are full, with protein at every meal.' : 'Eat every meal and 2 or 3 snacks, with protein each time. That is what makes you grow.'}{todayPlan?.spent ? ' You worked hard today, so have an extra snack.' : ''}</p>
+        <LinkButton to="/eat" size="sm" className="mt-3">See today&apos;s meals</LinkButton>
+      </Card>
+    ) : (<>
       <div>
         <div className="flex gap-3">
           <Stat label={todayPlan ? 'Calories today' : 'Calories'} value={dayKcal.toLocaleString()} unit="kcal" badge={adj ? `+${adj}` : undefined} onInfo={() => setInfo(info === 'kcal' ? undefined : 'kcal')} infoOpen={info === 'kcal'} />
@@ -193,14 +202,14 @@ export default function Plan() {
             <p className="text-xs font-semibold uppercase tracking-widest text-muted">Your goal</p>
             <h2 className="font-bold">{GOAL_LABEL[p.goal]}</h2>
             <p className="mt-1 text-sm text-muted">
-              {cut
+              {quiet ? (cut ? 'Lose fat slowly while you lift to keep your muscle.' : same ? 'Build muscle and keep your weight about the same.' : 'Get stronger and grow at a steady pace. Your lifts show how it goes.') : cut
                 ? `Lose about ${fmtWeight(loss.min, units)} to ${fmtWeight(loss.max, units)} a week while you lift to keep your muscle.`
                 : same ? 'Build muscle and keep your weight about the same. Your waist and your lifts show if it works.'
                 : max ? `Gain a lot of weight and a lot of muscle: about ${fmtWeight(gain.max, units)} a week, with plenty of protein and carbs.`
                 : `Gain about ${fmtWeight(gain.min, units)} to ${fmtWeight(gain.max, units)} a week.`}
             </p>
             <Why>
-              {cut
+              {quiet ? `${cut ? 'Eating a little less than you burn works, eating a lot less does not.' : 'Food, sleep and lifting build muscle together, so none of them can be skipped. Slow and steady gives the most muscle.'}${p.age < 18 ? ' Get it from real food first, and show this plan to a parent and your doctor.' : ''}` : cut
                 ? `Fat loss works when you eat a little less than you burn, not a lot less. We use a modest deficit of ${deficit} kcal, high protein (${protein.min} to ${protein.max} g), 3 to 4 lifting days built on big compound lifts, 2 to 3 easy cardio sessions and a daily step goal (about ${(todayPlan?.steps ?? days[0].steps ?? 7000).toLocaleString()} steps now, rising by 1,000 every 2 weeks, up to 10,000). Every 2 weeks we check your weekly average weight and nudge calories by 150 kcal if you are losing slower than 0.5% or faster than 1% of your body weight a week.`
                 : same ? `You eat what you burn, get plenty of protein (${protein.min} to ${protein.max} g) and lift 3 to 4 days a week. It works best if you are new to lifting, coming back after a break, or carry some extra fat. It is slower than eating more, so give it 8 to 12 weeks. If your weekly average weight moves more than 0.25% a week for 2 weeks, we offer 150 kcal more or less.`
                 : max ? `This is the biggest plan we offer${p.age < 18 ? ' for your age' : ''}: ${surplus} kcal a day over what you burn. More than that mostly adds fat, not muscle. Carbs fuel your heavy sets and protein builds the muscle. If you gain faster than 0.5% of your body weight a week, switch to "${GOAL_LABEL.lean}".${p.age < 18 ? ' Get it from real food first, with no creatine or caffeine, and show this plan to a parent and your doctor.' : ''}`
@@ -227,8 +236,7 @@ export default function Plan() {
               {shown.busy ? `Plus your ${mine || 'activity'}. ` : ''}
               {shown.movedFrom !== undefined ? `Moved from ${days[shown.movedFrom].name}. ` : ''}
               {shown.movedTo !== undefined ? `Moved to ${days[shown.movedTo].name}. ` : ''}
-              {shown.spent ? 'Spent day: +200 kcal and +10 g protein. ' : ''}
-              {shown.kcal.toLocaleString()} kcal · {shown.protein} g protein.
+              {quiet ? (shown.spent ? 'Spent day: have an extra snack.' : '') : `${shown.spent ? 'Spent day: +200 kcal and +10 g protein. ' : ''}${shown.kcal.toLocaleString()} kcal · ${shown.protein} g protein.`}
             </p>
           </div>
         )}
@@ -250,7 +258,7 @@ export default function Plan() {
           </button>
           {notesOpen && (
             <div className="rise">
-              {notes.length > 0 && <><SectionTitle>What changed this week</SectionTitle><ul className="space-y-2 text-sm text-muted">{notes.map((n) => <li key={n}>{n}</li>)}</ul></>}
+              {notes.length > 0 && <><SectionTitle>What changed this week</SectionTitle><ul className="space-y-2 text-sm text-muted">{notes.map((n) => <li key={n}>{quiet ? inWords(n) : n}</li>)}</ul></>}
               {fit.length > 0 && <><div className="mt-3"><SectionTitle>Fitting around what you do</SectionTitle></div><ul className="space-y-2 text-sm text-muted">{fit.map((n) => <li key={n}>{n}</li>)}</ul>
                 <Why>You told us you already do {mine}. Your workouts keep their regular days unless you tap Spent or change the days you are available.</Why></>}
             </div>

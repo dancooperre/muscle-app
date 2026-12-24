@@ -601,6 +601,15 @@ test('a sport that is not in the list can be typed, found or asked for', async (
   await fits(page)
 })
 
+for (const [who, state] of Object.entries({ 'under 18': { profile: { ...person, age: 15, goal: 'max' as const } }, 'with numbers hidden': { profile: person, food: { hideNumbers: true } } }))
+test(`${who} no page shows calories to reach`, async ({ page }) => {
+  await open(page, '/plan', state)
+  await expect(page.getByRole('heading', { name: 'Eating today' })).toBeVisible()
+  await page.getByRole('button', { name: "I'm spent today" }).click()
+  await expect(page.locator('main')).not.toContainText(/kcal|calories|\d g protein/i)
+  for (const path of ['/eat', '/plans', '/checkin', '/progress', '/workout']) { await page.goto(`/#${path}`); await expect(page.locator('h1').first()).toBeVisible(); await expect(page.locator('main')).not.toContainText(/\d kcal|calories a day/i) }
+})
+
 test('under 18 the full plan shows no weight or calories to reach', async ({ page }) => {
   await open(page, '/full-plan', { profile: { ...person, age: 15, level: 'intermediate', sport: { id: 'soccer', pos: 'cm', on: true, season: 'in' } }, fullPlan: { since: '2026-12-01', kg: 60 } })
   await expect(page.getByText('look at your growth chart')).toBeVisible()

@@ -40,9 +40,10 @@ describe('goals by age', () => {
     expect(shown(16)).not.toContain('cut')
     expect(goalsFor(13)).toEqual(['lean'])
   })
-  it('the hint shows the calories the plan really adds', () => {
+  it('the hint shows adults the calories the plan really adds, and never a number under 18', () => {
     if (goal.kind !== 'choice') throw new Error('not a choice')
-    for (const age of [15, 30]) for (const o of optionsFor(goal.options, { age })) if (o.value !== 'cut' && o.value !== 'same') expect(o.hint).toContain(`+${surplusFor(o.value as 'max', age)} kcal`)
+    for (const o of optionsFor(goal.options, { age: 15 })) expect(o.hint).not.toMatch(/kcal|calorie/)
+    for (const age of [30]) for (const o of optionsFor(goal.options, { age })) if (o.value !== 'cut' && o.value !== 'same') expect(o.hint).toContain(`+${surplusFor(o.value as 'max', age)} kcal`)
   })
   it('a goal that no longer fits the age becomes the lean one', () => {
     expect(withGoal({ goal: 'cut', age: 16 }).goal).toBe('lean')

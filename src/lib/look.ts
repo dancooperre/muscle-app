@@ -36,7 +36,7 @@ export const PLAN_PARTS = {
   tracker: { label: 'Tracker', note: 'Rings, next badge, weigh in' },
   today: { label: "Today's workout", note: 'What to train, with the start button', keep: true },
   day: { label: 'Your day', note: 'How far today is, and what to eat next' },
-  targets: { label: 'Calories and protein', note: 'Your numbers and why' },
+  targets: { label: 'How much to eat', note: 'Your goal for the day and why' },
   list: { label: "Today's list", note: 'Meals, shake and workout to tick off' },
   log: { label: 'How are you today?', note: 'Sleep, sore, spent, or log a workout' },
   goal: { label: 'Your goal', note: 'What your plan aims for' },

@@ -19,7 +19,7 @@ export default function CatchUp({ p, today }: { p: Profile; today: string }) {
       {w && <p className="mt-1 text-sm">{w.text}</p>}
       {f && <p className="mt-1 text-sm">{f.unticked ? 'No meals were ticked yesterday. If you ate less than planned, we ' : w ? 'You also ate less than planned yesterday. We ' : 'You ate less than planned. We '}{hide ? `can make your meals a little bigger ${f.days === 1 ? 'today' : 'for a few days'}.` : `can add ${f.kcal} kcal ${long}.`}</p>}
       <div className="mt-3 grid grid-cols-2 gap-2"><Button size="sm" onClick={() => close(true)}>Update my plan</Button><Button size="sm" variant="secondary" onClick={() => close(false)}>Leave it</Button></div>
-      <Why>{w ? `${w.why} ` : ''}{f ? 'The extra food goes into your meals, or you can make your shake bigger with "Fill my gap". We never add more than 250 kcal a day, so it stays easy to eat.' : ''}</Why>
+      <Why>{w ? `${w.why} ` : ''}{f ? `The extra food goes into your meals, or you can make your shake bigger with "Fill my gap". ${hide ? 'We only add a little' : 'We never add more than 250 kcal a day'}, so it stays easy to eat.` : ''}</Why>
     </Card>
   )
 }

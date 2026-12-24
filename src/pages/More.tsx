@@ -113,7 +113,7 @@ export default function More() {
           <div className="flex flex-wrap gap-2" role="group" aria-label="Goal">
             {openGoals(p).map((g) => <Chip key={g} on={p.goal === g} onClick={() => setAnswer('goal', g)}>{GOAL_LABEL[g]}</Chip>)}
           </div>
-          <p className="mt-2 text-xs text-muted">Changing your goal updates your calories, protein and weekly plan right away.</p>
+          <p className="mt-2 text-xs text-muted">Changing your goal updates your food and your weekly plan right away.</p>
           <LinkButton to="/plans" size="sm" className="mt-2">See all plans</LinkButton>
           <p className="mb-2 mt-4 text-sm font-semibold">Training level</p>
           <div className="flex flex-wrap gap-2" role="group" aria-label="Training level">
