@@ -30,7 +30,7 @@ const people = (['hard', 'max', 'lean', 'cut', 'same'] as const).flatMap((goal) 
 /** Written by hand, so these tests do not lean on the same rules they check. */
 const NEVER: Record<AllergenId, RegExp> = {
   milk: /\b(?:whole milk|2% milk|dry milk|greek yogurt|(?<!soy )yogurt|cheddar|mozzarella|feta|parmesan|cottage cheese|ricotta|whey|casein|butter(?! ?milk)(?<!(?:peanut|almond|seed|nut) butter)|cream cheese|paneer|halloumi)\b/i,
-  egg: /\beggs?\b(?! ?plant)|mayonnaise/i, peanut: /peanut/i, treenut: /almond|walnut|cashew|pecan|pistachio|hazelnut|pesto/i, wheat: /(?<!buck)wheat|(?<!corn |chickpea )flour|couscous|bulgur|panko|naan|soy sauce|(?<!chickpea or lentil )pasta(?! sauce)|bread(?!fruit)/i, gluten: /(?<!buck)wheat|(?<!gluten-free old-fashioned )\boats?\b|couscous|bulgur|panko|naan|soy sauce|barley|bread/i,
+  egg: /\beggs?\b(?! ?plant)|mayonnaise/i, peanut: /peanut/i, treenut: /almond|walnut|cashew|pecan|pistachio|hazelnut|pesto/i, wheat: /(?<!buck)wheat|(?<!corn |chickpea |almond )flour|couscous|bulgur|panko|naan|soy sauce|(?<!chickpea or lentil )pasta(?! sauce)|bread(?!fruit)/i, gluten: /(?<!buck)wheat|(?<!gluten-free old-fashioned )\boats?\b|couscous|bulgur|panko|naan|soy sauce|barley|bread/i,
   soy: /\bsoy|tofu|edamame|tempeh|miso|gochujang/i, fish: /salmon|tuna|\bcod\b|tilapia|fish|anchov|sardine/i, shellfish: /shrimp|crab|lobster|oyster/i, mollusk: /oyster|scallop|clam|mussel/i, sesame: /sesame|tahini|hummus/i, mustard: /mustard|mayonnaise/i, celery: /celery/i, lupin: /lupin/i, sulphite: /raisin|vinegar|dried apricot|prune/i,
 }
 const TAGGED: Partial<Record<AllergenId, string[]>> = { milk: ['dairy'], egg: ['egg'], peanut: ['peanut'], treenut: ['treenut'], wheat: ['wheat'], gluten: ['wheat', 'gluten'], soy: ['soy'], fish: ['fish'], shellfish: ['shellfish'], sesame: ['sesame'] }
@@ -67,7 +67,7 @@ describe('nothing we suggest has one of their allergens', () => {
       // meals, with something to eat in every size
       const list = pickMeals(meals, p, none)
       expect(list.length, `${a} meals`).toBeGreaterThan(40)
-      expect(new Set(list.map(sizeOf)).size).toBe(3)
+      expect(new Set(list.map(sizeOf)).size).toBe(4)
       for (const m of list) { for (const i of m.items ?? []) expect(i[0], m.name).not.toMatch(NEVER[a]); for (const t of TAGGED[a] ?? []) expect(m.contains, m.name).not.toContain(t) }
       for (const s of shakes.filter((x) => shakeFits(x, p))) for (const t of TAGGED[a] ?? []) expect(s.contains, s.name).not.toContain(t)
       // plain foods and every tip

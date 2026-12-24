@@ -10,14 +10,14 @@ import { fmtAmount } from './units'
 
 // ---- short and easy, or a project ---------------------------------------------------------------------------
 export type Effort = 'easy' | 'medium' | 'hard'
-export type Size = 'snack' | 'regular' | 'large'
+export type Size = 'snack' | 'dessert' | 'regular' | 'large'
 export const EFFORT: Record<Effort, { label: string; hint: string }> = {
   easy: { label: 'Easy', hint: '15 minutes or less' }, medium: { label: 'Medium', hint: '16 to 35 minutes' }, hard: { label: 'Hard', hint: 'more than 35 minutes' },
 }
-export const SIZE: Record<Size, string> = { snack: 'Snacks', regular: 'Regular meals', large: 'Larger meals' }
+export const SIZE: Record<Size, string> = { snack: 'Snacks', dessert: 'Desserts', regular: 'Regular meals', large: 'Larger meals' }
 export const effortOf = (m: Pick<Meal, 'mins'>): Effort => (m.mins <= 15 ? 'easy' : m.mins <= 35 ? 'medium' : 'hard')
 export const LARGE_FROM = 600
-export const sizeOf = (m: Pick<Meal, 'snack' | 'kcal'>): Size => (m.snack ? 'snack' : m.kcal >= LARGE_FROM ? 'large' : 'regular')
+export const sizeOf = (m: Pick<Meal, 'snack' | 'kcal' | 'dessert'>): Size => (m.dessert ? 'dessert' : m.snack ? 'snack' : m.kcal >= LARGE_FROM ? 'large' : 'regular')
 
 // ---- who can have what ---------------------------------------------------------------------------------------
 type Eater = Partial<Pick<Profile, 'age' | 'dairyFree' | 'eats' | 'dislikes' | 'goal' | 'budget' | 'allergies' | 'allergyOther'>>

@@ -23,7 +23,7 @@ function All({ p }: { p: Profile }) {
   const { food, setFood } = useStore()
   const lib = useLibrary(), nav = useNavigate()
   const [params] = useSearchParams()
-  const [f, setF] = useState<Filter>(() => (params.get('size') === 'snack' ? { size: 'snack' } : {}))
+  const [f, setF] = useState<Filter>(() => (['snack', 'dessert'].includes(params.get('size') ?? '') ? { size: params.get('size') as Size } : {}))
   /** Shakes are a group of their own. A search or Favorites without a group looks in both. */
   const [shakes, setShakes] = useState(params.get('size') === 'shake')
   const [n, setN] = useState(PAGE)

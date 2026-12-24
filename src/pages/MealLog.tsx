@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { FoodAllergy } from '../components/Allergy'
 import HowMuch from '../components/HowMuch'
 import Icon from '../components/Icon'
@@ -31,13 +31,13 @@ export default function MealLog() {
 /** Any meal, in their own words: we look up the food, they fix what is off, and it goes on the line of the day. */
 function Log({ p }: { p: Profile }) {
   const { food, setFood, units, planner } = useStore()
-  const nav = useNavigate(), here = useLocation()
+  const nav = useNavigate(), here = useLocation(), [params] = useSearchParams(), extra = params.has('extra')
   const today = ymd(new Date()), [day, setDay] = useState<'today' | 'yesterday'>('today')
   const date = day === 'today' ? today : ymd(addDays(parseYmd(today), -1))
   const eat = useEat(p, date), { minor, hide, meals } = eat, times = { ...DEFAULT_REMIND, ...planner.times }
   const [time, setTime] = useState(() => hhmm(nowMins(new Date())))
   const [text, setText] = useState(''), [lines, setLines] = useState<MealLine[]>([])
-  const [slot, setSlot] = useState<string>() // '' means extra food, undefined that we picked it from the time
+  const [slot, setSlot] = useState<string | undefined>(extra ? '' : undefined) // '' means extra food, undefined that we picked it from the time
   const [scan, setScan] = useState(false), [no, setNo] = useState<string>(), [much, setMuch] = useState<number>() // the line that asks how much
   const [pick, setPick] = useState<number>(), [keep, setKeep] = useState(false), [name, setName] = useState('')
 
@@ -68,16 +68,16 @@ function Log({ p }: { p: Profile }) {
       const g = lines.reduce((x, l) => (l.food ? remember(x, l.food.id, l.grams) : x), logMeal(f, date, at || undefined, { ...e, what }, stamp))
       return keep && !minor ? { ...g, recipes: [{ id: newId(), name: name.trim().slice(0, 60), serves: 1, items: lines.map((l) => itemFrom(l.food!, l.grams)) }, ...g.recipes].slice(0, 200) } : g
     })
-    toast(`${meal?.name ?? 'Meal'} saved.${hide ? '' : ` ${total.kcal.toLocaleString()} kcal. ${day === 'today' ? standing(p.goal, after, eat.target.kcal) : ''}`}`.trim())
+    toast(`${meal?.name ?? (extra ? 'Snack' : 'Meal')} saved.${hide ? '' : ` ${total.kcal.toLocaleString()} kcal. ${day === 'today' ? standing(p.goal, after, eat.target.kcal) : ''}`}`.trim())
     if (here.key === 'default') nav('/eat', { replace: true }); else nav(-1)
   }
 
   return (
-    <Screen title="Log a meal" subtitle="Anything you ate, also when it was not in your plan." action={<LinkButton to="/eat" size="sm" icon="back">Eat</LinkButton>}>
+    <Screen title={extra ? 'Log a snack or dessert' : 'Log a meal'} subtitle={extra ? 'Anything you ate between your meals.' : 'Anything you ate, also when it was not in your plan.'} action={<LinkButton to="/eat" size="sm" icon="back">Eat</LinkButton>}>
       <Card help="meal">
         <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); if (minor) save(); else add() }}>
           <Field label={lines.length ? 'Anything else?' : 'What did you eat?'} hint={minor ? 'In your own words. You can also talk: tap the microphone on your keyboard.' : 'One line is fine. You can also talk: tap the microphone on your keyboard.'}>
-            <textarea rows={lines.length ? 2 : 3} maxLength={400} className={`${inputCls} py-3`} placeholder="2 eggs, toast with butter and a banana" value={text} onChange={(e) => setText(e.target.value)} />
+            <textarea rows={lines.length ? 2 : 3} maxLength={400} className={`${inputCls} py-3`} placeholder={extra ? '2 cookies and a scoop of ice cream' : '2 eggs, toast with butter and a banana'} value={text} onChange={(e) => setText(e.target.value)} />
           </Field>
           {!minor && <Button type="submit" block variant={lines.length ? 'secondary' : 'primary'} disabled={text.trim().length < 2}>Look it up</Button>}
         </form>
@@ -117,7 +117,7 @@ function Log({ p }: { p: Profile }) {
       {(minor || lines.length > 0) && (
         <Card>
           <p className="font-semibold" id="which-meal">Which meal was it?</p>
-          <div role="group" aria-labelledby="which-meal" className="mt-2 flex flex-wrap gap-2">{free.map((m) => <Chip key={m.id} on={at === m.id} onClick={() => setSlot(m.id)}>{m.name}</Chip>)}<Chip on={at === ''} onClick={() => setSlot('')}>Something extra</Chip></div>
+          <div role="group" aria-labelledby="which-meal" className="mt-2 flex flex-wrap gap-2">{free.map((m) => <Chip key={m.id} on={at === m.id} onClick={() => setSlot(m.id)}>{m.name}</Chip>)}<Chip on={at === ''} onClick={() => setSlot('')}>A snack, dessert or extra</Chip></div>
           {!hide && at && eat.day.meals[at] && <p className="mt-2 text-sm text-muted">You ticked {meal?.name.toLowerCase()} already. This takes the place of our estimate, so nothing counts twice.</p>}
           <div className="mt-4"><Segmented label="Which day" value={day} onChange={(d) => { setDay(d); setSlot(undefined) }} options={[{ v: 'today', label: 'Today' }, { v: 'yesterday', label: 'Yesterday' }]} /></div>
           <div className="mt-3"><Field label="What time?"><input type="time" className={inputCls} value={time} onChange={(e) => { if (isTime(e.target.value)) setTime(e.target.value) }} /></Field></div>
@@ -138,7 +138,7 @@ function Log({ p }: { p: Profile }) {
         </div>
       )}
       {open > 0 && <p className="text-sm text-muted">{open === 1 ? 'One thing still needs' : `${open} things still need`} a food. Tap it to look it up, or remove it.</p>}
-      {(minor || lines.length > 0) && <Button size="lg" block disabled={!ready} onClick={save}>Save this meal</Button>}
+      {(minor || lines.length > 0) && <Button size="lg" block disabled={!ready} onClick={save}>{at ? 'Save this meal' : 'Save this'}</Button>}
       {pick !== undefined && <PickFood key={pick} first={pick < 0 ? '' : lines[pick]?.text ?? ''} p={p} hide={hide} onClose={() => setPick(undefined)} onPick={(f) => put(pick, f)} />}
       {scan && <ScanSheet hide={hide} onClose={() => setScan(false)} onFood={scanned} />}
     </Screen>

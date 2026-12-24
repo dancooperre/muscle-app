@@ -56,7 +56,7 @@ export default function DayLine({ p }: { p: Profile }) {
         <div className="mt-4 rounded-2xl bg-surface2 p-3">
           <p className="text-sm font-bold">{talk.snackTitle}</p>
           {minor ? <p className="mt-1 text-sm">{snacks.map(short).join(', ')}.</p> : <div className="mt-2 flex flex-wrap gap-2">{snacks.map((f) => <Button key={f.id} size="sm" variant="secondary" onClick={() => setOpen(f)}>{short(f)}</Button>)}</div>}
-          <div className="mt-2 flex flex-wrap gap-2">{!shaken && talk.snack !== 'light' && <LinkButton to="/shake" size="sm">Your shake</LinkButton>}{talk.snack !== 'light' && <LinkButton to="/meals?size=snack" size="sm">More snacks</LinkButton>}</div>
+          <div className="mt-2 flex flex-wrap gap-2">{!shaken && talk.snack !== 'light' && <LinkButton to="/shake" size="sm">Your shake</LinkButton>}{talk.snack !== 'light' && <LinkButton to="/snacks" size="sm">Snacks and desserts</LinkButton>}</div>
         </div>
       )}
       {open && <FoodSheet food={open} p={p} date={eat.date} hide={hide} onClose={() => setOpen(undefined)} />}

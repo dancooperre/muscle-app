@@ -1,14 +1,16 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { libraryNow, loadLibrary, picOf, type Library, type LibShake, type Meal } from '../data/library'
-import { addEntry, addShopping, toggleHidden, toggleLike } from '../lib/food'
+import { eatDish } from '../lib/bites'
+import { toast } from '../lib/toast'
+import { addShopping, toggleHidden, toggleLike } from '../lib/food'
 import { recipeMeasures } from '../lib/measure'
-import { EFFORT, containsText, effortOf, goalTip, itemText, stepText, swapText, swapsFor, toShop } from '../lib/library'
+import { EFFORT, containsText, effortOf, goalTip, itemText, qtyText, stepText, swapText, swapsFor, toShop } from '../lib/library'
 import type { Profile } from '../lib/types'
 import { useStore } from '../store'
 import { Sheet } from './food'
 import { AllergyNote } from './Allergy'
 import Icon from './Icon'
-import { Badge, Button, Card, IconButton, cx } from './ui'
+import { Badge, Button, Card, Chip, IconButton, cx } from './ui'
 
 /** The recipe library, loaded the first time a screen asks for it. */
 export function useLibrary(): Library | undefined {
@@ -30,7 +32,7 @@ function Picture({ d, className }: { d: CardDish; className?: string }) {
 }
 
 /** A picture with the name. Tap it for the whole recipe, the star to keep it, the X to stop seeing it. */
-export function DishCard({ d, hide, onOpen, onHide }: { d: CardDish; hide: boolean; onOpen: () => void; onHide?: () => void }) {
+export function DishCard({ d, why, hide, onOpen, onHide }: { d: CardDish; /** a reason to pick it, under the name */ why?: string; hide: boolean; onOpen: () => void; onHide?: () => void }) {
   const { food, setFood } = useStore()
   const liked = food.likes.includes(d.id)
   const corner = 'absolute top-1.5 flex size-11 items-center justify-center rounded-full bg-bg/80 backdrop-blur-sm transition active:scale-95'
@@ -38,7 +40,7 @@ export function DishCard({ d, hide, onOpen, onHide }: { d: CardDish; hide: boole
     <li className="relative overflow-hidden rounded-2xl border border-line bg-surface">
       <button onClick={onOpen} className="flex h-full w-full flex-col text-left transition active:opacity-80">
         <Picture d={d} />
-        <span className="block p-3"><span className="block break-words font-semibold leading-snug">{d.name}</span>
+        <span className="block p-3"><span className="block break-words font-semibold leading-snug">{d.name}</span>{why && <span className="mt-1 block text-sm font-semibold text-accent">{why}</span>}
           <span className="mt-1 block text-sm text-muted">{isMeal(d) ? `${EFFORT[effortOf(d)].label}, ${d.mins} min` : d.say ?? (hide ? 'Shake' : '')}{!hide && <span className="block">{d.kcal.toLocaleString()} kcal, {Math.round(d.protein)} g protein</span>}</span></span>
       </button>
       <button aria-pressed={liked} aria-label={`Favorite ${d.name}`} onClick={() => setFood((f) => toggleLike(f, d.id))} className={cx(corner, 'left-1.5', liked ? 'text-accent' : 'text-text')}><Icon name="star" size={22} className={liked ? 'fill-current' : ''} /></button>
@@ -53,7 +55,7 @@ export function DishSheet({ d, p, date, hide, onClose }: { d: AnyDish; p: Profil
   const { units, setFood } = useStore()
   const meal = isMeal(d) ? d : undefined, shake = isMeal(d) ? undefined : d
   const [times, setTimes] = useState(1)
-  const [msg, setMsg] = useState<string>()
+  const [msg, setMsg] = useState<string>(), [ate, setAte] = useState(1)
   const serves = (meal?.serves ?? 1) * times
   const swaps: [string, string[]][] = (meal
     ? [['No dairy', meal.diet?.dairy.swaps ?? []], ['No meat', meal.diet?.veg.swaps ?? []], ['Vegan', meal.diet?.vegan.swaps ?? []]]
@@ -67,7 +69,7 @@ export function DishSheet({ d, p, date, hide, onClose }: { d: AnyDish; p: Profil
       <div className="flex flex-wrap gap-2">
         {meal && <Badge tone="accent">{EFFORT[effortOf(meal)].label}</Badge>}{meal && <Badge>{meal.mins} min</Badge>}{meal?.cuisine && <Badge>{meal.cuisine}</Badge>}
         {!hide && <Badge>{d.kcal.toLocaleString()} kcal</Badge>}{!hide && <Badge>{Math.round(d.protein)} g protein</Badge>}
-        {shake?.creatine && <Badge>Creatine, optional</Badge>}{shake?.caffeine && <Badge>Has caffeine</Badge>}
+        {shake?.creatine && <Badge>Creatine, optional</Badge>}{shake?.caffeine && <Badge>Has caffeine</Badge>}{!hide && meal?.added !== undefined && <Badge>{Math.round(meal.added)} g added sugar</Badge>}
       </div>
       {!hide && <p className="text-sm text-muted">For one serving. The numbers are estimates.</p>}
       {d.swapped && <Card className="border-accent/60!"><h2 className="font-bold">Changed for you</h2><ul className="mt-1 list-disc space-y-1 pl-5 text-sm">{d.swapped.map((x) => <li key={x}>{x[0].toUpperCase() + x.slice(1)}</li>)}</ul><p className="mt-2 text-sm text-muted">Use these where the steps name the old one.{!hide && ' The numbers count them.'}</p></Card>}
@@ -86,8 +88,13 @@ export function DishSheet({ d, p, date, hide, onClose }: { d: AnyDish; p: Profil
         {shown.map(([k, l]) => <div key={k} className="mt-3 text-sm"><p className="font-semibold">{k}</p><ul className="mt-1 space-y-1 text-muted">{l.map((s) => <li key={s}>{swapText(s)}</li>)}</ul></div>)}
       </Card>}
       <p role="status" className="text-sm font-semibold empty:hidden">{msg}</p>
+      <Card>
+        <p className="font-semibold" id="how-much">{shake ? 'Did you drink it?' : 'Did you eat it?'} How many servings?</p>
+        <div role="group" aria-labelledby="how-much" className="mt-2 flex flex-wrap gap-2">{[0.5, 1, 1.5, 2].map((x) => <Chip key={x} on={ate === x} onClick={() => setAte(x)}>{qtyText(x)}</Chip>)}</div>
+        {!hide && <p className="mt-2 text-sm text-muted">{Math.round(d.kcal * ate).toLocaleString()} kcal, {Math.round(d.protein * ate)} g protein</p>}
+        <Button block className="mt-3" icon="check" onClick={() => { setFood((f) => eatDish(f, date, d, ate, p)); toast(`${d.name} added to today.`); onClose() }}>{shake ? 'I drank this' : 'I ate this'}</Button>
+      </Card>
       <div className="grid gap-2">
-        {!hide && <Button block icon="check" onClick={() => { setFood((f) => addEntry(f, date, { name: d.name, kind: shake ? 'shake' : 'recipe', kcal: Math.round(d.kcal), protein: Math.round(d.protein), ...(shake?.powder ? { powder: true as const } : {}) })); setMsg('One serving added to today.') }}>{shake ? 'I drank this' : 'I ate this'}</Button>}
         <Button block variant="secondary" onClick={() => { setFood((f) => addShopping(f, toShop(d, times))); setMsg('The ingredients are on your shopping list.') }}>Add to shopping list</Button>
       </div>
       {d.pic && <p className="text-xs text-muted">The picture was made with AI. Yours may look a little different.</p>}

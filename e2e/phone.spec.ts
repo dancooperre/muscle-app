@@ -399,7 +399,7 @@ test('settings save, and every page fits the screen', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
   await page.reload()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
-  for (const path of ['/plan', '/workout', '/eat', '/progress', '/help', '/checkin', '/mine', '/log', '/scan', '/exercises', '/body', '/credits', '/recipes', '/meals', '/form', '/code', '/sport', '/results', '/full-plan', '/history', '/more']) {
+  for (const path of ['/plan', '/workout', '/eat', '/progress', '/help', '/checkin', '/mine', '/log', '/scan', '/exercises', '/body', '/credits', '/recipes', '/meals', '/snacks', '/form', '/code', '/sport', '/results', '/full-plan', '/history', '/more']) {
     await page.goto(`/#${path}`)
     await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
     await fits(page)
@@ -684,4 +684,20 @@ test('someone who eats vegan gets vegan shakes and meals after one tap', async (
   await page.goto('/#/shake')
   await expect(page.getByText('Soy milk', { exact: true }).first()).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+})
+
+test('a snack and a dessert are logged with a tap and counted in the day', async ({ page }) => {
+  await open(page, '/snacks', { profile: { ...person, allergies: [], eats: 'all' } })
+  await page.getByRole('button', { name: 'Add Cottage cheese', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Extra food today' })).toBeVisible()
+  await page.getByRole('radio', { name: 'Desserts' }).or(page.getByRole('button', { name: 'Desserts', exact: true })).or(page.getByRole('tab', { name: 'Desserts' })).first().click()
+  await page.getByRole('searchbox').fill('lime pie')
+  await page.getByRole('button', { name: /^Lime pie jars/ }).click()
+  await page.getByRole('button', { name: '2', exact: true }).click()
+  await page.getByRole('button', { name: 'I ate this' }).click()
+  await page.goto('/#/eat')
+  await expect(page.getByText('Lime pie jars, 2 servings')).toBeVisible()
+  await expect(page.getByText(/Together 653 kcal and 66 g protein/)).toBeVisible()
+  await page.getByRole('button', { name: 'Remove Lime pie jars, 2 servings' }).click()
+  await expect(page.getByText(/Together 183 kcal/)).toBeVisible()
 })

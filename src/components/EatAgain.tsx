@@ -30,13 +30,13 @@ export default function EatAgain({ p, date, hide }: { p: Profile; date: string; 
   const row = (f: Food) => (
     <li key={f.id} className="flex items-center gap-2 py-1.5">
       <button className="min-h-14 min-w-0 flex-1 break-words text-left" onClick={() => setOpen(f)}><span className="block font-semibold">{f.name}</span><span className="block text-sm text-muted">{amountOf(f, grams(f), units)}{!hide && `, ${kcalLine(f, grams(f))}`}</span><FoodAllergy food={f} /></button>
-      <Plus name={f.name} n={added[f.id]} onClick={() => add(f)} />
+      <Plus label={`Add ${f.name} again`} n={added[f.id]} onClick={() => add(f)} />
     </li>
   )
   const shakes = food.favs.map((x) => { const t = totals(shakeToday(x, p)); return (
     <li key={x.id} className="flex items-center gap-2 py-1.5">
       <button className="min-h-14 min-w-0 flex-1 break-words text-left" onClick={() => nav(`/shake?my=${x.id}`)}><span className="block font-semibold">{x.name}</span><span className="block text-sm text-muted">Your shake{!hide && `, ${Math.round(t.kcal).toLocaleString()} kcal, ${Math.round(t.protein)} g protein`}</span></button>
-      <Plus name={x.name} n={added[x.id]} onClick={() => { setFood((s) => drinkAgain(s, date, x, p)); bump(x.id); toast(`${x.name} added to today.`) }} />
+      <Plus label={`Add ${x.name} again`} n={added[x.id]} onClick={() => { setFood((s) => drinkAgain(s, date, x, p)); bump(x.id); toast(`${x.name} added to today.`) }} />
     </li>
   ) })
   return (
@@ -63,6 +63,6 @@ function Again({ title, rows }: { title: string; rows: ReactNode[] }) {
   )
 }
 
-function Plus({ name, n, onClick }: { name: string; n?: number; onClick: () => void }) {
-  return <button aria-label={`Add ${name} again`} onClick={onClick} className={cx('flex size-11 shrink-0 items-center justify-center rounded-full border transition active:scale-95', n ? 'border-accent bg-accent text-accent-ink' : 'border-line bg-surface2')}>{n ? <span className="flex items-center text-sm font-bold"><Icon name="check" size={16} />{n > 1 && n}</span> : <Icon name="plus" size={20} />}</button>
+export function Plus({ label, n, onClick }: { label: string; n?: number; onClick: () => void }) {
+  return <button aria-label={label} onClick={onClick} className={cx('flex size-11 shrink-0 items-center justify-center rounded-full border transition active:scale-95', n ? 'border-accent bg-accent text-accent-ink' : 'border-line bg-surface2')}>{n ? <span className="flex items-center text-sm font-bold"><Icon name="check" size={16} />{n > 1 && n}</span> : <Icon name="plus" size={20} />}</button>
 }

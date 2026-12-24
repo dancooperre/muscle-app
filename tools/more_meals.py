@@ -2,7 +2,7 @@
 and people with many allergies. Nothing in them is a stand-in: they are dishes that never had the food in question.
 Calories and protein are worked out here from the USDA numbers in src/data/foods.ts, never typed.
 Usage: python3 -I tools/more_meals.py     puts them in src/data/library.json (tools/recipes.py does it too)."""
-import json, os, re
+import importlib.util, json, os, re
 
 APP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # key: (what it says, name in foods.ts or [kcal, protein] per 100 g, grams per unit, allergens, starch 's' or fat 'f' or '', $ per 100 g)
@@ -31,6 +31,11 @@ F = {
     **{k: (w, 'Spices and dried herbs', {'tsp': 2, 'tbsp': 6}, '', '', 3) for k, w in {'cumin': 'ground cumin', 'chili': 'chili powder', 'smoked': 'smoked paprika', 'paprika': 'paprika', 'oreg': 'dried oregano', 'turm': 'ground turmeric', 'coriander': 'ground coriander', 'cinn': 'ground cinnamon', 'gpow': 'garlic powder', 'thyme': 'dried thyme', 'flakes': 'crushed red pepper'}.items()},
     'cil': ('cilantro', 'Spinach', {'cup': 16}, '', '', 2), 'salt': ('salt', 'Salt', {'tsp': 6}, '', '', .1),
 }
+# desserts have their own file, with their own rules
+_spec = importlib.util.spec_from_file_location('desserts', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'desserts.py'))
+sweet = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(sweet)
+F.update(sweet.FOODS)
 # id, name, kitchen, snack, serves, minutes, "ingredient amount unit, how to cut it; ...", steps
 MEALS = [
     # snacks
@@ -145,6 +150,15 @@ def more():
         no = {'ok': False, 'swaps': []}
         meals.append({'id': id, 'name': name, 'kcal': kcal, 'protein': protein, 'steps': steps, 'contains': contains, 'items': items, 'cuisine': kitchen, 'snack': bool(snack), 'serves': serves, 'mins': mins, 'cost': cost,
                       'diet': {'dairy': ok, 'veg': ok if plants else no, 'vegan': ok if plants else no}, 'modes': modes, 'fits': fits})
+    for id, name, kitchen, serves, mins, text, steps in sweet.DESSERTS:
+        items, contains, (kcal, protein), _, cost = read(text, foods, serves)
+        sugar = sweet.added(text, serves)
+        assert sugar <= sweet.MOST_ADDED, f'{name}: {sugar} g of added sugar'
+        animal = 'dairy' in contains or 'egg' in contains or 'honey ' in text
+        no = {'ok': False, 'swaps': []}
+        fits = [k for k, yes in (('gain', kcal >= 260), ('lean', True), ('cut', kcal <= 220)) if yes]
+        meals.append({'id': id, 'name': name, 'kcal': kcal, 'protein': protein, 'steps': steps, 'contains': contains, 'items': items, 'cuisine': kitchen, 'snack': True, 'dessert': True, 'added': sugar, 'serves': serves, 'mins': mins, 'cost': cost,
+                      'diet': {'dairy': no if 'dairy' in contains else ok, 'veg': ok, 'vegan': no if animal else ok}, 'fits': fits})
     for id, name, ages, goal, text, note in SHAKES:
         items, contains, (kcal, protein), _, _ = read(text, foods, 1)
         shakes.append({'id': id, 'name': name, 'kcal': kcal, 'protein': protein, 'steps': ['Add the liquid first, then everything else. Blend 45 to 60 seconds, until smooth.'], 'contains': contains, 'items': items, 'ages': ages, 'goal': goal, 'note': note,
@@ -153,6 +167,9 @@ def more():
 
 
 def write(meals, shakes):
+    for m in meals:
+        if m['id'] in sweet.ALSO:
+            m['dessert'] = True
     line = lambda x: json.dumps(x, ensure_ascii=False, separators=(',', ':'))
     with open(os.path.join(APP, 'src', 'data', 'library.json'), 'w', encoding='utf-8') as f:
         f.write('{"meals":[\n' + ',\n'.join(map(line, meals)) + '\n],"shakes":[\n' + ',\n'.join(map(line, shakes)) + '\n]}\n')
@@ -161,5 +178,5 @@ def write(meals, shakes):
 if __name__ == '__main__':
     lib = json.load(open(os.path.join(APP, 'src', 'data', 'library.json'), encoding='utf-8'))
     m, s = more()
-    write([x for x in lib['meals'] if x['id'][0] != 'x'] + m, [x for x in lib['shakes'] if x['id'][0] != 'x'] + s)
+    write([x for x in lib['meals'] if x['id'][0] not in 'xd'] + m, [x for x in lib['shakes'] if x['id'][0] != 'x'] + s)
     print(len(m), 'meals and', len(s), 'shakes added')

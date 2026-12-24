@@ -1,6 +1,6 @@
 # Build status
 
-Everything in CLAUDE.md, steps 1 to 9, is built and live. December 24, 2026, update 80. What runs by itself and what needs a person is in RUNNING.md.
+Everything in CLAUDE.md, steps 1 to 9, is built and live. December 24, 2026, update 81. What runs by itself and what needs a person is in RUNNING.md.
 
 ## Needs a decision or an account
 
@@ -30,6 +30,6 @@ A ticked box is proven by an automatic test. The open ones are in the two lists 
 
 ## Pictures
 
-Meals: 63 of the first 75 pictures are in. When more are ready, run `python3 -I tools/recipes.py <recipes folder>`.
+Meals: 153 pictures are in (December 24, 2026). When more are ready, run `python3 -I tools/recipes.py <recipes folder>`.
 Exercises: 97 of 116 have our own animation. The others show a YouTube how-to or a search.
-- The 60 meals and 4 shakes from tools/more_meals.py have no picture yet and show an icon.
+- The 40 desserts (d001 to d043) get pictures after the recipes and shakes. The 60 meals and 4 shakes from tools/more_meals.py have none planned yet. Until then they show an icon.

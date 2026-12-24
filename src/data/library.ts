@@ -19,7 +19,7 @@ interface Dish {
 }
 export interface Swap { ok: boolean; swaps: string[] }
 export interface Meal extends Dish {
-  cuisine: string; snack: boolean; serves: number; mins: number; cost: number
+  cuisine: string; snack: boolean; /** also on the dessert list */ dessert?: true; /** grams of added sugar in a serving, for our own desserts */ added?: number; serves: number; mins: number; cost: number
   diet?: { dairy: Swap; veg: Swap; vegan: Swap }
   /** calories and protein of the bigger and the lighter version */
   modes?: Record<'gain' | 'lean' | 'cut', [kcal: number, protein: number]>
