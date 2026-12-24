@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import Icon from '../components/Icon'
 import { Button, Card, IconButton, LinkButton, Screen, SectionTitle, Segmented, cx } from '../components/ui'
 import { ACCENTS, FONTS, PLAN_PARTS, SIZES, STYLES, TEXTS, canHide, isDefaultLook, loadFont, movePart, planOrder, styleName, textOf, textsOf, type AccentId, type FontId, type Look, type PartId, type SizeId, type StyleId } from '../lib/look'
+import { season } from '../lib/holidays'
+import { useFestive } from '../lib/festive'
 import { loadChoice, resolveTheme, saveChoice, type ThemeChoice } from '../lib/theme'
 import { useStore } from '../store'
 
@@ -9,11 +11,11 @@ const keys = <T extends object>(o: T) => Object.keys(o) as (keyof T)[]
 
 /** Make it yours. Every choice shows on the whole app right away. */
 export default function LookPage() {
-  const { look, setLook } = useStore()
+  const { look, setLook } = useStore(), { now } = useFestive()
   const [choice, setChoice] = useState<ThemeChoice>(loadChoice)
   const [undo, setUndo] = useState<Look>()
   const theme = resolveTheme(choice, matchMedia('(prefers-color-scheme: dark)').matches), order = planOrder(look), hidden = look.hidden ?? []
-  const style = look.style ?? 'black', text = textOf(look), accent = look.accent ?? 'lime', font = look.font ?? 'inter'
+  const style = look.style ?? 'black', text = textOf(look), today = now && season(now), accent = look.accent ?? 'lime', font = look.font ?? 'inter'
   // so every name in the list is shown in its own letters
   useEffect(() => { keys(FONTS).forEach((f) => void loadFont(f)) }, [])
   const change = (l: Look) => { setUndo(undefined); setLook(l) }
@@ -27,11 +29,11 @@ export default function LookPage() {
         </Card>
         <Card>
           <h2 className="font-bold">Color of the app</h2>
-          <p className="mb-3 text-sm text-muted">Text and buttons change with it, so everything stays easy to read.</p>
+          <p className="mb-3 text-sm text-muted">Default {look.festive === false ? 'is the normal look. Holiday looks are off' : 'changes with the holidays and seasons'}. Any other color stays all year.</p>
           <div role="group" aria-label="Color of the app" className="grid grid-cols-[repeat(auto-fill,minmax(5.25rem,1fr))] gap-2">
-            {keys(STYLES).map((id: StyleId) => { const s = STYLES[id], b = s.base[theme], a = ACCENTS[s.accent].color[theme]; return (
+            {keys(STYLES).map((id: StyleId) => { const s = STYLES[id], f = id === 'black' ? today?.look[theme] : undefined, b = f ?? s.base[theme], a = f?.accent ?? ACCENTS[s.accent].color[theme]; return (
               <button key={id} aria-pressed={style === id} onClick={() => change({ style: id, text: undefined, accent: s.accent })} className={cx('rounded-2xl border p-1.5 text-xs font-semibold transition active:scale-[.97]', style === id ? 'border-accent bg-accent/15' : 'border-line')}>
-                <span aria-hidden className="block rounded-xl border p-2" style={{ background: b.bg, borderColor: b.line }}><span className="block rounded-lg p-1.5" style={{ background: b.surface }}><span className="block h-1.5 w-3/4 rounded-full" style={{ background: TEXTS[s.texts[0]][theme] }} /><span className="mt-1.5 block h-2.5 rounded-full" style={{ background: a }} /></span></span>
+                <span aria-hidden className="block rounded-xl border p-2" style={{ background: b.bg, borderColor: b.line }}><span className="block rounded-lg p-1.5" style={{ background: b.surface }}><span className="block h-1.5 w-3/4 rounded-full" style={{ background: f?.text ?? TEXTS[s.texts[0]][theme] }} /><span className="mt-1.5 block h-2.5 rounded-full" style={{ background: a }} /></span></span>
                 <span className="mt-1.5 flex min-h-5 items-center justify-center gap-1">{style === id && <Icon name="check" size={14} strokeWidth={3} />}{styleName(id, theme)}</span>
               </button>
             ) })}
@@ -45,6 +47,7 @@ export default function LookPage() {
               </button>
             ))}
           </div>
+          {today && style === 'black' && <p className="mt-2 text-sm text-muted">The holiday look has its own text color right now. Yours shows when it is over.</p>}
         </Card>
         <Card>
           <h2 className="mb-2 font-bold">Color of the buttons</h2>

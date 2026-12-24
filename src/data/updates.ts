@@ -4,7 +4,7 @@
  */
 export interface Update { n: number; name: string; /** YYYY-MM-DD */ date: string; lines: string[] }
 export const UPDATES: Update[] = [
-  { n: 94, name: 'True Colors', date: '2026-12-24', lines: ['Make the whole app blue, purple, red or one of 8 other colors.', 'Each one comes with its own text colors that suit it, and you can change the buttons too.', 'More, Change the colors of the app. One tap brings the old look back.'] },
+  { n: 94, name: 'True Colors', date: '2026-12-24', lines: ['Make the whole app blue, purple, red or one of 8 other colors.', 'Each one comes with its own text colors that suit it, and you can change the buttons too.', 'More, Change the colors of the app. Default changes with the holidays and seasons.'] },
   { n: 93, name: 'Shake of the Day', date: '2026-12-24', lines: ['Pick a different shake any day on the Eat tab. The list of past shakes is gone.', 'Drink the same one often, and we ask if you want it as your default shake.', 'Android buttons missing? More, On your home screen now says how to get them.'] },
   { n: 92, name: 'Snow Day', date: '2026-12-24', lines: ['Christmas has a real look: a sleigh, red and gold, snow that piles up and stops.', 'Every other holiday and season got its own scene, colors and things that fall.', 'The logo dresses up too. Try them all under More, Holidays.'] },
   { n: 91, name: 'Holiday Hero', date: '2026-12-24', lines: ['16 new badges for a workout on a holiday, from Christmas Eve to Easter and July 4.', 'Rest days now ask: Do you want to work out today? Train, or relax with your family.', 'Old holiday workouts count too. See them all under Progress, All badges.'] },

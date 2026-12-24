@@ -41,7 +41,7 @@ type Base = Pick<Colors, 'bg' | 'surface' | 'surface2' | 'line'>
 const B = (list: string): Base => { const [bg, surface, surface2, line] = list.split(' '); return { bg, surface, surface2, line } }
 /** The app in one colour: the background, the cards and the lines. `accent` is the button colour that comes with it, `texts` the words that suit it, the first one by itself. */
 export const STYLES = {
-  black: { label: 'Black', light: 'White', accent: 'lime', texts: ['plain', 'cream', 'ice', 'mint', 'silver', 'gold'], base: { dark: B('#08080a #121215 #1a1a1f #2a2a31'), light: B('#f6f6f3 #ffffff #ecece7 #d9d9d1') } },
+  black: { label: 'Default', accent: 'lime', texts: ['plain', 'cream', 'ice', 'mint', 'silver', 'gold'], base: { dark: B('#08080a #121215 #1a1a1f #2a2a31'), light: B('#f6f6f3 #ffffff #ecece7 #d9d9d1') } },
   blue: { label: 'Blue', accent: 'blue', texts: ['ice', 'plain', 'sky', 'cream', 'silver', 'gold'], base: { dark: B('#081a38 #0e2549 #17325d #2c4d80'), light: B('#dbeafc #ffffff #e6eff9 #bdd3ec') } },
   teal: { label: 'Teal', accent: 'teal', texts: ['mint', 'plain', 'ice', 'cream', 'gold'], base: { dark: B('#04292a #0a3637 #134546 #24605f'), light: B('#d6f3ef #ffffff #e3f3f1 #b6ddd8') } },
   green: { label: 'Green', accent: 'green', texts: ['mint', 'plain', 'cream', 'gold', 'silver'], base: { dark: B('#08251a #0e3325 #164231 #285b45'), light: B('#dcf3e2 #ffffff #e6f3ea #bedfca') } },
@@ -148,8 +148,8 @@ export function applyLook(look: Look, theme: Theme, festive?: Record<Theme, Colo
   if (typeof document === 'undefined') return
   const css = document.documentElement.style, own = look.accent && look.accent !== 'lime' ? ACCENTS[look.accent] : undefined, font = look.font && look.font !== 'inter' ? look.font : undefined
   const put = (k: string, v?: string) => (v ? css.setProperty(k, v) : css.removeProperty(k))
-  // colours they picked themselves stay, also during a holiday look
-  const mine = styleColors(look, theme), c: Partial<Colors> | undefined = mine ?? festive?.[theme]
+  // Default follows the holidays, any other colour of the app they picked stays
+  const mine = styleColors(look, theme), c: Partial<Colors> | undefined = look.style && look.style !== 'black' ? mine : festive?.[theme] ?? mine
   for (const k of ['bg', 'deep', 'surface', 'surface2', 'line', 'text', 'muted', 'hero'] as const) put(`--color-${k}`, c?.[k])
   put('--color-danger', c && DANGER[theme])
   put('--color-accent', own?.color[theme] ?? c?.accent); put('--color-accent-ink', own?.ink[theme] ?? c?.ink)

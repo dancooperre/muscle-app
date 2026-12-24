@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { ACCENTS, DANGER, PLAN_PARTS, SIZES, STYLES, TEXTS, styleColors, textOf, type StyleId, type TextId, cleanLook, isDefaultLook, movePart, planOrder, shownParts, type Look } from './look'
+import { ACCENTS, DANGER, PLAN_PARTS, SIZES, STYLES, TEXTS, styleColors, styleName, textOf, type StyleId, type TextId, cleanLook, isDefaultLook, movePart, planOrder, shownParts, type Look } from './look'
 
 const css = readFileSync(new URL('../index.css', import.meta.url), 'utf8')
 const block = { dark: css.slice(0, css.indexOf("[data-theme='light']")), light: css.slice(css.indexOf("[data-theme='light']")) }
@@ -38,6 +38,7 @@ describe('the colour of the whole app', () => {
     for (const t of ['dark', 'light'] as const) { for (const k of ['bg', 'surface', 'surface2', 'line'] as const) expect(STYLES.black.base[t][k]).toBe(token(t, k)); expect(TEXTS.plain[t]).toBe(token(t, 'text')) }
     expect(textOf({ style: 'blue' })).toBe('ice'); expect(textOf({ style: 'blue', text: 'rose' })).toBe('ice'); expect(textOf({ style: 'blue', text: 'gold' })).toBe('gold')
   })
+  it('the normal one is called Default, because it follows the holidays', () => { expect(styleName('black', 'dark')).toBe('Default'); expect(styleName('black', 'light')).toBe('Default') })
   it('is saved, and wrong values are dropped', () => {
     expect(cleanLook({ style: 'blue', text: 'sky', accent: 'blue' })).toEqual({ style: 'blue', text: 'sky', accent: 'blue' }); expect(cleanLook({ style: 'neon', text: 4 })).toEqual({})
     expect(isDefaultLook({ style: 'blue', accent: 'lime' })).toBe(false); expect(isDefaultLook({ style: 'black' })).toBe(true)

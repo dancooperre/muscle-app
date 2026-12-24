@@ -16,7 +16,7 @@ export default function Holidays() {
         <Card>
           <label className="flex min-h-11 items-center justify-between gap-3 font-bold"><span>Season and holiday looks</span>
             <input type="checkbox" className="size-6 shrink-0 accent-[var(--color-accent)]" checked={look.festive !== false} onChange={(e) => { tryOn(undefined); setLook({ festive: e.target.checked }) }} /></label>
-          <p className="text-sm text-muted">The app gets new colors, a scene on top and something that falls, such as snow, for the first days of each season and around special holidays. Then it goes back to normal by itself. A color you picked yourself stays.</p>
+          <p className="text-sm text-muted">The app gets new colors, a scene on top and something that falls, such as snow, for the first days of each season and around special holidays. Then it goes back to normal by itself. With an app color other than Default, your color stays and only the rest is added.</p>
           <p className="mt-3 text-sm font-semibold">Try one on</p>
           <div role="group" aria-label="Try a look" className="mt-2 grid grid-cols-[repeat(auto-fill,minmax(6rem,1fr))] gap-2">
             {SEASON_IDS.map((id) => (

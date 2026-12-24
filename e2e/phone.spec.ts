@@ -888,3 +888,17 @@ test('the whole app can be blue, with a text color that suits it, and back again
   await page.getByRole('button', { name: 'Back to the default' }).click()
   await expect.poll(bg).toBe(before)
 })
+
+test('Default follows the holidays, and a picked color stays', async ({ page }) => {
+  await open(page, '/look', { look: { text: 'gold' } }, new Date('2026-12-24T09:00:00'))
+  const bg = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--color-bg').trim())
+  const colors = page.getByRole('group', { name: 'Color of the app' })
+  await expect(colors.getByRole('button', { name: 'Default' })).toHaveAttribute('aria-pressed', 'true')
+  const christmas = await bg()
+  expect(['#08080a', '#f6f6f3']).not.toContain(christmas)
+  await colors.getByRole('button', { name: 'Blue' }).click()
+  await expect.poll(bg).not.toBe(christmas)
+  await colors.getByRole('button', { name: 'Default' }).click()
+  await expect.poll(bg).toBe(christmas)
+  await fits(page)
+})
