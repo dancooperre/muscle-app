@@ -17,7 +17,7 @@ Each one is an `.mp4`, a `.webm` and a `.webp` still, all recorded with `tools/d
 | Clip | Source | License of the figure |
 | --- | --- | --- |
 | ab-wheel-rollout | Our own animation, player v45 | CC BY 4.0, credit above |
-| arnold-press | Our own animation, player v45 | CC BY 4.0, credit above |
+| arnold-press | Our own animation, player v46 | CC BY 4.0, credit above |
 | back-extension | Our own animation, player v45 | CC BY 4.0, credit above |
 | band-chest-press | Our own animation, player v45 | CC BY 4.0, credit above |
 | band-curl | Our own animation, player v45 | CC BY 4.0, credit above |
@@ -75,7 +75,7 @@ Each one is an `.mp4`, a `.webm` and a `.webp` still, all recorded with `tools/d
 | inverted-row | Our own animation, player v45 | CC BY 4.0, credit above |
 | jump-rope | Our own animation, player v45 | CC BY 4.0, credit above |
 | kb-deadlift | Our own animation, player v45 | CC BY 4.0, credit above |
-| kb-press | Our own animation, player v45 | CC BY 4.0, credit above |
+| kb-press | Our own animation, player v46 | CC BY 4.0, credit above |
 | kb-row | Our own animation, player v45 | CC BY 4.0, credit above |
 | kettlebell-goblet-squat | Our own animation, player v45 | CC BY 4.0, credit above |
 | kettlebell-swing | Our own animation, player v45 | CC BY 4.0, credit above |
@@ -87,10 +87,10 @@ Each one is an `.mp4`, a `.webm` and a `.webp` still, all recorded with `tools/d
 | lying-leg-curl | Our own animation, player v45 | CC BY 4.0, credit above |
 | machine-chest-press | Our own animation, player v45 | CC BY 4.0, credit above |
 | machine-row | Our own animation, player v45 | CC BY 4.0, credit above |
-| machine-shoulder-press | Our own animation, player v45 | CC BY 4.0, credit above |
+| machine-shoulder-press | Our own animation, player v46 | CC BY 4.0, credit above |
 | one-arm-dumbbell-row | Our own animation, player v45 | CC BY 4.0, credit above |
 | overhead-dumbbell-triceps-extension | Our own animation, player v45 | CC BY 4.0, credit above |
-| overhead-press | Our own animation, player v45 | CC BY 4.0, credit above |
+| overhead-press | Our own animation, player v46 | CC BY 4.0, credit above |
 | pec-deck | Our own animation, player v45 | CC BY 4.0, credit above |
 | plank | Our own animation, player v45 | CC BY 4.0, credit above |
 | power-clean | Our own animation, player v45 | CC BY 4.0, credit above |
@@ -106,7 +106,7 @@ Each one is an `.mp4`, a `.webm` and a `.webp` still, all recorded with `tools/d
 | russian-twist | Our own animation, player v45 | CC BY 4.0, credit above |
 | seated-cable-row | Our own animation, player v45 | CC BY 4.0, credit above |
 | seated-calf-raise | Our own animation, player v45 | CC BY 4.0, credit above |
-| seated-dumbbell-shoulder-press | Our own animation, player v45 | CC BY 4.0, credit above |
+| seated-dumbbell-shoulder-press | Our own animation, player v46 | CC BY 4.0, credit above |
 | seated-leg-curl | Our own animation, player v45 | CC BY 4.0, credit above |
 | side-plank | Our own animation, player v45 | CC BY 4.0, credit above |
 | single-arm-pushdown | Our own animation, player v45 | CC BY 4.0, credit above |
