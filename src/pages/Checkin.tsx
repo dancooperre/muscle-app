@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { isComplete, useStore } from '../store'
 import { Button, Card, Chip, LinkButton, Screen, Why } from '../components/ui'
+import { holidaysOff } from '../lib/holidays'
 import RestDaysPicker, { restFrom, startPick } from '../components/RestDaysPicker'
 import { ALL_DAYS } from '../components/DayChips'
 import { addDays, logsInWeek, parseYmd, planWeek, weekKey, weekdayIndex, weeklyKcalAdjust, type DayPlan } from '../lib/week'
@@ -34,8 +35,10 @@ export default function Checkin() {
   const thisWeek = params.get('week') === 'this'
   const thisKey = weekKey(today)
   const key = thisWeek ? thisKey : weekKey(addDays(today, 7))
-  const usual = profile.availableDays?.length ? profile.availableDays : ALL_DAYS
-  const [pick, setPick] = useState(() => startPick(weeks[key]?.rest, profile.availableDays))
+  // holidays are off until they tap the day
+  const [parties] = useState(() => holidaysOff(key, store.planner.holidays)), open = (d: number) => !parties.includes(d)
+  const always = profile.availableDays?.length ? profile.availableDays : ALL_DAYS, usual = always.filter(open)
+  const [pick, setPick] = useState(() => { const x = startPick(weeks[key]?.rest, profile.availableDays); return { ...x, available: x.available.filter(open) } })
   const [tsel, setTsel] = useState<number | 'usual'>('usual')
   if (!isComplete(profile)) return <Navigate to="/plan" replace />
   const p = profile
@@ -47,7 +50,7 @@ export default function Checkin() {
   const adj = weeklyKcalAdjust(lastWeekLogs)
   const weekNo = programWeek(programStart ?? thisKey, key)
   const args = weekArgs(store, key)
-  const input = { ...args, profile: p, baseKcal: 0, baseProtein: 0, deload: isDeloadWeek(weekNo), weekNo }
+  const input = { ...args, profile: p, baseKcal: 0, baseProtein: 0, deload: isDeloadWeek(weekNo), weekNo, holidays: parties.filter((d) => !pick.available.includes(d)) }
   // a change in the middle of the week never touches the days before today, or a workout already started today
   const from = thisWeek ? weekdayIndex(today) + (args.doneDates?.includes(ymd(today)) ? 1 : 0) : 0
   const current = weeks[key]?.rest
@@ -62,7 +65,9 @@ export default function Checkin() {
   const accept = (slots: Record<string, DaySlot> = {}) => {
     const rest = restFrom(input, pick, from, current)
     const kcal = thisWeek ? weeks[key]?.kcalAdjust ?? weeklyKcalAdjust(logsInWeek(logs, weekKey(addDays(today, -7)))).kcal : adj.kcal
-    if (pick.usual) setAnswer('availableDays', pick.available) // first, because new usual days clear the days off picked before
+    if (pick.usual) setAnswer('availableDays', ALL_DAYS.filter((d) => pick.available.includes(d) || (!open(d) && always.includes(d)))) // first, because new usual days clear the days off picked before
+    const back = parties.filter((d) => pick.available.includes(d)).map((d) => ymd(addDays(parseYmd(key), d)))
+    if (back.length) store.setPlanner((x) => ({ holidays: { ...x.holidays, train: [...(x.holidays?.train ?? []), ...back] } }))
     saveWeek(key, { kcalAdjust: kcal, acceptedAt: Date.now(), rest })
     if (Object.keys(slots).length) store.setPlanner((x) => ({ slots: { ...x.slots, ...Object.fromEntries(Object.entries(slots).map(([d, v]) => [d, { ...v, ...(x.slots[d]?.eventId ? { eventId: x.slots[d].eventId, synced: x.slots[d].synced } : {}) }])) } }))
     if (asksTime && tsel !== 'usual') setTimeOverride(nextWeekOverride(suggested, today))
@@ -86,7 +91,7 @@ export default function Checkin() {
 
       {!thisWeek && <DoubleOffer p={p} />}
       <TimeBanner compact />
-      <RestDaysPicker input={input} pick={pick} onPick={setPick} usual={usual} from={from} current={current}
+      <RestDaysPicker input={input} pick={pick} onPick={setPick} usual={usual} from={from} current={current} parties={parties}
         when={`${shortDate(key)} to ${shortDate(ymd(addDays(parseYmd(key), 6)))}`} />
 
       {asksTime && (

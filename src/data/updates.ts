@@ -4,6 +4,7 @@
  */
 export interface Update { n: number; name: string; /** YYYY-MM-DD */ date: string; lines: string[] }
 export const UPDATES: Update[] = [
+  { n: 89, name: 'Happy Holidays', date: '2026-12-24', lines: ['A new background for Christmas, Easter and other holidays, and when a season starts.', 'Big holidays are off days. Worked out anyway? Tap Yes, add it, or train that day.', 'Choose your off days and try the looks under More, Holidays.'] },
   { n: 88, name: 'Picture Menu', date: '2026-12-24', lines: ['All but 3 of our 192 library recipes now show a picture of the finished dish.', '38 new ones today, from lasagna roll-ups to jerk chicken. Look under Eat, Meals.'] },
   { n: 87, name: 'Real Knees and Elbows', date: '2026-12-24', lines: ['All 107 exercise animations are recorded again.', 'Knees and elbows bend much more like real ones, in squats, presses, hip thrusts and more.', 'Shoulder presses go up and down at an even pace.'] },
   { n: 86, name: 'Words Under 18', date: '2026-12-24', lines: ['Under 18, the Plan tab now says how to eat in words, like the rest of the app.', 'Hide all numbers now works on the Plan tab and in the Sunday check-in too.'] },

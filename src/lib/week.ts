@@ -73,6 +73,8 @@ export interface DayPlan extends PlanDay {
   protein: number
   /** a day they said they can not train */
   off?: boolean
+  /** off because it is a holiday. They can still pick it. */
+  holiday?: boolean
   /** a lift they logged by hand counts as this day's workout */
   doneBy?: string
   /** fat-loss goal: daily step goal */
@@ -102,6 +104,8 @@ export interface WeekInput {
   /** fat loss, from the weekly check: cardio days more or fewer, and extra daily steps */
   cardioAdj?: number
   stepsAdj?: number
+  /** weekdays (0 = Monday) that are off because of a holiday */
+  holidays?: number[]
 }
 
 const hasLift = (d: DayPlan) => d.focus !== 'Rest'
@@ -130,7 +134,7 @@ export const blockedFrom = (available: readonly number[]): number[] => (availabl
 export interface RestPreview { slots: Slot[]; n: number; clash: boolean; short: number; open: number }
 /** Where the week's workouts go with these rest days. Used by the picker, and saved when the person accepts. */
 export function previewRest(i: Omit<WeekInput, 'rest'>, blocked: number[], mode: RestChoice['mode'], from = 0, current?: RestChoice): RestPreview {
-  const plain = planWeek({ ...i, rest: { blocked: [] }, moves: [], logs: [] })
+  const plain = planWeek({ ...i, rest: { blocked: [] }, moves: [], logs: [], holidays: [] })
   const work = plain.days.filter(hasLift)
   const base = work.map((d) => d.day)
   const groups = work.map(groupsOfDay)
@@ -190,6 +194,20 @@ export function planWeek(i: WeekInput): { split: Split; days: DayPlan[]; notes: 
     if (moved.length) notes.push(`Around the days you are available, we moved ${moved.map((s) => `${days[base[s.src[0]]].name}'s workout to ${days[s.day].name}`).join(', ')}.`)
     if (slots.some((s) => s.src.length > 1)) notes.push(`Your ${n} workouts fit into ${slots.length} this week. The big lifts of each one stay, and smaller exercises are dropped.`)
     else if (slots.length < n) notes.push(`This week has ${slots.length} of your ${n} workouts, because you are available on fewer days. The others are not missed.`)
+  }
+  // a holiday is a day off. Its workout goes to a later free day of the week, or is left out, and never counts as missed.
+  const party = (i.holidays ?? []).filter((d) => !i.moves?.some((m) => m.to === d || m.from === d) && !i.doneDates?.includes(days[d].date) && !i.logs.some((l) => l.date === days[d].date && l.lift?.counts))
+  for (const d of party) Object.assign(days[d], { off: true, holiday: true, cardio: undefined })
+  for (const d of party) {
+    const day = days[d]
+    if (!hasLift(day)) continue
+    const mine = groupsOfDay(day), free = days.filter((t) => t.day > d && !hasLift(t) && !t.off)
+    const t = free.find((x) => [x.day - 1, x.day + 1].every((n) => n > 6 || n === d || !overlap(groupsOfDay(days[n]), mine))) ?? free[0]
+    if (t) {
+      Object.assign(t, { ...workOf(day), movedFrom: d, cardio: undefined })
+      notes.push(`${day.name} is a holiday and a day off, so that workout moved to ${t.name}.`)
+    } else notes.push(`${day.name} is a holiday and a day off. No day is left this week for that workout, so it is left out. It does not count as missed.`)
+    Object.assign(day, { ...NO_WORK, movedFrom: undefined, movedTo: t?.day })
   }
   if (cut && i.cardioAdj) {
     const has = days.filter((d) => d.cardio)

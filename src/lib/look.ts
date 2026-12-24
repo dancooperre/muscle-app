@@ -47,7 +47,7 @@ export type PartId = keyof typeof PLAN_PARTS
 const PARTS = Object.keys(PLAN_PARTS) as PartId[]
 export const canHide = (id: PartId): boolean => !('keep' in PLAN_PARTS[id])
 
-export interface Look { accent?: AccentId; font?: FontId; size?: SizeId; order?: PartId[]; hidden?: PartId[] }
+export interface Look { accent?: AccentId; font?: FontId; size?: SizeId; order?: PartId[]; hidden?: PartId[]; /** false = no holiday looks (lib/festive.ts) */ festive?: boolean }
 
 /** Every part once. A part that is new in the app shows up after the part it normally follows. */
 export function planOrder(look: Look): PartId[] {
@@ -69,7 +69,7 @@ export function cleanLook(v: unknown): Look {
   if (typeof v !== 'object' || v === null || Array.isArray(v)) return {}
   const r = v as Record<string, unknown>, parts = (x: unknown) => (Array.isArray(x) ? [...new Set(x)].filter((id): id is PartId => typeof id === 'string' && PARTS.includes(id as PartId)) : [])
   const order = parts(r.order), hidden = parts(r.hidden).filter(canHide), has = <T extends object>(o: T, k: unknown): k is keyof T => typeof k === 'string' && Object.hasOwn(o, k)
-  return { ...(has(ACCENTS, r.accent) ? { accent: r.accent } : {}), ...(has(FONTS, r.font) ? { font: r.font } : {}), ...(has(SIZES, r.size) ? { size: r.size } : {}), ...(order.length ? { order } : {}), ...(hidden.length ? { hidden } : {}) }
+  return { ...(has(ACCENTS, r.accent) ? { accent: r.accent } : {}), ...(has(FONTS, r.font) ? { font: r.font } : {}), ...(has(SIZES, r.size) ? { size: r.size } : {}), ...(order.length ? { order } : {}), ...(hidden.length ? { hidden } : {}), ...(r.festive === false ? { festive: false } : {}) }
 }
 
 /** The files of the extra fonts. They ship with the app, and a phone only opens the one that was picked. */
@@ -91,9 +91,9 @@ export async function loadFont(id: FontId): Promise<void> {
 }
 
 /** Put the look on the page. The theme picks which of the two colours is used. */
-export function applyLook(look: Look, theme: Theme): void {
+export function applyLook(look: Look, theme: Theme, festive?: { color: Pair; ink: Pair }): void {
   if (typeof document === 'undefined') return
-  const css = document.documentElement.style, a = look.accent && look.accent !== 'lime' ? ACCENTS[look.accent] : undefined, font = look.font && look.font !== 'inter' ? look.font : undefined
+  const css = document.documentElement.style, a = look.accent && look.accent !== 'lime' ? ACCENTS[look.accent] : festive, font = look.font && look.font !== 'inter' ? look.font : undefined
   const put = (k: string, v?: string) => (v ? css.setProperty(k, v) : css.removeProperty(k))
   put('--color-accent', a?.color[theme]); put('--color-accent-ink', a?.ink[theme])
   put('--font-sans', font && FONTS[font].stack)

@@ -1,6 +1,8 @@
 import { DAY_NAMES, dayTitle } from '../lib/plan'
 import { blockedFrom, planWeek, previewRest, type WeekInput } from '../lib/week'
 import type { RestChoice, ShortMode } from '../lib/restdays'
+import { holiday, holidayOn } from '../lib/holidays'
+import Sticker from './Sticker'
 import { Card, Chip, Why } from './ui'
 import DayChips, { ALL_DAYS } from './DayChips'
 
@@ -17,8 +19,8 @@ export function restFrom(input: Omit<WeekInput, 'rest'>, pick: DaysPick, from = 
 }
 
 /** "What days are you available this week to work out?" with the new week shown before anything is saved. */
-export default function RestDaysPicker({ input, pick, onPick, usual, when, from = 0, current }: {
-  input: Omit<WeekInput, 'rest'>; pick: DaysPick; onPick: (p: DaysPick) => void; usual: number[]; when: string; from?: number; current?: RestChoice
+export default function RestDaysPicker({ input, pick, onPick, usual, when, from = 0, current, parties = [] }: {
+  input: Omit<WeekInput, 'rest'>; pick: DaysPick; onPick: (p: DaysPick) => void; usual: number[]; when: string; from?: number; current?: RestChoice; /** holidays of this week, off unless they tap them */ parties?: number[]
 }) {
   const p = previewRest(input, blockedFrom(pick.available), pick.mode, from, current)
   const rest = restFrom(input, pick, from, current)
@@ -33,6 +35,7 @@ export default function RestDaysPicker({ input, pick, onPick, usual, when, from 
         <h2 className="text-lg font-bold leading-snug">What days are you available this week to work out?</h2>
         <p className="mb-3 mt-1 text-sm text-muted">{when}. Tap a day to change it.</p>
         <DayChips label="Days you are available" value={pick.available} locked={ALL_DAYS.filter((d) => d < from)} onChange={(available) => onPick({ ...pick, available })} />
+        {parties.map((d) => { const id = holidayOn(week.days[d].date); return id && <p key={d} className="mt-3 flex items-center gap-2 text-sm"><Sticker id={holiday(id).sticker} size={26} /><span><b>{DAY_NAMES[d]} is {holiday(id).name}.</b> {pick.available.includes(d) ? 'You are training that day.' : 'It is an off day. Tap the day if you want to train.'}</span></p> })}
         <div className="mt-3"><Chip on={same} onClick={() => onPick({ ...pick, available: usual, usual: false })}>Same as usual</Chip></div>
         {pick.available.length === 0 && <p role="alert" className="mt-3 text-sm font-semibold text-danger">Pick at least one day.</p>}
         {p.short > 0 && pick.available.length > 0 && open > 0 && (

@@ -156,6 +156,7 @@ export const TOPICS: Topic[] = [
   set('updates', 'Update app', 'Loads the newest version and lists what changed in each update. It never touches what you saved.', 'version new features whats new changes history'),
   set('training', 'Goal, level and equipment', 'Change any of these and your plan follows right away.', 'bulk lean gym home'),
   set('training', 'Edit all my answers', 'Every quiz answer in one list. Tap one to change it.', 'quiz sore injury'),
+  { id: 'holidays', group: S, title: 'Holidays', text: 'Big holidays are off days, and the app dresses up for them. Choose which ones are off, try a look on, or switch the looks off. You can always train on the day.', path: '/holidays', target: 'holidays-page', words: 'christmas thanksgiving easter halloween summer new year theme sticker day off' },
   { id: 'mylook', group: S, title: 'Make it yours', text: 'Pick a color, the letters and the size of everything. Move or hide parts of your Plan tab. One tap brings back the default.', path: '/look', target: 'look-page', words: 'theme font zoom bigger smaller layout order customize colour' },
   set('look', 'Light and dark', 'Auto follows your phone.', 'theme color'),
   set('units', 'Pounds or kilograms', 'Changes every number in the app. Nothing you saved is lost.', 'lb kg feet cm'),

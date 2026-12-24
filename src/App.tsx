@@ -3,6 +3,7 @@ import Toast from './components/Toast'
 import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import ErrorBoundary from './components/ErrorBoundary'
 import TabBar from './components/TabBar'
+import Festive from './components/Festive'
 import FixedCard from './components/FixedCard'
 import { UpdateBanner } from './components/UpdateApp'
 import Home from './pages/Home'
@@ -47,6 +48,7 @@ const Plans = lazy(() => import('./pages/Plans'))
 const FullPlanPage = lazy(() => import('./pages/FullPlan'))
 const ResultsPage = lazy(() => import('./pages/Results'))
 const SportPage = lazy(() => import('./pages/Sport'))
+const Holidays = lazy(() => import('./pages/Holidays'))
 const LookPage = lazy(() => import('./pages/Look'))
 const Body = lazy(() => import('./pages/Body'))
 const Progress = lazy(() => import('./pages/Progress'))
@@ -64,6 +66,7 @@ function Shell() {
   const showTabs = pathname !== '/' && pathname !== '/quiz'
   return (
     <>
+      {pathname !== '/quiz' && <Festive />}
       {pathname !== '/quiz' && <><UpdateBanner /><FixedCard /></>}
       <Suspense fallback={null}>
       <Routes>
@@ -107,6 +110,7 @@ function Shell() {
         <Route path="/badges" element={<Badges />} />
         <Route path="/story" element={<Story />} />
         <Route path="/body" element={<Body />} />
+        <Route path="/holidays" element={<Holidays />} />
         <Route path="/look" element={<LookPage />} />
         <Route path="/help" element={<Help />} />
         <Route path="/more" element={<More />} />

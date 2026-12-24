@@ -70,6 +70,7 @@ export default function More() {
       <Section id="plan">
         <Card><Row title="Make me a plan, build my own, or import one" value={customPlan ? 'Using your own plan' : 'Using the plan we make'} onClick={() => nav('/mine')} />
           <Row title="All plans" value="See them next to each other" onClick={() => nav('/plans')} />
+          <Row title="Holidays" value="Off days and holiday looks" onClick={() => nav('/holidays')} />
           <Row title="Your sport" value={sportText(p.sport) ?? 'Pick your sport and position'} onClick={() => nav('/sport')} /></Card>
       </Section>
 

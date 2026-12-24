@@ -12,8 +12,8 @@ const person = {
 const TIPS = ['gym', 'circuit', 'partners', 'import', 'shake']
 
 /** Opens the app as someone who already finished the quiz, or as a brand new person. */
-async function open(page: Page, path: string, state?: object) {
-  await page.clock.install({ time: NOW })
+async function open(page: Page, path: string, state?: object, now = NOW) {
+  await page.clock.install({ time: now })
   if (state) {
     await page.addInitScript((s) => { if (!localStorage.getItem('muscle-app')) localStorage.setItem('muscle-app', s) },
       JSON.stringify({ state: { done: true, units: 'imperial', unitsSet: true, step: 0, programStart: '2026-12-07', strength: {}, health: { at: '2026-12-01', see: false }, profile: person, help: { asked: 'no', tips: TIPS, seen: 999 }, ...state }, version: 7 }))
@@ -775,4 +775,39 @@ test('Maxes is always one tap away in the bar at the bottom', async ({ page }) =
   await page.getByRole('navigation').getByRole('link', { name: 'Maxes' }).click()
   await expect(page.getByRole('heading', { name: /max/i }).first()).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+})
+
+const EVE = new Date('2026-12-24T09:00:00')
+test('a holiday is an off day, and a workout they did can be added', async ({ page }) => {
+  await open(page, '/plan', {}, EVE)
+  await expect(page.getByRole('heading', { name: 'Merry Christmas Eve, Sam!' })).toBeVisible()
+  await expect(page.locator('[data-festive=christmas]')).toHaveCount(1)
+  await fits(page)
+  await page.getByRole('button', { name: 'Yes, add it' }).click()
+  const card = page.locator('section').filter({ hasText: 'Log a workout or sport' }).first()
+  await card.getByRole('button', { name: 'Upper', exact: true }).click()
+  await card.getByRole('button', { name: /^Okay/ }).click()
+  await card.getByRole('button', { name: /^(Save|Log)/ }).click()
+  await expect(page.getByText('You worked out today. Now enjoy the rest of the day.')).toBeVisible()
+  expect((await saved(page)).logs).toMatchObject([{ date: '2026-12-24', lift: { what: 'Upper' } }])
+})
+test('on a holiday they can train anyway', async ({ page }) => {
+  await open(page, '/workout', {}, EVE)
+  await expect(page.getByRole('heading', { name: 'Off day', level: 1 })).toBeVisible()
+  await page.getByRole('button', { name: 'I want to train today' }).click()
+  await expect(page.getByRole('heading', { name: 'Upper workout', level: 1 })).toBeVisible()
+  expect((await saved(page)).planner.holidays).toEqual({ train: ['2026-12-24'] })
+})
+test('holiday looks can be tried on and switched off, and off days are theirs to choose', async ({ page }) => {
+  await open(page, '/holidays', {}, new Date('2026-12-28T09:00:00'))
+  await expect(page.locator('[data-festive]')).toHaveCount(0) // the look is gone after a few days
+  await page.getByRole('button', { name: 'Easter' }).click()
+  await expect(page.locator('[data-festive=easter]')).toHaveCount(1)
+  await fits(page)
+  await page.getByRole('button', { name: 'Back to today' }).click()
+  await expect(page.locator('[data-festive]')).toHaveCount(0)
+  await page.getByRole('checkbox', { name: /Halloween/ }).check()
+  await page.getByRole('checkbox', { name: 'Season and holiday looks' }).uncheck()
+  const s = await saved(page)
+  expect(s.planner.holidays.off).toContain('halloween'); expect(s.look.festive).toBe(false)
 })

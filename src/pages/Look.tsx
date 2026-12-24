@@ -35,6 +35,7 @@ export default function LookPage() {
             ))}
           </div>
         </Card>
+        <LinkButton to="/holidays" variant="secondary" block>Holiday looks and off days</LinkButton>
         <Card>
           <h2 className="mb-2 font-bold">Letters</h2>
           <div role="group" aria-label="Letters" className="space-y-2">

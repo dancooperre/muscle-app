@@ -2,6 +2,7 @@ import NotMedical from '../components/NotMedical'
 import { isDouble } from '../lib/another'
 import WelcomeBack from '../components/WelcomeBack'
 import BirthdayCard from '../components/BirthdayCard'
+import HolidayCard from '../components/HolidayCard'
 import SeasonCard from '../components/SeasonCard'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { shownParts, type PartId } from '../lib/look'
@@ -131,7 +132,7 @@ export default function Plan() {
           <p className="text-xs font-semibold uppercase tracking-widest text-muted">Today</p>
           {restDay ? (
             <>
-              <h2 className="mt-1 text-2xl font-extrabold">{todayCardio ? `${todayCardio.title}, ${todayCardio.mins} min` : sportDay ? 'Sport day' : 'Rest day'}</h2>
+              <h2 className="mt-1 text-2xl font-extrabold">{todayCardio ? `${todayCardio.title}, ${todayCardio.mins} min` : sportDay ? 'Sport day' : todayPlan.holiday ? 'Off day' : 'Rest day'}</h2>
               <p className="mt-1 text-sm text-muted">{todayCardio ? `${todayCardio.options.join(', ')}. ${todayCardio.how}` : sportDay ? `Enjoy your ${mine || 'activity'}. Eat well around it.` : `Muscle grows while you recover. ${quiet ? 'Eat all your meals today too.' : 'Hit your calories and protein.'}`}</p>
               {cut && todayPlan.steps && <p className="mt-2 text-sm font-semibold">Step goal: {todayPlan.steps.toLocaleString()} steps</p>}
             </>
@@ -279,6 +280,7 @@ export default function Plan() {
   return (
     <Screen title={greet(p.name)} kicker={dateLine} subtitle={`Week ${weekNo}${deload ? ' · deload' : ''} · ${split.name}`}
       action={<LinkButton to="/more" variant="secondary" size="sm" aria-label="Settings" icon="more">{''}</LinkButton>}>
+      <HolidayCard p={p} date={todayKey} />
       <SeasonCard />
       {/* what they put first comes first, then anything that needs an answer */}
       {part(first)}

@@ -124,9 +124,10 @@ export function whatChanged(a: Saved & { profile: Profile }, b: Saved & { profil
   if (p.goal !== q.goal) out.push(`Goal: ${GOAL_LABEL[q.goal]}.`)
   if (ta.kcal !== tb.kcal) out.push(quiet ? `Your daily food goal went ${tb.kcal > ta.kcal ? 'up' : 'down'} a little.` : `Calories: ${ta.kcal.toLocaleString()} to ${tb.kcal.toLocaleString()} a day.`)
   if (ta.protein !== tb.protein) out.push(quiet ? 'Your protein goal moved with it.' : `Protein: ${ta.protein} to ${tb.protein} g a day.`)
-  const week = (s: Saved, x: Profile) => weekDays(s, x, key, today).days.map((d) => (d.focus === 'Rest' ? '' : (d.label ?? d.focus)))
+  // a normal week, without its holidays
+  const week = (s: Saved, x: Profile) => weekDays({ ...s, planner: { ...s.planner, holidays: { off: [] } } }, x, key, today).days.map((d) => (d.focus === 'Rest' ? '' : (d.label ?? d.focus)))
   const wa = week(a, p), wb = week(b, q), n = (w: string[]) => w.filter(Boolean).length
-  if (!same(wa, wb)) out.push(n(wa) === n(wb) ? 'Your workout days are new. See the week on the Plan tab.' : `Workouts: ${n(wa)} to ${n(wb)} this week.`)
+  if (!same(wa, wb)) out.push(n(wa) === n(wb) ? 'Your workout days are new. See the week on the Plan tab.' : `Workouts: ${n(wa)} to ${n(wb)} a week.`)
   if (touched(p, q, [...KIT, ...TIMES, 'focus', 'level'])) out.push('Your next workouts fit the new answer: exercises, sets, weights and time.')
   if (touched(p, q, ['trainTimes'])) out.push(`${likesText(q.trainTimes)} Times you picked yourself stay.`)
   const lead = q.sport?.lead, moved = !!q.sport && lead !== p.sport?.lead

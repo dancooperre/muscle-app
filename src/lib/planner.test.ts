@@ -11,7 +11,7 @@ import type { Profile } from './types'
 
 const p = { name: 'Zed', sex: 'male', age: 30, heightCm: 180, weightKg: 80, goal: 'hard', level: 'beginner', daysPerWeek: 3, meals: 3 } as Profile
 // 2026-12-21 is a Monday
-const src = (x: Partial<CatchSource> = {}): CatchSource => ({ logs: [], weeks: {}, moves: {}, sessions: {}, programStart: '2026-12-14', planner: { ...EMPTY_PLANNER, since: '2026-12-14' }, food: EMPTY_FOOD, weights: {}, ...x })
+const src = (x: Partial<CatchSource> = {}): CatchSource => ({ logs: [], weeks: {}, moves: {}, sessions: {}, programStart: '2026-12-14', planner: { ...EMPTY_PLANNER, since: '2026-12-14', holidays: { off: [] } }, food: EMPTY_FOOD, weights: {}, ...x })
 const did = (date: string) => ({ date, focus: 'Full body', deload: false, startedAt: 1, finishedAt: 2, exercises: [] })
 
 describe('a missed workout', () => {

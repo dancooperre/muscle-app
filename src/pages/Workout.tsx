@@ -45,6 +45,7 @@ import type { GearId } from '../data/gear'
 import WeekStrip from '../components/WeekStrip'
 import Icon from '../components/Icon'
 import ExerciseCard from '../components/ExerciseCard'
+import HolidayCard from '../components/HolidayCard'
 import SeasonCard from '../components/SeasonCard'
 import RestTimer from '../components/RestTimer'
 import { weekArgs } from '../lib/weekargs'
@@ -74,7 +75,7 @@ export default function Workout() {
   const todayStr = ymd(today)
   const key = weekKey(today)
   useEffect(() => { ensureStart(key) }, [ensureStart, key])
-  const [picked, setPicked] = useState<string | undefined>()
+  const [pickedDay, setPicked] = useState<string | undefined>()
   const [lacking, setLacking] = useState<{ log: ExerciseLog; i: number; used: string[] }>() // "I don't have it"
   const [mid, setMid] = useState<{ what: 'end' | 'more' | 'pick'; held: boolean }>() // end early, or add time
   const [pickedNo, setNo] = useState<number>() // which workout of the day: 2 is the first extra one
@@ -102,6 +103,8 @@ export default function Workout() {
     )
   }
   const did = trainedDays(s)
+  // on a holiday the page opens on the day off, not on the next workout
+  const picked = pickedDay ?? (wk.days.find((d) => d.date === todayStr)?.holiday ? todayStr : undefined)
   const showDay = (d: string | undefined) => { setPicked(d); setNo(undefined) }
   const strip = (selected: string) => (
     <div data-help="week"><WeekStrip days={wk.days} selected={selected} today={todayStr} done={(d) => did.has(d.date)} onPick={(d) => showDay(d.date)} /></div>
@@ -112,7 +115,8 @@ export default function Workout() {
     const next = lifting.find((d) => d.date > rest.date)
     const cardio = rest.cardio ? cardioSession(rest.cardio, { gentle: p.goal === 'cut' && isHeavyBeginner(p), week: weekNo, gear: cardioGear(p) }) : undefined
     return (
-      <Screen title={cardio ? cardio.title : 'Rest day'} kicker={`${rest.date === todayStr ? 'Today' : `${rest.name} ${rest.date.slice(5)}`} · ${greet(p.name)}`} subtitle={deload ? `Deload week ${weekNo}` : `Week ${weekNo}`} action={<MaxButton />}>
+      <Screen title={cardio ? cardio.title : rest.holiday ? 'Off day' : 'Rest day'} kicker={`${rest.date === todayStr ? 'Today' : `${rest.name} ${rest.date.slice(5)}`} · ${greet(p.name)}`} subtitle={deload ? `Deload week ${weekNo}` : `Week ${weekNo}`} action={<MaxButton />}>
+        {rest.date === todayStr ? <HolidayCard p={p} date={todayStr} /> : null}
         <SeasonCard />
         {strip(rest.date)}
         <Card>
@@ -123,7 +127,7 @@ export default function Workout() {
           <LinkButton to="/checkin?week=this" block className="mt-2">Change my days this week</LinkButton>
           <Why>Your workouts go on the days you said you are available. Rest between them is when you get stronger.</Why>
         </Card>
-        {rest.date === todayStr && (liftOpen
+        {rest.date === todayStr && !rest.holiday && (liftOpen
           ? <ActivityLogCard lifting onSaved={() => setLiftOpen(false)} />
           : <div className="grid gap-2">{dayCap(p) > 1 && <Button variant="secondary" onClick={() => setNo(2)}>Do a workout anyway</Button>}<Button variant="ghost" size="sm" onClick={() => setLiftOpen(true)}>I already lifted today</Button></div>)}
       </Screen>
@@ -341,7 +345,7 @@ export default function Workout() {
     updateSession(skey, (x) => { const y = resume ? resumeSession(x, Date.now()) : x; return f(y, layoutOf(y, lctx)) })
     setMid(undefined)
   }
-  const moveTargets = wk.days.filter((d) => d.focus === 'Rest' && !d.off && d.date >= todayStr)
+  const moveTargets = wk.days.filter((d) => d.focus === 'Rest' && (!d.off || d.holiday) && d.date >= todayStr)
   const movedHere = Object.entries(moves).find(([, to]) => to === date)
   const prog = session ? sessionProgress(session) : undefined
   const stats = session?.finishedAt ? sessionStats(session) : undefined
