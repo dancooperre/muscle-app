@@ -914,6 +914,12 @@ test('Default follows the holidays, and a picked color stays', async ({ page }) 
   await fits(page)
 })
 
+test('at 14, Google Calendar and reminders can be switched on', async ({ page }) => {
+  await open(page, '/more', { profile: { ...person, age: 14, calendar: 'google' }, planner: { autoCal: true } })
+  await expect(page.getByRole('button', { name: 'Connect now' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Test reminder' })).toBeVisible()
+})
+
 test('the calendar: an imported file, a typed event, holidays and the plan together', async ({ page }) => {
   await open(page, '/calendar', { profile: { ...person, calendar: 'apple' } })
   await expect(page.getByRole('heading', { name: 'My calendar' })).toBeVisible()
@@ -936,7 +942,8 @@ test('the calendar: an imported file, a typed event, holidays and the plan toget
 
 test.describe('with a pretend calendar server', () => {
 test.use({ serviceWorkers: 'block' })
-test('a calendar link: a wrong one, a good one, and new events by themselves', async ({ page }) => {
+// Dan, December 24, 2026: calendars are for everyone from 14, not only adults
+for (const age of [30, 14]) test(`a calendar link at ${age}: a wrong one, a good one, and new events by themselves`, async ({ page }) => {
   let title = 'Choir practice', status = 200
   let day = ''
   const asked: string[] = []
@@ -945,7 +952,7 @@ test('a calendar link: a wrong one, a good one, and new events by themselves', a
     asked.push(r.request().postDataJSON().url)
     return r.fulfill({ status, headers: { 'Access-Control-Allow-Origin': '*', 'Content-Type': 'text/calendar' }, body: ['BEGIN:VCALENDAR', 'VERSION:2.0', 'X-WR-CALNAME:Home', 'BEGIN:VEVENT', 'UID:x1', `DTSTART:${day}T200000`, `DTEND:${day}T210000`, `SUMMARY:${title}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n') })
   })
-  await open(page, '/calendar', { profile: { ...person, calendar: 'google' } })
+  await open(page, '/calendar', { profile: { ...person, age, calendar: 'google' } })
   day = await page.evaluate(() => new Date().toLocaleDateString('sv').replace(/-/g, ''))
   const box = page.getByLabel('Your calendar link'), go = page.getByRole('button', { name: 'Connect', exact: true })
   await box.fill('https://calendar.google.com/calendar/u/0?cid=abc')
