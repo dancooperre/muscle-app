@@ -2,7 +2,7 @@
 
 About 20 minutes a phone. Do it once on an iPhone and once on an Android phone. Tick a box when it works. If something is wrong, write down what you tapped and take a screenshot.
 
-App: https://dancooperre.github.io/muscle-app/
+App: https://muscle.cooperlandcompany.com/
 
 ## 1. Install
 
