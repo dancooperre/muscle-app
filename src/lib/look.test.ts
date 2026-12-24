@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { ACCENTS, PLAN_PARTS, SIZES, cleanLook, isDefaultLook, movePart, planOrder, shownParts, type Look } from './look'
+import { ACCENTS, DANGER, PLAN_PARTS, SIZES, STYLES, TEXTS, styleColors, textOf, type StyleId, type TextId, cleanLook, isDefaultLook, movePart, planOrder, shownParts, type Look } from './look'
 
 const css = readFileSync(new URL('../index.css', import.meta.url), 'utf8')
 const block = { dark: css.slice(0, css.indexOf("[data-theme='light']")), light: css.slice(css.indexOf("[data-theme='light']")) }
@@ -20,6 +20,27 @@ describe('accent colours', () => {
   })
   it('the default is the colour in index.css', () => {
     for (const t of ['dark', 'light'] as const) { expect(ACCENTS.lime.color[t]).toBe(token(t, 'accent')); expect(ACCENTS.lime.ink[t]).toBe(token(t, 'accent-ink')) }
+  })
+})
+describe('the colour of the whole app', () => {
+  it('every text and every button colour can be read on every style, in light and dark (AA)', () => {
+    for (const id of Object.keys(STYLES) as StyleId[]) for (const t of ['dark', 'light'] as const) {
+      const base = STYLES[id].base[t], on = [base.bg, base.surface, base.surface2]
+      for (const text of STYLES[id].texts as TextId[]) {
+        const c = styleColors({ style: id, text }, t) ?? { text: token(t, 'text'), muted: token(t, 'muted') }
+        for (const b of [...on, tint(ACCENTS[STYLES[id].accent].color[t], base.surface)]) for (const k of ['text', 'muted'] as const) expect(ratio(c[k], b), `${id} ${t} ${text} ${k} on ${b}`).toBeGreaterThanOrEqual(4.5)
+      }
+      for (const [a, x] of [...Object.entries(ACCENTS).map(([k, v]) => [k, v.color[t]]), ['danger', DANGER[t]]]) for (const b of on) expect(ratio(x, b), `${id} ${t} ${a} on ${b}`).toBeGreaterThanOrEqual(4.5)
+    }
+  })
+  it('black is the normal look from index.css, and a text colour that does not suit a style is not used', () => {
+    expect(styleColors({}, 'dark')).toBeUndefined(); expect(styleColors({ style: 'black', text: 'plain' }, 'light')).toBeUndefined()
+    for (const t of ['dark', 'light'] as const) { for (const k of ['bg', 'surface', 'surface2', 'line'] as const) expect(STYLES.black.base[t][k]).toBe(token(t, k)); expect(TEXTS.plain[t]).toBe(token(t, 'text')) }
+    expect(textOf({ style: 'blue' })).toBe('ice'); expect(textOf({ style: 'blue', text: 'rose' })).toBe('ice'); expect(textOf({ style: 'blue', text: 'gold' })).toBe('gold')
+  })
+  it('is saved, and wrong values are dropped', () => {
+    expect(cleanLook({ style: 'blue', text: 'sky', accent: 'blue' })).toEqual({ style: 'blue', text: 'sky', accent: 'blue' }); expect(cleanLook({ style: 'neon', text: 4 })).toEqual({})
+    expect(isDefaultLook({ style: 'blue', accent: 'lime' })).toBe(false); expect(isDefaultLook({ style: 'black' })).toBe(true)
   })
 })
 describe('the parts of the Plan tab', () => {

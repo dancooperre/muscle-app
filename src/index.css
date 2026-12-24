@@ -79,7 +79,7 @@ body, .safe-x { padding-left: env(safe-area-inset-left); padding-right: env(safe
 .sticker { display: inline-block; overflow: visible; filter: drop-shadow(1px 0 #fff) drop-shadow(-1px 0 #fff) drop-shadow(0 1px #fff) drop-shadow(0 -1px #fff) drop-shadow(0 1px 1.5px rgb(0 0 0 / .45)); }
 /* while a look is on, something sits on the top edge of every card (data/trims.ts), and the page ends above the heap */
 :root:has([data-festive]) { --pile: 2.5rem; }
-:root:has([data-festive]) body { background: linear-gradient(var(--color-bg), var(--color-deep)) fixed; }
+:root:has([data-festive]) body { background: linear-gradient(var(--color-bg), var(--color-deep, var(--color-bg))) fixed; }
 @layer components {
   .card { position: relative; }
   .card::before { content: ''; position: absolute; pointer-events: none; top: var(--trim-top); left: 12px; right: 12px; height: var(--trim-h, 0); background: var(--trim, none) right top / var(--trim-w) var(--trim-h); background-repeat: var(--trim-repeat, no-repeat); }

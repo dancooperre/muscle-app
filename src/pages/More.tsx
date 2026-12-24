@@ -67,6 +67,7 @@ export default function More() {
       </Card>
 
       <LinkButton to="/help" block icon="info">Help and walkthrough</LinkButton>
+      <LinkButton to="/look" block icon="edit">Change the colors of the app</LinkButton>
 
       <Section id="plan">
         <Card><Row title="Make me a plan, build my own, or import one" value={customPlan ? 'Using your own plan' : 'Using the plan we make'} onClick={() => nav('/mine')} />

@@ -15,6 +15,7 @@ Full approved overview: https://claude.ai/artifact/7jGz7BwcpYPxbt8KNTUwnW
 
 - Stack: Vite, React, TypeScript, Tailwind, React Router, Zustand with localStorage persist, Recharts, Vitest.
 - Light and dark mode: Settings > Appearance (Auto, Light, Dark; src/lib/theme.ts, saved under localStorage key muscle-theme, applied before first paint). Use only the colour tokens in src/index.css (bg, surface, surface2, line, text, muted, accent, accent-ink, danger), never hard-coded colours, so both themes keep working. Stickers and holiday looks are the exception.
+- Colours of the app (Dan, December 24, 2026): `STYLES`, `TEXTS` and `ACCENTS` in src/lib/look.ts, picked at `/look`: the whole app, the text and the buttons. A new style is one line with the button colour that comes with it and the text colours that suit it. The softer text colour is worked out from the text. look.test.ts checks every text and button colour on every style for AA in light and dark. Colours they picked stay during a holiday look, and only the scene is added.
 - Mobile first: design for a 390 px wide screen, bottom tab bar, tap targets at least 44 px.
 - Dark theme: near-black background, one bright accent colour.
 - Save to localStorage after every change. Never lose user data.

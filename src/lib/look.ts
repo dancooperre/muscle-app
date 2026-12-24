@@ -15,9 +15,57 @@ export const ACCENTS = {
   pink: { label: 'Pink', color: { dark: '#ff8fc8', light: '#a8186c' }, ink: { dark: '#230213', light: '#ffffff' } },
   orange: { label: 'Orange', color: { dark: '#ffa04d', light: '#944100' }, ink: { dark: '#1f0d00', light: '#ffffff' } },
   gold: { label: 'Gold', color: { dark: '#ffd34d', light: '#735400' }, ink: { dark: '#1a1300', light: '#ffffff' } },
+  green: { label: 'Green', color: { dark: '#4fe08a', light: '#0a6b36' }, ink: { dark: '#03140a', light: '#ffffff' } },
+  red: { label: 'Red', color: { dark: '#ff9f9f', light: '#b01e1e' }, ink: { dark: '#260404', light: '#ffffff' } },
   silver: { label: 'Silver', color: { dark: '#dfe5ec', light: '#3c4654' }, ink: { dark: '#0c0f13', light: '#ffffff' } },
 } satisfies Record<string, { label: string; color: Pair; ink: Pair }>
 export type AccentId = keyof typeof ACCENTS
+
+// ---- the colour of the whole app, and of the words in it (Dan, December 24, 2026) ----
+/** The colours of the words: `muted` is worked out from it, see `styleColors`. */
+export const TEXTS = {
+  plain: { label: 'Black and white', dark: '#f4f4f5', light: '#111113' },
+  cream: { label: 'Cream', dark: '#fff0d6', light: '#35250f' },
+  ice: { label: 'Ice', dark: '#dff1ff', light: '#0c2340' },
+  sky: { label: 'Sky', dark: '#b3dbff', light: '#0b3a75' },
+  mint: { label: 'Mint', dark: '#ccffe2', light: '#08361f' },
+  lilac: { label: 'Lilac', dark: '#e6d8ff', light: '#33145f' },
+  rose: { label: 'Rose', dark: '#ffd9e7', light: '#561031' },
+  peach: { label: 'Peach', dark: '#ffdcc2', light: '#572409' },
+  gold: { label: 'Gold', dark: '#ffe595', light: '#4d3700' },
+  silver: { label: 'Silver', dark: '#d9dee6', light: '#2b323d' },
+} satisfies Record<string, { label: string } & Pair>
+export type TextId = keyof typeof TEXTS
+
+type Base = Pick<Colors, 'bg' | 'surface' | 'surface2' | 'line'>
+const B = (list: string): Base => { const [bg, surface, surface2, line] = list.split(' '); return { bg, surface, surface2, line } }
+/** The app in one colour: the background, the cards and the lines. `accent` is the button colour that comes with it, `texts` the words that suit it, the first one by itself. */
+export const STYLES = {
+  black: { label: 'Black', light: 'White', accent: 'lime', texts: ['plain', 'cream', 'ice', 'mint', 'silver', 'gold'], base: { dark: B('#08080a #121215 #1a1a1f #2a2a31'), light: B('#f6f6f3 #ffffff #ecece7 #d9d9d1') } },
+  blue: { label: 'Blue', accent: 'blue', texts: ['ice', 'plain', 'sky', 'cream', 'silver', 'gold'], base: { dark: B('#081a38 #0e2549 #17325d #2c4d80'), light: B('#dbeafc #ffffff #e6eff9 #bdd3ec') } },
+  teal: { label: 'Teal', accent: 'teal', texts: ['mint', 'plain', 'ice', 'cream', 'gold'], base: { dark: B('#04292a #0a3637 #134546 #24605f'), light: B('#d6f3ef #ffffff #e3f3f1 #b6ddd8') } },
+  green: { label: 'Green', accent: 'green', texts: ['mint', 'plain', 'cream', 'gold', 'silver'], base: { dark: B('#08251a #0e3325 #164231 #285b45'), light: B('#dcf3e2 #ffffff #e6f3ea #bedfca') } },
+  purple: { label: 'Purple', accent: 'purple', texts: ['lilac', 'plain', 'rose', 'ice', 'gold'], base: { dark: B('#1c1238 #281b4c #35265f #4d3b80'), light: B('#ebe2fd #ffffff #f0eafa #d3c5ef') } },
+  pink: { label: 'Pink', accent: 'pink', texts: ['rose', 'plain', 'cream', 'lilac', 'peach'], base: { dark: B('#33091f #430f2b #551839 #752c52'), light: B('#ffe1ec #ffffff #fbeaf1 #f0c5d6') } },
+  red: { label: 'Red', accent: 'red', texts: ['peach', 'plain', 'cream', 'rose', 'gold'], base: { dark: B('#350a0e #461117 #571a21 #782f37'), light: B('#ffe3e0 #ffffff #faebe9 #efc8c4') } },
+  orange: { label: 'Orange', accent: 'orange', texts: ['peach', 'plain', 'cream', 'gold'], base: { dark: B('#331604 #432008 #542c11 #744120'), light: B('#ffe7d1 #ffffff #faeee2 #efd0b3') } },
+  gold: { label: 'Gold', accent: 'gold', texts: ['gold', 'plain', 'cream', 'silver'], base: { dark: B('#2b2004 #392c0a #493a13 #655223'), light: B('#fdf0c8 #ffffff #f8f1dc #e8d9a6') } },
+  brown: { label: 'Coffee', light: 'Cream', accent: 'orange', texts: ['cream', 'plain', 'peach', 'gold'], base: { dark: B('#231812 #30231b #3e2f26 #594639'), light: B('#f3e9dc #fffdf9 #ede3d5 #d9c9b4') } },
+  gray: { label: 'Gray', accent: 'silver', texts: ['silver', 'plain', 'ice', 'cream', 'mint'], base: { dark: B('#1b1e23 #262a30 #31363e #474e58'), light: B('#e6e9ed #ffffff #edeff2 #cbd0d8') } },
+} satisfies Record<string, { label: string; /** what it is called in the light theme, when that is another word */ light?: string; accent: AccentId; texts: TextId[]; base: Record<Theme, Base> }>
+export type StyleId = keyof typeof STYLES
+export const styleName = (id: StyleId, t: Theme): string => { const s: { label: string; light?: string } = STYLES[id]; return (t === 'light' && s.light) || s.label }
+export const textsOf = (id: StyleId): readonly TextId[] => STYLES[id].texts
+/** The colour of the words now: what they picked, when it suits the colour of the app. */
+export const textOf = (l: Look): TextId => { const all = textsOf(l.style ?? 'black'); return l.text && all.includes(l.text) ? l.text : all[0] }
+const blend = (a: string, b: string, part: number) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * part + parseInt(b.slice(i, i + 2), 16) * (1 - part)).toString(16).padStart(2, '0')).join('')
+/** All colours of their own style. Undefined while everything is as it comes. */
+export function styleColors(l: Look, t: Theme): (Base & Pick<Colors, 'text' | 'muted'>) | undefined {
+  const text = textOf(l), id = l.style ?? 'black'
+  if (id === 'black' && text === 'plain') return undefined
+  const base = STYLES[id].base[t]
+  return { ...base, text: TEXTS[text][t], muted: blend(TEXTS[text][t], base.surface, t === 'dark' ? 0.77 : 0.8) }
+}
 
 const SYSTEM = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif'
 export const FONTS = {
@@ -49,7 +97,7 @@ export type PartId = keyof typeof PLAN_PARTS
 const PARTS = Object.keys(PLAN_PARTS) as PartId[]
 export const canHide = (id: PartId): boolean => !('keep' in PLAN_PARTS[id])
 
-export interface Look { accent?: AccentId; font?: FontId; size?: SizeId; order?: PartId[]; hidden?: PartId[]; /** false = no holiday looks (lib/festive.ts) */ festive?: boolean }
+export interface Look { /** the colour of the whole app */ style?: StyleId; /** and of the words */ text?: TextId; accent?: AccentId; font?: FontId; size?: SizeId; order?: PartId[]; hidden?: PartId[]; /** false = no holiday looks (lib/festive.ts) */ festive?: boolean }
 
 /** Every part once. A part that is new in the app shows up after the part it normally follows. */
 export function planOrder(look: Look): PartId[] {
@@ -65,13 +113,13 @@ export function movePart(look: Look, id: PartId, by: -1 | 1): PartId[] {
   ;[o[i], o[j]] = [o[j], o[i]]
   return o
 }
-export const isDefaultLook = (l: Look): boolean => (l.accent ?? 'lime') === 'lime' && (l.font ?? 'inter') === 'inter' && (l.size ?? 'normal') === 'normal' && !l.hidden?.length && planOrder(l).join() === PARTS.join()
+export const isDefaultLook = (l: Look): boolean => !styleColors(l, 'dark') && (l.accent ?? 'lime') === 'lime' && (l.font ?? 'inter') === 'inter' && (l.size ?? 'normal') === 'normal' && !l.hidden?.length && planOrder(l).join() === PARTS.join()
 
 export function cleanLook(v: unknown): Look {
   if (typeof v !== 'object' || v === null || Array.isArray(v)) return {}
   const r = v as Record<string, unknown>, parts = (x: unknown) => (Array.isArray(x) ? [...new Set(x)].filter((id): id is PartId => typeof id === 'string' && PARTS.includes(id as PartId)) : [])
   const order = parts(r.order), hidden = parts(r.hidden).filter(canHide), has = <T extends object>(o: T, k: unknown): k is keyof T => typeof k === 'string' && Object.hasOwn(o, k)
-  return { ...(has(ACCENTS, r.accent) ? { accent: r.accent } : {}), ...(has(FONTS, r.font) ? { font: r.font } : {}), ...(has(SIZES, r.size) ? { size: r.size } : {}), ...(order.length ? { order } : {}), ...(hidden.length ? { hidden } : {}), ...(r.festive === false ? { festive: false } : {}) }
+  return { ...(has(STYLES, r.style) && r.style !== 'black' ? { style: r.style } : {}), ...(has(TEXTS, r.text) ? { text: r.text } : {}), ...(has(ACCENTS, r.accent) ? { accent: r.accent } : {}), ...(has(FONTS, r.font) ? { font: r.font } : {}), ...(has(SIZES, r.size) ? { size: r.size } : {}), ...(order.length ? { order } : {}), ...(hidden.length ? { hidden } : {}), ...(r.festive === false ? { festive: false } : {}) }
 }
 
 /** The files of the extra fonts. They ship with the app, and a phone only opens the one that was picked. */
@@ -100,11 +148,12 @@ export function applyLook(look: Look, theme: Theme, festive?: Record<Theme, Colo
   if (typeof document === 'undefined') return
   const css = document.documentElement.style, own = look.accent && look.accent !== 'lime' ? ACCENTS[look.accent] : undefined, font = look.font && look.font !== 'inter' ? look.font : undefined
   const put = (k: string, v?: string) => (v ? css.setProperty(k, v) : css.removeProperty(k))
-  const c = festive?.[theme]
+  // colours they picked themselves stay, also during a holiday look
+  const mine = styleColors(look, theme), c: Partial<Colors> | undefined = mine ?? festive?.[theme]
   for (const k of ['bg', 'deep', 'surface', 'surface2', 'line', 'text', 'muted', 'hero'] as const) put(`--color-${k}`, c?.[k])
   put('--color-danger', c && DANGER[theme])
   put('--color-accent', own?.color[theme] ?? c?.accent); put('--color-accent-ink', own?.ink[theme] ?? c?.ink)
-  if (c) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', c.bg)
+  if (c?.bg) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', c.bg)
   put('--font-sans', font && FONTS[font].stack)
   put('--zoom', look.size && look.size !== 'normal' ? String(SIZES[look.size].zoom) : undefined)
   if (font) void loadFont(font)
