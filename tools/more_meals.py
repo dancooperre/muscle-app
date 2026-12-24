@@ -167,6 +167,9 @@ def more():
 
 
 def write(meals, shakes):
+    for x in meals + shakes:  # a picture that is there stays
+        if os.path.exists(os.path.join(APP, 'public', 'meals', x['id'] + '.webp')):
+            x['pic'] = True
     for m in meals:
         if m['id'] in sweet.ALSO:
             m['dessert'] = True

@@ -53,7 +53,12 @@ for r in load('shakes.json')['shakes']:
     o.update(ages=r['age_bands'], goal=r['goal'], note=r.get('note', ''), creatine=r['creatine'], powder=r['protein_powder'], caffeine=r['caffeine'], dairyFree=r.get('dairy_free_swaps', []), vegan=r.get('vegan_swaps', []))
     shakes.append(o)
 
-known = {x['id']: x for x in meals + shakes}
+# our own recipes for diets and allergies the library has too few meals for
+_spec = importlib.util.spec_from_file_location('more_meals', os.path.join(app, 'tools', 'more_meals.py'))
+extra = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(extra)
+m, s = extra.more()
+known = {x['id']: x for x in meals + shakes + m + s}
 for im in load('images/manifest.json')['images']:
     x = known.get(im['id'])
     if not x or im['status'] != 'final':
@@ -66,10 +71,5 @@ for im in load('images/manifest.json')['images']:
 for f in os.listdir(out):
     if not known.get(f[:-5], {}).get('pic'):
         os.remove(os.path.join(out, f))
-# our own recipes for diets and allergies the library has too few meals for
-spec = importlib.util.spec_from_file_location('more_meals', os.path.join(app, 'tools', 'more_meals.py'))
-extra = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(extra)
-m, s = extra.more()
 extra.write(meals + m, shakes + s)
 print(len(meals), 'meals,', len(shakes), 'shakes,', sum('pic' in x for x in known.values()), 'pictures')
