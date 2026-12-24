@@ -252,7 +252,7 @@ A full-screen mode that takes the user through a workout one exercise at a time 
 - If only the later rounds of a circuit fall short, keep the same weight. Don't lower it.
 
 **Phone install (moved here from Step 6)**
-- Installable on the home screen and works offline (vite-plugin-pwa). The site is served by GitHub Pages at https://muscle.cooperlandcompany.com (until December 24, 2026 from a subfolder of github.io) with hash routing and a relative base, so set the start URL and scope to match.
+- Installable on the home screen and works offline (vite-plugin-pwa). The site is served from a subfolder on GitHub Pages with hash routing and a relative base, so set the start URL and scope to match.
 - Ask the user to install before the first workout. iPhone: show "Share, then Add to Home Screen" with pictures. Android: show an install button.
 - An installed iPhone app does not share data with Safari. Add a simple export and import of all data now, so nobody loses what they entered in Safari.
 
