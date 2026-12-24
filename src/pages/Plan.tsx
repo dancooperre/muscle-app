@@ -3,6 +3,7 @@ import { isDouble } from '../lib/another'
 import WelcomeBack from '../components/WelcomeBack'
 import BirthdayCard from '../components/BirthdayCard'
 import HolidayCard from '../components/HolidayCard'
+import RestAsk from '../components/RestAsk'
 import SeasonCard from '../components/SeasonCard'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { shownParts, type PartId } from '../lib/look'
@@ -130,6 +131,7 @@ export default function Plan() {
             <>
               <h2 className="mt-1 text-2xl font-extrabold">{todayCardio ? `${todayCardio.title}, ${todayCardio.mins} min` : sportDay ? 'Sport day' : todayPlan.holiday ? 'Off day' : 'Rest day'}</h2>
               <p className="mt-1 text-sm text-muted">{todayCardio ? `${todayCardio.options.join(', ')}. ${todayCardio.how}` : sportDay ? `Enjoy your ${mine || 'activity'}. Eat well around it.` : `Muscle grows while you recover. ${quiet ? 'Eat all your meals today too.' : 'Hit your calories and protein.'}`}</p>
+              {!todayCardio && !sportDay && !todayPlan.holiday && !did.has(todayKey) && <RestAsk p={p} date={todayKey} next={days.find((d) => d.date > todayKey && d.focus !== 'Rest' && !isStarted(store.sessions[d.date]))?.date} />}
               {cut && todayPlan.steps && <p className="mt-2 text-sm font-semibold">Step goal: {todayPlan.steps.toLocaleString()} steps</p>}
             </>
           ) : (

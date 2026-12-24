@@ -15,9 +15,11 @@ const pad = (n: number) => String(n).padStart(2, '0')
 const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 const parts = (s: string) => s.split('-').map(Number)
 
+/** Every holiday on this date. */
+export const holidaysAt = (date: string): HolidayId[] => { const [y] = parts(date); return HOLIDAY_IDS.filter((id) => iso(holiday(id).when(y)) === date) }
 /** A day can be two at once, such as Juneteenth on Father's Day: the one that is a day off goes first. */
 export function holidayOn(date: string, prefs?: HolidayPrefs): HolidayId | undefined {
-  const [y] = parts(date), all = HOLIDAY_IDS.filter((id) => iso(holiday(id).when(y)) === date), off = prefs?.off ?? NORMAL_OFF
+  const all = holidaysAt(date), off = prefs?.off ?? NORMAL_OFF
   return all.find((id) => off.includes(id)) ?? all[0]
 }
 /** Is this date a day off because of a holiday? */

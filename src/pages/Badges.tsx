@@ -27,6 +27,15 @@ export default function Badges() {
           ))}</ul>
         </Card>
       </div>}
+      {done && <div>
+        <SectionTitle>Holiday badges</SectionTitle>
+        <Card help="holiday-badges">
+          <p className="text-sm text-muted">Work out on a holiday, even for a short time, and its badge is yours. Only if you feel like it: a day off with your family is just as good.</p>
+          <ul className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))] gap-x-2 gap-y-5">{b.holidays.map((x) => (
+            <li key={x.id} className="text-center"><Medal badge={x} locked={!x.date} className="mx-auto size-24" /><span className="mt-1 block text-sm font-bold leading-tight">{x.name}</span><span className={`block text-xs ${x.date ? 'font-semibold text-accent' : 'text-muted'}`}>{x.date ? `Earned ${when(x.date)}` : `Next: ${when(x.next)}`}</span></li>
+          ))}</ul>
+        </Card>
+      </div>}
       {b.list.length > 0 && <LinkButton to="/story" block icon="trophy">See my whole story</LinkButton>}
       {!now && done && <Card><p className="text-sm">Your first badge comes with your first workout.</p><LinkButton to="/workout" size="sm" className="mt-3">Go to my workout</LinkButton></Card>}
       {now && <div>

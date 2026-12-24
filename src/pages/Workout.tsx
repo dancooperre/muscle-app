@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Navigate } from 'react-router-dom'
+import { Navigate, useLocation } from 'react-router-dom'
 import { isComplete, useStore } from '../store'
 import { Badge, Button, Card, LinkButton, ProgressBar, Screen, Segmented, Stat, Why } from '../components/ui'
 import DayTable from '../components/DayTable'
@@ -46,6 +46,7 @@ import WeekStrip from '../components/WeekStrip'
 import Icon from '../components/Icon'
 import ExerciseCard from '../components/ExerciseCard'
 import HolidayCard from '../components/HolidayCard'
+import RestAsk from '../components/RestAsk'
 import SeasonCard from '../components/SeasonCard'
 import RestTimer from '../components/RestTimer'
 import { weekArgs } from '../lib/weekargs'
@@ -78,7 +79,8 @@ export default function Workout() {
   const [pickedDay, setPicked] = useState<string | undefined>()
   const [lacking, setLacking] = useState<{ log: ExerciseLog; i: number; used: string[] }>() // "I don't have it"
   const [mid, setMid] = useState<{ what: 'end' | 'more' | 'pick'; held: boolean }>() // end early, or add time
-  const [pickedNo, setNo] = useState<number>() // which workout of the day: 2 is the first extra one
+  const train = (useLocation().state as { train?: string } | null)?.train === todayStr // they said yes on a rest day
+  const [pickedNo, setNo] = useState<number | undefined>(train ? 2 : undefined) // which workout of the day: 2 is the first extra one
   const [starting, setStarting] = useState<'gym' | 'list' | undefined>()
   const [liftOpen, setLiftOpen] = useState(false)
   const [calc, setCalc] = useState(false)
@@ -103,8 +105,9 @@ export default function Workout() {
     )
   }
   const did = trainedDays(s)
-  // on a holiday the page opens on the day off, not on the next workout
-  const picked = pickedDay ?? (wk.days.find((d) => d.date === todayStr)?.holiday ? todayStr : undefined)
+  // on a day off the page opens on today, not on the next workout, unless one is going
+  const off = wk.days.find((d) => d.date === todayStr), going = lifting.some((d) => isStarted(sessions[d.date]) && !sessions[d.date].finishedAt)
+  const picked = pickedDay ?? (off?.focus === 'Rest' && (off.holiday || !going) ? todayStr : undefined)
   const showDay = (d: string | undefined) => { setPicked(d); setNo(undefined) }
   const strip = (selected: string) => (
     <div data-help="week"><WeekStrip days={wk.days} selected={selected} today={todayStr} done={(d) => did.has(d.date)} onPick={(d) => showDay(d.date)} /></div>
@@ -112,7 +115,7 @@ export default function Workout() {
   const extras = extrasOn(sessions, picked ?? todayStr), no = pickedNo ?? extras.find((x) => isStarted(x) && !x.finishedAt)?.no ?? 1, extra = no > 1
   const rest = picked ? wk.days.find((d) => d.date === picked && d.focus === 'Rest') : undefined
   if (rest && !extra) {
-    const next = lifting.find((d) => d.date > rest.date)
+    const next = lifting.find((d) => d.date > rest.date), asks = rest.date === todayStr && !rest.holiday && !rest.cardio && !did.has(todayStr)
     const cardio = rest.cardio ? cardioSession(rest.cardio, { gentle: p.goal === 'cut' && isHeavyBeginner(p), week: weekNo, gear: cardioGear(p) }) : undefined
     return (
       <Screen title={cardio ? cardio.title : rest.holiday ? 'Off day' : 'Rest day'} kicker={`${rest.date === todayStr ? 'Today' : `${rest.name} ${rest.date.slice(5)}`} · ${greet(p.name)}`} subtitle={deload ? `Deload week ${weekNo}` : `Week ${weekNo}`} action={<MaxButton />}>
@@ -122,12 +125,13 @@ export default function Workout() {
         <Card>
           <p className="font-semibold">{cardio ? `${cardio.mins} min: ${cardio.options.join(', ')}` : 'No workout planned'}</p>
           <p className="mt-1 text-sm text-muted">{cardio ? cardio.how : 'Muscle grows while you recover. Hit your calories and protein.'}</p>
+          {asks && <RestAsk p={p} date={todayStr} next={next && !isStarted(sessions[next.date]) ? next.date : undefined} onTrain={dayCap(p) > 1 ? () => { setPicked(todayStr); setNo(2) } : undefined} />}
           {rest.movedTo !== undefined && <p className="mt-2 text-sm">This day's workout moved to {wk.days[rest.movedTo].name}.</p>}
-          {next && <Button block className="mt-4" onClick={() => showDay(next.date)}>See {next.name}: {dayTitle(next)}</Button>}
+          {next && <Button block variant={asks ? 'secondary' : 'primary'} className="mt-4" onClick={() => showDay(next.date)}>See {next.name}: {dayTitle(next)}</Button>}
           <LinkButton to="/checkin?week=this" block className="mt-2">Change my days this week</LinkButton>
           <Why>Your workouts go on the days you said you are available. Rest between them is when you get stronger.</Why>
         </Card>
-        {rest.date === todayStr && !rest.holiday && (liftOpen
+        {rest.date === todayStr && !rest.holiday && !asks && (liftOpen
           ? <ActivityLogCard lifting onSaved={() => setLiftOpen(false)} />
           : <div className="grid gap-2">{dayCap(p) > 1 && <Button variant="secondary" onClick={() => setNo(2)}>Do a workout anyway</Button>}<Button variant="ghost" size="sm" onClick={() => setLiftOpen(true)}>I already lifted today</Button></div>)}
       </Screen>

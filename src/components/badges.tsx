@@ -3,6 +3,7 @@ import { artFor, artUrl, nickFor } from '../data/badgeart'
 import { getExercise } from '../data/exercises'
 import { earned, story, timeTrack, workoutDates, workoutTrack, type Badge, type Track } from '../lib/milestones'
 import { gainBadges } from '../lib/gains'
+import { holidayBadges } from '../lib/holidaybadges'
 import { ymd } from '../lib/week'
 import { fmtWeight } from '../lib/units'
 import { useStore } from '../store'
@@ -12,8 +13,8 @@ import { cx } from './ui'
 export function useBadges() {
   const { sessions, logs, weights, planner, typedMax } = useStore()
   return useMemo(() => {
-    const s = { sessions, logs, weights, planner, typedMax }, today = ymd(new Date()), total = workoutDates(s).length
-    return { source: s, today, total, list: earned(s, today), gains: gainBadges(s, today), workouts: workoutTrack(total), time: timeTrack(s, today) }
+    const s = { sessions, logs, weights, planner, typedMax }, today = ymd(new Date()), dates = workoutDates(s), total = dates.length
+    return { source: s, today, total, list: earned(s, today), gains: gainBadges(s, today), holidays: holidayBadges(dates, today), workouts: workoutTrack(total), time: timeTrack(s, today) }
   }, [sessions, logs, weights, planner, typedMax])
 }
 

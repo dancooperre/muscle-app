@@ -4,6 +4,7 @@
  */
 export interface Update { n: number; name: string; /** YYYY-MM-DD */ date: string; lines: string[] }
 export const UPDATES: Update[] = [
+  { n: 91, name: 'Holiday Hero', date: '2026-12-24', lines: ['16 new badges for a workout on a holiday, from Christmas Eve to Easter and July 4.', 'Rest days now ask: Do you want to work out today? Train, or relax with your family.', 'Old holiday workouts count too. See them all under Progress, All badges.'] },
   { n: 90, name: 'Keep It Going', date: '2026-12-24', lines: ['A day streak on the Plan tab. A workout, meal or shake counts. Rest days never break it.', 'See what is left today without opening the app: More, On your home screen.', 'Reminders now ask about breakfast, lunch, dinner and your shake, unless you logged them.'] },
   { n: 89, name: 'Happy Holidays', date: '2026-12-24', lines: ['A new background for Christmas, Easter and other holidays, and when a season starts.', 'Big holidays are off days. Worked out anyway? Tap Yes, add it, or train that day.', 'Choose your off days and try the looks under More, Holidays.'] },
   { n: 88, name: 'Picture Menu', date: '2026-12-24', lines: ['All but 3 of our 192 library recipes now show a picture of the finished dish.', '38 new ones today, from lasagna roll-ups to jerk chicken. Look under Eat, Meals.'] },

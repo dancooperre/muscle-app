@@ -1,4 +1,5 @@
 import { gainBadges } from './gains'
+import { holidayBadges } from './holidaybadges'
 import { getExercise } from '../data/exercises'
 import { liftHistory, type Best } from './records'
 import type { SessionLog } from './session'
@@ -9,7 +10,7 @@ import { addDays, parseYmd, weekdayIndex, ymd, type ActivityLog } from './week'
  * Body weight is never a milestone. Both ladders are worked out by a rule, so there is always a next one.
  */
 export type Size = 'small' | 'medium' | 'big'
-export interface Badge { id: string; kind: 'workouts' | 'time' | 'best' | 'gain' | 'steady'; name: string; text: string; size: Size; date: string }
+export interface Badge { id: string; kind: 'workouts' | 'time' | 'best' | 'gain' | 'steady' | 'holiday'; name: string; text: string; size: Size; date: string }
 
 // ---- the two ladders ----------------------------------------------------------------------------
 const FIRST = [1, 10, 25, 50, 100, 250, 500, 750, 1000]
@@ -90,6 +91,7 @@ export function earned(s: Source, today: string): Badge[] {
     ...countsUpTo(dates.length).map((n): Badge => ({ id: `workouts:${n}`, kind: 'workouts', name: countName(n), text: countText(n), size: countSize(n), date: dates[n - 1] })),
     ...(best ? [{ id: 'best', kind: 'best', name: 'First personal best', text: `You beat your old best on ${getExercise(best.exId).name}.`, size: 'small', date: best.date } satisfies Badge] : []),
     ...gainBadges(s, today).flatMap(({ date, how: _, left: __, ...b }): Badge[] => (date ? [{ ...b, date }] : [])),
+    ...holidayBadges(dates, today).flatMap(({ date, next: _, ...b }): Badge[] => (date ? [{ ...b, date }] : [])),
     ...(start ? timeBadges(start, dates, today) : []),
   ].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
 }
