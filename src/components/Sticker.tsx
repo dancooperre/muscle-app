@@ -30,6 +30,8 @@ const ART = {
   dumbbell: <><rect x="16" y="28" width="32" height="8" rx="2" fill="#9aa1ab" /><rect x="12" y="16" width="9" height="32" rx="3" fill="#33363d" /><rect x="43" y="16" width="9" height="32" rx="3" fill="#33363d" /><rect x="5" y="22" width="7" height="20" rx="3" fill="#ff5d5d" /><rect x="52" y="22" width="7" height="20" rx="3" fill="#5aa2ff" /></>,
 } satisfies Record<string, ReactNode>
 export type StickerId = keyof typeof ART
+/** Only the drawing, to put inside another picture. */
+export const Art = ({ id }: { id: StickerId }) => ART[id]
 
 /** One sticker. It is only for show, so screen readers pass over it: the words next to it say the same. */
 export default function Sticker({ id, size = 40, tilt = 0, className = '' }: { id: StickerId; size?: number; tilt?: number; className?: string }) {

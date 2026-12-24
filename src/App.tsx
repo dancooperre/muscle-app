@@ -68,7 +68,7 @@ function Shell() {
   const showTabs = pathname !== '/' && pathname !== '/quiz'
   return (
     <>
-      {pathname !== '/quiz' && <Festive />}
+      {pathname !== '/quiz' && <Festive pile={showTabs} />}
       {pathname !== '/quiz' && <><UpdateBanner /><FixedCard /></>}
       <Suspense fallback={null}>
       <Routes>

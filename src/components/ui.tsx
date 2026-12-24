@@ -1,6 +1,6 @@
 import { useState, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import { Link, type LinkProps } from 'react-router-dom'
-import logoMark from '../assets/logo-mark-v2.png'
+import Logo from './Logo'
 import Icon, { type IconName } from './Icon'
 
 export const cx = (...a: (string | false | null | undefined)[]) => a.filter(Boolean).join(' ')
@@ -33,11 +33,11 @@ export function IconButton({ icon, label, className, ...rest }: ButtonHTMLAttrib
 /** Every screen uses this: same width, spacing and header, so new screens line up automatically. */
 export function Screen({ kicker, title, subtitle, action, children }: { kicker?: string; title: string; subtitle?: string; action?: ReactNode; children: ReactNode }) {
   return (
-    <main className="rise mx-auto w-full max-w-md px-4 pb-[calc(var(--tab-h)+2.5rem+env(safe-area-inset-bottom))] pt-[max(1.25rem,env(safe-area-inset-top))] md:max-w-3xl md:px-6">
+    <main className="rise mx-auto w-full max-w-md px-4 pb-[calc(var(--tab-h)+2.5rem+var(--pile,0px)+env(safe-area-inset-bottom))] pt-[max(1.25rem,env(safe-area-inset-top))] md:max-w-3xl md:px-6">
       <header className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-[min(100%,9rem)] flex-1">
           <div className="mb-1 flex items-center gap-2">
-            <img src={logoMark} alt="" width={28} height={28} className="size-7 rounded-lg" />
+            <Logo />
             {kicker && <p className="text-xs font-semibold uppercase tracking-widest text-accent">{kicker}</p>}
           </div>
           <h1 className="text-balance break-words text-[1.75rem] font-extrabold leading-tight tracking-tight">{title}</h1>
@@ -54,9 +54,9 @@ export const Page = Screen
 
 export function Card({ children, className, tone = 'default', help }: { children: ReactNode; className?: string; tone?: 'default' | 'hero' | 'flat'; /** the name the walkthrough finds it by, see data/help.ts */ help?: string }) {
   return (
-    <section data-help={help} className={cx('rounded-3xl p-4',
+    <section data-help={help} className={cx('card rounded-3xl p-4',
       tone === 'default' && 'border border-line bg-surface',
-      tone === 'hero' && 'border border-accent/40 bg-gradient-to-br from-accent/15 via-surface to-surface',
+      tone === 'hero' && 'border border-accent/40 bg-gradient-to-br from-[var(--color-hero,color-mix(in_srgb,var(--color-accent)_15%,transparent))] via-surface to-surface',
       tone === 'flat' && 'bg-surface2', className)}>
       {children}
     </section>

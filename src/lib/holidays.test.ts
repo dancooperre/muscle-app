@@ -1,9 +1,8 @@
-import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { HOLIDAYS, SEASONS, SKY, easter } from '../data/holidays'
+import { HOLIDAYS, SEASONS, easter } from '../data/holidays'
 import { weekDays, type PlanSource } from './daytarget'
 import { HOLIDAY_IDS, SEASON_IDS, cleanHolidays, holidayOff, holidayOn, holidaysOff, season, seasonOn, trainOn, upcoming, type HolidayPrefs } from './holidays'
-import { applyLook, cleanLook } from './look'
+import { ACCENTS, DANGER, applyLook, cleanLook } from './look'
 import { missedWorkout } from './planner'
 import { EMPTY_PLANNER } from './planner'
 import { EMPTY_FOOD } from './food'
@@ -87,18 +86,17 @@ describe('the looks', () => {
   })
   it('can be switched off, and that is saved', () => { expect(cleanLook({ festive: false })).toEqual({ festive: false }); expect(cleanLook({ festive: true })).toEqual({}); expect(() => applyLook({}, 'dark')).not.toThrow() })
 
-  const css = readFileSync(new URL('../index.css', import.meta.url), 'utf8'), cut = css.indexOf("[data-theme='light']"), part = { dark: css.slice(0, cut), light: css.slice(cut) }
-  const token = (t: 'dark' | 'light', k: string) => part[t].match(new RegExp(`--color-${k}: (#[0-9a-f]{6})`))![1]
   const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))
   const mix = (a: string, b: string, n: number) => '#' + rgb(a).map((x, i) => Math.round(x * n + rgb(b)[i] * (1 - n)).toString(16).padStart(2, '0')).join('')
   const lum = (h: string) => { const [r, g, b] = rgb(h).map((x) => x / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b }
   const ratio = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05) }
   it('text and the colour can be read on every background, in light and dark (AA)', () => {
     for (const id of SEASON_IDS) for (const t of ['dark', 'light'] as const) {
-      const s = season(id), bg = token(t, 'bg'), on = [mix(s.sky, bg, SKY), mix('#dfeaff', bg, SKY), bg, token(t, 'surface'), token(t, 'surface2'), mix(s.color[t], token(t, 'surface'), 0.15)]
-      expect(ratio(s.ink[t], s.color[t]), `${id} ${t} ink`).toBeGreaterThanOrEqual(4.5)
-      for (const b of on) expect(ratio(s.color[t], b), `${id} ${t} colour on ${b}`).toBeGreaterThanOrEqual(4.5)
-      for (const b of on.slice(0, 2)) for (const k of ['text', 'muted']) expect(ratio(token(t, k), b), `${id} ${t} ${k} on ${b}`).toBeGreaterThanOrEqual(4.5)
+      const c = season(id).look[t], on = [c.bg, c.deep, c.surface, c.surface2]
+      for (const b of [...on, c.hero, mix(c.accent, c.surface, 0.15)]) for (const k of ['text', 'muted', 'accent'] as const) expect(ratio(c[k], b), `${id} ${t} ${k} on ${b}`).toBeGreaterThanOrEqual(4.5)
+      expect(ratio(c.ink, c.accent), `${id} ${t} ink`).toBeGreaterThanOrEqual(4.5)
+      // a colour they picked themselves stays, and red still warns
+      for (const [a, x] of [...Object.entries(ACCENTS).map(([k, v]) => [k, v.color[t]]), ['danger', DANGER[t]]]) for (const b of [...on, c.hero]) expect(ratio(x, b), `${id} ${t} ${a} on ${b}`).toBeGreaterThanOrEqual(4.5)
     }
     expect(Object.keys(SEASONS)).toHaveLength(12)
   })

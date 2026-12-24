@@ -77,9 +77,35 @@ body, .safe-x { padding-left: env(safe-area-inset-left); padding-right: env(safe
 
 /* holiday stickers and looks */
 .sticker { display: inline-block; overflow: visible; filter: drop-shadow(1px 0 #fff) drop-shadow(-1px 0 #fff) drop-shadow(0 1px #fff) drop-shadow(0 -1px #fff) drop-shadow(0 1px 1.5px rgb(0 0 0 / .45)); }
-.bulb { animation: bulb 2.4s ease-in-out 6 alternate; }
-@keyframes bulb { from { opacity: .35; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .bulb { animation: none; } }
+/* while a look is on, something sits on the top edge of every card (data/trims.ts), and the page ends above the heap */
+:root:has([data-festive]) { --pile: 2.5rem; }
+:root:has([data-festive]) body { background: linear-gradient(var(--color-bg), var(--color-deep)) fixed; }
+@layer components {
+  .card { position: relative; }
+  .card::before { content: ''; position: absolute; pointer-events: none; top: var(--trim-top); left: 12px; right: 12px; height: var(--trim-h, 0); background: var(--trim, none) right top / var(--trim-w) var(--trim-h); background-repeat: var(--trim-repeat, no-repeat); }
+}
+/* the scene along the top: everything moves a few times and then rests */
+.stage { height: 7.5rem; }
+@media (min-width: 768px) { .stage { height: 13rem; } }
+@media (max-height: 480px) { .stage { height: 4.5rem; } }
+.stage :is(.sway, .pop, .hop, .walk) { transform-box: fill-box; transform-origin: 50% 100%; }
+.stage .fly { transform: translateX(-160px); animation: fly linear 4 both; }
+.stage .bob { animation: bob 2.2s ease-in-out 30 alternate; }
+.stage .sway { animation: sway 3s ease-in-out 20 alternate; }
+.stage .waves { animation: waves 3s ease-in-out 24 alternate; }
+.stage .glowing { animation: glowing 1.4s ease-in-out 40 alternate; }
+.stage .pop { transform-origin: 50% 50%; animation: pop 3.6s ease-out 14 both; }
+.stage .hop { animation: hop 1.1s ease-in-out 1s 12 both; }
+.stage .walk { animation: walk 5s ease-in-out 6 alternate; }
+@keyframes fly { from { transform: translateX(-160px); } to { transform: translateX(420px); } }
+@keyframes bob { from { transform: translateY(-2.5px); } to { transform: translateY(2.5px); } }
+@keyframes sway { from { transform: rotate(-2.5deg); } to { transform: rotate(2.5deg); } }
+@keyframes waves { from { transform: translateX(-6px); } to { transform: translateX(6px); } }
+@keyframes glowing { from { opacity: .35; } to { opacity: 1; } }
+@keyframes pop { 0% { transform: scale(.05); opacity: 0; } 15% { opacity: 1; } 55% { transform: scale(1); opacity: 1; } 100% { transform: scale(1.12); opacity: 0; } }
+@keyframes hop { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(-12px) rotate(-4deg); } }
+@keyframes walk { from { transform: translateX(-14px); } to { transform: translateX(14px); } }
+@media (prefers-reduced-motion: reduce) { .stage * { animation: none !important; } .stage .fly { transform: translateX(150px) !important; } }
 
 /* the tracker: rings and the road to the next badge */
 .ring-fill { transition: stroke-dashoffset .9s cubic-bezier(.2, .8, .2, 1); filter: drop-shadow(0 0 5px color-mix(in srgb, var(--color-accent) 45%, transparent)); }

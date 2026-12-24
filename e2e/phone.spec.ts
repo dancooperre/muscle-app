@@ -783,6 +783,8 @@ test('a holiday is an off day, and a workout they did can be added', async ({ pa
   await expect(page.getByRole('heading', { name: 'Merry Christmas Eve, Sam!' })).toBeVisible()
   await expect(page.locator('[data-festive=christmas]')).toHaveCount(1)
   await fits(page)
+  await expect(page.locator('[data-logo=christmas]')).toHaveCount(1) // the Santa hat
+  await expect(page.locator('[data-pile] canvas')).toHaveCount(2)
   await page.getByRole('button', { name: 'I already worked out, add it' }).click()
   const card = page.locator('section').filter({ hasText: 'Log a workout or sport' }).first()
   await card.getByRole('button', { name: 'Upper', exact: true }).click()

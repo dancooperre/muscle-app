@@ -4,6 +4,8 @@ import type { Theme } from './theme'
 // A new colour, font or size is one line here. look.test.ts checks that every colour can be read in both themes.
 
 type Pair = Record<Theme, string>
+/** Every colour of the app at once. `deep` is where the background goes to at the bottom, `hero` the corner of a big card. */
+export interface Colors { bg: string; deep: string; surface: string; surface2: string; line: string; text: string; muted: string; accent: string; ink: string; hero: string }
 /** `ink` is the text on top of the colour. The first one is the default. */
 export const ACCENTS = {
   lime: { label: 'Lime', color: { dark: '#b6f23c', light: '#416600' }, ink: { dark: '#0b1002', light: '#ffffff' } },
@@ -90,12 +92,19 @@ export async function loadFont(id: FontId): Promise<void> {
   } catch { loaded.delete(id) /* no internet yet: the phone's own font is used */ }
 }
 
+/** Red for warnings, on a background with a colour of its own. */
+export const DANGER: Pair = { dark: '#ff9f9f', light: '#b01e1e' }
+
 /** Put the look on the page. The theme picks which of the two colours is used. */
-export function applyLook(look: Look, theme: Theme, festive?: { color: Pair; ink: Pair }): void {
+export function applyLook(look: Look, theme: Theme, festive?: Record<Theme, Colors>): void {
   if (typeof document === 'undefined') return
-  const css = document.documentElement.style, a = look.accent && look.accent !== 'lime' ? ACCENTS[look.accent] : festive, font = look.font && look.font !== 'inter' ? look.font : undefined
+  const css = document.documentElement.style, own = look.accent && look.accent !== 'lime' ? ACCENTS[look.accent] : undefined, font = look.font && look.font !== 'inter' ? look.font : undefined
   const put = (k: string, v?: string) => (v ? css.setProperty(k, v) : css.removeProperty(k))
-  put('--color-accent', a?.color[theme]); put('--color-accent-ink', a?.ink[theme])
+  const c = festive?.[theme]
+  for (const k of ['bg', 'deep', 'surface', 'surface2', 'line', 'text', 'muted', 'hero'] as const) put(`--color-${k}`, c?.[k])
+  put('--color-danger', c && DANGER[theme])
+  put('--color-accent', own?.color[theme] ?? c?.accent); put('--color-accent-ink', own?.ink[theme] ?? c?.ink)
+  if (c) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', c.bg)
   put('--font-sans', font && FONTS[font].stack)
   put('--zoom', look.size && look.size !== 'normal' ? String(SIZES[look.size].zoom) : undefined)
   if (font) void loadFont(font)

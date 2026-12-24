@@ -83,3 +83,6 @@ Do each one with a squat, a dumbbell curl and a push-up, and then a Romanian dea
 - [ ] iPhone, installed app: More, On your home screen, Switch it on. The app icon shows how many things are left today. Log a meal, go back to the home screen, and the number is one lower.
 - [ ] Android, installed app: the same page shows a card in the notifications with your streak. Log food changes it. Next morning, look if a new card is there before you open the app.
 - [ ] Android: hold the app icon. Log a meal, My shake and Workout show, and each can be dragged onto the home screen.
+
+## Holiday looks (Update 92)
+- [ ] More, Holidays, try Christmas on. Snow falls, piles up above the bottom bar and stops after about a minute. Scrolling and tapping stay quick the whole time.
