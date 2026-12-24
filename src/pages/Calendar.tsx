@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Navigate } from 'react-router-dom'
+import { GoogleConnect } from '../components/AutoCalendar'
 import DayBanner from '../components/DayBanner'
 import { EventForm, ImportCalendar, spanText } from '../components/MyCalendar'
 import Icon from '../components/Icon'
@@ -85,6 +86,7 @@ function Month({ p }: { p: Profile }) {
           </div>
         </div>
 
+        <GoogleConnect p={p} />
         <LinkCalendar />
         <ImportCalendar />
 

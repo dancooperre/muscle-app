@@ -4,7 +4,7 @@ import type { Profile } from '../lib/types'
 import { useCalendar } from '../lib/useCalendar'
 import { useWeekSync } from '../lib/useWeekSync'
 import { useStore } from '../store'
-import { Button } from './ui'
+import { Button, Card } from './ui'
 
 /** One yes, and every week goes to their calendar. Off until they switch it on. */
 export default function AutoCalendar({ p, onYes }: { p: Partial<Profile>; onYes?: () => void }) {
@@ -28,11 +28,29 @@ export function CalendarSetting({ p }: { p: Profile }) {
   return (
     <>
       <AutoCalendar p={p} onYes={cal.google ? now : undefined} />
-      {cal.google && !cal.auto && <Button variant="secondary" block icon="calendar" className="mt-3" disabled={cal.working} onClick={now}>{cal.working ? 'One moment' : 'Only add this week and next week'}</Button>}
-      {/* a ticked box alone does not mean Google knows about it */}
-      {cal.google && cal.auto && !made && !cal.working && <><p className="mt-2 text-sm font-semibold">Not connected yet. Google asks you to sign in once.</p><Button block icon="calendar" className="mt-2" onClick={now}>Connect now</Button></>}
-      <p role="status" className="mt-1 text-sm">{cal.auto && cal.working ? 'Saving to your Google Calendar' : cal.msg ?? (cal.google && cal.auto && made ? 'Connected. You have a Muscle App calendar in Google Calendar.' : '')}</p>
+      {cal.google && !cal.auto && made && <Button variant="secondary" block icon="calendar" className="mt-3" disabled={cal.working} onClick={now}>{cal.working ? 'One moment' : 'Only add this week and next week'}</Button>}
+      <p role="status" className="mt-1 text-sm">{cal.auto && cal.working ? 'Saving to your Google Calendar' : cal.msg ?? ''}</p>
     </>
+  )
+}
+
+/** Always there, whatever they answered about calendars: a button until it works, then a line that says so (Dan, December 24, 2026: he could not find it). */
+export function GoogleConnect({ p }: { p: Profile }) {
+  const cal = useWeekSync({ ...p, calendar: 'google' }), { setAnswer, setPlanner } = useStore(), made = useStore((s) => !!s.planner.gcal)
+  const on = made && cal.auto && p.calendar === 'google'
+  useEffect(() => { if (cal.google && !on) loadGis().catch(() => {}) }, [cal.google, on])
+  if (!cal.google) return null
+  const connect = async () => {
+    // only a sign-in that worked changes their calendar answer
+    if (await cal.sync(cal.upcoming)) { setAnswer('calendar', 'google'); setPlanner({ autoCal: true }) }
+  }
+  return (
+    <Card>
+      <h2 className="font-bold">Google Calendar</h2>
+      <p className="mt-1 text-sm text-muted">{on ? 'Connected. Your workouts and food plan are in a calendar named Muscle App.' : 'Not connected yet. Sign in once, and your workouts and food plan show in Google Calendar, in a calendar of their own.'}</p>
+      {!on && <Button block icon="calendar" className="mt-3" disabled={cal.working} onClick={() => void connect()}>{cal.working ? 'One moment' : 'Connect Google Calendar'}</Button>}
+      {!on && <p role="status" className="mt-2 text-sm empty:hidden">{cal.msg}</p>}
+    </Card>
   )
 }
 

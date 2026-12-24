@@ -4,6 +4,7 @@
  */
 export interface Update { n: number; name: string; /** YYYY-MM-DD */ date: string; lines: string[] }
 export const UPDATES: Update[] = [
+  { n: 101, name: 'Connect Google', date: '2026-12-24', lines: ['Connect Google Calendar is now one clear button, whatever calendar you picked before.', 'Find it under Plan, My calendar, or under More, Phone and calendar.'] },
   { n: 100, name: 'Shakes in Pictures', date: '2026-12-24', lines: ['23 more shake recipes have their own picture. See them under Meals, Shakes.', 'Three meals got theirs too: falafel bowls, chicken and egg bowls, and tofu stew.'] },
   { n: 99, name: 'Live Calendars', date: '2026-12-24', lines: ['Paste your Google, Apple or Outlook link once, and new events come over by themselves.', 'Look under Plan, My calendar. Nothing ever changes in your own calendar.', 'Notifications can now arrive while the app is closed: More, Reminders.'] },
   { n: 98, name: 'Honest Streak', date: '2026-12-24', lines: ['Your streak now counts only days you used the app and logged something.', 'Sleep or workouts you fill in for earlier days no longer make it longer.', 'Your number may go down once. Nothing you logged is gone.'] },

@@ -25,7 +25,7 @@ import UpdateCard from '../components/UpdateApp'
 import { sportText } from '../lib/sportplan'
 import Testing from '../components/Testing'
 import DataCard from '../components/DataCard'
-import AutoCalendar, { CalendarSetting } from '../components/AutoCalendar'
+import AutoCalendar, { CalendarSetting, GoogleConnect } from '../components/AutoCalendar'
 
 const LEVELS: Level[] = ['new', 'beginner', 'intermediate', 'advanced']
 
@@ -167,6 +167,7 @@ export default function More() {
             </div>
           ))}
         </Card>
+        {isComplete(p) ? <div className="mt-2"><GoogleConnect p={p} /></div> : <p className="mt-2 text-sm text-muted">You can connect Google Calendar here once your plan is ready. Finish your questions first.</p>}
         <div className="mt-2">{isComplete(p) ? <CalendarSetting p={p} /> : <AutoCalendar p={p} />}</div>
         {Object.values(connections).some((c) => c && c.method === 'ics-file') && (
           <Button variant="secondary" block icon="download" className="mt-2" onClick={() => downloadIcs('muscle-app-test.ics', buildIcs([testEvent()]))}>Download a test calendar file</Button>

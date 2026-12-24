@@ -450,6 +450,25 @@ test.describe('with a pretend Google', () => {
 // once the service worker runs, Safari fetches past page.route and would load the real Google
 test.use({ serviceWorkers: 'block' })
 
+for (const calendar of ['google', 'apple', 'none', undefined] as const) test(`the Google button is on My calendar and in Settings, with calendar answer ${calendar}`, async ({ page }) => {
+  await page.route('https://accounts.google.com/gsi/client', (r) => r.fulfill({ contentType: 'text/javascript', body: "window.deny=true;window.google={accounts:{oauth2:{initTokenClient:(c)=>({requestAccessToken(){window.deny?c.error_callback({type:'popup_closed'}):c.callback({access_token:'t'})}})}}}" }))
+  let n = 0
+  await page.route('https://www.googleapis.com/**', (r) => r.fulfill({ json: r.request().method() === 'GET' ? { items: [] } : { id: r.request().url().endsWith('/calendars') ? 'ours' : `e${++n}` } }))
+  await open(page, '/more', { profile: { ...person, age: 14, calendar } })
+  const go = page.getByRole('button', { name: 'Connect Google Calendar' })
+  await expect(go).toBeVisible()
+  await page.goto('/#/calendar')
+  await go.click()
+  await expect(page.getByText('Google sign-in was closed or not allowed.')).toBeVisible()
+  expect((await saved(page)).profile.calendar).toBe(calendar) // nothing changes until it works
+  await fits(page)
+  await page.evaluate(() => { (window as unknown as { deny: boolean }).deny = false })
+  await go.click()
+  await expect(page.getByText('Connected. Your workouts and food plan are in a calendar named Muscle App.')).toBeVisible()
+  await expect(go).toHaveCount(0)
+  expect(await saved(page)).toMatchObject({ profile: { calendar: 'google' }, planner: { autoCal: true, gcal: 'ours' } })
+})
+
 test('one yes, and the week goes in Google Calendar without a button', async ({ page }) => {
   const calls: string[] = []; let n = 0, made = 0
   await noTapYet(page)
@@ -916,7 +935,7 @@ test('Default follows the holidays, and a picked color stays', async ({ page }) 
 
 test('at 14, Google Calendar and reminders can be switched on', async ({ page }) => {
   await open(page, '/more', { profile: { ...person, age: 14, calendar: 'google' }, planner: { autoCal: true } })
-  await expect(page.getByRole('button', { name: 'Connect now' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Connect Google Calendar' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Test reminder' })).toBeVisible()
 })
 
