@@ -32,11 +32,13 @@ Each one is an `.mp4`, a `.webm` and a `.webp` still, all recorded with `tools/d
 | barbell-bench-press | Our own animation, player v45 | CC BY 4.0, credit above |
 | barbell-curl | Our own animation, player v45 | CC BY 4.0, credit above |
 | barbell-row | Our own animation, player v45 | CC BY 4.0, credit above |
+| bayesian-cable-curl | Our own animation, player v47 | CC BY 4.0, credit above |
 | bench-dip | Our own animation, player v45 | CC BY 4.0, credit above |
 | bent-over-db-row | Our own animation, player v45 | CC BY 4.0, credit above |
 | bodyweight-reverse-lunge | Our own animation, player v45 | CC BY 4.0, credit above |
 | bodyweight-split-squat | Our own animation, player v45 | CC BY 4.0, credit above |
 | bodyweight-squat | Our own animation, player v45 | CC BY 4.0, credit above |
+| burpee | Our own animation, player v47 | CC BY 4.0, credit above |
 | cable-crunch | Our own animation, player v47 | CC BY 4.0, credit above |
 | cable-curl | Our own animation, player v45 | CC BY 4.0, credit above |
 | cable-fly | Our own animation, player v45 | CC BY 4.0, credit above |
@@ -88,6 +90,7 @@ Each one is an `.mp4`, a `.webm` and a `.webp` still, all recorded with `tools/d
 | machine-chest-press | Our own animation, player v45 | CC BY 4.0, credit above |
 | machine-row | Our own animation, player v45 | CC BY 4.0, credit above |
 | machine-shoulder-press | Our own animation, player v46 | CC BY 4.0, credit above |
+| nordic-curl | Our own animation, player v47 | CC BY 4.0, credit above |
 | one-arm-dumbbell-row | Our own animation, player v45 | CC BY 4.0, credit above |
 | overhead-dumbbell-triceps-extension | Our own animation, player v45 | CC BY 4.0, credit above |
 | overhead-press | Our own animation, player v46 | CC BY 4.0, credit above |

@@ -1,3 +1,4 @@
+import { rangeFor } from '../lib/program'
 import { describe, expect, it } from 'vitest'
 import { EXERCISES, type Pattern } from './exercises'
 
@@ -19,6 +20,10 @@ describe('exercise library', () => {
       for (const p of ['squat', 'hPush', 'hPull'] as Pattern[]) expect(EXERCISES.some((e) => e.pattern === p && e.equipment === eq), `${eq} ${p}`).toBe(true)
     }
     for (const p of main) expect(EXERCISES.some((e) => e.pattern === p && e.simple), p).toBe(true)
+  })
+  it('burpees, Nordic curls and Bayesian curls are there to pick, never planned, and Nordic curls ask for few reps', () => {
+    for (const id of ['burpee', 'nordic-curl', 'bayesian-cable-curl']) expect(EXERCISES.find((e) => e.id === id)?.extra, id).toBe(true)
+    expect(rangeFor(EXERCISES.find((e) => e.id === 'nordic-curl')!)).toEqual([3, 5])
   })
   it('big lifts are compound lifts', () => { for (const e of EXERCISES.filter((x) => x.big)) expect(['calf', 'biceps', 'triceps', 'core', 'sideDelt']).not.toContain(e.pattern) })
   it('bodyweight, band and pull-up bar exercises start with no extra weight', () => { for (const e of EXERCISES.filter((x) => ['bodyweight', 'bands', 'pullup'].includes(x.equipment))) expect(e.startPct).toBe(0) })

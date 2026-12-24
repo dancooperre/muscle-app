@@ -20,7 +20,7 @@ export const PART_OF: Record<string, string> = {
   'triceps-pushdown': 'triceps, outer head', 'single-arm-pushdown': 'triceps, outer head', 'band-pushdown': 'triceps, outer head',
   'one-arm-reverse-pushdown': 'triceps, inner head',
   // biceps: arms behind you stretches the long head, arms in front works the short head more
-  'incline-db-curl': 'biceps, long head', 'concentration-curl': 'biceps, short head', 'hammer-curl': 'biceps, outer arm', 'reverse-cable-curl': 'forearms',
+  'incline-db-curl': 'biceps, long head', 'bayesian-cable-curl': 'biceps, long head', 'concentration-curl': 'biceps, short head', 'hammer-curl': 'biceps, outer arm', 'reverse-cable-curl': 'forearms',
   // calves: bent knees take the upper calf out of it
   'seated-calf-raise': 'lower calves',
   // core

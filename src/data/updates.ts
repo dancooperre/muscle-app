@@ -4,6 +4,7 @@
  */
 export interface Update { n: number; name: string; /** YYYY-MM-DD */ date: string; lines: string[] }
 export const UPDATES: Update[] = [
+  { n: 96, name: 'Burpees and Nordics', date: '2026-12-24', lines: ['New in Exercises: burpees, Nordic curls and Bayesian cable curls, each with an animation.', 'Search for one, or add it to any workout yourself. The app never plans them for you.'] },
   { n: 95, name: 'Into the Pool', date: '2026-12-24', lines: ['Swimming has a real pool now: a dive off the block, then down the lane.', 'Push-up, side plank, ab wheel, cable crunch and pec deck animations are redone.', 'Hands lie flat, knees stay on the floor and the weight stack moves.'] },
   { n: 94, name: 'True Colors', date: '2026-12-24', lines: ['Make the whole app blue, purple, red or one of 8 other colors.', 'Each one comes with its own text colors that suit it, and you can change the buttons too.', 'More, Change the colors of the app. Default changes with the holidays and seasons.'] },
   { n: 93, name: 'Shake of the Day', date: '2026-12-24', lines: ['Pick a different shake any day on the Eat tab. The list of past shakes is gone.', 'Drink the same one often, and we ask if you want it as your default shake.', 'Android buttons missing? More, On your home screen now says how to get them.'] },

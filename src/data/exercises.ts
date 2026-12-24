@@ -38,6 +38,8 @@ export interface Exercise {
   spot: Spot
   /** explosive Olympic lift: 3 to 5 fast reps, first in the workout, and only when they pick it themselves */
   power?: boolean
+  /** so hard that 3 to 5 slow reps are plenty (Nordic curls) */
+  few?: boolean
   /** in the library and as a swap, but never planned by itself */
   extra?: boolean
   /** the user's own exercise from an imported plan (not in the library) */
@@ -51,10 +53,10 @@ const SPOTTER = new Set(['bench-press', 'incline-bench-press', 'db-bench-press',
 const SAFETY = new Set(['back-squat'])
 const spotFor = (id: string): Spot => (SPOTTER.has(id) ? 'spotter' : SAFETY.has(id) ? 'safety' : 'none')
 
-interface Opts { big?: boolean; simple?: boolean; avoid?: Injury[]; start?: number; sec?: Muscle[]; extra?: boolean; power?: boolean }
+interface Opts { big?: boolean; simple?: boolean; avoid?: Injury[]; start?: number; sec?: Muscle[]; extra?: boolean; power?: boolean; few?: boolean }
 const x = (id: string, name: string, pattern: Pattern, equipment: Equipment, primary: Muscle[], o: Opts, steps: string[], tips: string[]): Exercise => ({
   id, name, pattern, equipment, region: regionOf(pattern), primary, secondary: o.sec ?? [],
-  big: !!o.big, simple: !!o.simple, avoid: o.avoid ?? [], startPct: o.start ?? 0, steps, tips, cues: tips.slice(0, 3), demo: demoFor(id), spot: spotFor(id), ...(o.extra ? { extra: true } : {}), ...(o.power ? { power: true } : {}),
+  big: !!o.big, simple: !!o.simple, avoid: o.avoid ?? [], startPct: o.start ?? 0, steps, tips, cues: tips.slice(0, 3), demo: demoFor(id), spot: spotFor(id), ...(o.extra ? { extra: true } : {}), ...(o.power ? { power: true } : {}), ...(o.few ? { few: true } : {}),
 })
 
 export const EXERCISES: Exercise[] = [
@@ -276,6 +278,12 @@ export const EXERCISES: Exercise[] = [
   x('sliding-leg-curl', 'Towel hamstring curl', 'legCurl', 'bodyweight', ['hamstrings'], { start: 0, sec: ['glutes'] },
     ['Lie on your back with your heels on a towel on a smooth floor and hips lifted.', 'Slide your heels toward your hips, keeping your hips up.', 'Slowly slide them back out.'],
     ['Keep your hips high the whole time.', 'Go slower on the way out to make it harder.']),
+  x('nordic-curl', 'Nordic curl', 'legCurl', 'bodyweight', ['hamstrings'], { extra: true, few: true, avoid: ['knee'], start: 0, sec: ['glutes', 'calves'] },
+    ['Kneel on something soft. Have someone hold your ankles, or hook your heels under something heavy that can not move or tip.', 'Keep a straight line from your knees to your shoulders and lower yourself forward as slowly as you can.', 'When you can not hold it any more, catch yourself with your hands and push back up to the start.'],
+    ['Keep your hips straight, do not fold.', 'Lower as slowly as you can.', 'Start with 2 sets of 3 to 5. They can make you very sore the first weeks.']),
+  x('burpee', 'Burpee', 'squat', 'bodyweight', ['quads', 'chest'], { extra: true, avoid: ['knee', 'wrist', 'shoulder', 'lower back'], start: 0, sec: ['shoulders', 'glutes', 'core', 'triceps'] },
+    ['Squat down and put your hands flat on the floor.', 'Jump or step your feet back and lower your chest to the floor.', 'Push up, bring your feet back under you, and jump up tall.'],
+    ['Keep your hips level, do not let them sag.', 'Land softly with bent knees.', 'Easier: step back and forward, and leave out the jump.']),
   x('reverse-lunge', 'Reverse lunge', 'lunge', 'bodyweight', ['quads', 'glutes'], { simple: true, avoid: ['knee'], start: 0, sec: ['hamstrings'] },
     ['Stand tall with your feet together.', 'Step one foot back and lower until both knees are about 90 degrees.', 'Push through your front foot to stand back up.'],
     ['Stepping back is kinder on your knees than stepping forward.', 'Hold a wall or chair if your balance wobbles.']),
@@ -408,6 +416,9 @@ export const EXERCISES: Exercise[] = [
   x('neutral-grip-pulldown', 'Neutral-grip pulldown', 'vPull', 'machines', ['lats'], { simple: true, start: 0.45, sec: ['biceps', 'upper back'] },
     ['Hold the close parallel handle with palms facing each other.', 'Pull the handle to your upper chest, elbows down and in.', 'Return slowly until your arms are straight.'],
     ['Do not lean back far.', 'A friendly grip for sore shoulders and wrists.']),
+  x('bayesian-cable-curl', 'Bayesian cable curl', 'biceps', 'cables', ['biceps'], { extra: true, avoid: ['shoulder', 'elbow'], start: 0.08, sec: ['forearms'] },
+    ['Set the cable low, take the handle in one hand and face away from the machine.', 'Step forward until your arm is pulled a little behind you, then curl the handle up.', 'Lower slowly until your arm is straight again. Do the same on the other side.'],
+    ['Keep your elbow behind you, only your forearm moves.', 'Stand tall, do not lean forward.', 'Use less weight than for a normal curl.']),
   x('reverse-cable-curl', 'Reverse cable curl', 'biceps', 'cables', ['forearms', 'biceps'], { simple: true, start: 0.12 },
     ['Face a low pulley and hold a bar with your palms facing down.', 'Curl the bar up, keeping your wrists straight.', 'Lower slowly.'],
     ['Elbows stay at your sides.', 'Go lighter than a normal curl.']),
@@ -672,6 +683,9 @@ export const NICKNAMES: Record<string, string[]> = {
   'single-arm-pushdown': ['single arm pushdown', 'one arm pushdown', 'one arm tricep pushdown', 'single arm tricep pushdown', 'one arm triceps pushdown'],
   'weighted-plank': ['plate plank', 'loaded plank', 'weighted forearm plank'],
   'neutral-grip-pulldown': ['close grip v bar pulldown', 'close grip lat pulldown', 'neutral grip pulldown', 'close grip pulldown', 'parallel grip pulldown', 'neutral pulldown', 'v bar pulldown'],
+  'nordic-curl': ['nordic hamstring curl', 'nordics', 'nordic hamstring exercise', 'partner hamstring curl'],
+  burpee: ['burpees', 'squat thrust', 'burpee with push up'],
+  'bayesian-cable-curl': ['bayesian curl', 'face away cable curl', 'behind the back cable curl'],
   'reverse-cable-curl': ['reverse grip cable curl', 'cable reverse curl', 'reverse curl cable'],
   'reverse-cable-fly': ['reverse cable crossover', 'cable reverse fly', 'cable rear delt fly', 'reverse cable flye'],
 }

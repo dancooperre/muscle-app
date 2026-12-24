@@ -17,7 +17,7 @@ export const POWER_RANGE: [number, number] = [3, 5]
 export const OTHER_RANGE: [number, number] = [8, 12]
 /** Holds (planks) are timed: a new one starts at 20 to 30 seconds, not 8 to 12 reps. */
 export const HOLD_RANGE: [number, number] = [20, 30]
-export const rangeFor = (e: Exercise): [number, number] => (isHold(e) ? HOLD_RANGE : e.power ? POWER_RANGE : e.big ? BIG_RANGE : OTHER_RANGE)
+export const rangeFor = (e: Exercise): [number, number] => (isHold(e) ? HOLD_RANGE : e.power || e.few ? POWER_RANGE : e.big ? BIG_RANGE : OTHER_RANGE)
 
 // ---- deload ------------------------------------------------------------------------
 /** Week 1 is the week the program started. */
