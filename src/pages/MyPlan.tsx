@@ -1,3 +1,6 @@
+import BuyInfo from '../components/BuyInfo'
+import { nameOfGear, planLacks } from '../lib/buying'
+import { gearOf } from '../lib/equipment'
 import { useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { isComplete, useStore } from '../store'
@@ -6,7 +9,7 @@ import PlanBuilder from '../components/PlanBuilder'
 import PlanImport from '../components/PlanImport'
 import { DAY_NAMES } from '../lib/plan'
 import { cardioGear } from '../lib/equipment'
-import { addPart, assignWeekdays, emptyDay, hasPart, summary, type CustomPlan, type DDay } from '../lib/plandraft'
+import { addPart, assignWeekdays, emptyDay, hasPart, lifts, summary, type CustomPlan, type DDay } from '../lib/plandraft'
 import type { Exercise } from '../data/exercises'
 
 type Mode = 'home' | 'build' | 'import' | 'after'
@@ -22,7 +25,7 @@ export default function MyPlan() {
   if (!isComplete(profile)) return <Navigate to="/quiz" replace />
   const p = profile
   const equipment = p.equipment ?? []
-  const days = customPlan?.days ?? []
+  const days = customPlan?.days ?? [], lacking = planLacks(days.flatMap((d) => lifts(d).map((x) => x.exId)), gearOf(p))
 
   /** every change is saved at once, like every set in a workout */
   const commit = (next: DDay[]) => setCustomPlan(next.length ? { v: 1, days: assignWeekdays(next, p.daysPerWeek) } : undefined)
@@ -115,6 +118,10 @@ export default function MyPlan() {
           <ul className="mt-2 space-y-1 text-sm">{days.map((d) => <li key={d.id}><span className="font-semibold">{d.weekday !== undefined ? DAY_NAMES[d.weekday].slice(0, 3) : ''}</span> · {d.name} <span className="text-muted">({summary(d).exercises} exercises)</span></li>)}</ul>
           <div className="mt-3 flex flex-wrap gap-2"><Button size="sm" onClick={() => setMode('build')}>Edit it</Button><LinkButton to="/plan" size="sm">See it on my plan</LinkButton></div>
         </Card>
+      )}
+      {customPlan && lacking.length > 0 && (
+        <Card><h2 className="font-bold">Your plan needs things you do not have</h2><p className="mt-1 text-sm">{lacking.map((x) => nameOfGear(x.gear)).join(', ')}. You can swap those exercises, or see what to look for if you buy it.</p>
+          {lacking.slice(0, 3).map((x) => <BuyInfo key={x.gear} gear={x.gear} />)}<LinkButton to="/buy" size="sm" className="mt-2">What to buy for home</LinkButton></Card>
       )}
       <Card>
         <h2 className="text-lg font-bold">Make me a plan</h2>

@@ -1264,3 +1264,30 @@ for (const age of [30, 15]) test(`someone who is ready is asked about the next l
   await page.getByRole('button', { name: 'Stay on New' }).click()
   await expect(page.getByRole('heading', { name: 'You are ready for Beginner' })).toHaveCount(0); expect((await saved(page)).profile.level).toBe('new')
 })
+
+test('what to buy: helps them choose, and adds what they bought', async ({ page }) => {
+  await open(page, '/buy', { profile: { ...person, equipment: [], gear: [] } })
+  await expect(page.getByRole('heading', { name: 'These help you most' })).toBeVisible(); await fits(page)
+  await page.getByRole('button', { name: /^Dumbbells/ }).click()
+  await expect(page.getByText('Leave it in the store')).toBeVisible(); await fits(page)
+  await page.getByRole('button', { name: 'I have this now' }).click()
+  await expect(page.getByText('Which weights came with it?')).toBeVisible()
+  expect((await saved(page)).profile.gear).toEqual(['dumbbells'])
+  await page.goto('./#/exercises/bench-press')
+  await page.getByRole('button', { name: 'Barbell and plates: what to buy' }).click()
+  await expect(page.getByText('Best for most people')).toBeVisible(); await fits(page)
+})
+
+test('running with a vest: adults turn it on themselves, under 18 it is not there', async ({ page }) => {
+  await open(page, '/vest', { profile: { ...person, gear: [...person.gear] } })
+  await page.getByRole('button', { name: 'I have a vest' }).click()
+  await expect(page.getByText('Is one of these true for you?')).toBeVisible(); await fits(page)
+  await page.getByRole('button', { name: 'No, none of these. Turn it on' }).click()
+  await expect(page.getByText(/^Walk with \d+ lb/)).toBeVisible(); expect((await saved(page)).vest).toEqual({ since: '2026-12-21' })
+  await page.goto('./#/plan'); await expect(page.getByRole('heading', { name: 'Running with your vest' })).toBeVisible(); await fits(page)
+})
+test('running with a vest is not there at 16', async ({ page }) => {
+  await open(page, '/vest', { vest: { since: '2026-12-01' }, profile: { ...person, age: 16, gear: [...person.gear, 'vest'] } })
+  await expect(page).toHaveURL(/plan/); await expect(page.getByText('Running with your vest')).toHaveCount(0)
+  await page.goto('./#/buy'); await expect(page.getByRole('heading', { name: 'What to buy', exact: true })).toBeVisible(); await expect(page.getByText('Weighted vest')).toHaveCount(0)
+})

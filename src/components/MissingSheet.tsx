@@ -7,6 +7,7 @@ import { itemsOf, needText, optionsFor, without, type Change } from '../lib/miss
 import { tabOf } from '../lib/picker'
 import type { GenProfile } from '../lib/program'
 import type { ExerciseLog } from '../lib/session'
+import BuyInfo from './BuyInfo'
 import Icon from './Icon'
 import Thumb from './Thumb'
 import { Button, IconButton } from './ui'
@@ -94,6 +95,7 @@ export default function MissingSheet({ log, used, gp, loadout, onUse, onClose }:
             <p role="status" className="flex items-start gap-2 text-lg font-semibold"><Icon name="check" size={24} className="mt-0.5 shrink-0 text-accent" />{nameOf(step.id)} replaces {nameOf(start)}.</p>
             {step.also.length > 0 && <div><p className="font-semibold">These needed it too:</p><ul className="mt-1 space-y-1 text-sm">{step.also.map((c) => <li key={c.i}>{c.to ? `${nameOf(c.to)} replaces ${nameOf(c.from)}.` : `Nothing fits in place of ${nameOf(c.from)}. Skip it today.`}</li>)}</ul></div>}
             {missing.length > 0 && <p className="text-sm text-muted">It is off your equipment list, so your next workouts leave it out. Got one later? Add it in Settings, Equipment.</p>}
+            {missing.filter((g) => g !== 'flat-bench' || !missing.includes('adj-bench')).map((g) => <BuyInfo key={g} gear={g} />)}
             <Button size="lg" block onClick={onClose}>Back to my workout</Button>
           </>}
         </div>

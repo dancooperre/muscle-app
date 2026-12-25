@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useNavigationType, useParams, useSearchParams } from 'react-router-dom'
+import BuyInfo from '../components/BuyInfo'
 import Demo, { DemoClip } from '../components/Demo'
 import Thumb from '../components/Thumb'
-import { Badge, Button, Card, Chip, Screen, SectionTitle, inputCls } from '../components/ui'
+import { Badge, Button, Card, Chip, LinkButton, Screen, SectionTitle, inputCls } from '../components/ui'
 import { findCardio } from '../data/cardio'
 import { clipFor } from '../data/demos'
 import { EXERCISES, EXERCISE_BY_ID, type Exercise } from '../data/exercises'
@@ -12,6 +13,9 @@ import type { Loadout } from '../lib/loading'
 import { MUSCLE_TABS, caution } from '../lib/picker'
 import type { GenProfile } from '../lib/program'
 import type { Equipment } from '../lib/types'
+import { lacks, nameOfGear } from '../lib/buying'
+import { gearOf } from '../lib/equipment'
+import { vestShown } from '../lib/vest'
 import { isComplete, useStore } from '../store'
 
 const cap = (s: string) => s && s[0].toUpperCase() + s.slice(1)
@@ -39,7 +43,7 @@ function Row({ e, p, loadout, onOpen }: { e: Exercise; p: GenProfile; loadout: L
 const LIST = 'divide-y divide-line rounded-2xl border border-line bg-surface'
 
 function One({ ex }: { ex: Exercise }) {
-  const nav = useNavigate(), { p, loadout } = useMe()
+  const nav = useNavigate(), { p, loadout, known } = useMe(), missing = known ? lacks(ex.id, gearOf(p)) : []
   const others = useMemo(() => like(ex.id, p, loadout), [ex.id, p, loadout])
   const back = () => (window.history.state?.idx > 0 ? nav(-1) : nav('/exercises', { replace: true }))
   return (
@@ -51,6 +55,7 @@ function One({ ex }: { ex: Exercise }) {
           {ex.secondary.length > 0 && <div><dt className="font-semibold">Also helps</dt><dd className="text-muted">{cap(ex.secondary.join(', '))}</dd></div>}
           <div><dt className="font-semibold">You need</dt><dd className="text-muted">{gearText(ex)}</dd></div>
         </dl>
+        {missing.length > 0 && <div className="mt-3"><p className="text-sm">You do not have {missing.map((g) => nameOfGear(g)).join(' and ')} yet.</p>{missing.map((g) => <BuyInfo key={g} gear={g} />)}</div>}
         <p className="mt-3"><Badge>{SKILL[skillOf(ex)]}</Badge></p>
       </Card>
       <Card><h2 className="font-bold">How to do it</h2><ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-muted">{ex.steps.map((s) => <li key={s}>{s}</li>)}</ol></Card>
@@ -61,7 +66,7 @@ function One({ ex }: { ex: Exercise }) {
 
 /** Cardio has no sets or weight, so it opens right here: the animation and what to watch. */
 function Cardio({ q }: { q: string }) {
-  const [open, setOpen] = useState<string>()
+  const [open, setOpen] = useState<string>(), adult = useStore((s) => isComplete(s.profile) && vestShown(s.profile))
   const list = findCardio(q)
   if (!list.length) return null
   return (
@@ -75,7 +80,7 @@ function Cardio({ q }: { q: string }) {
               <img src={clip.poster} alt="" loading="lazy" width={48} height={48} className="size-12 shrink-0 rounded-xl object-cover" />
               <span className="min-w-0 flex-1"><span className="block font-semibold">{c.name}</span><span className="block text-sm text-muted">{c.needs}</span></span>
             </button>
-            {on && <div className="space-y-2 p-3 pt-1"><DemoClip clip={clip} name={c.name} className="w-full" /><ul className="list-disc space-y-1 pl-5 text-sm text-muted">{c.cues.map((t) => <li key={t}>{t}</li>)}</ul></div>}
+            {on && <div className="space-y-2 p-3 pt-1"><DemoClip clip={clip} name={c.name} className="w-full" /><ul className="list-disc space-y-1 pl-5 text-sm text-muted">{c.cues.map((t) => <li key={t}>{t}</li>)}</ul>{c.clip === 'run' && adult && <LinkButton to="/vest" size="sm">Run with a weighted vest</LinkButton>}</div>}
           </li>
         )
       })}</ul>

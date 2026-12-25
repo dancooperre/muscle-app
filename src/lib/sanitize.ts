@@ -1,3 +1,4 @@
+import { cleanVest } from './vest'
 import { ALL_TASTES } from '../data/tastes'
 import { cleanTrainTimes } from './traintimes'
 import { cleanForm } from './form'
@@ -217,6 +218,7 @@ export function sanitizeState(raw: unknown): Obj {
   if ('typedMax' in raw) s.typedMax = cleanTyped(raw.typedMax)
   if ('checks' in raw) s.checks = cleanChecks(raw.checks)
   if ('measures' in raw) s.measures = cleanMeasures(raw.measures)
+  if ('vest' in raw) { const v = cleanVest(raw.vest); if (v) s.vest = v; else delete s.vest }
   if ('abs' in raw) { const a = cleanAbs(raw.abs); if (a) s.abs = a; else delete s.abs }
   if ('health' in raw) { const h = cleanHealth(raw.health); if (h) s.health = h; else delete s.health }
   if ('path' in raw) s.path = cleanPath(raw.path)

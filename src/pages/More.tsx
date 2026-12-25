@@ -34,7 +34,7 @@ const Section = ({ id, children }: { id: SettingId; children: ReactNode }) => <d
 
 export default function More() {
   const nav = useNavigate()
-  const { profile: p, units, unitsSet, setUnits, reset, connections, setAnswer, prefs, setPrefs, customPlan, strength, setStrength } = useStore()
+  const { profile: p, units, unitsSet, setUnits, reset, connections, setAnswer, prefs, setPrefs, customPlan, strength, setStrength, vest } = useStore()
   const testing = testWeekOn({ strength, date: ymd(new Date()) })
   const equipStep = steps.find((x) => x.id === 'equipment')!
   const [confirm, setConfirm] = useState<0 | 1 | 2>(0)
@@ -126,7 +126,7 @@ export default function More() {
             {LEVELS.map((l) => <Chip key={l} on={p.level === l} onClick={() => setAnswer('level', l)}>{LEVEL_INFO[l].label}</Chip>)}
           </div>
           {p.level && <p className="mt-2 text-xs text-muted">{LEVEL_INFO[p.level].note}</p>}
-          <div className="mt-3 border-t border-line"><Row title="Equipment you have access to" value={describe(equipStep, p, units, unitsSet)} onClick={() => nav('/quiz?edit=equipment')} /></div>
+          <div className="mt-3 border-t border-line"><Row title="Equipment you have access to" value={describe(equipStep, p, units, unitsSet)} onClick={() => nav('/quiz?edit=equipment')} /><Row title="What to buy for home" value="What helps you most" onClick={() => nav('/buy')} />{(p.age ?? 0) >= 18 && <Row title="Running with a vest" value={vest ? 'On' : 'Off'} onClick={() => nav('/vest')} />}</div>
           <p className="mb-1 text-xs text-muted">Bodyweight moves are always in your plan. Pick none to build everything from bodyweight.</p>
           {!customPlan && p.weightKg && (
             <div className="mt-3 border-t border-line pt-3">

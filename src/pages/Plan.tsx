@@ -38,6 +38,7 @@ import { trainedDays } from '../lib/history'
 import Tracker from '../components/Tracker'
 import DayLine from '../components/DayLine'
 import GameCard from '../components/GameCard'
+import VestCard from '../components/VestCard'
 import CatchUp from '../components/CatchUp'
 import TodayList from '../components/TodayList'
 import WorkoutTime from '../components/WorkoutTime'
@@ -289,6 +290,7 @@ export default function Plan() {
       {part(first)}
       <ReminderBanner p={p} />
       {which === 'this' && <GameCard p={p} today={todayKey} />}
+      {which === 'this' && <VestCard p={p} today={todayKey} />}
       {which === 'this' && <CatchUp p={p} today={todayKey} />}
       {which === 'this' && <TonightCard p={p} />}
       <BirthdayCard />

@@ -34,7 +34,7 @@ export const GEAR_GROUPS: GearGroup[] = [
     { id: 'elliptical', label: 'Elliptical' }, { id: 'stairs', label: 'Stair climber' }, { id: 'rope', label: 'Jump rope' }, { id: 'pool', label: 'Pool' }] },
   { id: 'body', label: 'Body and bands', items: [
     { id: 'pullup', label: 'Pull-up bar' }, { id: 'dip-bars', label: 'Dip bars' }, { id: 'bands', label: 'Resistance bands' }, { id: 'ab-wheel', label: 'Ab wheel' }] },
-  { id: 'running', label: 'Running weights', hint: 'We only save this for now. Weighted running is coming later.', items: [
+  { id: 'running', label: 'Running weights', hint: 'Only a vest is used for running, and only by adults who turn it on. Ankle weights are never used for running.', items: [
     { id: 'vest', label: 'Weighted vest' }, { id: 'ankle-weights', label: 'Ankle weights' }] },
 ]
 

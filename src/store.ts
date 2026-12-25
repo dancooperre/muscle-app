@@ -27,6 +27,7 @@ import { EMPTY_FOOD, type FoodState } from './lib/food'
 import type { Note } from './lib/feedback'
 import type { Path } from './lib/path'
 import { absLog, type AbsRun } from './lib/abs'
+import type { VestState } from './lib/vest'
 import type { HealthCheck } from './lib/health'
 import type { Results } from './lib/results'
 import type { FullPlan } from './lib/fullplan'
@@ -127,6 +128,9 @@ export interface State {
   health?: HealthCheck
   /** the quick ab workout that is going */
   abs?: AbsRun
+  /** running with a weighted vest, only when they turned it on */
+  vest?: VestState
+  setVest: (v: VestState | undefined) => void
   setHealth: (h: HealthCheck) => void
   /** they just turned 14 or 18: said once on the Plan tab */
   grown?: StepUp
@@ -220,6 +224,7 @@ const initial = {
   grown: undefined as StepUp | undefined,
   health: undefined as HealthCheck | undefined,
   abs: undefined as AbsRun | undefined,
+  vest: undefined as VestState | undefined,
   backupAt: undefined as string | undefined,
 }
 const put = (d: Daily, date: string, v: number | undefined): Daily => { const out = { ...d }; if (v === undefined) delete out[date]; else out[date] = v; return out }
@@ -256,6 +261,7 @@ export const useStore = create<State>()(
       setPath: (path) => set({ path }),
       setHealth: (health) => set({ health }),
       setAbs: (abs) => set({ abs }),
+      setVest: (vest) => set({ vest }),
       endAbs: (now) => {
         let mins: number | undefined
         set((s) => { const log = s.abs && absLog(s.abs, now); mins = log?.mins; return { abs: undefined, ...(log ? { logs: [...s.logs, { ...log, id: `${now.toString(36)}${Math.random().toString(36).slice(2, 6)}` }] } : {}) } })

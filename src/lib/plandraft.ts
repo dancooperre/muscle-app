@@ -50,7 +50,7 @@ export const uid = (p: string): string => `${p}${Date.now().toString(36)}${(seq+
 // ---- building by hand --------------------------------------------------------------------------
 export const emptyDay = (name = 'My workout', weekday?: number): DDay => ({ id: uid('d'), name, weekday, blocks: [] })
 
-const lifts = (d: DDay): DLift[] => d.blocks.flatMap((b) => b.items.filter((i): i is DLift => i.type === 'lift'))
+export const lifts = (d: DDay): DLift[] => d.blocks.flatMap((b) => b.items.filter((i): i is DLift => i.type === 'lift'))
 export const findItem = (d: DDay, id: string): { b: number; k: number } | undefined => {
   for (let b = 0; b < d.blocks.length; b++) { const k = d.blocks[b].items.findIndex((i) => i.id === id); if (k >= 0) return { b, k } }
   return undefined
