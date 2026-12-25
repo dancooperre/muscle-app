@@ -35,6 +35,7 @@ import { NO_TUNING, resetForGoal, type Tuning } from './lib/tuning'
 import type { DayCheck, Measures, PartId } from './lib/daycheck'
 import type { Daily } from './lib/trend'
 import type { CustomPlan } from './lib/plandraft'
+import type { SavedWorkout } from './lib/myworkouts'
 import { LATEST } from './data/updates'
 import type { Look } from './lib/look'
 import { dropTarget, dropTyped, learnTyped, okDay, type TypedMax } from './lib/typedmax'
@@ -64,6 +65,9 @@ export interface State {
   prefs: Prefs
   /** a plan the person built or imported. Without it the app makes the plan. */
   customPlan?: CustomPlan
+  /** workouts they put together, named and kept to use again */
+  myWorkouts: SavedWorkout[]
+  setMyWorkouts: (f: (l: SavedWorkout[]) => SavedWorkout[]) => void
   /** the person's own exercises from imported plans. Kept even if the plan is removed, so old workouts still show. */
   ownExercises: Record<string, Exercise>
   /** equipment questions already answered ("kettlebells:15.9"), so each is asked once */
@@ -200,6 +204,7 @@ const initial = {
   timeOverride: undefined as TimeOverride | undefined,
   prefs: DEFAULT_PREFS,
   customPlan: undefined as CustomPlan | undefined,
+  myWorkouts: [] as SavedWorkout[],
   ownExercises: {} as Record<string, Exercise>,
   gearAsked: {} as Record<string, boolean>,
   maxes: {} as Record<string, MaxEst>,
@@ -304,6 +309,7 @@ export const useStore = create<State>()(
       setTimeOverride: (timeOverride) => set({ timeOverride }),
       markGearAsked: (key) => set((s) => ({ gearAsked: { ...s.gearAsked, [key]: true } })),
       setCustomPlan: (customPlan, own = []) => set((s) => ({ customPlan, ownExercises: { ...s.ownExercises, ...Object.fromEntries(own.map((e) => [e.id, e])) } })),
+      setMyWorkouts: (f) => set((s) => ({ myWorkouts: f(s.myWorkouts) })),
       setPrefs: (p) => set((s) => ({ prefs: { ...s.prefs, ...p } })),
       savePartners: (p) => set((s) => ({ partners: { ...s.partners, ...Object.fromEntries(Object.entries(p).map(([n, kg]) => [n, { ...s.partners[n], ...kg }])) } })),
       setFood: (f) => set((s) => ({ food: f(s.food) })),

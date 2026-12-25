@@ -35,6 +35,8 @@ export interface DLift {
   amrap?: boolean
   /** "Up to 85 lbs": never start above this (kg) */
   maxKg?: number
+  /** the other columns of the table */
+  more?: Pick<Extra, 'moveSec' | 'speed' | 'incline' | 'tempo' | 'effort'>
 }
 export interface DMove { type: 'move'; id: string; name: string; seconds: number; speed?: string; incline?: string; note?: string; cues?: string[] }
 export type DItem = DLift | DMove
@@ -408,7 +410,7 @@ export function toSession(day: DDay, ctx: ToSessionCtx, date: string): { session
         ...(!saved && w.ask ? { ask: { reps: w.ask } } : {}), ...(it.alts?.length ? { alts: it.alts } : {}),
         ...(w.lighter ? { lighter: true } : {}), ...(needOpen && w.need ? { need: w.need } : {}),
       })
-      const extra: Extra = { ...(it.restSec !== undefined ? { restSec: it.restSec } : {}), ...(it.workSec ? { workSec: it.workSec } : {}), ...(it.note ? { note: it.note } : {}) }
+      const extra: Extra = { ...it.more, ...(it.restSec !== undefined ? { restSec: it.restSec } : {}), ...(it.workSec ? { workSec: it.workSec } : {}), ...(it.note ? { note: it.note } : {}) }
       items.push({ type: 'lift', ex: planned.length - 1, ...(Object.keys(extra).length ? { extra } : {}) })
       void e
     }
@@ -470,6 +472,12 @@ function cleanWeight(w: unknown): WeightSpec {
   if (w.kind === 'relative' && fin(w.refDay) && fin(w.lo) && fin(w.hi) && (w.dir === 'lighter' || w.dir === 'heavier')) return { kind: 'relative', refDay: clampInt(w.refDay, 0, 6, 0), lo: Math.min(95, Math.max(0, w.lo)), hi: Math.min(95, Math.max(0, w.hi)), dir: w.dir }
   return { kind: 'none' }
 }
+function cleanMore(x: unknown): DLift['more'] {
+  if (!isObj(x)) return undefined
+  const text = Object.fromEntries((['speed', 'incline', 'tempo', 'effort'] as const).flatMap((k) => { const v = str(x[k], 40); return v ? [[k, v]] : [] }))
+  const out = { ...text, ...(fin(x.moveSec) ? { moveSec: clampInt(x.moveSec, 0, 900, 20) } : {}) }
+  return Object.keys(out).length ? out : undefined
+}
 function cleanItem(x: unknown, lib: (id: string) => boolean): DItem | undefined {
   if (!isObj(x) || typeof x.id !== 'string') return undefined
   if (x.type === 'move') {
@@ -484,7 +492,7 @@ function cleanItem(x: unknown, lib: (id: string) => boolean): DItem | undefined 
       type: 'lift', id: x.id.slice(0, 40), exId: x.exId, sets: x.sets, repsMin: x.repsMin, repsMax: x.repsMax, weight: cleanWeight(x.weight),
       ...(alts?.length ? { alts } : {}), ...(str(x.note, 400) ? { note: str(x.note, 400) } : {}),
       ...(Array.isArray(x.roundReps) ? { roundReps: x.roundReps.slice(0, MAX_ROUNDS).map((n) => (fin(n) ? clampInt(n, 1, 500, 8) : undefined)) } : {}),
-      ...(fin(x.restSec) ? { restSec: clampInt(x.restSec, 0, 900, 90) } : {}), ...(fin(x.workSec) ? { workSec: clampInt(x.workSec, 5, 3600, 40) } : {}), ...(x.amrap === true ? { amrap: true } : {}), ...(fin(x.maxKg) && x.maxKg > 0 && x.maxKg < 1000 ? { maxKg: x.maxKg } : {}),
+      ...(fin(x.restSec) ? { restSec: clampInt(x.restSec, 0, 900, 90) } : {}), ...(fin(x.workSec) ? { workSec: clampInt(x.workSec, 5, 3600, 40) } : {}), ...(x.amrap === true ? { amrap: true } : {}), ...(fin(x.maxKg) && x.maxKg > 0 && x.maxKg < 1000 ? { maxKg: x.maxKg } : {}), ...(cleanMore(x.more) ? { more: cleanMore(x.more) } : {}),
     })
   }
   return undefined

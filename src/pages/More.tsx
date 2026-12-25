@@ -71,6 +71,7 @@ export default function More() {
 
       <Section id="plan">
         <Card><Row title="Make me a plan, build my own, or import one" value={customPlan ? 'Using your own plan' : 'Using the plan we make'} onClick={() => nav('/mine')} />
+          <Row title="My workouts" value="The ones you made and saved" onClick={() => nav('/workouts')} />
           <Row title="All plans" value="See them next to each other" onClick={() => nav('/plans')} />
           <Row title="On your home screen" value="Streak and today's list outside the app" onClick={() => nav('/home-screen')} />
           <Row title="Holidays" value="Off days and holiday looks" onClick={() => nav('/holidays')} />

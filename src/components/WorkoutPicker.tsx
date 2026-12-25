@@ -20,7 +20,8 @@ const cap = (s: string) => s[0].toUpperCase() + s.slice(1)
 const partText = (e: Exercise) => cap(partOf(e) ?? 'your own exercise')
 
 /** The three recommended workouts. One tap uses one. */
-export function WorkoutPicks({ list, pick, onPick, onUndo }: { list: Recommendation[]; pick: PickId; onPick: (id: PickId) => void; onUndo?: () => void }) {
+export function WorkoutPicks({ list, pick, saved, onPick, onUndo }: { list: Recommendation[]; pick: PickId; /** it is one of their saved workouts, shown in its own card */ saved?: boolean; onPick: (id: PickId) => void; onUndo?: () => void }) {
+  const mine = pick === 'own' && !saved
   const now = pick === 'own' ? undefined : list.find((r) => r.id === pick) ?? list[0]
   const circle = (on: boolean) => <span aria-hidden className={cx('flex size-6 shrink-0 items-center justify-center rounded-full border-2', on ? 'border-accent bg-accent text-accent-ink' : 'border-muted')}>{on && <Icon name="check" size={14} strokeWidth={3} />}</span>
   const box = (on: boolean) => cx('flex min-h-14 w-full items-center gap-3 rounded-2xl border p-3 text-left transition active:scale-[.99]', on ? 'border-accent bg-accent/15' : 'border-line bg-surface2')
@@ -41,9 +42,9 @@ export function WorkoutPicks({ list, pick, onPick, onUndo }: { list: Recommendat
             </button>
           )
         })}
-        <button aria-pressed={pick === 'own'} onClick={() => pick !== 'own' && make()} className={box(pick === 'own')}>
-          {circle(pick === 'own')}
-          <span className="min-w-0 flex-1"><span className="block text-sm text-muted">{PICK_LABEL.own}</span><span className="block font-bold">Create your own workout</span><span className="mt-0.5 block text-sm text-muted">Each row is one rotation. Add and delete exercises and rotations.</span></span>
+        <button aria-pressed={mine} onClick={() => !mine && make()} className={box(mine)}>
+          {circle(mine)}
+          <span className="min-w-0 flex-1"><span className="block text-sm text-muted">{PICK_LABEL.own}</span><span className="block font-bold">Create your own workout</span><span className="mt-0.5 block text-sm text-muted">Each row is one rotation. Give it a name to use it again.</span></span>
         </button>
       </div>
       {onUndo && <Button variant="ghost" size="sm" icon="undo" className="mt-1" onClick={onUndo}>Undo</Button>}

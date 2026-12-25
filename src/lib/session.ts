@@ -93,6 +93,8 @@ export interface SessionLog {
   off?: ExerciseLog[]
   /** before the start: which recommendation this is. Missing = the first one. */
   pick?: PickId
+  /** made from one of their saved workouts (lib/myworkouts.ts). `at` is the version it was made from. */
+  saved?: { id: string; at: number }
 }
 export const isStarted = (s: SessionLog | undefined): s is SessionLog => !!s && s.started !== false
 
