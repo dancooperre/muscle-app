@@ -9,6 +9,7 @@ import { match, mealFor, toShop, type Effort } from './library'
 import { isMinor } from './shakes'
 import type { Amounts } from '../data/shakes'
 import { cheapPoints, mealPrice, shakePrice, thrift } from './prices'
+import { allCan, eatersOf, familyServings } from './family'
 import type { Profile } from './types'
 
 /**
@@ -55,7 +56,7 @@ export const tasteFits = (m: Pick<Meal, 'items' | 'lines' | 'name'>, p: Eater): 
 
 // ---- choosing ------------------------------------------------------------------------------------------------
 export interface PlanDay { date: string; focus: DayPlan['focus']; slots: Slot[]; /** the shake of that day, for the price */ shake?: Amounts }
-export interface Choose { days: PlanDay[]; menu: Menu; meals: readonly Meal[]; p: Profile; food: Pick<FoodState, 'likes' | 'hidden' | 'ideas' | 'prices' | 'limit' | 'money'>; /** another number gives another week */ seed?: number }
+export interface Choose { days: PlanDay[]; menu: Menu; meals: readonly Meal[]; p: Profile; food: Pick<FoodState, 'likes' | 'hidden' | 'ideas' | 'prices' | 'limit' | 'money' | 'family'>; /** another number gives another week */ seed?: number }
 const CARBS = /\b(?:rice|pasta|spaghetti|noodles|orzo|potato(?:es)?|bread|buns?|pita|naan|tortillas?|oats|quinoa|couscous|bulgur|polenta|plantains?|beans)\b/i
 export const hasCarbs = (m: Pick<Meal, 'items' | 'lines'>): boolean => (m.items?.map((i) => i[0]) ?? m.lines ?? []).some((x) => CARBS.test(x) && !/green beans|rice vinegar/i.test(x))
 /** Legs and full body are the big muscles: those days use the most energy. */
@@ -92,7 +93,8 @@ export function rankFor(c: Choose, pool: readonly Meal[], day: PlanDay, slot: Sl
   }).sort((a, b) => b.s - a.s || (a.m.id < b.m.id ? -1 : 1)).map((x) => x.m)
 }
 /** The meals for one place: right kind and time first, then what takes the least time. */
-export function choicesFor(c: Choose, pool: readonly Meal[], day: PlanDay, slot: Slot, around: Record<string, MenuDay>): Meal[] {
+export function choicesFor(c: Choose, all: readonly Meal[], day: PlanDay, slot: Slot, around: Record<string, MenuDay>): Meal[] {
+  const eaters = eatersOf(c.food, day.date, slot.id), pool = all.filter((m) => allCan(m, eaters))
   const k = kindOf(slot.name), cap = capFor(slot.name, timeOn(c.menu, day.date)), right = pool.filter((m) => fitsKind(m, k)), quick = right.filter((m) => m.mins <= cap)
   // someone who eats only a few foods gets those again, and at any time of the day, before anything they do not like
   const list = quick.length > 2 ? quick : right.length ? [...right].sort((a, b) => a.mins - b.mins).slice(0, Math.max(3, quick.length)) : [...pool].sort((a, b) => a.mins - b.mins).slice(0, 8)
@@ -104,6 +106,7 @@ export function fillMenu(c: Choose): Menu {
   const pool = menuPool(c.meals, c.p, c.food.hidden), out: Record<string, MenuDay> = Object.fromEntries(c.days.map((d) => [d.date, { ...c.menu.days[d.date] }])), byId = new Map(pool.map((m) => [m.id, m]))
   const spare = (day: PlanDay, slot: Slot): MenuPick | undefined => {
     const k = kindOf(slot.name), t = timeOn(c.menu, day.date)
+    if (eatersOf(c.food, day.date, slot.id).length) return undefined // a shared dinner is cooked fresh
     if (k === 'snack' || (k === 'main' && /dinner|main/i.test(slot.name) && t !== 'easy')) return undefined
     if (k === 'main' && t !== 'easy' && chance(`${day.date}${c.seed ?? 0}`) < 0.5) return undefined
     for (let b = 1; b <= KEEP_DAYS; b++) {
@@ -155,12 +158,15 @@ export function setPick(m: Menu, date: string, slot: string, next: MenuPick | un
 /** Meals that no longer fit a new answer, and places that no longer exist, are filled again. Says how many changed. */
 export function fixMenu(c: Choose): { menu: Menu; changed: number } {
   const ok = new Set(menuPool(c.meals, { ...c.p, tastes: 'most' }, c.food.hidden).map((m) => m.id)), liked = new Set(menuPool(c.meals, c.p, c.food.hidden).map((m) => m.id))
+  const byId = new Map(c.meals.map((m) => [m.id, m]))
+  // what someone at home can not have goes too, also when they picked it themselves
+  const together = (date: string, slot: string, id: string): boolean => { const raw = byId.get(id); return !!raw && allCan(asEaten(raw, c.p), eatersOf(c.food, date, slot)) }
   let changed = 0
   const touched: PlanDay[] = [], days = { ...c.menu.days }
   for (const d of c.days) {
     const now = days[d.date]
     if (!now) continue
-    const kept = Object.fromEntries(Object.entries(now).filter(([s, x]) => d.slots.some((y) => y.id === s) && ok.has(x.id) && (x.mine || liked.has(x.id))))
+    const kept = Object.fromEntries(Object.entries(now).filter(([s, x]) => d.slots.some((y) => y.id === s) && ok.has(x.id) && together(d.date, s, x.id) && (x.mine || liked.has(x.id))))
     const gone = Object.keys(now).length - Object.keys(kept).length
     if (!gone) continue
     changed += gone; days[d.date] = kept
@@ -170,17 +176,20 @@ export function fixMenu(c: Choose): { menu: Menu; changed: number } {
 }
 
 // ---- what it costs --------------------------------------------------------------------------------------------
-export interface WeekCost { meals: number; shake: number; total: number; /** the part of the weekly limit for these days */ limit?: number; over: number }
+export interface WeekCost { meals: number; shake: number; /** the portions of the people at home */ family: number; total: number; /** the part of the weekly limit for these days */ limit?: number; over: number }
 /** Dollars for what they eat on these days, leftovers too, with the shake of each day. An estimate. */
 export function weekCost(c: Choose, menu = c.menu): WeekCost {
   const byId = new Map(c.meals.map((m) => [m.id, m]))
-  let meals = 0, shake = 0
+  let meals = 0, shake = 0, family = 0
   for (const d of c.days) {
-    for (const x of Object.values(menu.days[d.date] ?? {})) { const raw = byId.get(x.id); if (raw) meals += x.n * (mealPrice(asEaten(raw, c.p), c.food.prices) ?? 0) }
+    for (const [slot, x] of Object.entries(menu.days[d.date] ?? {})) {
+      const raw = byId.get(x.id), one = raw && mealPrice(asEaten(raw, c.p), c.food.prices)
+      if (one) { meals += x.n * one; family += familyServings(c.food, d.date, slot) * one }
+    }
     if (d.shake) shake += shakePrice(d.shake, c.food.prices)
   }
-  const total = meals + shake, limit = c.food.limit ? (c.food.limit * c.days.length) / 7 : undefined
-  return { meals, shake, total, limit, over: limit === undefined ? 0 : Math.max(0, total - limit) }
+  const total = meals + family + shake, limit = c.food.limit ? (c.food.limit * c.days.length) / 7 : undefined
+  return { meals, shake, family, total, limit, over: limit === undefined ? 0 : Math.max(0, total - limit) }
 }
 const asEaten = (m: Meal, p: Profile): Meal => mealFor(m, p) ?? m
 export interface Cheaper { date: string; slot: Slot; from: MenuPick; to: Meal; n: number; saves: number }
@@ -188,9 +197,9 @@ export interface Cheaper { date: string; slot: Slot; from: MenuPick; to: Meal; n
 function cheaperFor(c: Choose, pool: readonly Meal[], menu: Menu, day: PlanDay, slot: Slot, wide: boolean): Cheaper | undefined {
   const now = menu.days[day.date]?.[slot.id], raw = now && c.meals.find((m) => m.id === now.id)
   if (!now || !raw || now.left) return undefined
-  const all = Object.values(menu.days).flatMap((d) => Object.values(d)), most = kindOf(slot.name) === 'main' ? 0 : 2, pays = now.n * (mealPrice(asEaten(raw, c.p), c.food.prices) ?? 0)
+  const all = Object.values(menu.days).flatMap((d) => Object.values(d)), most = kindOf(slot.name) === 'main' ? 0 : 2, more = familyServings(c.food, day.date, slot.id), pays = (now.n + more) * (mealPrice(asEaten(raw, c.p), c.food.prices) ?? 0)
   const list = choicesFor({ ...c, menu }, pool, day, slot, menu.days).slice(0, wide ? 60 : 15).flatMap((m, rank) => {
-    const n = portionFor(m, slot, c.p), saves = pays - n * (mealPrice(m, c.food.prices) ?? Infinity)
+    const n = portionFor(m, slot, c.p), saves = pays - (n + more) * (mealPrice(m, c.food.prices) ?? Infinity)
     return saves >= 0.4 && all.filter((x) => x.id === m.id).length <= most && (wide || m.protein * n >= Math.min(slot.protein, now.protein * now.n) * 0.7) ? [{ m, n, saves, s: saves - rank * (wide ? 0.02 : 0.08) }] : []
   }).sort((a, b) => b.s - a.s)
   return list[0] && { date: day.date, slot, from: now, to: list[0].m, n: list[0].n, saves: list[0].saves }
@@ -199,7 +208,7 @@ const DAY_NAME = new Intl.DateTimeFormat('en-US', { weekday: 'long' })
 export const whenText = (w: Cheaper): string => `${DAY_NAME.format(parseYmd(w.date))}, ${w.slot.name.toLowerCase()}`
 const byPrice = (c: Choose, menu: Menu) => c.days.flatMap((day) => day.slots.flatMap((slot) => {
   const x = menu.days[day.date]?.[slot.id], raw = x && !x.left && c.meals.find((m) => m.id === x.id)
-  return x && raw ? [{ day, slot, x, usd: x.n * (mealPrice(asEaten(raw, c.p), c.food.prices) ?? 0) }] : []
+  return x && raw ? [{ day, slot, x, usd: (x.n + familyServings(c.food, day.date, slot.id)) * (mealPrice(asEaten(raw, c.p), c.food.prices) ?? 0) }] : []
 })).sort((a, b) => b.usd - a.usd)
 export const swapIn = (menu: Menu, w: Cheaper, mine = false): Menu => setPick(menu, w.date, w.slot.id, pickOf(w.to, w.n, mine ? { mine: true } : {}), w.to.serves)
 /** Cheaper meals in place of the dearest ones until the week is under their limit. What they picked themselves stays, and so does how much they eat. */
@@ -229,8 +238,12 @@ export function eatPick(f: FoodState, date: string, slot: Slot, x: MenuPick, p: 
 export const servingsText = (n: number): string => (n === 1 ? '1 serving' : `${Math.floor(n)}${n % 1 ? ' 1/2' : ''} servings`)
 
 // ---- shopping ------------------------------------------------------------------------------------------------
-/** Servings to cook for one planned meal: what they eat that day, and the leftovers planned from it. */
-export const toCook = (m: Menu, date: string, x: MenuPick): number => x.left ? 0 : x.n + Object.values(m.days).flatMap((d) => Object.values(d)).filter((y) => y.left === date && y.id === x.id).reduce((a, y) => a + y.n, 0)
+/** Servings to cook for one planned meal: what they and the people at home eat that day, and the leftovers planned from it. */
+export function toCook(m: Menu, date: string, slot: string, f: Pick<FoodState, 'family'> = {}): number {
+  const x = m.days[date]?.[slot]
+  if (!x || x.left) return 0
+  return Object.entries(m.days).flatMap(([d, all]) => Object.entries(all).map(([s, y]) => ({ d, s, y }))).filter(({ d, s, y }) => (d === date && s === slot) || (y.left === date && y.id === x.id)).reduce((n, { d, s, y }) => n + y.n + familyServings(f, d, s), 0)
+}
 /** Things most kitchens have. They come last on the list, so people look before they buy. */
 export const AT_HOME = /^(?:salt|black pepper|ground |dried |garlic powder|onion powder|smoked paprika|paprika|chili powder|curry powder|garam masala|italian seasoning|bay leaves|baking |cornstarch|vanilla|.*seasoning|.*\boil$|.*vinegar$|cayenne|crushed red pepper|mustard seeds|sesame seeds|garlic$|butter$|.*mayonnaise|.*mustard|fish sauce|sriracha|.*masala|.*spice$|za'atar|saffron|kashmiri|sumac|.*soy sauce|.*tamari|hot sauce|ketchup|brown sugar|honey|maple syrup|all-purpose flour)/i
 /** Grams of one egg, lime or onion, for things people buy by the piece. */
@@ -239,12 +252,12 @@ export function pieceGrams(meals: readonly Meal[]): Map<string, number> {
   for (const m of meals) for (const [what, qty, unit, grams] of m.items ?? []) if (unit === 'each' && grams / qty >= 1) { const k = what.replace(/,.*$/, '').toLowerCase(); g.set(k, Math.max(g.get(k) ?? 0, grams / qty)) }
   return g
 }
-export function menuNeeds(m: Menu, meals: readonly Meal[], p: Profile, from: string): Omit<ShopItem, 'id'>[] {
+export function menuNeeds(m: Menu, meals: readonly Meal[], p: Profile, from: string, f: Pick<FoodState, 'family'> = {}): Omit<ShopItem, 'id'>[] {
   const out = new Map<string, Omit<ShopItem, 'id'>>()
-  for (const [date, d] of Object.entries(m.days)) if (date >= from) for (const x of Object.values(d)) {
+  for (const [date, d] of Object.entries(m.days)) if (date >= from) for (const [slot, x] of Object.entries(d)) {
     const raw = x.left ? undefined : meals.find((y) => y.id === x.id), meal = raw && (mealFor(raw, p) ?? raw)
     if (!meal) continue
-    for (const i of toShop(meal, toCook(m, date, x) / meal.serves)) {
+    for (const i of toShop(meal, toCook(m, date, slot, f) / meal.serves)) {
       const was = out.get(i.name.toLowerCase()), amount = (i as { amount?: number }).amount
       out.set(i.name.toLowerCase(), was ? { ...was, ...(amount ? { amount: (was.amount ?? 0) + amount } : {}) } : { ...i, plan: true })
     }

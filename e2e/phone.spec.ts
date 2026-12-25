@@ -415,7 +415,7 @@ test('settings save, and every page fits the screen', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
   await page.reload()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
-  for (const path of ['/plan', '/workout', '/eat', '/ahead', '/progress', '/help', '/checkin', '/mine', '/log', '/scan', '/exercises', '/body', '/credits', '/recipes', '/meals', '/snacks', '/form', '/code', '/sport', '/results', '/full-plan', '/history', '/more']) {
+  for (const path of ['/plan', '/workout', '/eat', '/ahead', '/family', '/progress', '/help', '/checkin', '/mine', '/log', '/scan', '/exercises', '/body', '/credits', '/recipes', '/meals', '/snacks', '/form', '/code', '/sport', '/results', '/full-plan', '/history', '/more']) {
     await page.goto(`/#${path}`)
     await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
     await fits(page)
@@ -1198,4 +1198,52 @@ test('the first Sunday of the month asks how money for food is', async ({ page }
   await page.goto('/#/checkin')
   await expect(page.locator('h1').first()).toContainText('plan next week')
   await expect(page.getByRole('heading', { name: 'How is money for food this month?' })).toHaveCount(0)
+})
+
+test('family: shared dinners fit everyone, with portions and one shopping list', async ({ page }) => {
+  await open(page, '/ahead', { done: true, profile: { ...person, tastes: 'most', allergies: [], eats: 'all' }, programStart: '2026-12-07' }, '2026-12-28T07:00:00')
+  await page.getByRole('button', { name: 'Choose for me' }).click()
+  await page.getByRole('link', { name: 'Add people' }).click()
+  await page.getByLabel('First name').fill('Mia')
+  await page.getByLabel('Age in years').fill('3')
+  await page.getByRole('button', { name: 'Milk', exact: true }).click()
+  await fits(page)
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Mia' })).toBeVisible()
+  await expect(page.getByText('Gets 1/4 of a serving')).toBeVisible()
+  await page.getByRole('button', { name: 'Bigger portion for Mia' }).click()
+  await expect(page.getByText('Gets 1/2 of a serving')).toBeVisible()
+  await page.getByRole('button', { name: 'Sun', exact: true }).click()
+  await fits(page)
+  await expect(page.getByText(/kcal/)).toHaveCount(0)
+  await page.getByRole('link', { name: 'Go to my meal plan' }).click()
+  await expect(page.getByText('With Mia', { exact: true })).toHaveCount(6)
+  await fits(page)
+  await page.getByRole('button', { name: /With Mia/ }).first().click()
+  await expect(page.getByRole('heading', { name: 'Who gets what' })).toBeVisible()
+  await expect(page.getByText(/Mia: cut everything into small, soft pieces/)).toBeVisible()
+  await expect(page.getByText(/Not for Mia/)).toHaveCount(0)
+  await fits(page)
+  const { family } = (await saved(page)).food
+  expect(family.people[0]).toMatchObject({ name: 'Mia', age: 3, allergies: ['milk'], n: 0.5 })
+  expect(family.alone).toEqual([6])
+})
+
+test('the shopping list can be shared, copied and taken to a store', async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { copied: string[]; shared: string[] }
+    w.copied = []; w.shared = []
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: (t: string) => { w.copied.push(t); return Promise.resolve() } } })
+    Object.defineProperty(navigator, 'share', { configurable: true, value: (x: { text: string }) => { w.shared.push(x.text); return Promise.resolve() } })
+  })
+  await open(page, '/shopping', {})
+  await expect(page.getByRole('heading', { name: 'Send my list' })).toHaveCount(0)
+  await page.getByLabel('Add to the list').fill('Milk'); await page.getByRole('button', { name: 'Add', exact: true }).click()
+  await page.getByRole('button', { name: 'Share', exact: true }).click()
+  await page.getByRole('button', { name: 'Copy', exact: true }).click()
+  await expect(page.getByText('Your list is copied. Paste it anywhere.')).toBeVisible()
+  const got = await page.evaluate(() => { const w = window as unknown as { copied: string[]; shared: string[] }; return [w.shared, w.copied] })
+  expect(got).toEqual([['Shopping list\n- Milk'], ['Shopping list\n- Milk']])
+  for (const name of ['Walmart', 'Kroger', 'Costco', 'Instacart', 'DoorDash']) await expect(page.getByRole('link', { name })).toHaveAttribute('target', '_blank')
+  await fits(page)
 })

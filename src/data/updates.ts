@@ -4,6 +4,8 @@
  */
 export interface Update { n: number; name: string; /** YYYY-MM-DD */ date: string; lines: string[] }
 export const UPDATES: Update[] = [
+  { n: 111, name: 'Send My List', date: '2026-12-25', lines: ['Share or copy your shopping list with one tap.', 'Open Walmart, Kroger, Costco, Instacart or DoorDash with your list copied.'] },
+  { n: 110, name: 'Dinner for Everyone', date: '2026-12-25', lines: ['Add your family with a first name, age and allergies. It all stays on your phone.', 'Shared dinners fit everyone, with a portion for each person.', 'The shopping list and the price count the whole family.'] },
   { n: 109, name: 'What Food Costs', date: '2026-12-25', lines: ['Every meal, your week and your shopping list show about what they cost.', 'Set a weekly limit. Your meal plan stays under it, or says what to swap.', 'Tap a price on the shopping list to type what your own store asks.'] },
   { n: 108, name: 'Your Meal Plan', date: '2026-12-25', lines: ['After the Sunday check-in, plan your meals too: choose for me, or pick your own.', 'Say which days you have time to cook. Leftovers are planned in, so you cook less.', 'Change any meal, and the shopping list follows. Works from age 13, on the Eat tab.'] },
   { n: 107, name: 'Quick Abs', date: '2026-12-25', lines: ['One tap on Workout or Plan starts a 5 minute ab workout with no equipment.', 'Ten workouts and a surprise mix, with 24 new moves such as hollow holds and V-ups.', 'The clock leads you, and easier moves step in when one is too hard or hurts.'] },

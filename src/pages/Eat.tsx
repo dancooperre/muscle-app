@@ -168,7 +168,7 @@ function EatToday({ p }: { p: Profile }) {
           {easy && <label className="mt-1 block text-sm text-muted">Until<input type="date" className={`${inputCls} mt-1`} min={date} value={food.easyUntil} onChange={(e) => { const v = e.target.value; if (v >= date) setFood((f) => ({ ...f, easyUntil: v })) }} /></label>}
         </Card>
       )}
-      {recipe && dish && <DishSheet d={mealFor(dish, p) ?? dish} p={p} date={date} hide={hide} make={toCook(menu, date, recipe.x) || recipe.x.n} onClose={() => setRecipe(undefined)} plan={{ eat: () => setFood((f) => eatPick(f, date, recipe.slot, recipe.x, p, Date.now(), plantsIn(dish))) }} />}
+      {recipe && dish && <DishSheet d={mealFor(dish, p) ?? dish} p={p} date={date} hide={hide} make={toCook(menu, date, recipe.slot.id, food) || recipe.x.n} onClose={() => setRecipe(undefined)} plan={{ slot: recipe.slot.id, eat: () => setFood((f) => eatPick(f, date, recipe.slot, recipe.x, p, Date.now(), plantsIn(dish))) }} />}
       {open && <FoodSheet food={open} p={p} date={date} hide={hide} onClose={() => setOpen(undefined)} />}
     </Screen>
   )

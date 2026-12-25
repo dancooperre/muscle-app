@@ -12,6 +12,7 @@ import { cleanUserFood } from './foods'
 import type { Idea } from './library'
 import { cleanRecipe, type Recipe } from './recipe'
 import { cleanMenu, type Menu } from './menu'
+import { cleanFamily, type Family } from './family'
 import { cleanMoney, type Money, type OwnPrices } from './prices'
 
 /** What someone ate on one day. Ticking meals is the default, logging is optional. */
@@ -53,6 +54,8 @@ export interface FoodState {
   prices?: OwnPrices
   /** dollars a week they want to spend on food */
   limit?: number
+  /** the people they cook for */
+  family?: Family
   /** how money for food is this month */
   money?: Money
   /** the foods being compared */
@@ -193,6 +196,12 @@ export const shakeShopping = (a: Amounts, days: number): Omit<ShopItem, 'id' | '
 /** Whole things to buy: 3.5 bananas is 4. */
 export const shopText = (x: ShopItem, u: Units): string | undefined => (x.amount && x.unit ? fmtAmount(x.unit === 'piece' ? Math.ceil(x.amount) : x.amount, x.unit, u) : undefined)
 
+/** The list as plain text, for a message. Nothing about the person is in it. */
+export function listText(buy: readonly ShopItem[], home: readonly ShopItem[], u: Units): string {
+  const line = (x: ShopItem) => { const n = shopText(x, u); return `- ${x.name}${n ? `, ${n}` : ''}` }
+  return [...(buy.length ? ['Shopping list', ...buy.map(line)] : []), ...(home.length ? [...(buy.length ? [''] : []), 'Check if we have these at home', ...home.map(line)] : [])].join('\n')
+}
+
 // ---- saved data ------------------------------------------------------------------------------------
 type Obj = Record<string, unknown>
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -235,13 +244,13 @@ export function cleanFood(v: unknown): FoodState {
   const exact = cleanExact(v.exact)
   registerExact(exact)
   const sh = isObj(v.shake) && typeof v.shake.from === 'string' ? { from: v.shake.from, amounts: cleanAmounts(v.shake.amounts), ...(day(v.shake.at) ? { at: v.shake.at as string } : {}) } : undefined
-  const menu = cleanMenu(v.menu), ex = isObj(v.extra) ? v.extra : {}, from = day(ex.from), exDays = n(ex.days, 14), exKcal = n(ex.kcal, 250)
+  const family = cleanFamily(v.family), menu = cleanMenu(v.menu), ex = isObj(v.extra) ? v.extra : {}, from = day(ex.from), exDays = n(ex.days, 14), exKcal = n(ex.kcal, 250)
   return {
     likes: ids(v.likes), hidden: ids(v.hidden), ideas: rows(v.ideas, 50, (x) => { const id = text(x.id, 40), t = text(x.text, 200); return id && t ? { id, text: t, at: n(x.at, 1e14) ?? 0 } : undefined }),
     mine, exact, products: rows(v.products, 400, cleanUserFood), recipes: rows(v.recipes, 200, cleanRecipe), measures: map(v.measures, (x) => MEASURES.find((m) => m === x)), usual: map(v.usual, (x) => n(x, 10000) || undefined), seen: map(v.seen, day),
     planned: map(v.planned, (x, k) => { const l = day(k) ? rows(x, 50, cleanEntry) : []; return l.length ? l : undefined }), compare: Array.isArray(v.compare) ? v.compare.filter((x): x is string => typeof x === 'string').slice(0, 3) : [],
     ...(day(v.easyUntil) ? { easyUntil: v.easyUntil as string } : {}), ...(from && exDays && exKcal ? { extra: { from, days: exDays, kcal: exKcal } } : {}), ...(v.tipsOff === true ? { tipsOff: true } : {}),
-    ...(menu ? { menu } : {}), ...cleanMoney(v),
+    ...(menu ? { menu } : {}), ...cleanMoney(v), ...(family ? { family } : {}),
     days, ...(v.hideNumbers === true ? { hideNumbers: true } : {}), ...(sh && Object.keys(sh.amounts).length ? { shake: sh } : {}),
     ...(text(v.main, 40) ? { main: text(v.main, 40)! } : {}),
     favs: rows(v.favs, 50, (x) => { const id = text(x.id, 40), name = text(x.name, 40), amounts = cleanAmounts(x.amounts), last = Array.isArray(x.last) ? x.last.map(cleanAmounts).filter((y) => Object.keys(y).length).slice(0, TIMES) : []; return id && name && Object.keys(amounts).length ? { id, name, amounts, ...(last.length ? { last } : {}) } : undefined }),

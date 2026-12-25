@@ -38,6 +38,7 @@ const Compare = lazy(() => import('./pages/Compare'))
 const Meals = lazy(() => import('./pages/Meals'))
 const Snacks = lazy(() => import('./pages/Snacks'))
 const Recipes = lazy(() => import('./pages/Recipes'))
+const Family = lazy(() => import('./pages/Family'))
 const Ahead = lazy(() => import('./pages/Ahead'))
 const Credits = lazy(() => import('./pages/Credits'))
 const Abs = lazy(() => import('./pages/Abs'))
@@ -99,6 +100,7 @@ function Shell() {
         <Route path="/meals" element={<Meals />} />
         <Route path="/snacks" element={<Snacks />} />
         <Route path="/recipes" element={<Recipes />} />
+        <Route path="/family" element={<Family />} />
         <Route path="/ahead" element={<Ahead />} />
         <Route path="/credits" element={<Credits />} />
         <Route path="/abs" element={<Abs />} />

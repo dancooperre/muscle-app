@@ -1,14 +1,17 @@
 import { useState } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { AllergyAsk } from '../components/Allergy'
+import FamilyCard from '../components/FamilyCard'
 import { DishSheet } from '../components/Dish'
 import Icon from '../components/Icon'
 import FoodCost from '../components/FoodCost'
 import PickDish from '../components/PickDish'
 import TasteAsk from '../components/TasteAsk'
 import { Button, Card, Chip, LinkButton, Screen, Segmented, Why } from '../components/ui'
+import { listed } from '../lib/allergens'
 import { plantsIn } from '../lib/bites'
-import { dayOf, mealNames, unplan, type Meal as Slot } from '../lib/food'
+import { dayOf, mealNames, unplan, type FoodState, type Meal as Slot } from '../lib/food'
+import { eatersOf } from '../lib/family'
 import { mealFor, type Effort } from '../lib/library'
 import { COOK, clearChosen, eatPick, fillMenu, fitLimit, hasMenu, isBigDay, menuDates, pickOf, portionFor, servingsText, setPick, tidy, timeOn, toCook, type Menu, type MenuPick, type PlanDay } from '../lib/menu'
 import { DEFAULT_REMIND, mealTimes } from '../lib/reminders'
@@ -59,6 +62,7 @@ function Week({ p, next }: { p: Profile; next: boolean }) {
       {!check && <Segmented label="Which week" value={next ? 'next' : 'this'} options={[{ v: 'this', label: 'This week' }, { v: 'next', label: 'Next week' }]} onChange={(v) => nav(v === 'next' ? '/ahead?week=next' : '/ahead', { replace: true })} />}
       <AllergyAsk p={p} />
       <TasteAsk p={p} />
+      <FamilyCard />
 
       {showTime && (
         <Card help="meal-plan">
@@ -92,7 +96,7 @@ function Week({ p, next }: { p: Profile; next: boolean }) {
             <Button size="sm" variant="secondary" onClick={other}>Show me other meals</Button>
             {undo && <Button size="sm" variant="ghost" onClick={() => { save(undo); setUndo(undefined) }}>Undo</Button>}
           </div>
-          {days.map((d) => <DayCard key={d.date} d={d} p={p} menu={menu} hide={hide} slots={d.slots.filter((s) => menu.days[d.date]?.[s.id] || ahead(d).includes(s))} extra={food.planned[d.date] ?? []} onOpen={(slot, x) => setOpen({ date: d.date, slot, x })} onChange={(slot) => setPlace({ date: d.date, slot })} onExtra={(id) => setFood((f) => unplan(f, d.date, id))} />)}
+          {days.map((d) => <DayCard key={d.date} food={food} d={d} p={p} menu={menu} hide={hide} slots={d.slots.filter((s) => menu.days[d.date]?.[s.id] || ahead(d).includes(s))} extra={food.planned[d.date] ?? []} onOpen={(slot, x) => setOpen({ date: d.date, slot, x })} onChange={(slot) => setPlace({ date: d.date, slot })} onExtra={(id) => setFood((f) => unplan(f, d.date, id))} />)}
           <LinkButton to="/shopping" block variant="primary" icon="list">Shopping list</LinkButton>
           <Why>We leave out your allergies, what you do not eat and every meal with an X. Meals with a star come more often. On leg and full body days the big meal has rice, pasta, potatoes, beans or bread, because those days use the most energy. Leftovers are eaten within 3 days, so you cook less and waste less.</Why>
         </>
@@ -102,20 +106,20 @@ function Week({ p, next }: { p: Profile; next: boolean }) {
         onPick={(m) => pick(place, pickOf(m, portionFor(m, place.slot, p), { mine: true }), m.serves)}
         onServings={(n) => save(tidy({ ...menu, days: { ...menu.days, [place.date]: { ...menu.days[place.date], [place.slot.id]: { ...now!, n } } } }))}
         onEmpty={() => { save(setPick(menu, place.date, place.slot.id, undefined)); setPlace(undefined) }} onClose={() => setPlace(undefined)} />}
-      {open && dish && <DishSheet d={mealFor(dish, p) ?? dish} p={p} date={open.date} hide={hide} make={toCook(menu, open.date, open.x) || open.x.n} onClose={() => setOpen(undefined)}
-        plan={{ eat: open.date === today && !dayOf(food, today).meals[open.slot.id] ? () => setFood((f) => eatPick(f, today, open.slot, open.x, p, Date.now(), plantsIn(dish))) : undefined }} />}
+      {open && dish && <DishSheet d={mealFor(dish, p) ?? dish} p={p} date={open.date} hide={hide} make={toCook(menu, open.date, open.slot.id, food) || open.x.n} onClose={() => setOpen(undefined)}
+        plan={{ slot: open.slot.id, eat: open.date === today && !dayOf(food, today).meals[open.slot.id] ? () => setFood((f) => eatPick(f, today, open.slot, open.x, p, Date.now(), plantsIn(dish))) : undefined }} />}
     </Screen>
   )
 }
 
-function DayCard({ d, p, menu, hide, slots, extra, onOpen, onChange, onExtra }: { d: PlanDay; p: Profile; menu: Menu; hide: boolean; slots: Slot[]; extra: { id: string; name: string }[]; onOpen: (s: Slot, x: MenuPick) => void; onChange: (s: Slot) => void; onExtra: (id: string) => void }) {
+function DayCard({ food, d, p, menu, hide, slots, extra, onOpen, onChange, onExtra }: { food: FoodState; d: PlanDay; p: Profile; menu: Menu; hide: boolean; slots: Slot[]; extra: { id: string; name: string }[]; onOpen: (s: Slot, x: MenuPick) => void; onChange: (s: Slot) => void; onExtra: (id: string) => void }) {
   const name = dayName(d.date)
   return (
     <Card>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3"><h2 className="text-lg font-bold">{name}<span className="ml-2 text-sm font-normal text-muted">{SHORT.format(parseYmd(d.date))}</span></h2><p className="text-sm text-muted">{d.focus === 'Rest' ? 'Rest day' : d.focus === 'Legs' ? 'Leg day' : d.focus}{isBigDay(d.focus) ? ', more energy' : ''}</p></div>
       <ul className="mt-1 divide-y divide-line">
         {slots.map((s) => {
-          const x = menu.days[d.date]?.[s.id]
+          const x = menu.days[d.date]?.[s.id], along = eatersOf(food, d.date, s.id)
           return (
             <li key={s.id} className="flex items-center gap-2 py-1">
               {x ? (
@@ -123,6 +127,7 @@ function DayCard({ d, p, menu, hide, slots, extra, onOpen, onChange, onExtra }: 
                   <span className="block text-xs font-semibold uppercase tracking-wide text-muted">{s.name}</span>
                   <span className="block break-words font-semibold leading-snug">{x.name}</span>
                   <span className="block text-sm text-muted">{x.left ? `Left over from ${dayName(x.left)}` : `${x.mins} min`}{x.n !== 1 && `, ${servingsText(x.n)}`}{!hide && `, ${Math.round(x.kcal * x.n).toLocaleString()} kcal, ${Math.round(x.protein * x.n)} g protein`}</span>
+                  {along.length > 0 && <span className="block text-sm font-semibold text-accent">With {listed(along.map((y) => y.name))}</span>}
                 </button>
               ) : <p className="min-w-0 flex-1 py-3"><span className="block text-xs font-semibold uppercase tracking-wide text-muted">{s.name}</span><span className="text-sm text-muted">Nothing yet</span></p>}
               <button aria-label={`${x ? 'Change' : 'Pick'} ${s.name.toLowerCase()} on ${name}`} onClick={() => onChange(s)} className="flex size-11 shrink-0 items-center justify-center rounded-full border border-line bg-surface2"><Icon name={x ? 'swap' : 'plus'} size={18} /></button>

@@ -27,7 +27,7 @@ export default function FoodCost({ p, ask, save }: { p: Profile; ask: Choose; sa
         <h2 className="text-lg font-bold leading-snug">Food cost</h2>
         <Button size="sm" variant="secondary" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Close' : food.limit ? 'Change my limit' : 'Set a weekly limit'}</Button>
       </div>
-      {planned && <p className="mt-2"><b className="text-2xl font-extrabold tabular-nums">About {usd(cost.total)}</b> <span className="text-sm text-muted">for {days}{cost.shake > 0 && `, with ${usd(cost.shake)} for your shakes`}</span></p>}
+      {planned && <p className="mt-2"><b className="text-2xl font-extrabold tabular-nums">About {usd(cost.total)}</b> <span className="text-sm text-muted">for {days}{cost.shake > 0 && `, with ${usd(cost.shake)} for your shakes`}{cost.family > 0 && ` and ${usd(cost.family)} for what your family eats at dinner`}</span></p>}
       {cost.limit !== undefined && planned && (
         <>
           <div aria-hidden className="mt-2 h-2.5 overflow-hidden rounded-full bg-surface2"><div className="h-full rounded-full bg-accent" style={{ width: `${Math.min(100, (cost.total / cost.limit) * 100)}%` }} /></div>
@@ -46,7 +46,7 @@ export default function FoodCost({ p, ask, save }: { p: Profile; ask: Choose; sa
       {before && <Button size="sm" variant="ghost" className="mt-2" onClick={() => { save(before); setBefore(undefined); toast('Your meals are back.') }}>Undo the swap</Button>}
       {open && (
         <form className="mt-3 space-y-3 border-t border-line pt-3" onSubmit={(e) => { e.preventDefault(); if (!ok) return; setFood((f) => ({ ...f, limit: Math.round(typed * 100) / 100 })); setOpen(false); toast(`Your limit is ${usd(typed)} a week.`) }}>
-          <Field label="Most I want to spend on food in a week, in US dollars" hint={`As a guide: the lowest of the USDA food plans is about $${thriftyPlan(p)} a week for one person your age. People who eat more to grow need more.`}><input inputMode="decimal" maxLength={7} className={inputCls} value={text} onChange={(e) => setText(e.target.value.replace(/[^\d.,]/g, ''))} placeholder="80" /></Field>
+          <Field label="Most I want to spend on food in a week, in US dollars" hint={`As a guide: the lowest of the USDA food plans is about $${thriftyPlan(p)} a week for one person your age. People who eat more to grow need more${food.family ? ', and so do families' : ''}.`}><input inputMode="decimal" maxLength={7} className={inputCls} value={text} onChange={(e) => setText(e.target.value.replace(/[^\d.,]/g, ''))} placeholder="80" /></Field>
           <div className="flex flex-wrap gap-2"><Button type="submit" disabled={!ok}>Save my limit</Button>{food.limit && <Button variant="ghost" onClick={() => { setFood(({ limit: _, ...f }) => f); setText(''); setOpen(false); toast('You have no limit now.') }}>No limit</Button>}</div>
           <div><p className="font-semibold">How is money for food this month?</p><MoneyChips p={p} /></div>
         </form>

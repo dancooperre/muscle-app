@@ -4,6 +4,7 @@ import Icon from '../components/Icon'
 import { Button, Card, LinkButton, Screen, cx, inputCls } from '../components/ui'
 import { addShopping, shopText, type ShopItem } from '../lib/food'
 import { useLibrary } from '../components/Dish'
+import SendList from '../components/SendList'
 import PriceSheet from '../components/PriceSheet'
 import { AT_HOME, pieceGrams } from '../lib/menu'
 import { keyOf, ownText, shopPrice, usd } from '../lib/prices'
@@ -43,6 +44,7 @@ export default function Shopping() {
           </ul>
         )}
       </Card>
+      <SendList buy={buy} home={list.filter((x) => rank(x) === 1)} />
       <LinkButton to="/ahead" block>Meal plan</LinkButton>
       {list.some((x) => x.done) && <Button variant="secondary" block onClick={() => setFood((f) => ({ ...f, shopping: f.shopping.flatMap((x) => (!x.done ? [x] : x.plan ? [{ ...x, gone: true as const }] : [])) }))}>Clear what I bought</Button>}
       {pricing && <PriceSheet x={pricing} piece={gramsOne(pricing)} onClose={() => setPricing(undefined)} />}

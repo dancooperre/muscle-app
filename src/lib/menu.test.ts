@@ -63,7 +63,7 @@ describe('choose for me', () => {
     for (const seed of [1, 2, 3, 4, 5, 6]) {
       const m = fillMenu(choose(P, { seed, menu: { days: {}, time: { 1: 'easy', 3: 'easy', 4: 'easy' } } }))
       for (const x of picks(m).filter((y) => y.left)) { seen++; const gap = (parseYmd(x.date).getTime() - parseYmd(x.left!).getTime()) / 86400000; expect(gap).toBeGreaterThan(0); expect(gap).toBeLessThan(3.1); expect(Object.values(m.days[x.left!]).some((y) => y.id === x.id && !y.left)).toBe(true) }
-      for (const x of picks(m).filter((y) => !y.left)) if (toCook(m, x.date, x) > x.n) expect(toCook(m, x.date, x)).toBeLessThanOrEqual(meal(x.id).serves)
+      for (const x of picks(m).filter((y) => !y.left)) if (toCook(m, x.date, x.slot) > x.n) expect(toCook(m, x.date, x.slot)).toBeLessThanOrEqual(meal(x.id).serves)
     }
     expect(seen).toBeGreaterThan(5)
   })

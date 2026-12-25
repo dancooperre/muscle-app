@@ -19,14 +19,15 @@ const base = 'inline-flex items-center justify-center gap-2 rounded-2xl font-sem
 export const btn = (v: Variant = 'primary', s: Size = 'md', block = false) => cx(base, V[v], Z[s], block && 'w-full')
 
 interface BProps extends ButtonHTMLAttributes<HTMLButtonElement> { variant?: Variant; size?: Size; block?: boolean; icon?: IconName }
+/** Inside a form a button would save it, so only `type="submit"` does. */
 export function Button({ variant = 'primary', size = 'md', block, icon, className, children, ...rest }: BProps) {
-  return <button {...rest} className={cx(btn(variant, size, block), className)}>{icon && <Icon name={icon} size={18} />}{children}</button>
+  return <button type="button" {...rest} className={cx(btn(variant, size, block), className)}>{icon && <Icon name={icon} size={18} />}{children}</button>
 }
 export function LinkButton({ variant = 'secondary', size = 'md', block, icon, className, children, ...rest }: LinkProps & { variant?: Variant; size?: Size; block?: boolean; icon?: IconName }) {
   return <Link {...rest} className={cx(btn(variant, size, block), className)}>{icon && <Icon name={icon} size={18} />}{children}</Link>
 }
 export function IconButton({ icon, label, className, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { icon: IconName; label: string }) {
-  return <button {...rest} aria-label={label} className={cx('flex size-11 items-center justify-center rounded-full border border-line bg-surface2 transition active:scale-95 disabled:opacity-30', className)}><Icon name={icon} size={20} /></button>
+  return <button type="button" {...rest} aria-label={label} className={cx('flex size-11 items-center justify-center rounded-full border border-line bg-surface2 transition active:scale-95 disabled:opacity-30', className)}><Icon name={icon} size={20} /></button>
 }
 
 // ---------- layout ----------
@@ -107,7 +108,7 @@ export const WhyPanel = ({ children }: { children: ReactNode }) => <p className=
 // ---------- choices ----------
 export function Chip({ on, children, onClick, className, ...rest }: { on: boolean; children: ReactNode; onClick: () => void; className?: string } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'onClick'>) {
   return (
-    <button {...rest} onClick={onClick} aria-pressed={on}
+    <button type="button" {...rest} onClick={onClick} aria-pressed={on}
       className={cx('min-h-11 rounded-2xl border px-4 text-sm font-semibold transition active:scale-[.97]',
         on ? 'border-accent bg-accent/15 text-accent' : 'border-line bg-surface2 text-text', className)}>
       {children}
@@ -118,7 +119,7 @@ export function Segmented<T extends string>({ value, options, onChange, label }:
   return (
     <div role="group" aria-label={label} className="flex flex-wrap gap-1 rounded-2xl bg-surface2 p-1">
       {options.map((o) => (
-        <button key={o.v} aria-pressed={value === o.v} onClick={() => onChange(o.v)}
+        <button type="button" key={o.v} aria-pressed={value === o.v} onClick={() => onChange(o.v)}
           className={cx('min-h-11 min-w-0 flex-1 rounded-xl px-2 [overflow-wrap:anywhere] text-sm font-semibold transition', value === o.v ? 'bg-accent text-accent-ink' : 'text-muted')}>{o.label}</button>
       ))}
     </div>

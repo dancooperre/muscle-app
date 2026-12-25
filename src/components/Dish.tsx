@@ -6,6 +6,7 @@ import { toast } from '../lib/toast'
 import { addShopping, toggleHidden, toggleLike } from '../lib/food'
 import { recipeMeasures } from '../lib/measure'
 import { EFFORT, containsText, effortOf, goalTip, itemText, stepText, swapText, swapsFor, toShop } from '../lib/library'
+import { careFor, eatersOf, notFor, portionOf, portionText } from '../lib/family'
 import { mealPrice, usd } from '../lib/prices'
 import type { Profile } from '../lib/types'
 import { useStore } from '../store'
@@ -54,10 +55,11 @@ export function DishCard({ d, why, hide, onOpen, onHide }: { d: CardDish; /** a 
 export const DishGrid = ({ children, label }: { children: ReactNode; label: string }) => <ul aria-label={label} className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,8.25rem),1fr))] gap-3">{children}</ul>
 
 /** The whole recipe: what goes in, the steps, the numbers and the swaps. */
-export function DishSheet({ d, p, date, hide, onClose, make, plan }: { d: AnyDish; p: Profile; date: string; hide: boolean; onClose: () => void; /** servings to cook */ make?: number; /** opened from the meal plan: ticking it fills that meal, and a day ahead has nothing to log yet */ plan?: { eat?: () => void } }) {
+export function DishSheet({ d, p, date, hide, onClose, make, plan }: { d: AnyDish; p: Profile; date: string; hide: boolean; onClose: () => void; /** servings to cook */ make?: number; /** opened from the meal plan: ticking it fills that meal, and a day ahead has nothing to log yet */ plan?: { /** which meal of the day, for who eats along */ slot?: string; eat?: () => void } }) {
   const { units, food, setFood } = useStore(), price = mealPrice(d, food.prices)
   const meal = isMeal(d) ? d : undefined, shake = isMeal(d) ? undefined : d
   const [times, setTimes] = useState(make && meal ? make / meal.serves : 1)
+  const along = plan?.slot ? eatersOf(food, date, plan.slot) : [], care = careFor(d, along, date), not = notFor(d, food.family?.people ?? [])
   const [msg, setMsg] = useState<string>(), { one, per, makes } = dishPiece(d), [ate, setAte] = useState(per) // in pieces
   const serves = (meal?.serves ?? 1) * times
   const line = (n: number) => `${Math.round((d.kcal * n) / per).toLocaleString()} kcal, ${Math.round((d.protein * n) / per)} g protein`
@@ -77,6 +79,8 @@ export function DishSheet({ d, p, date, hide, onClose, make, plan }: { d: AnyDis
       </div>
       {(!hide || price !== undefined) && <p className="text-sm text-muted">{hide ? 'The price is for one serving, and an estimate.' : 'For one serving. The numbers and the price are estimates.'}</p>}
       {d.swapped && <Card className="border-accent/60!"><h2 className="font-bold">Changed for you</h2><ul className="mt-1 list-disc space-y-1 pl-5 text-sm">{d.swapped.map((x) => <li key={x}>{x[0].toUpperCase() + x.slice(1)}</li>)}</ul><p className="mt-2 text-sm text-muted">Use these where the steps name the old one.{!hide && ' The numbers count them.'}</p></Card>}
+      {along.length > 0 && <Card><h2 className="font-bold">Who gets what</h2><ul className="mt-2 space-y-1.5 text-sm"><li><b>You</b>: {portionText(food.menu?.days[date]?.[plan!.slot!]?.n ?? 1)}</li>{along.map((x) => <li key={x.id}><b>{x.name}</b>: {portionText(portionOf(x, date))}</li>)}</ul><p className="mt-2 text-sm text-muted">A place to start. Children know when they are full, so let them stop or ask for more.</p>{care.length > 0 && <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">{care.map((x) => <li key={x}>{x}</li>)}</ul>}</Card>}
+      {not.length > 0 && <Card tone="flat">{not.map((x) => <p key={x} className="text-sm font-semibold">{x}</p>)}</Card>}
       <Card>
         <div className="flex items-center justify-between gap-2"><h2 className="font-bold">Ingredients</h2>
           {d.items && <div className="flex items-center gap-1"><IconButton icon="minus" label="Fewer servings" disabled={times <= 0.5} onClick={() => setTimes(times <= 1 ? 0.5 : times - 1)} /><span aria-live="polite" className="text-sm font-semibold">{serves % 1 ? serves.toFixed(1) : serves} {serves === 1 ? 'serving' : 'servings'}</span><IconButton icon="plus" label="More servings" disabled={times >= 4} onClick={() => setTimes(times < 1 ? 1 : times + 1)} /></div>}

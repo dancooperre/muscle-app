@@ -29,6 +29,6 @@ export function useMenu(p: Profile, dates: string[]) {
   const days = useMemo(() => planDays(s, p, list.split(',').filter(Boolean)), [s, p, list])
   const menu = menuOf(s.food)
   const ask = (m: Menu = menu, seed?: number): Choose | undefined => lib && { days, menu: m, meals: lib.meals, p, food: s.food, seed }
-  const save = (m: Menu, fresh = false) => s.setFood((f) => (lib ? syncShopping({ ...f, menu: m }, menuNeeds(m, lib.meals, p, today), fresh) : { ...f, menu: m }))
+  const save = (m: Menu, fresh = false) => s.setFood((f) => (lib ? syncShopping({ ...f, menu: m }, menuNeeds(m, lib.meals, p, today, f), fresh) : { ...f, menu: m }))
   return { days, menu, lib, ask, save, today }
 }

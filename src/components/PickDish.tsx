@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react'
 import type { Meal } from '../data/library'
 import type { Meal as Slot } from '../lib/food'
 import { effortOf, match, sizeOf } from '../lib/library'
+import { listed } from '../lib/allergens'
+import { allCan, eatersOf } from '../lib/family'
 import { capFor, choicesFor, menuPool, servingsText, tasteFits, timeOn, type Choose, type MenuPick, type PlanDay } from '../lib/menu'
 import { DishCard, DishGrid } from './Dish'
 import { Sheet } from './food'
@@ -14,8 +16,8 @@ export default function PickDish({ ask, day, slot, now, name, hide, onPick, onSe
   onPick: (m: Meal) => void; onServings: (n: number) => void; onEmpty: () => void; onClose: () => void
 }) {
   const [q, setQ] = useState(''), [quick, setQuick] = useState(false), [liked, setLiked] = useState(false), [every, setEvery] = useState(false), [n, setN] = useState(PAGE)
-  const { likes, hidden } = ask.food
-  const pool = useMemo(() => menuPool(ask.meals, { ...ask.p, tastes: 'most' }, hidden), [ask.meals, ask.p, hidden])
+  const { likes, hidden } = ask.food, along = eatersOf(ask.food, day.date, slot.id)
+  const pool = useMemo(() => menuPool(ask.meals, { ...ask.p, tastes: 'most' }, hidden).filter((m) => allCan(m, along)), [ask.meals, ask.p, hidden, along])
   const mine = useMemo(() => pool.filter((m) => tasteFits(m, ask.p)), [pool, ask.p])
   // worked out once, so the cards stay in place while they look
   const [best] = useState(() => choicesFor(ask, mine, day, slot, ask.menu.days).filter((m) => m.id !== now?.id).slice(0, 4).map((m) => m.id))
@@ -34,6 +36,7 @@ export default function PickDish({ ask, day, slot, now, name, hide, onPick, onSe
           <Button size="sm" variant="ghost" className="mt-2" onClick={onEmpty}>Take it off this day</Button>
         </Card>
       )}
+      {along.length > 0 && <p className="text-sm">You eat this with {listed(along.map((x) => x.name))}, so here are only meals that fit everyone.</p>}
       <input type="search" aria-label="Search meals" placeholder="Search, for example chicken or Mexican" className={inputCls} value={q} onChange={(e) => put(() => setQ(e.target.value))} />
       <div className="flex flex-wrap gap-2" role="group" aria-label="Show"><Chip on={quick} onClick={() => put(() => setQuick(!quick))}>15 min or less</Chip><Chip on={liked} onClick={() => put(() => setLiked(!liked))}>Favorites</Chip>{ask.p.tastes === 'some' && <Chip on={every} onClick={() => put(() => setEvery(!every))}>All foods</Chip>}</div>
       {!text && !quick && !liked && top.length > 0 && <section><SectionTitle>Good for this day</SectionTitle><p className="mb-2 text-sm text-muted">Ready in {cap > 45 ? 'the time you have' : `${cap} minutes or less when we can`}.</p><DishGrid label="Good for this day">{top.map(card)}</DishGrid></section>}
