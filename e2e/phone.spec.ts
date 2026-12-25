@@ -1247,3 +1247,20 @@ test('the shopping list can be shared, copied and taken to a store', async ({ pa
   for (const name of ['Walmart', 'Kroger', 'Costco', 'Instacart', 'DoorDash']) await expect(page.getByRole('link', { name })).toHaveAttribute('target', '_blank')
   await fits(page)
 })
+
+for (const age of [30, 15]) test(`someone who is ready is asked about the next level, age ${age}`, async ({ page }) => {
+  const sessions: Record<string, unknown> = {}
+  for (let k = 0; k < 28; k++) {
+    const d = new Date(Date.UTC(2026, 8, 28 + Math.floor(k / 2) * 7 + (k % 2) * 3)).toISOString().slice(0, 10), kg = 40 + k
+    sessions[d] = { date: d, name: 'Full body', startedAt: 1, finishedAt: 2, started: true, exercises: ['bench-press', 'back-squat'].map((exId) => ({ exId, range: [6, 10], target: { kg, reps: 8 }, plan: [{ reps: 8, kg, kind: 'work' }], sets: [{ reps: 8, kg, at: 1 }], rating: 'ideal' })) }
+  }
+  await open(page, '/progress', { programStart: '2026-09-28', profile: { ...person, age, level: 'new', daysPerWeek: 3 }, sessions }, new Date('2027-01-01T09:00:00'))
+  await page.getByRole('button', { name: 'Keep going' }).click()
+  await expect(page.getByRole('heading', { name: 'You are ready for Beginner' })).toBeVisible(); await fits(page)
+  await expect(page.getByText('What changes in your eating')).toBeVisible()
+  await page.getByRole('button', { name: 'Move to Beginner' }).click()
+  await expect(page.getByText('You are on Beginner now.')).toBeVisible(); expect((await saved(page)).profile.level).toBe('beginner')
+  await page.getByRole('button', { name: 'Undo' }).click(); expect((await saved(page)).profile.level).toBe('new')
+  await page.getByRole('button', { name: 'Stay on New' }).click()
+  await expect(page.getByRole('heading', { name: 'You are ready for Beginner' })).toHaveCount(0); expect((await saved(page)).profile.level).toBe('new')
+})

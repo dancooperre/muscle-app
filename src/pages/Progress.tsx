@@ -14,15 +14,15 @@ import { Badge, Button, Card, LinkButton, Screen, SectionTitle, Segmented, Why, 
 import { getExercise } from '../data/exercises'
 import { backupDue } from '../lib/backup'
 import { greet } from '../lib/name'
-import { LEVEL_INFO } from '../lib/plan'
-import { bigLiftTrend, chartKind, liftHistory, personalRecords, type Best } from '../lib/records'
+import LevelOffer from '../components/LevelOffer'
+import { chartKind, liftHistory, personalRecords, type Best } from '../lib/records'
 import { shortDate } from '../lib/timeset'
 import { planSince, sameWeightNews } from '../lib/weekcheck'
 import { firstPath, liftPath, nextMark, paceOf, pathPoints, placeOn, type Path } from '../lib/path'
 import { loadableFor } from '../lib/loading'
 import { weekAvg, type Daily } from '../lib/trend'
 import { undoChange } from '../lib/tuning'
-import type { Level, Profile, Units } from '../lib/types'
+import type { Profile, Units } from '../lib/types'
 import { fmtMax, fmtWeight, kgToLb, showHeight, heightUnit, weightUnit } from '../lib/units'
 import { useCheck } from '../lib/useCheck'
 import { addDays, parseYmd, ymd } from '../lib/week'
@@ -34,7 +34,6 @@ export default function Progress() {
 }
 
 type Range = '30' | '90' | 'all'
-const UP: Partial<Record<Level, Level>> = { new: 'beginner', beginner: 'intermediate', intermediate: 'advanced' }
 
 function Mine({ p }: { p: Profile }) {
   const s = useStore(), { weights, waists, units, sessions, logs, tuning, prefs } = s
@@ -56,10 +55,6 @@ function Mine({ p }: { p: Profile }) {
   // where their weight is headed: only for adults who are gaining or losing on purpose
   const path = s.path?.goal === p.goal && paceOf(p) !== undefined ? s.path : firstPath({ p, weights, today, since: planSince({ programStart: s.programStart, tuning }) })
   const line = path && check.status !== 'maint' ? pathPoints(path, p, from, today, range === '30' ? 6 : 12) : undefined
-
-  // the level rule: no progress on the big lifts for 3 weeks while they keep training
-  const up = UP[p.level], recent = Object.values(sessions).filter((x) => x.finishedAt && x.date > ymd(addDays(parseYmd(today), -21))).length
-  const stuck = !!up && recent >= 6 && bigLiftTrend(sessions, today, 21) === 'same' && !(tuning.quiet.level && today < tuning.quiet.level)
 
   return (
     <Screen title="Progress" kicker={greet(p.name)}>
@@ -115,14 +110,7 @@ function Mine({ p }: { p: Profile }) {
         </Card>
       )}
 
-      {stuck && up && (
-        <Card>
-          <h2 className="font-bold">Ready for the next level?</h2>
-          <p className="mt-1 text-sm">Your big lifts have been level for 3 weeks. {LEVEL_INFO[up].label} plans add more work per muscle, which can get you moving again.</p>
-          <div className="mt-3 grid grid-cols-2 gap-2"><Button size="sm" onClick={() => { s.setAnswer('level', up); setNote(`You are now on ${LEVEL_INFO[up].label}.`) }}>Move to {LEVEL_INFO[up].label}</Button>
-            <Button size="sm" variant="secondary" onClick={() => s.setTuning({ ...tuning, quiet: { ...tuning.quiet, level: ymd(addDays(parseYmd(today), 21)) } })}>Stay here</Button></div>
-        </Card>
-      )}
+      <LevelOffer p={p} />
 
       {prefs.dayCheck !== false && <SleepCard p={p} />}
 

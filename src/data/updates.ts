@@ -4,6 +4,7 @@
  */
 export interface Update { n: number; name: string; /** YYYY-MM-DD */ date: string; lines: string[] }
 export const UPDATES: Update[] = [
+  { n: 112, name: 'Next Level', date: '2026-12-25', lines: ['The app tells you when your workouts show you are ready for the next level.', 'It shows what changes in your training and eating first. You decide.'] },
   { n: 111, name: 'Send My List', date: '2026-12-25', lines: ['Share or copy your shopping list with one tap.', 'Open Walmart, Kroger, Costco, Instacart or DoorDash with your list copied.'] },
   { n: 110, name: 'Dinner for Everyone', date: '2026-12-25', lines: ['Add your family with a first name, age and allergies. It all stays on your phone.', 'Shared dinners fit everyone, with a portion for each person.', 'The shopping list and the price count the whole family.'] },
   { n: 109, name: 'What Food Costs', date: '2026-12-25', lines: ['Every meal, your week and your shopping list show about what they cost.', 'Set a weekly limit. Your meal plan stays under it, or says what to swap.', 'Tap a price on the shopping list to type what your own store asks.'] },

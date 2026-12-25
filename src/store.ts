@@ -4,6 +4,7 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { Profile, Units } from './lib/types'
 import type { ConnectionResult, Target } from './lib/connect'
+import { SETTLE_DAYS } from './lib/levelup'
 import { weekKey, type ActivityLog, type WeekOverride } from './lib/week'
 import type { SessionLog } from './lib/session'
 import type { Target as LiftTarget } from './lib/progress'
@@ -21,7 +22,7 @@ import { registerCustomExercises, type Exercise } from './data/exercises'
 import { equipmentFrom } from './lib/equipment'
 import type { MaxEst, StrengthState } from './lib/strength'
 import type { PushMemory } from './lib/coach'
-import { ymd } from './lib/week'
+import { addDays, parseYmd, ymd } from './lib/week'
 import { EMPTY_FOOD, type FoodState } from './lib/food'
 import type { Note } from './lib/feedback'
 import type { Path } from './lib/path'
@@ -230,7 +231,9 @@ function changed(s: State, p: Partial<Profile>): Partial<State> {
   const startTime = p.trainTimes ? usualFor(p.trainTimes, s.prefs.startTime) : s.prefs.startTime
   const prefs = startTime === s.prefs.startTime ? {} : { prefs: { ...s.prefs, startTime } }
   if (!s.done || !isComplete(s.profile)) return { profile, ...prefs }
-  const tuning = profile.goal !== s.profile.goal ? resetForGoal(s.profile, s.tuning, today) : s.tuning
+  let tuning = profile.goal !== s.profile.goal ? resetForGoal(s.profile, s.tuning, today) : s.tuning
+  // a new level starts its own count, and nobody is asked again right away
+  if (profile.level !== s.profile.level) tuning = { ...tuning, levelAt: today, quiet: { ...tuning.quiet, level: ymd(addDays(parseYmd(today), SETTLE_DAYS)) } }
   return { profile, tuning, ...prefs, ...ripple({ ...s, tuning }, s.profile, profile, today) }
 }
 

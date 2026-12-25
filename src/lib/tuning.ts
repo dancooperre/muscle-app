@@ -12,6 +12,8 @@ export interface Before extends Dials { goal: Goal; daysPerWeek: number; workout
 export interface PlanChange { date: string; kind: string; title: string; before: Before; /** which answer they picked, for example "steps" */ pick?: string }
 export interface Tuning extends Dials {
   stage?: { id: ShakeStage; since: string }
+  /** the day they came to the level they are on, when that was in the app */
+  levelAt?: string
   /** kind of offer -> do not ask before this date */
   quiet: Record<string, string>
   /** oldest first */
@@ -96,6 +98,7 @@ export function cleanTuning(v: unknown): Tuning {
   const st = v.stage
   return {
     ...dialsOf(v), changes: changes.slice(-40), quiet: Object.fromEntries(Object.entries(isObj(v.quiet) ? v.quiet : {}).filter(([, d]) => day(d)).slice(0, 40)) as Record<string, string>,
+    ...(day(v.levelAt) ? { levelAt: v.levelAt as string } : {}),
     ...(isObj(st) && STAGES.includes(st.id as string) && day(st.since) ? { stage: { id: st.id as ShakeStage, since: st.since as string } } : {}),
   }
 }
