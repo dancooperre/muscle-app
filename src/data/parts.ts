@@ -49,6 +49,8 @@ export const PART_OF: Record<string, string> = {
   'crunch': 'upper abs',
   'reverse-crunch': 'lower abs',
   'bicycle-crunch': 'side abs',
+  'hollow-hold': 'deep core', 'hollow-rock': 'deep core', 'bird-dog': 'deep core', 'heel-tap': 'lower abs', 'flutter-kick': 'lower abs', 'leg-raise': 'lower abs',
+  'toe-touch-crunch': 'upper abs', 'curl-up': 'upper abs', 'x-up': 'side abs', 'side-crunch': 'side abs', 'windshield-wiper': 'side abs', superman: 'lower back', 'reverse-plank': 'lower back',
   'hanging-leg-raise': 'lower abs', 'dead-bug': 'deep core',
 }
 export const partOf = (e: Pick<Exercise, 'id' | 'primary' | 'custom'>): string | undefined => (e.custom ? undefined : PART_OF[e.id] ?? e.primary[0])

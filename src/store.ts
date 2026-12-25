@@ -25,6 +25,7 @@ import { ymd } from './lib/week'
 import { EMPTY_FOOD, type FoodState } from './lib/food'
 import type { Note } from './lib/feedback'
 import type { Path } from './lib/path'
+import { absLog, type AbsRun } from './lib/abs'
 import type { HealthCheck } from './lib/health'
 import type { Results } from './lib/results'
 import type { FullPlan } from './lib/fullplan'
@@ -123,6 +124,8 @@ interface State {
   setPath: (path: Path) => void
   /** the health check before the first workout. Never which answer they ticked. */
   health?: HealthCheck
+  /** the quick ab workout that is going */
+  abs?: AbsRun
   setHealth: (h: HealthCheck) => void
   /** they just turned 14 or 18: said once on the Plan tab */
   grown?: StepUp
@@ -145,6 +148,9 @@ interface State {
   setCustomPlan: (p: CustomPlan | undefined, own?: Exercise[]) => void
   setTimeOverride: (o: TimeOverride | undefined) => void
   setPrefs: (p: Partial<Prefs>) => void
+  setAbs: (r: AbsRun | undefined) => void
+  /** ends it, and logs it when they did at least a minute. Gives back the minutes. */
+  endAbs: (now: number) => number | undefined
   setAnswer: <K extends keyof Profile>(k: K, v: Profile[K]) => void
   /** save the detailed equipment list, and the short list the rest of the app reads */
   setGear: (g: Partial<Pick<Profile, 'gear' | 'trainAt' | 'vestKg' | 'ankleKg'>>) => void
@@ -212,6 +218,7 @@ const initial = {
   badgesSeen: undefined as string[] | undefined,
   grown: undefined as StepUp | undefined,
   health: undefined as HealthCheck | undefined,
+  abs: undefined as AbsRun | undefined,
   backupAt: undefined as string | undefined,
 }
 const put = (d: Daily, date: string, v: number | undefined): Daily => { const out = { ...d }; if (v === undefined) delete out[date]; else out[date] = v; return out }
@@ -245,6 +252,12 @@ export const useStore = create<State>()(
       setNotes: (f) => set((s) => ({ notes: f(s.notes) })),
       setPath: (path) => set({ path }),
       setHealth: (health) => set({ health }),
+      setAbs: (abs) => set({ abs }),
+      endAbs: (now) => {
+        let mins: number | undefined
+        set((s) => { const log = s.abs && absLog(s.abs, now); mins = log?.mins; return { abs: undefined, ...(log ? { logs: [...s.logs, { ...log, id: `${now.toString(36)}${Math.random().toString(36).slice(2, 6)}` }] } : {}) } })
+        return mins
+      },
       setBadgesSeen: (badgesSeen) => set({ badgesSeen }),
       clearGrown: () => set({ grown: undefined }),
       setWeight: (date, kg) => set((s) => (okDay(date) ? { weights: put(s.weights, date, kg) } : s)),

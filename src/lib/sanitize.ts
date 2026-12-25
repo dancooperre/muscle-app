@@ -16,6 +16,7 @@ import { isGearId } from './equipment'
 import { cleanChecks, cleanMeasures } from './daycheck'
 import { cleanFood } from './food'
 import { cleanPath } from './path'
+import { cleanAbs, cleanAbsPrefs } from './abs'
 import { cleanHealth } from './health'
 import { cleanDaily, cleanTuning } from './tuning'
 import { cleanAllergies } from './allergens'
@@ -186,7 +187,7 @@ export function sanitizeState(raw: unknown): Obj {
     if (!isObj(pr)) delete s.prefs
     else {
       const cols = strings(pr.cols)?.filter((c) => ['weight', 'rest', 'move', 'work', 'speed', 'tempo', 'effort', 'notes'].includes(c))
-      s.prefs = { voice: pr.voice !== false, beep: pr.beep !== false, startTime: typeof pr.startTime === 'string' && /^\d{1,2}:\d{2}$/.test(pr.startTime) ? pr.startTime : '18:00', cols: cols ?? ['weight', 'rest'], ...(typeof pr.startChoice === 'string' && pr.startChoice in START_LABEL ? { startChoice: pr.startChoice } : {}), ...(typeof pr.keepLight === 'boolean' ? { keepLight: pr.keepLight } : {}), ...(isSpot(pr.spot) ? { spot: pr.spot } : {}), ...(pr.rotate === false ? { rotate: false } : {}), ...(pr.dayCheck === false ? { dayCheck: false } : {}), ...(pr.streaks === false ? { streaks: false } : {}), ...(pr.streak === false ? { streak: false } : {}), ...(typeof pr.glance === 'boolean' ? { glance: pr.glance } : {}), ...(typeof pr.handsFree === 'boolean' ? { handsFree: pr.handsFree } : {}), ...(strings(pr.crew) ? { crew: strings(pr.crew)!.slice(0, 3) } : {}) }
+      s.prefs = { voice: pr.voice !== false, beep: pr.beep !== false, startTime: typeof pr.startTime === 'string' && /^\d{1,2}:\d{2}$/.test(pr.startTime) ? pr.startTime : '18:00', cols: cols ?? ['weight', 'rest'], ...(typeof pr.startChoice === 'string' && pr.startChoice in START_LABEL ? { startChoice: pr.startChoice } : {}), ...(typeof pr.keepLight === 'boolean' ? { keepLight: pr.keepLight } : {}), ...(isSpot(pr.spot) ? { spot: pr.spot } : {}), ...(pr.rotate === false ? { rotate: false } : {}), ...(pr.dayCheck === false ? { dayCheck: false } : {}), ...(pr.streaks === false ? { streaks: false } : {}), ...(pr.streak === false ? { streak: false } : {}), ...(typeof pr.glance === 'boolean' ? { glance: pr.glance } : {}), ...(cleanAbsPrefs(pr.abs) ? { abs: cleanAbsPrefs(pr.abs) } : {}), ...(typeof pr.handsFree === 'boolean' ? { handsFree: pr.handsFree } : {}), ...(strings(pr.crew) ? { crew: strings(pr.crew)!.slice(0, 3) } : {}) }
     }
   }
   // the person's own exercises, and the plan built from them
@@ -213,6 +214,7 @@ export function sanitizeState(raw: unknown): Obj {
   if ('typedMax' in raw) s.typedMax = cleanTyped(raw.typedMax)
   if ('checks' in raw) s.checks = cleanChecks(raw.checks)
   if ('measures' in raw) s.measures = cleanMeasures(raw.measures)
+  if ('abs' in raw) { const a = cleanAbs(raw.abs); if (a) s.abs = a; else delete s.abs }
   if ('health' in raw) { const h = cleanHealth(raw.health); if (h) s.health = h; else delete s.health }
   if ('path' in raw) s.path = cleanPath(raw.path)
   if ('tuning' in raw) s.tuning = cleanTuning(raw.tuning)

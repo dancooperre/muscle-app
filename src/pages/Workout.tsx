@@ -21,6 +21,7 @@ import { unratedTargets, withLiftLogs } from '../lib/fix'
 import { trainedDays } from '../lib/history'
 import { cardioGear, normalizeGear } from '../lib/equipment'
 import type { Equipment } from '../lib/types'
+import { AbsCard } from '../components/AbsButton'
 import HealthCheck, { HealthWait } from '../components/HealthCheck'
 import { mayStart } from '../lib/health'
 import InstallCard from '../components/InstallCard'
@@ -101,6 +102,7 @@ export default function Workout() {
       <Screen title="Workout" kicker={greet(p.name)}>
         <Card><p className="font-semibold">No lifting planned</p><p className="mt-1 text-sm text-muted">Your plan is sports only. Change it in Settings, then Your answers.</p>
           <LinkButton to="/answers" className="mt-3" block>Your answers</LinkButton></Card>
+        <AbsCard />
       </Screen>
     )
   }
@@ -122,6 +124,7 @@ export default function Workout() {
         {rest.date === todayStr ? <HolidayCard p={p} date={todayStr} /> : null}
         <SeasonCard />
         {strip(rest.date)}
+        {rest.date === todayStr && <AbsCard />}
         <Card>
           <p className="font-semibold">{cardio ? `${cardio.mins} min: ${cardio.options.join(', ')}` : 'No workout planned'}</p>
           <p className="mt-1 text-sm text-muted">{cardio ? cardio.how : 'Muscle grows while you recover. Hit your calories and protein.'}</p>
@@ -397,6 +400,7 @@ export default function Workout() {
           onAdd={(ids) => { updateSession(skey, (x) => { const l = layoutOf(x, lctx); return extend(x, l, addMoves(x, l, ids, moreCtx)) }); toast(ids.length === 1 ? 'Added 1 exercise.' : `Added ${ids.length} exercises.`) }} />
       )}
       {strip(date)}
+      {date === todayStr && !making && (!session || !!session.finishedAt) && <AbsCard />}
       {(extra || extras.length > 0) && <Segmented label="Workout of the day" value={String(no)} onChange={(v) => setNo(Number(v))} options={[
         ...(dayPlan.focus !== 'Rest' ? [{ v: '1', label: dayTitle(dayPlan) }] : []), ...[...new Set([...extras.map((x) => x.no), ...(extra ? [no] : [])])].sort().map((n) => ({ v: String(n), label: nameNo(n) }))]} />}
       {more && more.planned.length > 0 && <Card><h2 className="font-bold">{more.muscles.join(', ')}</h2><p className="mt-1 text-sm text-muted">{more.why} Change anything you like below.</p></Card>}

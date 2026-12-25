@@ -296,6 +296,12 @@ const VIDEOS: Record<string, [videoId: string, channel: string, start?: number, 
   'concentration-curl': ['wywzLBp2dP0', 'IronmasterPro'],
   'russian-twist': ['URfXGL7zJS4', 'Hydrow'],
   'ab-wheel-rollout': ['SBO5aFR09D4', 'PureGym'],
+  'hollow-hold': ['EsnM8eBtazU', 'OPEX Fitness'],
+  'flutter-kick': ['5V4CETRga4E', 'OPEX Fitness'],
+  'v-up': ['4X3xVPrSNNg', 'OPEX Fitness'],
+  'knee-plank': ['2gFndzMMQpw', 'OPEX Fitness'],
+  'reverse-plank': ['_oFQ3G5iwtc', 'OPEX Fitness'],
+  superman: ['W8vlZfmxOpM', 'OPEX Fitness'],
 }
 
 /** Cardio blocks and warm-ups, by the name shown to the person. */

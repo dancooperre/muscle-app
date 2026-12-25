@@ -2,6 +2,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { CLIPS, cardioClip, demoFor, embedUrl, videoFor } from './demos'
+import { ABS_MOVES } from './abs'
 import { CARDIO_MOVES, findCardio } from './cardio'
 import { EXERCISES } from './exercises'
 import { COOL_CARDIO, EASY_CARDIO } from './warmups'
@@ -17,8 +18,8 @@ describe('exercise demos', () => {
       for (const c of e.cues!) expect(c.length, `${e.id}: ${c}`).toBeLessThanOrEqual(80)
     }
   })
-  it('has only kettlebell moves without a clip or a video', () => {
-    expect(EXERCISES.filter((e) => e.demo!.type === 'search').every((e) => e.equipment === 'kettlebells')).toBe(true)
+  it('has only kettlebell and new ab moves without a clip or a video', () => {
+    expect(EXERCISES.filter((e) => e.demo!.type === 'search').every((e) => e.equipment === 'kettlebells' || Object.hasOwn(ABS_MOVES, e.id))).toBe(true)
   })
   it('uses real looking video ids, each with its channel', () => {
     const all = EXERCISES.flatMap((e) => videoFor(e.id) ?? [])

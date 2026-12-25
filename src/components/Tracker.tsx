@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { eaten } from '../lib/food'
+import { AbsButton } from './AbsButton'
 import type { Profile } from '../lib/types'
 import { weekCount } from '../lib/history'
 import { shortDate } from '../lib/timeset'
@@ -63,6 +64,7 @@ export default function Tracker({ p, days }: { p: Profile; days: DayPlan[] }) {
       <div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] gap-2" data-help="quick">
         <MaxButton block /><LinkButton to="/exercises" size="sm" icon="play" block>Watch how</LinkButton>
         <LinkButton to="/mine" size="sm" icon="edit" block>My plan</LinkButton><LinkButton to="/workout" size="sm" icon="workout" block>Workout</LinkButton>
+        <AbsButton size="sm" />
         <LinkButton to="/scan" size="sm" icon="barcode" block>Scan a food</LinkButton>
       </div>
       {due && (

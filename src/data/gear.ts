@@ -127,6 +127,7 @@ export const EXERCISE_NEEDS: Record<string, Need[]> = {
   'reverse-crunch': [],
   'bicycle-crunch': [],
   'mountain-climber': [],
+  'high-plank': [], 'knee-plank': [], 'hollow-hold': [], 'hollow-rock': [], 'bird-dog': [], 'heel-tap': [], 'flutter-kick': [], 'leg-raise': [], 'single-leg-v-up': [], 'v-up': [], 'plank-shoulder-tap': [], 'plank-jack': [], 'plank-leg-lift': [], 'dolphin-push-up': [], 'superman': [], 'curl-up': [], 'toe-touch-crunch': [], 'windshield-wiper': [], 'knee-in-crunch': [], 'x-up': [], 'side-crunch': [], 'reverse-plank': [], 'lean-back-hold': [], 'knee-press-hold': [],
   'sissy-squat': [],
   'sled-push': ['sled'],
   'band-squat': ['bands'], 'band-good-morning': ['bands'], 'band-chest-press': ['bands'], 'band-row': ['bands'], 'band-pulldown': ['bands'],
