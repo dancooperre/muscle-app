@@ -928,6 +928,15 @@ test('one tap on a meal makes the streak a day longer', async ({ page }) => {
   await expect(page.getByText('4-day streak')).toBeVisible()
   await fits(page)
 })
+test('a weigh-in makes the streak a day longer', async ({ page }) => {
+  await open(page, '/plan', ate(3))
+  await expect(page.getByText('3-day streak')).toBeVisible()
+  await page.getByRole('button', { name: /^Weigh in/ }).first().click()
+  const box = page.locator('#weigh-any')
+  await box.fill('176'); await box.press('Enter')
+  await expect(page.getByText('4-day streak')).toBeVisible()
+  expect(Object.keys((await saved(page)).weighOn)).toHaveLength(1)
+})
 test('the installed app offers the home screen once, and the page explains it', async ({ page }) => {
   await page.addInitScript(() => { const real = window.matchMedia.bind(window); window.matchMedia = (q) => (q.includes('standalone') ? { ...real('all'), matches: true, addEventListener() {}, removeEventListener() {} } as unknown as MediaQueryList : real(q)) })
   await open(page, '/plan', ate(3))

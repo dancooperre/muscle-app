@@ -4,6 +4,7 @@
  */
 export interface Update { n: number; name: string; /** YYYY-MM-DD */ date: string; lines: string[] }
 export const UPDATES: Update[] = [
+  { n: 117, name: 'Weigh-Ins Count', date: '2026-12-25', lines: ['A weigh-in now adds the day to your streak, just like a meal or a workout.', 'Weigh-ins you already saved count too, so your number may go up.'] },
   { n: 116, name: 'Ready-Made Shakes', date: '2026-12-25', lines: ['Drank a store-bought shake? Tap "Log already made shake" on Eat and scan any brand.', 'It counts as your shake today. Next time it is one tap, with no scan.', 'Not found? Take a picture of the nutrition facts, and it is saved for good.'] },
   { n: 115, name: 'Dessert Pictures', date: '2026-12-25', lines: ['All 40 desserts now have a picture. Find them under Eat, Snacks and desserts.', 'Three meals and one shake have a nicer picture too.'] },
   { n: 114, name: 'Vest Running', date: '2026-12-25', lines: ['Adults with a weighted vest can turn on easy runs with it, step by step.', 'It tells you how heavy, how long and which day. Never on race day.'] },

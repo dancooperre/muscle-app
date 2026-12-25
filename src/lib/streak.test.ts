@@ -51,6 +51,14 @@ describe('the streak', () => {
   it('nothing before the day they set up the app counts', () => {
     expect(streakOf(src([D(0), D(1), D(2), D(3)], { planner: { since: D(2) } }), D(3))).toMatchObject({ now: 2, best: 2 })
   })
+  it('a weigh-in counts for the day it was typed, and the weight from the first questions does not', () => {
+    const planner = { since: D(0) }, w = { [D(0)]: 80, [D(1)]: 80 }
+    expect(streakOf(src([], { planner, weights: { [D(0)]: 80 } }), D(0)).now).toBe(0)
+    expect(streakOf(src([], { planner, weights: w }), D(1))).toMatchObject({ now: 1, today: true }) // saved before we knew when
+    expect(streakOf(src([], { planner, weights: w, weighOn: { [D(0)]: D(0), [D(1)]: D(1) } }), D(1)).now).toBe(2)
+    expect(streakOf(src([], { planner, weights: { ...w, [D(2)]: 80 }, weighOn: { [D(0)]: D(3), [D(1)]: D(3), [D(2)]: D(3) } }), D(3)).now).toBe(1)
+    expect(streakOf(src([D(1)], { planner, weights: w }), D(1)).now).toBe(1)
+  })
   it('never blames anyone', () => {
     for (const s of [{ now: 0, best: 9 }, { now: 0, best: 0 }, { now: 4, best: 9, last: true }, { now: 1, best: 9, today: true }, { now: 4, best: 4 }]) expect(streakText({ today: false, last: false, ...s })).not.toMatch(/lost|broke|fail|miss|shame/i)
   })

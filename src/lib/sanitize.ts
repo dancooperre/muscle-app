@@ -212,6 +212,7 @@ export function sanitizeState(raw: unknown): Obj {
   s.setsPref = plain(raw.setsPref, (v) => Number.isInteger(v) && (v as number) >= 1 && (v as number) <= 20)
   if ('strength' in raw) { if (isObj(raw.strength)) s.strength = ymd(raw.strength.since) ? { since: raw.strength.since } : {}; else delete s.strength }
   if ('weights' in raw) s.weights = cleanDaily(raw.weights, 20, 400)
+  if ('weights' in raw) s.weighOn = Object.fromEntries(Object.entries(plain(raw.weighOn, ymd)).filter(([d]) => ymd(d)))
   if ('waists' in raw) s.waists = cleanDaily(raw.waists, 30, 250)
   if ('look' in raw) s.look = cleanLook(raw.look)
   if ('form' in raw) s.form = cleanForm(raw.form)

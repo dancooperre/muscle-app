@@ -4,16 +4,17 @@ import { entries, type Entry } from './history'
 import type { DayCheck } from './daycheck'
 import type { FoodState } from './food'
 import type { SessionLog } from './session'
+import type { Daily } from './trend'
 import { addDays, parseYmd, ymd, type ActivityLog } from './week'
 
 /**
- * Days they really used the app: the day they entered a workout, a meal, a shake or the daily check. Something filled in
+ * Days they really used the app: the day they entered a workout, a meal, a shake, a weigh-in or the daily check. Something filled in
  * later for an earlier day counts for the day they typed it, and nothing before their first day counts. Rest days never break it, so it never asks anyone
- * to train on a rest day, and a second workout on one day adds nothing. Weigh-ins do not count, on purpose.
+ * to train on a rest day, and a second workout on one day adds nothing. The weight from the first questions is not a weigh-in.
  */
 /** This many days in a row with nothing at all, and it starts over. The longest gap in our plans is 3 rest days. */
 export const QUIET = 4
-export interface StreakSource { sessions: Record<string, SessionLog>; logs: readonly ActivityLog[]; food: Pick<FoodState, 'days'>; checks: Record<string, DayCheck>; planner: { holidays?: HolidayPrefs; /** the day they set up the app */ since?: string } }
+export interface StreakSource { sessions: Record<string, SessionLog>; logs: readonly ActivityLog[]; food: Pick<FoodState, 'days'>; checks: Record<string, DayCheck>; weights?: Daily; /** the day each weigh-in was typed in */ weighOn?: Record<string, string>; planner: { holidays?: HolidayPrefs; /** the day they set up the app */ since?: string } }
 export interface Streak { /** days they showed up without a long gap */ now: number; best: number; /** today is in it */ today: boolean; /** tomorrow is too late */ last: boolean }
 
 const next = (date: string, n = 1) => ymd(addDays(parseYmd(date), n))
@@ -29,7 +30,9 @@ export function activeDays(s: StreakSource): Set<string> {
   for (const l of s.logs) if (isAbs(l)) out.add(typedOn({ key: '', date: l.date, no: 0, log: l, counts: false }))
   for (const [d, x] of Object.entries(s.food.days)) for (const e of [...Object.values(x.meals), ...x.log]) out.add(dayAt(e.at, d))
   for (const [d, c] of Object.entries(s.checks)) { const on = checkedOn(d, c); if (on) out.add(on) }
-  const since = s.planner.since
+  // weigh-ins from before `weighOn` keep the day they are for, but the weight from the first questions never counts
+  const since = s.planner.since, weighed = Object.keys(s.weights ?? {}).sort(), setup = since ?? weighed[0]
+  for (const d of weighed) { const on = s.weighOn?.[d] ?? (d === setup ? undefined : d); if (on) out.add(on) }
   return since ? new Set([...out].filter((d) => d >= since)) : out
 }
 /** Days between two dates that had nothing on them. Holidays they have off are not counted. Stops at the limit. */

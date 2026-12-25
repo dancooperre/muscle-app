@@ -84,6 +84,8 @@ export interface State {
   setFood: (f: (x: FoodState) => FoodState) => void
   /** body weight in kg and waist in cm, one a day */
   weights: Daily
+  /** the day each weigh-in was typed in, for the streak */
+  weighOn: Record<string, string>
   waists: Daily
   /** colours, letters, size and the order of the Plan tab */
   look: Look
@@ -207,6 +209,7 @@ const initial = {
   strength: undefined as StrengthState | undefined,
   food: EMPTY_FOOD,
   weights: {} as Daily,
+  weighOn: {} as Record<string, string>,
   waists: {} as Daily,
   results: {} as Results,
   fullPlan: undefined as FullPlan | undefined,
@@ -242,6 +245,13 @@ function changed(s: State, p: Partial<Profile>): Partial<State> {
   return { profile, tuning, ...prefs, ...ripple({ ...s, tuning }, s.profile, profile, today) }
 }
 
+/** Saves a weigh-in, and the day it was typed in. Fixing an older one does not make it a new one. */
+function weighed(s: State, date: string, kg: number | undefined): Pick<State, 'weights' | 'weighOn'> {
+  const today = ymd(new Date()), on = s.weighOn[date] ?? (s.weights[date] === undefined || date === today ? today : undefined), weighOn = { ...s.weighOn }
+  if (kg === undefined || !on) delete weighOn[date]; else weighOn[date] = on
+  return { weights: put(s.weights, date, kg), weighOn }
+}
+
 // zustand persist writes to localStorage synchronously on every state change.
 export const useStore = create<State>()(
   persist(
@@ -250,7 +260,7 @@ export const useStore = create<State>()(
       setAnswer: (k, v) => set((s) => {
         const next = changed(s, { [k]: v })
         // a new weight typed in the answers is a weigh-in too
-        return k === 'weightKg' && s.done && typeof v === 'number' && v >= 20 && v <= 400 ? { ...next, weights: { ...s.weights, [ymd(new Date())]: v } } : next
+        return k === 'weightKg' && s.done && typeof v === 'number' && v >= 20 && v <= 400 ? { ...next, ...weighed(s, ymd(new Date()), v) } : next
       }),
       setBirth: (birth) => set((s) => changed(s, atAge({ ...s.profile, birth }, ymd(new Date())))),
       refreshAge: () => set((s) => {
@@ -269,7 +279,7 @@ export const useStore = create<State>()(
       },
       setBadgesSeen: (badgesSeen) => set({ badgesSeen }),
       clearGrown: () => set({ grown: undefined }),
-      setWeight: (date, kg) => set((s) => (okDay(date) ? { weights: put(s.weights, date, kg) } : s)),
+      setWeight: (date, kg) => set((s) => (okDay(date) ? weighed(s, date, kg) : s)),
       setWaist: (date, cm) => set((s) => (okDay(date) ? { waists: put(s.waists, date, cm) } : s)),
       setResults: (f) => set((s) => ({ results: f(s.results) })),
       setFullPlan: (fullPlan) => set({ fullPlan }),
