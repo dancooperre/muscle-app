@@ -10,7 +10,7 @@ import { refreshLinks } from './LinkSync'
 import { Button, Card, Field, inputCls } from './ui'
 
 const STEPS: ['google' | 'apple' | 'outlook', string[]][] = [
-  ['google', ['On a computer, open calendar.google.com.', 'Tap the gear, then Settings. On the left, pick your calendar.', 'Under Integrate calendar, copy "Secret address in iCal format".', 'Send it to yourself, and paste it here.']],
+  ['google', ['On a computer, open calendar.google.com.', 'Tap the gear, then Settings. On the left, pick your calendar.', 'Under Integrate calendar, copy "Secret address in iCal format".', 'Email it to yourself, and paste it here.', 'Each calendar has its own link. For one that someone shares with you, only they can copy it.']],
   ['apple', ['On your iPhone, open Calendar and tap Calendars at the bottom.', 'Tap the i next to an iCloud calendar and turn on Public Calendar.', 'Tap Share Link, Copy, and paste it here.', 'Good to know: anyone who has that link can see that calendar. Do this for each calendar you want.']],
   ['outlook', ['On a computer, open Outlook on the web, Settings, Calendar, Shared calendars.', 'Under Publish a calendar, pick yours and "Can view all details", then Publish.', 'Copy the ICS link, send it to yourself, and paste it here.']],
 ]
