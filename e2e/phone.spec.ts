@@ -959,6 +959,21 @@ test('the calendar: an imported file, a typed event, holidays and the plan toget
   await expect(page.getByText('Choir practice')).toBeVisible()
 })
 
+test('a game in the calendar: is it yours, move the workout, food on the day', async ({ page }) => {
+  const mine = [{ id: 'a', title: 'Hadley soccer game', date: '2026-11-03', start: '17:00' }, { id: 'b', title: 'Football game', date: '2026-11-06', start: '19:00' }]
+  await open(page, '/plan', { programStart: '2026-10-26', profile: { ...person, age: 16, daysPerWeek: 3, level: 'beginner' }, planner: { mine } }, new Date('2026-11-02T09:00:00'))
+  await expect(page.getByText('Are you playing in “Hadley soccer game”?')).toBeVisible()
+  await page.getByRole('button', { name: 'No', exact: true }).click()
+  await page.getByRole('button', { name: 'Yes, I play' }).click()
+  await expect(page.getByText('Go in with fresh legs?')).toBeVisible()
+  await fits(page)
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT })
+  expect((await saved(page)).moves).toEqual({}) // nothing moves before the yes
+  await page.getByRole('button', { name: 'Yes, move it' }).click()
+  await expect(page.getByText('Go in with fresh legs?')).toHaveCount(0)
+  expect(Object.keys((await saved(page)).moves)).toContain('2026-11-06')
+})
+
 test.describe('with a pretend calendar server', () => {
 test.use({ serviceWorkers: 'block' })
 // Dan, December 24, 2026: calendars are for everyone from 14, not only adults

@@ -37,6 +37,7 @@ import { sportText } from '../lib/sportplan'
 import { trainedDays } from '../lib/history'
 import Tracker from '../components/Tracker'
 import DayLine from '../components/DayLine'
+import GameCard from '../components/GameCard'
 import CatchUp from '../components/CatchUp'
 import TodayList from '../components/TodayList'
 import WorkoutTime from '../components/WorkoutTime'
@@ -287,6 +288,7 @@ export default function Plan() {
       {/* what they put first comes first, then anything that needs an answer */}
       {part(first)}
       <ReminderBanner p={p} />
+      {which === 'this' && <GameCard p={p} today={todayKey} />}
       {which === 'this' && <CatchUp p={p} today={todayKey} />}
       {which === 'this' && <TonightCard p={p} />}
       <BirthdayCard />
