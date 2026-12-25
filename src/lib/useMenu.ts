@@ -19,7 +19,7 @@ export function planDays(s: State, p: Profile, dates: string[]): PlanDay[] {
     weeks.set(key, w)
     const day = w.days[weekdayIndex(parseYmd(date))], extra = isMinor(p) ? 0 : extraFor(s.food, date)
     const shake = personalise(shakeById(recommend(p, w.week, s.tuning.stage?.id).id)!.amounts, p).amounts
-    return { date, focus: day.focus, slots: mealsFor({ kcal: day.kcal + extra, protein: day.protein }, totals(shake), p.meals) }
+    return { date, focus: day.focus, slots: mealsFor({ kcal: day.kcal + extra, protein: day.protein }, totals(shake), p.meals), shake }
   })
 }
 /** Everything a screen needs to show and change the meal plan. `save` keeps the shopping list right too. */

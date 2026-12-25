@@ -41,12 +41,12 @@ function All({ p }: { p: Profile }) {
   const [open, setOpen] = useState<Food>(), [scan, setScan] = useState(false)
   const [ask, setAsk] = useState<{ id: string; grams: number }>(), [other, setElse] = useState(false) // which one asks how much
   const { added, bump } = useAdded()
-  const { likes, hidden, ideas } = food
+  const { likes, hidden, ideas, prices, money } = food
   const [first] = useState(likes) // a new star does not shuffle the cards while they look
   const [need] = useState(eat.target.protein - eat.had.protein) // and neither does adding a snack
   const find = q.trim()
 
-  const all = useMemo(() => (lib ? pickMeals(lib.meals, p, { likes: first, hidden, ideas }, find ? { q: find } : {}).filter((m) => ['snack', 'dessert'].includes(sizeOf(m))) : []), [lib, p, first, hidden, ideas, find])
+  const all = useMemo(() => (lib ? pickMeals(lib.meals, p, { likes: first, hidden, ideas, prices, money }, find ? { q: find } : {}).filter((m) => ['snack', 'dessert'].includes(sizeOf(m))) : []), [lib, p, first, hidden, ideas, prices, money, find])
   const recipes = kind === 'all' ? all : all.filter((m) => sizeOf(m) === kind)
   const good = useMemo(() => goodBites(all, kind, p, need, new Date().getDate(), hide), [all, kind, p, need, hide])
   const okay = (f: Food) => suits(f, p) && !(minor && teenLook(f, p).stop)

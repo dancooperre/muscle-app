@@ -7,6 +7,8 @@ import { addDays, parseYmd, weekKey, weekdayIndex, ymd } from './week'
 import { logMeal, mealId, newId, type FoodState, type Meal as Slot, type ShopItem } from './food'
 import { match, mealFor, toShop, type Effort } from './library'
 import { isMinor } from './shakes'
+import type { Amounts } from '../data/shakes'
+import { cheapPoints, mealPrice, shakePrice, thrift } from './prices'
 import type { Profile } from './types'
 
 /**
@@ -52,8 +54,8 @@ export function tastesIn(m: Pick<Meal, 'items' | 'lines' | 'name'>): string[] {
 export const tasteFits = (m: Pick<Meal, 'items' | 'lines' | 'name'>, p: Eater): boolean => p.tastes !== 'some' || tastesIn(m).every((x) => p.foodsLiked?.includes(x))
 
 // ---- choosing ------------------------------------------------------------------------------------------------
-export interface PlanDay { date: string; focus: DayPlan['focus']; slots: Slot[] }
-export interface Choose { days: PlanDay[]; menu: Menu; meals: readonly Meal[]; p: Profile; food: Pick<FoodState, 'likes' | 'hidden' | 'ideas'>; /** another number gives another week */ seed?: number }
+export interface PlanDay { date: string; focus: DayPlan['focus']; slots: Slot[]; /** the shake of that day, for the price */ shake?: Amounts }
+export interface Choose { days: PlanDay[]; menu: Menu; meals: readonly Meal[]; p: Profile; food: Pick<FoodState, 'likes' | 'hidden' | 'ideas' | 'prices' | 'limit' | 'money'>; /** another number gives another week */ seed?: number }
 const CARBS = /\b(?:rice|pasta|spaghetti|noodles|orzo|potato(?:es)?|bread|buns?|pita|naan|tortillas?|oats|quinoa|couscous|bulgur|polenta|plantains?|beans)\b/i
 export const hasCarbs = (m: Pick<Meal, 'items' | 'lines'>): boolean => (m.items?.map((i) => i[0]) ?? m.lines ?? []).some((x) => CARBS.test(x) && !/green beans|rice vinegar/i.test(x))
 /** Legs and full body are the big muscles: those days use the most energy. */
@@ -72,12 +74,13 @@ export function rankFor(c: Choose, pool: readonly Meal[], day: PlanDay, slot: Sl
   const k = kindOf(slot.name), mode = modeOf(c.p.goal), minor = isMinor(c.p), all = Object.values(around).flatMap((d) => Object.values(d)), here = Object.values(around[day.date] ?? {}).map((x) => x.id)
   const before = around[ymd(addDays(parseYmd(day.date), -1))] ?? {}, lately = new Set(Object.values(before).map((x) => c.meals.find((m) => m.id === x.id)?.cuisine).filter(Boolean))
   const sweets = all.filter((x) => c.meals.find((m) => m.id === x.id)?.dessert).length, cuisines = new Set(c.meals.filter((m) => c.food.likes.includes(m.id)).map((m) => m.cuisine).filter(Boolean))
+  const cheap = thrift(c.p, c.food)
   // food they already buy this week: a shorter list, and less goes to waste
   const bought = new Set(all.flatMap((x) => fresh(c.meals.find((m) => m.id === x.id))))
   return pool.filter((m) => !here.includes(m.id)).map((m) => {
     const liked = c.food.likes.includes(m.id), times = all.filter((x) => x.id === m.id && !x.left).length, n = portionFor(m, slot, c.p)
     let s = (liked ? 5 : 0) + (cuisines.has(m.cuisine) ? 1 : 0) + Math.min(3, c.food.ideas.reduce((a, x) => Math.max(a, match(m, x.text)), 0)) + (m.fits?.includes(mode) ? 1.5 : 0) + (m.pic ? 0.5 : 0)
-    s += c.p.budget === 'low' ? Math.max(0, 3.5 - m.cost) * 1.2 : 0
+    s += cheapPoints(mealPrice(m, c.food.prices), cheap)
     s -= times * (k === 'main' ? 9 : 3) * (liked ? 0.6 : 1)
     s += 3 * Math.min(1.1, slot.protein ? (m.protein * n) / slot.protein : 1)
     if (!minor) s -= (5 * Math.abs(n * m.kcal - slot.kcal)) / Math.max(200, slot.kcal)
@@ -166,6 +169,57 @@ export function fixMenu(c: Choose): { menu: Menu; changed: number } {
   return changed ? { changed, menu: tidy(fillMenu({ ...c, days: touched, menu: tidy({ ...c.menu, days }) })) } : { menu: c.menu, changed: 0 }
 }
 
+// ---- what it costs --------------------------------------------------------------------------------------------
+export interface WeekCost { meals: number; shake: number; total: number; /** the part of the weekly limit for these days */ limit?: number; over: number }
+/** Dollars for what they eat on these days, leftovers too, with the shake of each day. An estimate. */
+export function weekCost(c: Choose, menu = c.menu): WeekCost {
+  const byId = new Map(c.meals.map((m) => [m.id, m]))
+  let meals = 0, shake = 0
+  for (const d of c.days) {
+    for (const x of Object.values(menu.days[d.date] ?? {})) { const raw = byId.get(x.id); if (raw) meals += x.n * (mealPrice(asEaten(raw, c.p), c.food.prices) ?? 0) }
+    if (d.shake) shake += shakePrice(d.shake, c.food.prices)
+  }
+  const total = meals + shake, limit = c.food.limit ? (c.food.limit * c.days.length) / 7 : undefined
+  return { meals, shake, total, limit, over: limit === undefined ? 0 : Math.max(0, total - limit) }
+}
+const asEaten = (m: Meal, p: Profile): Meal => mealFor(m, p) ?? m
+export interface Cheaper { date: string; slot: Slot; from: MenuPick; to: Meal; n: number; saves: number }
+/** A cheaper meal for one place that still fits the day, the time and what they can have, and is not in this week yet. */
+function cheaperFor(c: Choose, pool: readonly Meal[], menu: Menu, day: PlanDay, slot: Slot, wide: boolean): Cheaper | undefined {
+  const now = menu.days[day.date]?.[slot.id], raw = now && c.meals.find((m) => m.id === now.id)
+  if (!now || !raw || now.left) return undefined
+  const all = Object.values(menu.days).flatMap((d) => Object.values(d)), most = kindOf(slot.name) === 'main' ? 0 : 2, pays = now.n * (mealPrice(asEaten(raw, c.p), c.food.prices) ?? 0)
+  const list = choicesFor({ ...c, menu }, pool, day, slot, menu.days).slice(0, wide ? 60 : 15).flatMap((m, rank) => {
+    const n = portionFor(m, slot, c.p), saves = pays - n * (mealPrice(m, c.food.prices) ?? Infinity)
+    return saves >= 0.4 && all.filter((x) => x.id === m.id).length <= most && (wide || m.protein * n >= Math.min(slot.protein, now.protein * now.n) * 0.7) ? [{ m, n, saves, s: saves - rank * (wide ? 0.02 : 0.08) }] : []
+  }).sort((a, b) => b.s - a.s)
+  return list[0] && { date: day.date, slot, from: now, to: list[0].m, n: list[0].n, saves: list[0].saves }
+}
+const DAY_NAME = new Intl.DateTimeFormat('en-US', { weekday: 'long' })
+export const whenText = (w: Cheaper): string => `${DAY_NAME.format(parseYmd(w.date))}, ${w.slot.name.toLowerCase()}`
+const byPrice = (c: Choose, menu: Menu) => c.days.flatMap((day) => day.slots.flatMap((slot) => {
+  const x = menu.days[day.date]?.[slot.id], raw = x && !x.left && c.meals.find((m) => m.id === x.id)
+  return x && raw ? [{ day, slot, x, usd: x.n * (mealPrice(asEaten(raw, c.p), c.food.prices) ?? 0) }] : []
+})).sort((a, b) => b.usd - a.usd)
+export const swapIn = (menu: Menu, w: Cheaper, mine = false): Menu => setPick(menu, w.date, w.slot.id, pickOf(w.to, w.n, mine ? { mine: true } : {}), w.to.serves)
+/** Cheaper meals in place of the dearest ones until the week is under their limit. What they picked themselves stays, and so does how much they eat. */
+export function fitLimit(c: Choose, start: Menu): Menu {
+  const pool = menuPool(c.meals, c.p, c.food.hidden)
+  let menu = start
+  for (const wide of [false, true]) for (const { day, slot, x } of byPrice(c, menu)) {
+    if (!weekCost(c, menu).over) return menu
+    const w = x.mine ? undefined : cheaperFor(c, pool, menu, day, slot, wide)
+    if (w) menu = swapIn(menu, w)
+  }
+  return menu
+}
+/** When they are over: what to swap, the biggest savings first, also for meals they picked. */
+export function swapIdeas(c: Choose, most = 3): Cheaper[] {
+  if (!weekCost(c).over) return []
+  const pool = menuPool(c.meals, c.p, c.food.hidden), used = new Set<string>()
+  return byPrice(c, c.menu).slice(0, 10).flatMap(({ day, slot }) => cheaperFor(c, pool, c.menu, day, slot, false) ?? cheaperFor(c, pool, c.menu, day, slot, true) ?? []).sort((a, b) => b.saves - a.saves).filter((w) => !used.has(w.to.id) && used.add(w.to.id)).slice(0, most)
+}
+
 // ---- eating it -----------------------------------------------------------------------------------------------
 /** Tick a planned meal: it takes the place of our estimate for that meal. Under 18 the estimate stays, and only the name is new. */
 export function eatPick(f: FoodState, date: string, slot: Slot, x: MenuPick, p: Pick<Profile, 'age'>, at: number, plants?: { fiber: number; produce: number }): FoodState {
@@ -180,7 +234,7 @@ export const toCook = (m: Menu, date: string, x: MenuPick): number => x.left ? 0
 /** Things most kitchens have. They come last on the list, so people look before they buy. */
 export const AT_HOME = /^(?:salt|black pepper|ground |dried |garlic powder|onion powder|smoked paprika|paprika|chili powder|curry powder|garam masala|italian seasoning|bay leaves|baking |cornstarch|vanilla|.*seasoning|.*\boil$|.*vinegar$|cayenne|crushed red pepper|mustard seeds|sesame seeds|garlic$|butter$|.*mayonnaise|.*mustard|fish sauce|sriracha|.*masala|.*spice$|za'atar|saffron|kashmiri|sumac|.*soy sauce|.*tamari|hot sauce|ketchup|brown sugar|honey|maple syrup|all-purpose flour)/i
 /** Grams of one egg, lime or onion, for things people buy by the piece. */
-function pieceGrams(meals: readonly Meal[]): Map<string, number> {
+export function pieceGrams(meals: readonly Meal[]): Map<string, number> {
   const g = new Map<string, number>()
   for (const m of meals) for (const [what, qty, unit, grams] of m.items ?? []) if (unit === 'each' && grams / qty >= 1) { const k = what.replace(/,.*$/, '').toLowerCase(); g.set(k, Math.max(g.get(k) ?? 0, grams / qty)) }
   return g

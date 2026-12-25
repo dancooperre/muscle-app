@@ -19,6 +19,7 @@ import { toast } from '../lib/toast'
 import { useWeekSync } from '../lib/useWeekSync'
 import YearlyCheck from '../components/YearlyCheck'
 import { DoubleOffer } from '../components/AnotherWorkout'
+import MoneyCheck from '../components/MoneyCheck'
 import WeekTimes from '../components/WeekTimes'
 import WeightCheck from '../components/WeightCheck'
 import { TimeBanner } from '../components/TimeBanner'
@@ -92,6 +93,7 @@ export default function Checkin() {
       {!thisWeek && <YearlyCheck />}
       {!thisWeek && <WeightCheck p={p} />}
 
+      {!thisWeek && <MoneyCheck p={p} />}
       {!thisWeek && <DoubleOffer p={p} />}
       <TimeBanner compact />
       <RestDaysPicker input={input} pick={pick} onPick={setPick} usual={usual} from={from} current={current} parties={parties}

@@ -12,6 +12,7 @@ import { cleanUserFood } from './foods'
 import type { Idea } from './library'
 import { cleanRecipe, type Recipe } from './recipe'
 import { cleanMenu, type Menu } from './menu'
+import { cleanMoney, type Money, type OwnPrices } from './prices'
 
 /** What someone ate on one day. Ticking meals is the default, logging is optional. */
 export interface Eaten { kcal: number; protein: number; fiber?: number; /** servings of fruit and vegetables */ produce?: number; /** when a meal was ticked */ at?: number; /** what it was, when they logged the meal instead of ticking it */ what?: string }
@@ -48,6 +49,12 @@ export interface FoodState {
   planned: Record<string, FoodEntry[]>
   /** the meal plan of the week */
   menu?: Menu
+  /** what their own store asks, by ingredient */
+  prices?: OwnPrices
+  /** dollars a week they want to spend on food */
+  limit?: number
+  /** how money for food is this month */
+  money?: Money
   /** the foods being compared */
   compare: string[]
   /** when a note was answered or closed, so it is not asked again too soon */
@@ -234,7 +241,7 @@ export function cleanFood(v: unknown): FoodState {
     mine, exact, products: rows(v.products, 400, cleanUserFood), recipes: rows(v.recipes, 200, cleanRecipe), measures: map(v.measures, (x) => MEASURES.find((m) => m === x)), usual: map(v.usual, (x) => n(x, 10000) || undefined), seen: map(v.seen, day),
     planned: map(v.planned, (x, k) => { const l = day(k) ? rows(x, 50, cleanEntry) : []; return l.length ? l : undefined }), compare: Array.isArray(v.compare) ? v.compare.filter((x): x is string => typeof x === 'string').slice(0, 3) : [],
     ...(day(v.easyUntil) ? { easyUntil: v.easyUntil as string } : {}), ...(from && exDays && exKcal ? { extra: { from, days: exDays, kcal: exKcal } } : {}), ...(v.tipsOff === true ? { tipsOff: true } : {}),
-    ...(menu ? { menu } : {}),
+    ...(menu ? { menu } : {}), ...cleanMoney(v),
     days, ...(v.hideNumbers === true ? { hideNumbers: true } : {}), ...(sh && Object.keys(sh.amounts).length ? { shake: sh } : {}),
     ...(text(v.main, 40) ? { main: text(v.main, 40)! } : {}),
     favs: rows(v.favs, 50, (x) => { const id = text(x.id, 40), name = text(x.name, 40), amounts = cleanAmounts(x.amounts), last = Array.isArray(x.last) ? x.last.map(cleanAmounts).filter((y) => Object.keys(y).length).slice(0, TIMES) : []; return id && name && Object.keys(amounts).length ? { id, name, amounts, ...(last.length ? { last } : {}) } : undefined }),

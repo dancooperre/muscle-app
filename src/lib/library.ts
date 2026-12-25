@@ -6,6 +6,8 @@ import { matchFood } from './recipe'
 import { stemWord, words } from './foods'
 import { qtyText } from './plain'
 import { dislikesAny, isMinor } from './shakes'
+import { cheapPoints, mealPrice, thrift } from './prices'
+import type { FoodState } from './food'
 import type { Profile, Units } from './types'
 import { fmtAmount } from './units'
 
@@ -137,10 +139,10 @@ export function ideaHelp(text: string): string {
 
 // ---- the list ------------------------------------------------------------------------------------------------
 export interface Filter { q?: string; effort?: Effort; size?: Size; liked?: boolean }
-export interface Taste { likes: readonly string[]; hidden: readonly string[]; ideas: readonly Idea[] }
+export interface Taste extends Partial<Pick<FoodState, 'prices' | 'money'>> { likes: readonly string[]; hidden: readonly string[]; ideas: readonly Idea[] }
 /** What fits this person, best first: what they search for, what they like, their goal, then their budget. */
 export function pickMeals(list: readonly Meal[], p: Eater, t: Taste, f: Filter = {}): Meal[] {
-  const mode = modeOf(p.goal), liked = list.filter((m) => t.likes.includes(m.id)), fromLikes = new Set(liked.map((m) => m.cuisine).filter(Boolean)), q = f.q?.trim()
+  const mode = modeOf(p.goal), liked = list.filter((m) => t.likes.includes(m.id)), fromLikes = new Set(liked.map((m) => m.cuisine).filter(Boolean)), q = f.q?.trim(), cheap = thrift(p, t)
   return list.flatMap((m, i) => {
     const mine = t.hidden.includes(m.id) ? undefined : mealFor(m, p)
     if (!mine) return []
@@ -150,7 +152,7 @@ export function pickMeals(list: readonly Meal[], p: Eater, t: Taste, f: Filter =
     const hit = q ? match(m, q) : 0
     if (q && !hit) return []
     const idea = Math.min(4, t.ideas.reduce((n, x) => Math.max(n, match(m, x.text)), 0))
-    const n = hit * 20 + (t.likes.includes(m.id) ? 6 : 0) + idea * 1.5 + (fromLikes.has(m.cuisine) ? 1 : 0) + (m.fits?.includes(mode) ? 2 : 0) + (p.budget === 'low' ? Math.max(0, 3 - m.cost) : 0) + (m.pic ? 1.5 : 0)
+    const n = hit * 20 + (t.likes.includes(m.id) ? 6 : 0) + idea * 1.5 + (fromLikes.has(m.cuisine) ? 1 : 0) + (m.fits?.includes(mode) ? 2 : 0) + cheapPoints(mealPrice(mine, t.prices), cheap) + (m.pic ? 1.5 : 0)
     return [{ m: mine, n, i }]
   }).sort((a, b) => b.n - a.n || a.i - b.i).map((x) => x.m)
 }

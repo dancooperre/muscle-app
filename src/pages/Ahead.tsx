@@ -3,13 +3,14 @@ import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { AllergyAsk } from '../components/Allergy'
 import { DishSheet } from '../components/Dish'
 import Icon from '../components/Icon'
+import FoodCost from '../components/FoodCost'
 import PickDish from '../components/PickDish'
 import TasteAsk from '../components/TasteAsk'
 import { Button, Card, Chip, LinkButton, Screen, Segmented, Why } from '../components/ui'
 import { plantsIn } from '../lib/bites'
 import { dayOf, mealNames, unplan, type Meal as Slot } from '../lib/food'
 import { mealFor, type Effort } from '../lib/library'
-import { COOK, clearChosen, eatPick, fillMenu, hasMenu, isBigDay, menuDates, pickOf, portionFor, servingsText, setPick, tidy, timeOn, toCook, type Menu, type MenuPick, type PlanDay } from '../lib/menu'
+import { COOK, clearChosen, eatPick, fillMenu, fitLimit, hasMenu, isBigDay, menuDates, pickOf, portionFor, servingsText, setPick, tidy, timeOn, toCook, type Menu, type MenuPick, type PlanDay } from '../lib/menu'
 import { DEFAULT_REMIND, mealTimes } from '../lib/reminders'
 import { isMinor } from '../lib/shakes'
 import { toast } from '../lib/toast'
@@ -38,7 +39,7 @@ function Week({ p, next }: { p: Profile; next: boolean }) {
   /** Breakfast is over at noon, and what they already ate is done. */
   const ahead = (d: PlanDay): Slot[] => { const at = mealTimes(d.slots.length, t.wake, t.sleep), names = mealNames(p.meals); return d.date > today ? d.slots : d.slots.filter((s) => !dayOf(food, today).meals[s.id] && at[names.indexOf(s.name)] >= clock) }
   const empties = (m: Menu): Place[] => days.flatMap((d) => ahead(d).filter((s) => !m.days[d.date]?.[s.id]).map((slot) => ({ date: d.date, slot })))
-  const fill = (m: Menu, n = seed): Menu => { const c = ask(m, n); return c ? fillMenu({ ...c, days: days.map((d) => ({ ...d, slots: ahead(d) })) }) : m }
+  const fill = (m: Menu, n = seed): Menu => { const c = ask(m, n); return c ? fitLimit(c, fillMenu({ ...c, days: days.map((d) => ({ ...d, slots: ahead(d) })) })) : m }
   const choose = () => { save(fill(menu), true); setMine(false); setTime(false); toast('Your meals are planned, and your shopping list is ready.'); window.scrollTo({ top: 0 }) }
   const other = () => { setUndo(menu); setSeed(seed + 1); save(fill(clearChosen(menu, dates), seed + 1)); toast('Here is another week. What you picked yourself stayed.') }
   const setCook = (d: string, v: Effort) => setFood((f) => ({ ...f, menu: { ...menu, time: { ...menu.time, [weekdayIndex(parseYmd(d))]: v } } }))
@@ -50,7 +51,7 @@ function Week({ p, next }: { p: Profile; next: boolean }) {
     setPlace(n && { ...n, walk: true })
   }
   const start = () => { setMine(true); setTime(false); setPlace({ ...empties(menu)[0], walk: true }) }
-  const now = place && menu.days[place.date]?.[place.slot.id], dish = open && lib?.meals.find((m) => m.id === open.x.id), asking = place && ask()
+  const now = place && menu.days[place.date]?.[place.slot.id], week = ask(), dish = open && lib?.meals.find((m) => m.id === open.x.id), asking = place && week
   const showTime = time || (!planned && !mine), gaps = planned || mine ? empties(menu).length : 0
   const done = () => nav('/plan')
   return (
@@ -73,6 +74,7 @@ function Week({ p, next }: { p: Profile; next: boolean }) {
           </ul>
         </Card>
       )}
+      {week && <FoodCost p={p} ask={week} save={save} />}
       {!planned && !mine && (
         <div className="grid gap-2">
           <Button size="lg" block disabled={!lib} onClick={choose}>Choose for me</Button>

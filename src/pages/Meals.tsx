@@ -29,9 +29,9 @@ function All({ p }: { p: Profile }) {
   const [n, setN] = useState(PAGE)
   const [gone, setGone] = useState<{ id: string; name: string; liked: boolean }>()
   const hide = isMinor(p) || !!food.hideNumbers
-  const { likes, hidden, ideas } = food
+  const { likes, hidden, ideas, prices, money } = food
   const [first] = useState(likes) // a new star moves a meal up next time, not under their thumb
-  const list = useMemo(() => (lib ? pickMeals(lib.meals, p, { likes: f.liked ? likes : first, hidden, ideas }, f) : []), [lib, p, likes, first, hidden, ideas, f])
+  const list = useMemo(() => (lib ? pickMeals(lib.meals, p, { likes: f.liked ? likes : first, hidden, ideas, prices, money }, f) : []), [lib, p, likes, first, hidden, ideas, prices, money, f])
   const best = useEat(p).pick.id
   const both = !f.size && !f.effort && (!!f.q?.trim() || !!f.liked)
   const drinks = useMemo(() => (shakes || both ? shakeList(p, food, lib?.shakes ?? [], best, { likes: f.liked ? likes : first, hidden }, f) : []), [shakes, both, p, food, lib, best, likes, first, hidden, f])

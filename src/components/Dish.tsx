@@ -6,6 +6,7 @@ import { toast } from '../lib/toast'
 import { addShopping, toggleHidden, toggleLike } from '../lib/food'
 import { recipeMeasures } from '../lib/measure'
 import { EFFORT, containsText, effortOf, goalTip, itemText, stepText, swapText, swapsFor, toShop } from '../lib/library'
+import { mealPrice, usd } from '../lib/prices'
 import type { Profile } from '../lib/types'
 import { useStore } from '../store'
 import { Sheet } from './food'
@@ -36,14 +37,14 @@ function Picture({ d, className }: { d: CardDish; className?: string }) {
 /** A picture with the name. Tap it for the whole recipe, the star to keep it, the X to stop seeing it. */
 export function DishCard({ d, why, hide, onOpen, onHide }: { d: CardDish; /** a reason to pick it, under the name */ why?: string; hide: boolean; onOpen: () => void; onHide?: () => void }) {
   const { food, setFood } = useStore()
-  const liked = food.likes.includes(d.id)
+  const liked = food.likes.includes(d.id), price = isMeal(d) ? mealPrice(d, food.prices) : undefined
   const corner = 'absolute top-1.5 flex size-11 items-center justify-center rounded-full bg-bg/80 backdrop-blur-sm transition active:scale-95'
   return (
     <li className="relative overflow-hidden rounded-2xl border border-line bg-surface">
       <button onClick={onOpen} className="flex h-full w-full flex-col text-left transition active:opacity-80">
         <Picture d={d} />
         <span className="block p-3"><span className="block break-words font-semibold leading-snug">{d.name}</span>{why && <span className="mt-1 block text-sm font-semibold text-accent">{why}</span>}
-          <span className="mt-1 block text-sm text-muted">{isMeal(d) ? `${EFFORT[effortOf(d)].label}, ${d.mins} min` : d.say ?? (hide ? 'Shake' : '')}{!hide && <span className="block">{d.kcal.toLocaleString()} kcal, {Math.round(d.protein)} g protein</span>}</span></span>
+          <span className="mt-1 block text-sm text-muted">{isMeal(d) ? `${EFFORT[effortOf(d)].label}, ${d.mins} min` : d.say ?? (hide ? 'Shake' : '')}{!hide && <span className="block">{d.kcal.toLocaleString()} kcal, {Math.round(d.protein)} g protein</span>}{price !== undefined && <span className="block">About {usd(price)}</span>}</span></span>
       </button>
       <button aria-pressed={liked} aria-label={`Favorite ${d.name}`} onClick={() => setFood((f) => toggleLike(f, d.id))} className={cx(corner, 'left-1.5', liked ? 'text-accent' : 'text-text')}><Icon name="star" size={22} className={liked ? 'fill-current' : ''} /></button>
       {onHide && <button aria-label={`Do not show ${d.name}`} onClick={() => { setFood((f) => toggleHidden(f, d.id)); onHide() }} className={cx(corner, 'right-1.5 text-text')}><Icon name="x" size={20} /></button>}
@@ -54,7 +55,7 @@ export const DishGrid = ({ children, label }: { children: ReactNode; label: stri
 
 /** The whole recipe: what goes in, the steps, the numbers and the swaps. */
 export function DishSheet({ d, p, date, hide, onClose, make, plan }: { d: AnyDish; p: Profile; date: string; hide: boolean; onClose: () => void; /** servings to cook */ make?: number; /** opened from the meal plan: ticking it fills that meal, and a day ahead has nothing to log yet */ plan?: { eat?: () => void } }) {
-  const { units, setFood } = useStore()
+  const { units, food, setFood } = useStore(), price = mealPrice(d, food.prices)
   const meal = isMeal(d) ? d : undefined, shake = isMeal(d) ? undefined : d
   const [times, setTimes] = useState(make && meal ? make / meal.serves : 1)
   const [msg, setMsg] = useState<string>(), { one, per, makes } = dishPiece(d), [ate, setAte] = useState(per) // in pieces
@@ -71,10 +72,10 @@ export function DishSheet({ d, p, date, hide, onClose, make, plan }: { d: AnyDis
       <Picture d={d} className="rounded-3xl" />
       <div className="flex flex-wrap gap-2">
         {meal && <Badge tone="accent">{EFFORT[effortOf(meal)].label}</Badge>}{meal && <Badge>{meal.mins} min</Badge>}{meal?.cuisine && <Badge>{meal.cuisine}</Badge>}
-        {!hide && <Badge>{d.kcal.toLocaleString()} kcal</Badge>}{!hide && <Badge>{Math.round(d.protein)} g protein</Badge>}
+        {!hide && <Badge>{d.kcal.toLocaleString()} kcal</Badge>}{!hide && <Badge>{Math.round(d.protein)} g protein</Badge>}{price !== undefined && <Badge>About {usd(price)}</Badge>}
         {shake?.creatine && <Badge>Creatine, optional</Badge>}{shake?.caffeine && <Badge>Has caffeine</Badge>}{!hide && meal?.added !== undefined && <Badge>{Math.round(meal.added)} g added sugar</Badge>}
       </div>
-      {!hide && <p className="text-sm text-muted">For one serving. The numbers are estimates.</p>}
+      {(!hide || price !== undefined) && <p className="text-sm text-muted">{hide ? 'The price is for one serving, and an estimate.' : 'For one serving. The numbers and the price are estimates.'}</p>}
       {d.swapped && <Card className="border-accent/60!"><h2 className="font-bold">Changed for you</h2><ul className="mt-1 list-disc space-y-1 pl-5 text-sm">{d.swapped.map((x) => <li key={x}>{x[0].toUpperCase() + x.slice(1)}</li>)}</ul><p className="mt-2 text-sm text-muted">Use these where the steps name the old one.{!hide && ' The numbers count them.'}</p></Card>}
       <Card>
         <div className="flex items-center justify-between gap-2"><h2 className="font-bold">Ingredients</h2>
