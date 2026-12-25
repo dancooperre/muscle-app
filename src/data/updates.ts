@@ -4,6 +4,7 @@
  */
 export interface Update { n: number; name: string; /** YYYY-MM-DD */ date: string; lines: string[] }
 export const UPDATES: Update[] = [
+  { n: 102, name: 'Cleaner Animations', date: '2026-12-25', lines: ['38 exercise animations are redone, mostly chest, shoulders, arms and machines.', 'Hands grip the way real hands do, arms lock out naturally, and the machines look real.'] },
   { n: 101, name: 'Connect Google', date: '2026-12-24', lines: ['Connect Google Calendar is now one clear button, whatever calendar you picked before.', 'Find it under Plan, My calendar, or under More, Phone and calendar.'] },
   { n: 100, name: 'Shakes in Pictures', date: '2026-12-24', lines: ['23 more shake recipes have their own picture. See them under Meals, Shakes.', 'Three meals got theirs too: falafel bowls, chicken and egg bowls, and tofu stew.'] },
   { n: 99, name: 'Live Calendars', date: '2026-12-24', lines: ['Paste your Google, Apple or Outlook link once, and new events come over by themselves.', 'Look under Plan, My calendar. Nothing ever changes in your own calendar.', 'Notifications can now arrive while the app is closed: More, Reminders.'] },
