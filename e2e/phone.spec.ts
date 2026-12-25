@@ -587,7 +587,6 @@ test('free times from the calendar, at the time of day they like, or their own t
   const picked = await times.first().inputValue()
   await times.nth(1).fill('20:15')
   await fits(page)
-  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT, fullPage: true })
   await page.getByRole('button', { name: 'Use this plan for next week' }).click()
   await page.getByRole('button', { name: 'Not this week' }).click() // the meals of that week come next
   await expect(page).toHaveURL(/plan/)
@@ -1000,7 +999,6 @@ test('the calendar: an imported file, a typed event, holidays and the plan toget
   await page.getByLabel('Choose a calendar file').setInputFiles({ name: 'cat.txt', mimeType: 'text/plain', buffer: Buffer.from('hello') })
   await expect(page.getByText('That is not a calendar file.')).toBeVisible()
   await fits(page)
-  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT, fullPage: true })
   await page.reload()
   await expect(page.getByText('Choir practice')).toBeVisible()
 })
@@ -1013,7 +1011,6 @@ test('a game in the calendar: is it yours, move the workout, food on the day', a
   await page.getByRole('button', { name: 'Yes, I play' }).click()
   await expect(page.getByText('Go in with fresh legs?')).toBeVisible()
   await fits(page)
-  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT })
   expect((await saved(page)).moves).toEqual({}) // nothing moves before the yes
   await page.getByRole('button', { name: 'Yes, move it' }).click()
   await expect(page.getByText('Go in with fresh legs?')).toHaveCount(0)
@@ -1046,7 +1043,6 @@ for (const age of [30, 14]) test(`a calendar link at ${age}: a wrong one, a good
   await expect(page.getByText('Choir practice')).toBeVisible()
   await expect(page.getByText('Or bring in a file')).toHaveCount(0)
   await fits(page)
-  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT, fullPage: true })
   title = 'Dinner with Alex'
   await page.getByRole('button', { name: 'Update now' }).click()
   await expect(page.getByText('Dinner with Alex')).toBeVisible()
@@ -1330,4 +1326,30 @@ test('running with a vest is not there at 16', async ({ page }) => {
   await open(page, '/vest', { vest: { since: '2026-12-01' }, profile: { ...person, age: 16, gear: [...person.gear, 'vest'] } })
   await expect(page).toHaveURL(/plan/); await expect(page.getByText('Running with your vest')).toHaveCount(0)
   await page.goto('./#/buy'); await expect(page.getByRole('heading', { name: 'What to buy', exact: true })).toBeVisible(); await expect(page.getByText('Weighted vest')).toHaveCount(0)
+})
+
+test('the weight trend shows 1 week, 30 days, 90 days or everything', async ({ page }) => {
+  // a weigh-in every 2 days for 200 days, up to today
+  const weights = Object.fromEntries(Array.from({ length: 101 }, (_, i) => [new Date(Date.UTC(2026, 11, 21 - 2 * i)).toISOString().slice(0, 10), 82 - i * 0.05]))
+  await open(page, '/progress', { weights })
+  const pick = page.getByRole('group', { name: 'Time shown' }), chart = page.getByRole('img', { name: /^Body weight, from/ })
+  await expect(pick.getByRole('button')).toHaveText(['1 week', '30 days', '90 days', 'All'])
+  const seen = new Set<string>()
+  for (const name of ['1 week', '30 days', '90 days', 'All']) {
+    await pick.getByRole('button', { name }).click()
+    await expect(pick.getByRole('button', { name })).toHaveAttribute('aria-pressed', 'true')
+    await expect(chart).toBeVisible()
+    seen.add((await chart.getAttribute('aria-label'))!)
+    await fits(page)
+  }
+  expect(seen.size).toBe(4) // each one starts on another day
+})
+
+test('a week with one weigh-in says so, and a longer time shows the chart', async ({ page }) => {
+  await open(page, '/progress', { weights: { '2026-12-01': 80, '2026-12-05': 80.4, '2026-12-21': 81 } })
+  const pick = page.getByRole('group', { name: 'Time shown' })
+  await pick.getByRole('button', { name: '1 week' }).click()
+  await expect(page.getByText('Not enough weigh-ins in this time.')).toBeVisible()
+  await pick.getByRole('button', { name: '30 days' }).click()
+  await expect(page.getByRole('img', { name: /^Body weight, from/ })).toBeVisible()
 })

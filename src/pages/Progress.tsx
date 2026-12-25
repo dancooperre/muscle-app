@@ -33,7 +33,7 @@ export default function Progress() {
   return isComplete(profile) ? <Mine p={profile} /> : <Navigate to="/quiz" replace />
 }
 
-type Range = '30' | '90' | 'all'
+type Range = '7' | '30' | '90' | 'all'
 
 function Mine({ p }: { p: Profile }) {
   const s = useStore(), { weights, waists, units, sessions, logs, tuning, prefs } = s
@@ -54,7 +54,7 @@ function Mine({ p }: { p: Profile }) {
 
   // where their weight is headed: only for adults who are gaining or losing on purpose
   const path = s.path?.goal === p.goal && paceOf(p) !== undefined ? s.path : firstPath({ p, weights, today, since: planSince({ programStart: s.programStart, tuning }) })
-  const line = path && check.status !== 'maint' ? pathPoints(path, p, from, today, range === '30' ? 6 : 12) : undefined
+  const line = path && check.status !== 'maint' ? pathPoints(path, p, from, today, range === '7' ? 1 : range === '30' ? 6 : 12) : undefined
 
   return (
     <Screen title="Progress" kicker={greet(p.name)}>
@@ -95,7 +95,7 @@ function Mine({ p }: { p: Profile }) {
 
       <Card>
         <h2 className="mb-3 font-bold">Weight trend</h2>
-        <Segmented label="Time shown" value={range} onChange={setRange} options={[{ v: '30', label: '30 days' }, { v: '90', label: '90 days' }, { v: 'all', label: 'All' }]} />
+        <Segmented label="Time shown" value={range} onChange={setRange} options={[{ v: '7', label: '1 week' }, { v: '30', label: '30 days' }, { v: '90', label: '90 days' }, { v: 'all', label: 'All' }]} />
         <div className="mt-3"><WeightChart weights={weights} from={from} to={today} aim={check.status === 'maint' || check.status === 'young' ? undefined : check.aim} path={line} units={units} height={220} /></div>
         {path && line && <PathLine p={p} path={path} weights={weights} today={today} units={units} offer={!!check.offer} good={check.status === 'ok'} />}
         <Why>The line is the average of your last 7 days. Single days go up and down with water, salt and food, so the line is what counts.{check.status === 'maint' || check.status === 'young' ? '' : line ? ' The dashed path climbs at the safe pace of your plan. When you are ahead, it moves up with you.' : ' The shaded area is where your plan aims, starting from the first day shown.'}</Why>
