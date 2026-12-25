@@ -1,6 +1,6 @@
 # Build status
 
-Everything in CLAUDE.md, steps 1 to 9, is built and live. December 24, 2026, update 86. What runs by itself and what needs a person is in RUNNING.md.
+Everything in CLAUDE.md, steps 1 to 9, is built and live. December 25, 2026, update 114. What runs by itself and what needs a person is in RUNNING.md.
 
 ## Needs a decision or an account
 
@@ -15,7 +15,8 @@ Everything in CLAUDE.md, steps 1 to 9, is built and live. December 24, 2026, upd
 9. Terms of Use and a support email (src/data/legal.ts): Dan and a lawyer. The page /safety says they are not ready yet.
 10. Health check wording (src/lib/health.ts): a doctor should review it before launch.
 
-11. Choices to look at: when times say speed, stamina or muscle first (`adviceOf`), what each one changes, and which groups we compare with (`usualFor`). A coach should read the sprint and stamina workouts in src/data/drills.ts.
+11. Running with a vest (src/lib/vest.ts, adults only): a sports doctor should read it before launch.
+12. Choices to look at: when times say speed, stamina or muscle first (`adviceOf`), what each one changes, and which groups we compare with (`usualFor`). A coach should read the sprint and stamina workouts in src/data/drills.ts.
 
 ## Needs a person or a real phone
 
