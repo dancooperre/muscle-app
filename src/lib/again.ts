@@ -12,9 +12,15 @@ import type { Profile, Units } from './types'
 
 /** Log it once, then it is one tap for good: every food they logged before, the last one first. */
 export function againFoods(f: FoodState, p: Profile): Food[] {
-  const own = new Map([...f.recipes.map(recipeFood), ...f.products].map((x) => [x.id, x]))
-  return Object.keys(f.usual).reverse().flatMap((id) => { const x = own.get(id) ?? byId.get(id); return x && suits(x, p) && !(p.age < 18 && teenLook(x, p).stop) ? [x] : [] })
+  const find = finder(f)
+  return Object.keys(f.usual).reverse().flatMap((id) => { const x = find(id); return x && mayHave(x, p) ? [x] : [] })
 }
+/** Any food by its id: theirs first, then our list. */
+export function finder(f: FoodState): (id: string) => Food | undefined {
+  const own = new Map([...f.recipes.map(recipeFood), ...f.products].map((x) => [x.id, x]))
+  return (id) => own.get(id) ?? byId.get(id)
+}
+export const mayHave = (x: Food, p: Profile): boolean => suits(x, p) && !(p.age < 18 && teenLook(x, p).stop)
 /** What goes in a shake with a name today: what they usually put in, without what they can not have. */
 export const shakeToday = (x: FavShake, p: Profile): Amounts => capPowder(personalise(usualOf(x), p).amounts, p)
 /** Put a food on the day. Under 18 only the words are kept, with no numbers. */

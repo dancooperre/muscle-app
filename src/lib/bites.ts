@@ -20,6 +20,8 @@ export const BITES: Record<Bite, string> = { all: 'All', snack: 'Snacks', desser
 const NOT_ALONE = /^(?:sugar|brown sugar|honey|maple syrup|jam|cocoa powder|syrup|coconut, dried)/i
 const FROZEN = /^(?:ice cream|frozen yogurt|pudding|fruit and juice bar)/i
 const GOOD = [...new Set([...SNACKS.protein, ...SNACKS.energy, ...SNACKS.light])]
+/** A snack, a dessert, or something for a meal. */
+export const biteOf = (f: Pick<Food, 'name' | 'cat'>): 'snack' | 'dessert' | 'meal' => (f.cat === 'sweet' && !NOT_ALONE.test(f.name)) || FROZEN.test(f.name) ? 'dessert' : GOOD.includes(f.name) || f.cat === 'snack' || f.cat === 'fruit' || f.cat === 'nuts' ? 'snack' : 'meal'
 /** Things to grab without a recipe. What helps most comes first, and what they can not have is left out. */
 export function grabList(kind: Bite, p: Profile): Food[] {
   const sweet = FOODS.filter((f) => (f.cat === 'sweet' && !NOT_ALONE.test(f.name)) || FROZEN.test(f.name)), good = GOOD.flatMap((n) => FOODS.find((f) => f.name === n) ?? [])

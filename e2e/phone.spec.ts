@@ -1041,3 +1041,24 @@ test('running and the other cardio have their animation on the Exercises tab', a
   await page.getByLabel('Search exercises').fill('mountain climber')
   await expect(page.getByText('Mountain climber', { exact: true })).toBeVisible()
 })
+
+test('eat it again has Recent, Most common and All, and one tap adds it', async ({ page }) => {
+  const at = (d: string) => Date.parse(`${d}T12:00:00`), one = (id: string, d: string, name: string, more: object) => ({ id, at: at(d), name, kind: 'food', kcal: 100, protein: 5, ...more })
+  const pie = { of: 'Apple pie', one: 'slice', n: 1, kcal: 300, protein: 3 }
+  const days = {
+    '2026-12-20': { meals: { lunch: { kcal: 700, protein: 40, what: '2 tacos and rice', at: at('2026-12-20') } }, log: [one('a', '2026-12-20', 'Apple pie', { piece: pie, kcal: 300, protein: 3 })] },
+    '2026-12-21': { meals: { lunch: { kcal: 700, protein: 40, what: '2 tacos and rice', at: at('2026-12-21') } }, log: [one('b', '2026-12-21', 'Turkey sandwich', {})] },
+  }
+  await open(page, '/eat', { profile: { ...person, meals: 3, allergies: [], eats: 'all' }, food: { days } })
+  const box = page.getByRole('region', { name: 'Eat it again' })
+  await expect(box.getByText('Turkey sandwich')).toBeVisible()
+  await box.getByRole('button', { name: 'Most common' }).click()
+  await expect(box.getByText('Apple pie')).toHaveCount(0)
+  await box.getByRole('button', { name: 'Add 2 tacos and rice again' }).click()
+  await expect(page.getByRole('button', { name: 'Remove Lunch' })).toBeVisible()
+  await box.getByRole('button', { name: 'All', exact: true }).click()
+  await expect(box.getByRole('listitem')).toHaveText([/^2 tacos/, /^Apple pie/, /^Turkey/])
+  await box.getByRole('button', { name: 'Add Apple pie again' }).click()
+  await expect(page.getByRole('group', { name: 'How much Apple pie' })).toContainText('1 slice')
+  await fits(page)
+})

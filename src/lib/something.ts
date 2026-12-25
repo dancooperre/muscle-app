@@ -9,7 +9,8 @@ import type { Profile } from './types'
  * use the food it looks like as an estimate, or type the numbers. It is saved with their foods, so next time it is one tap.
  */
 export const ONES = ['piece', 'slice', 'cookie', 'brownie', 'bar', 'scoop', 'cup', 'bowl', 'handful', 'package'] as const
-const SWEET = /cake|cookie|brownie|pie\b|ice cream|candy|chocolate|donut|doughnut|pudding|cobbler|fudge|pastry|tart|sundae|gelato|sorbet|caramel|cinnamon roll|s'?mores?|cheesecake|macaron|truffle|crisp\b|crumble/i
+/** Words of something sweet. */
+export const SWEET = /cake|cookie|brownie|pie\b|ice cream|candy|chocolate|donut|doughnut|pudding|cobbler|fudge|pastry|tart|sundae|gelato|sorbet|caramel|cinnamon roll|s'?mores?|cheesecake|macaron|truffle|crisp\b|crumble/i
 /** What one of these is usually called. */
 export function guessOne(name: string): string {
   const t = name.toLowerCase()
