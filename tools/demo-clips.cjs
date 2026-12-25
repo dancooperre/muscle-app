@@ -15,8 +15,10 @@ const [src, out, ...ids] = process.argv.slice(2)
 /** Side view for squats, hinges, rows and presses, where the bar path matters. Others from the front at an angle. */
 const SIDE = /squat|deadlift|good-morning|rack-pull|row$|barbell-row|bench-press|dumbbell-press|floor-press|skull|hip-thrust|push-up|clean|snatch|pull-through|kickback|running|walk|cycling|machine$|swing|dip|lunge|step-up|plank|crunch|dead-bug|ab-wheel|nordic|straight-arm/
 /** Angles where the working muscle would be hidden otherwise. */
-const VIEW = { 'step-up': -40, 'clean-and-jerk': -35, 'concentration-curl': 8, 'dead-bug': -90, 'reverse-pec-deck': 160, 'incline-push-up': 50, 'side-plank': 40, 'band-pull-apart': -150, ...JSON.parse(process.env.VIEW || '{}') }
+const VIEW = { 'mountain-climber': 80, 'wide-push-up': 35, 't-bar-row': 130, 'pendlay-row': 140, 'underhand-barbell-row': 135, 'wide-grip-cable-row': 140, 'stiff-leg-deadlift': 130, 'step-up': -40, 'clean-and-jerk': -35, 'concentration-curl': 8, 'dead-bug': -90, 'reverse-pec-deck': 160, 'incline-push-up': 50, 'side-plank': 40, 'band-pull-apart': -150, ...JSON.parse(process.env.VIEW || '{}') }
 
+/** Moves that walk or push on through the scene: one repetition, and the camera goes along at the same even pace, so it loops. `wide` is the width of the picture in meters, `high` and `ahead` move its middle up and forward. */
+const ALONG = { 'farmer-s-carry': { wide: 2.4, high: .78, ahead: 0 }, 'sled-push': { wide: 2.9, high: -.35, ahead: .55 } }
 /** Moves that travel through the scene: from `lead` seconds before the step that is `before` ahead of the first repetition, `reps` of them, with a camera that goes along. */
 const WHOLE = { 'swimming-freestyle': { before: 2, lead: .7, reps: 3, wide: 2.8, yaw: 70, up: .3 } }
 
@@ -52,7 +54,7 @@ async function main() {
   fs.mkdirSync(out, { recursive: true })
   for (const id of ids) {
     const t0 = Date.now()
-    const info = await p.evaluate(({ id, side, yaw, whole }) => {
+    const info = await p.evaluate(({ id, side, yaw, whole, along }) => {
       window.__follow = null
       const reps = window.__segs(id).filter((s) => s.work)
       // the second of three reps starts and ends in the same pose
@@ -71,6 +73,12 @@ async function main() {
       const I = window.__int, THREE = window.THREE
       window.__loop = seg.d; window.__camOv = null; window.__seek(id, seg.t0, side ? 's' : 'q', false); window.__skip = true
       if (id !== 'rack-pull' && !I.A[id].bench && !(I.A[id].props || []).some((q) => q.nm === 'bench')) I.rackG.clear() // he has stepped away from the rack by now
+      if (along) {
+        const mid = (t) => { const c = new THREE.Vector3(), v = new THREE.Vector3(), b = I.body.skeleton.bones; window.__set(t); window.__step(40); I.body.updateMatrixWorld(true); for (const bn of b) c.add(v.setFromMatrixPosition(bn.matrixWorld)); return c.divideScalar(b.length) }
+        const from = mid(seg.t0), to = mid(seg.t0 + seg.d * .999), way = to.clone().sub(from).setY(0).normalize(), cam = window.__cam, d = along.wide / 2 / Math.tan(cam.fov * Math.PI / 360), a = (yaw ?? window.__yaw(id, side)) * Math.PI / 180
+        window.__follow = (t) => { const c = from.clone().lerp(to, (t - seg.t0) / seg.d).addScaledVector(way, along.ahead); c.y = from.y + along.high; window.__camOv = { p: [c.x + Math.sin(a) * d, c.y + d * .16, c.z + Math.cos(a) * d], l: [c.x, c.y, c.z] } }
+        return seg
+      }
       // frame the whole movement
       const box = new THREE.Box3(), v = new THREE.Vector3()
       for (let i = 0; i <= 12; i++) {
@@ -84,7 +92,7 @@ async function main() {
       const cam = window.__cam, d = Math.max(wide, high) / 2 / Math.tan(cam.fov * Math.PI / 360) + .25
       window.__camOv = { p: [c.x + Math.sin(a) * d, Math.max(.35, c.y + d * .16), c.z + Math.cos(a) * d], l: [c.x, c.y + .03, c.z] }
       return seg
-    }, { id, side: SIDE.test(id), yaw: VIEW[id], whole: WHOLE[id] })
+    }, { id, side: SIDE.test(id), yaw: VIEW[id], whole: WHOLE[id], along: ALONG[id] })
     const n = Math.max(24, Math.round(info.d * FPS))
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'clip-'))
     const grab = (k, show) => p.evaluate(({ t, c, show }) => {

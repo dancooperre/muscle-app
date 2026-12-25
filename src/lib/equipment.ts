@@ -45,7 +45,7 @@ export function hasGear(gear: readonly GearId[] | ReadonlySet<GearId>, needs: re
 const LEGACY: Record<string, GearId[]> = {
   barbell: ['barbell', 'ez-bar', 'flat-bench', 'adj-bench', 'rack'],
   dumbbells: ['dumbbells', 'flat-bench', 'adj-bench', 'box'],
-  machines: [...MACHINE_IDS, 'dip-bars'],
+  machines: [...MACHINE_IDS.filter((i) => i !== 'hip-machine' && i !== 'assisted-pullup'), 'dip-bars'],
   cables: ['cables'], bands: ['bands'], kettlebells: ['kettlebells'], pullup: ['pullup'],
 }
 /** Everything the person can train with. */
@@ -69,6 +69,6 @@ export function equipmentFrom(gear: readonly GearId[]): Equipment[] {
 }
 
 /** Full gym: everything a normal gym has. The person unticks what is missing. */
-export const GYM_GEAR: GearId[] = GEAR_GROUPS.filter((g) => g.id !== 'running').flatMap((g) => g.items.map((i) => i.id)).filter((i) => i !== 'outdoor-bike' && i !== 'pool')
+export const GYM_GEAR: GearId[] = GEAR_GROUPS.filter((g) => g.id !== 'running').flatMap((g) => g.items.map((i) => i.id)).filter((i) => i !== 'outdoor-bike' && i !== 'pool' && i !== 'sled')
 /** What to tick when someone picks where they train. Home starts with what they told us before, if anything. */
 export const startGear = (at: TrainAt, before: readonly GearId[]): GearId[] => (at === 'home' ? [...before] : [...new Set([...GYM_GEAR, ...before])])

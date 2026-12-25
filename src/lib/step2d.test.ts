@@ -43,7 +43,7 @@ describe('equipment tags: nothing is planned unless the person said they have it
     expect(ALL_GEAR.length).toBe(asked.size)
   })
   it('a tag for something the quiz never asks about would be caught', () => {
-    expect(ALL_GEAR.includes('sled' as GearId)).toBe(false)
+    expect(ALL_GEAR.includes('moon-boots' as GearId)).toBe(false)
   })
   it('the quiz asks in the six groups, with where they train first', () => {
     expect(GEAR_GROUPS.map((g) => g.label)).toEqual(['Free weights', 'Benches and racks', 'Machines', 'Cardio', 'Body and bands', 'Running weights'])

@@ -16,9 +16,9 @@ describe('the exercise library', () => {
   })
   it('filters by muscle, part, equipment and how hard it is to learn, all together', () => {
     expect(partsOf('chest')).toEqual(expect.arrayContaining(['chest', 'upper chest', 'lower chest']))
-    expect(partsOf('quads')).toEqual([])
+    expect(partsOf('quads')).toEqual(['quads', 'inner thighs'])
     const l = ids({ muscle: 'chest', part: 'upper chest', kit: 'dumbbells' })
-    expect(l).toEqual(['incline-db-press'])
+    expect([...l].sort()).toEqual(['incline-db-fly', 'incline-db-press'])
     for (const id of ids({ muscle: 'back', skill: 'easy' })) expect(skillOf(getExercise(id))).toBe('easy')
   })
   it('keeps the filters on while searching', () => {

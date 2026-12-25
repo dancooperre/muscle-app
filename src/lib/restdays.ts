@@ -7,7 +7,7 @@ const PUSH: Pattern[] = ['hPush', 'incPush', 'fly', 'vPush', 'sideDelt', 'tricep
 const PULL: Pattern[] = ['vPull', 'hPull', 'rearDelt', 'biceps', 'traps']
 const MUSCLE_GROUP: Partial<Record<Muscle, Group>> = {
   chest: 'push', shoulders: 'push', triceps: 'push', lats: 'pull', 'upper back': 'pull', 'rear delts': 'pull', biceps: 'pull', forearms: 'pull', traps: 'pull',
-  quads: 'legs', hamstrings: 'legs', glutes: 'legs', calves: 'legs',
+  quads: 'legs', hamstrings: 'legs', glutes: 'legs', 'inner thighs': 'legs', calves: 'legs',
 }
 export const groupsOfFocus = (f: Focus | 'Rest'): Group[] =>
   f === 'Rest' ? [] : f === 'Full body' ? ['push', 'pull', 'legs'] : f === 'Upper' ? ['push', 'pull'] : f === 'Push' ? ['push'] : f === 'Pull' ? ['pull'] : ['legs']

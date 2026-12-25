@@ -2,6 +2,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { CLIPS, cardioClip, demoFor, embedUrl, videoFor } from './demos'
+import { CARDIO_MOVES, findCardio } from './cardio'
 import { EXERCISES } from './exercises'
 import { COOL_CARDIO, EASY_CARDIO } from './warmups'
 
@@ -36,6 +37,13 @@ describe('exercise demos', () => {
       expect(credits, f).toContain(`| ${f} |`)
     }
     for (const f of readdirSync(dir)) expect(files.has(f.replace(/\.\w+$/, '')), `${f} is not used`).toBe(true)
+  })
+  it('shows every animation somewhere: on an exercise or in the cardio list', () => {
+    const shown = new Set([...EXERCISES.map((e) => e.id), ...CARDIO_MOVES.map((c) => c.clip)])
+    expect(Object.keys(CLIPS).filter((id) => !shown.has(id))).toEqual([])
+    for (const c of CARDIO_MOVES) expect(demoFor(c.clip).type, c.name).toBe('clip')
+    expect(findCardio('running')[0].name).toBe('Running')
+    expect(findCardio('bench')).toEqual([])
   })
   it('prefers our clip, and knows the cardio names used in warm-ups', () => {
     expect(demoFor('bench-press').type).toBe('clip')

@@ -1027,3 +1027,13 @@ test('filling in sleep for earlier nights does not make the streak longer', asyn
   await page.goto('/#/plan')
   await expect(page.getByText('2-day streak')).toBeVisible() // today, once
 })
+
+test('running and the other cardio have their animation on the Exercises tab', async ({ page }) => {
+  await open(page, '/exercises', {})
+  await page.getByRole('button', { name: 'Cardio', exact: true }).click()
+  await page.getByRole('button', { name: /^Running/ }).click()
+  await expect(page.getByText('Land with your foot under your hips')).toBeVisible()
+  await page.getByRole('button', { name: 'Cardio', exact: true }).click()
+  await page.getByLabel('Search exercises').fill('mountain climber')
+  await expect(page.getByText('Mountain climber', { exact: true })).toBeVisible()
+})

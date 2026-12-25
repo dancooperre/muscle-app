@@ -4,9 +4,9 @@
  * unless the person said they have it.
  */
 export type GearId =
-  | 'barbell' | 'dumbbells' | 'kettlebells' | 'ez-bar' | 'trap-bar' | 'landmine'
-  | 'flat-bench' | 'adj-bench' | 'rack' | 'safety-bars' | 'box'
-  | 'leg-press' | 'hack-squat' | 'leg-curl' | 'leg-extension' | 'back-extension' | 'calf-machine' | 'chest-press' | 'incline-press' | 'shoulder-press' | 'pec-deck' | 'lat-pulldown' | 'row-machine' | 'cables'
+  | 'barbell' | 'dumbbells' | 'kettlebells' | 'ez-bar' | 'trap-bar' | 'landmine' | 'sled'
+  | 'flat-bench' | 'adj-bench' | 'rack' | 'safety-bars' | 'box' | 'decline-bench' | 'preacher-bench'
+  | 'leg-press' | 'hack-squat' | 'leg-curl' | 'leg-extension' | 'back-extension' | 'calf-machine' | 'chest-press' | 'incline-press' | 'shoulder-press' | 'pec-deck' | 'lat-pulldown' | 'row-machine' | 'cables' | 'hip-machine' | 'assisted-pullup'
   | 'bike' | 'outdoor-bike' | 'treadmill' | 'rower' | 'elliptical' | 'stairs' | 'rope' | 'pool'
   | 'pullup' | 'dip-bars' | 'bands' | 'ab-wheel'
   | 'vest' | 'ankle-weights'
@@ -21,14 +21,14 @@ export interface GearGroup { id: GearGroupId; label: string; hint?: string; item
 export const GEAR_GROUPS: GearGroup[] = [
   { id: 'free', label: 'Free weights', items: [
     { id: 'barbell', label: 'Barbell and plates' }, { id: 'dumbbells', label: 'Dumbbells' }, { id: 'kettlebells', label: 'Kettlebells' }, { id: 'ez-bar', label: 'EZ curl bar' },
-    { id: 'trap-bar', label: 'Trap bar' }, { id: 'landmine', label: 'Landmine' }] },
+    { id: 'trap-bar', label: 'Trap bar' }, { id: 'landmine', label: 'Landmine' }, { id: 'sled', label: 'Push sled' }] },
   { id: 'bench', label: 'Benches and racks', items: [
     { id: 'flat-bench', label: 'Flat bench' }, { id: 'adj-bench', label: 'Adjustable bench' }, { id: 'rack', label: 'Squat rack' },
-    { id: 'safety-bars', label: 'Safety bars' }, { id: 'box', label: 'Sturdy box or step' }] },
+    { id: 'safety-bars', label: 'Safety bars' }, { id: 'box', label: 'Sturdy box or step' }, { id: 'decline-bench', label: 'Decline bench' }, { id: 'preacher-bench', label: 'Preacher curl bench' }] },
   { id: 'machines', label: 'Machines', items: [
     { id: 'leg-press', label: 'Leg press' }, { id: 'hack-squat', label: 'Hack squat' }, { id: 'leg-curl', label: 'Leg curl' }, { id: 'leg-extension', label: 'Leg extension' },
     { id: 'calf-machine', label: 'Calf raise machine' }, { id: 'back-extension', label: 'Back extension' }, { id: 'chest-press', label: 'Chest press' }, { id: 'incline-press', label: 'Incline press' },
-    { id: 'shoulder-press', label: 'Shoulder press' }, { id: 'pec-deck', label: 'Pec deck' }, { id: 'lat-pulldown', label: 'Lat pulldown' }, { id: 'row-machine', label: 'Row machine' }, { id: 'cables', label: 'Cable machine' }] },
+    { id: 'shoulder-press', label: 'Shoulder press' }, { id: 'pec-deck', label: 'Pec deck' }, { id: 'lat-pulldown', label: 'Lat pulldown' }, { id: 'row-machine', label: 'Row machine' }, { id: 'hip-machine', label: 'Hip machine (in and out)' }, { id: 'assisted-pullup', label: 'Assisted pull-up' }, { id: 'cables', label: 'Cable machine' }] },
   { id: 'cardio', label: 'Cardio', items: [
     { id: 'bike', label: 'Exercise bike' }, { id: 'outdoor-bike', label: 'Outdoor bike' }, { id: 'treadmill', label: 'Treadmill' }, { id: 'rower', label: 'Rowing machine' },
     { id: 'elliptical', label: 'Elliptical' }, { id: 'stairs', label: 'Stair climber' }, { id: 'rope', label: 'Jump rope' }, { id: 'pool', label: 'Pool' }] },
@@ -72,6 +72,63 @@ export const EXERCISE_NEEDS: Record<string, Need[]> = {
   'power-clean': ['barbell'], 'hang-power-clean': ['barbell'], 'power-snatch': ['barbell'], 'clean-and-jerk': ['barbell'],
   'arnold-press': ['dumbbells'], 'triceps-dip': ['dip-bars'], 'cable-woodchop': ['cables'], 'wrist-curl': ['dumbbells'], 'reverse-wrist-curl': ['dumbbells'],
   'prone-y-raise': [], 'single-leg-rdl': [], 'sliding-leg-curl': [], 'nordic-curl': [], burpee: [],
+  'front-squat': ['barbell', 'rack'],
+  'low-bar-squat': ['barbell', 'rack'],
+  'sumo-deadlift': ['barbell'],
+  'stiff-leg-deadlift': ['barbell'],
+  'good-morning': ['barbell', 'rack'],
+  'decline-bench-press': ['barbell', 'decline-bench'],
+  'close-grip-bench-press': ['barbell', BENCH],
+  'wide-grip-bench-press': ['barbell', BENCH],
+  'push-press': ['barbell'],
+  'upright-row': [['barbell', 'ez-bar']],
+  'barbell-shrug': ['barbell'],
+  'pendlay-row': ['barbell'],
+  'underhand-barbell-row': ['barbell'],
+  't-bar-row': ['barbell', 'landmine'],
+  'reverse-curl': [['barbell', 'ez-bar']],
+  'wide-grip-barbell-curl': [['barbell', 'ez-bar']],
+  'close-grip-barbell-curl': [['barbell', 'ez-bar']],
+  'preacher-curl': [['barbell', 'ez-bar'], 'preacher-bench'],
+  'bulgarian-split-squat': ['dumbbells', ['flat-bench', 'adj-bench', 'box']],
+  'db-reverse-lunge': ['dumbbells'],
+  'lateral-lunge': ['dumbbells'],
+  'sumo-squat': ['dumbbells'],
+  'db-single-leg-rdl': ['dumbbells'],
+  'thruster': ['dumbbells'],
+  'db-hang-clean': ['dumbbells'],
+  'incline-db-fly': ['dumbbells', 'adj-bench'],
+  'decline-db-press': ['dumbbells', 'decline-bench'],
+  'front-raise': ['dumbbells'],
+  'incline-y-raise': ['dumbbells', 'adj-bench'],
+  'triceps-kickback': ['dumbbells'],
+  'farmer-carry': ['dumbbells'],
+  'spider-curl': ['dumbbells', 'adj-bench'],
+  'db-pullover': ['dumbbells', BENCH],
+  'rope-pushdown': ['cables'],
+  'reverse-grip-pushdown': ['cables'],
+  'cable-overhead-extension': ['cables'],
+  'high-to-low-cable-fly': ['cables'],
+  'low-to-high-cable-fly': ['cables'],
+  'pallof-press': ['cables'],
+  'cable-pull-through': ['cables'],
+  'cable-kickback': ['cables'],
+  'wide-grip-cable-row': ['cables'],
+  'reverse-grip-pulldown': ['lat-pulldown'],
+  'high-foot-leg-press': ['leg-press'],
+  'hip-adduction': ['hip-machine'],
+  'hip-abduction': ['hip-machine'],
+  'assisted-pull-up': ['assisted-pullup'],
+  'neutral-grip-pull-up': ['pullup'],
+  'straight-leg-raise': ['pullup'],
+  'wide-push-up': [],
+  'single-leg-hip-thrust': [['flat-bench', 'adj-bench', 'box']],
+  'crunch': [],
+  'reverse-crunch': [],
+  'bicycle-crunch': [],
+  'mountain-climber': [],
+  'sissy-squat': [],
+  'sled-push': ['sled'],
   'band-squat': ['bands'], 'band-good-morning': ['bands'], 'band-chest-press': ['bands'], 'band-row': ['bands'], 'band-pulldown': ['bands'],
   'band-lateral-raise': ['bands'], 'band-pull-apart': ['bands'], 'band-curl': ['bands'], 'band-pushdown': ['bands'],
   'kb-goblet-squat': ['kettlebells'], 'kb-deadlift': ['kettlebells'], 'kb-swing': ['kettlebells'], 'kb-press': ['kettlebells'], 'kb-row': ['kettlebells'],

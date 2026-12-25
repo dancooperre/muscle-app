@@ -195,9 +195,9 @@ describe('Step 2C fixes: fewer questions', () => {
   })
   it('11b. it still asks when it could be a different exercise, and suggests the same equipment first', () => {
     expect(matchExercise('Incline Cable Press').kind).not.toBe('exact')
-    expect(matchExercise('Sumo Deadlift').kind).toBe('close')
-    expect(matchExercise('Sled push').kind).toBe('none')
-    const m = matchExercise('Cable Pullover')
+    expect(matchExercise('Snatch-grip Deadlift').kind).toBe('close')
+    expect(matchExercise('Battle rope waves').kind).toBe('none')
+    const m = matchExercise('Cable Front Raise')
     if (m.kind === 'close') expect(getExercise(m.id).equipment === 'cables' || getExercise(m.others[0] ?? m.id).equipment === 'cables').toBe(true)
   })
 })
@@ -258,7 +258,7 @@ describe('fewer questions for common ways to write a name', () => {
     expect(m.kind === 'close' && [m.id, ...m.others].includes('kb-swing')).toBe(false)
   })
   it('asks once for a name used on two days, and uses the answer on both', () => {
-    const days = matchPlan(parsePlanText('Mon\nSpider DB Curl 3x10\n\nThu\nSpider DB Curls 3x12'))
+    const days = matchPlan(parsePlanText('Mon\nZottman DB Curl 3x10\n\nThu\nZottman DB Curls 3x12'))
     const qs = questions(days)
     expect(qs).toHaveLength(1)
     const f = finalizePlan(days, { [qs[0].key]: 'db-curl' })

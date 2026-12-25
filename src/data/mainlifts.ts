@@ -18,6 +18,7 @@ export const needsHelp = (exId: string): boolean => getExercise(exId).equipment 
 /** Which number to write down, in plain words. */
 export function countText(e: Pick<Exercise, 'equipment' | 'id'>, units: Units): string | undefined {
   const [one, two, bar] = units === 'metric' ? ['20 kg', '40', '20 kg'] : ['40 lb', '80', '45 lb']
+  if (e.id === 'sled-push') return 'Count the plates on the sled.'
   if (e.id === 'trap-bar-deadlift') return 'Count everything: the bar plus all the plates.'
   if (e.equipment === 'barbell') return `Count everything: the bar (often ${bar}) plus all the plates.`
   if (e.equipment === 'dumbbells') return `Count one dumbbell. With ${one} in each hand you lift ${two} in total, but you write down ${one}.`

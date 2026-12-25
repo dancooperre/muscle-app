@@ -51,7 +51,7 @@ export const MUSCLE_TABS: { id: string; label: string; muscles: Muscle[] }[] = [
   { id: 'shoulders', label: 'Shoulders', muscles: ['shoulders', 'rear delts'] },
   { id: 'triceps', label: 'Triceps', muscles: ['triceps'] },
   { id: 'biceps', label: 'Biceps', muscles: ['biceps', 'forearms'] },
-  { id: 'quads', label: 'Quads', muscles: ['quads'] },
+  { id: 'quads', label: 'Quads', muscles: ['quads', 'inner thighs'] },
   { id: 'hamstrings', label: 'Hamstrings', muscles: ['hamstrings'] },
   { id: 'glutes', label: 'Glutes', muscles: ['glutes'] },
   { id: 'calves', label: 'Calves', muscles: ['calves'] },
@@ -81,7 +81,7 @@ export const insteadOf = (exId: string, p: GenProfile, loadout: Loadout, used: s
 export const rankLabel = (i: number): string | undefined => (['Recommended', '2nd pick', '3rd pick'] as const)[i]
 
 const SHORT: Record<string, string> = { db: 'dumbbell', bb: 'barbell', kb: 'kettlebell', bw: 'bodyweight', abs: 'core', ab: 'core', tricep: 'triceps', bicep: 'biceps', delt: 'shoulders', delts: 'shoulders', pecs: 'chest', quad: 'quads', hams: 'hamstrings', hamstring: 'hamstrings', glute: 'glutes', calf: 'calf', legs: 'legs', leg: 'leg' }
-const LEGS: Muscle[] = ['quads', 'hamstrings', 'glutes', 'calves'], BACK: Muscle[] = ['lats', 'upper back', 'traps'], ARMS: Muscle[] = ['biceps', 'triceps', 'forearms']
+const LEGS: Muscle[] = ['quads', 'hamstrings', 'glutes', 'inner thighs', 'calves'], BACK: Muscle[] = ['lats', 'upper back', 'traps'], ARMS: Muscle[] = ['biceps', 'triceps', 'forearms']
 const plain = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
 const muscleText = (e: Exercise) => plain([...e.primary, partOf(e) ?? '', ...(e.primary.some((m) => LEGS.includes(m)) ? ['legs lower body'] : []), ...(e.primary.some((m) => BACK.includes(m)) ? ['back'] : []), ...(e.primary.some((m) => ARMS.includes(m)) ? ['arms'] : [])].join(' '))
 /** Search by name, nickname, muscle, part of a muscle or equipment. Close spellings work too. */

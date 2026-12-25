@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useNavigationType, useParams, useSearchParams } from 'react-router-dom'
-import Demo from '../components/Demo'
+import Demo, { DemoClip } from '../components/Demo'
 import Thumb from '../components/Thumb'
 import { Badge, Button, Card, Chip, Screen, SectionTitle, inputCls } from '../components/ui'
+import { findCardio } from '../data/cardio'
+import { clipFor } from '../data/demos'
 import { EXERCISES, EXERCISE_BY_ID, type Exercise } from '../data/exercises'
 import { partOf } from '../data/parts'
 import { KIT, SKILL, VISITOR, VISITOR_LOADOUT, browse, gearText, like, partsOf, readBrowse, skillOf, writeBrowse, type Browse, type Skill } from '../lib/browse'
@@ -57,6 +59,30 @@ function One({ ex }: { ex: Exercise }) {
   )
 }
 
+/** Cardio has no sets or weight, so it opens right here: the animation and what to watch. */
+function Cardio({ q }: { q: string }) {
+  const [open, setOpen] = useState<string>()
+  const list = findCardio(q)
+  if (!list.length) return null
+  return (
+    <section>
+      <SectionTitle>Cardio</SectionTitle>
+      <ul className={LIST} aria-label="Cardio">{list.map((c) => {
+        const clip = clipFor(c.clip)!, on = open === c.clip
+        return (
+          <li key={c.clip}>
+            <button type="button" aria-expanded={on} onClick={() => setOpen(on ? undefined : c.clip)} className="flex min-h-16 w-full items-center gap-3 p-2 pr-3 text-left">
+              <img src={clip.poster} alt="" loading="lazy" width={48} height={48} className="size-12 shrink-0 rounded-xl object-cover" />
+              <span className="min-w-0 flex-1"><span className="block font-semibold">{c.name}</span><span className="block text-sm text-muted">{c.needs}</span></span>
+            </button>
+            {on && <div className="space-y-2 p-3 pt-1"><DemoClip clip={clip} name={c.name} className="w-full" /><ul className="list-disc space-y-1 pl-5 text-sm text-muted">{c.cues.map((t) => <li key={t}>{t}</li>)}</ul></div>}
+          </li>
+        )
+      })}</ul>
+    </section>
+  )
+}
+
 /** Where they were in the list, so Back from an exercise returns to the same spot. */
 let place = 0
 
@@ -74,6 +100,8 @@ function All() {
   const groups = useMemo(() => browse({ ...readBrowse(params), q }, p, loadout), [params, q, p, loadout])
   const count = groups.reduce((n, g) => n + g.list.length, 0), parts = partsOf(f.muscle)
   const filtered = !!(q.trim() || f.muscle || f.kit || f.skill || f.mine)
+  const onlyCardio = q.trim().toLowerCase() === 'cardio'
+  const cardio = !(f.muscle || f.kit || f.skill || f.mine)
   const put = (x: Partial<Browse>) => setParams(writeBrowse({ ...f, q, ...x }), { replace: true })
   useEffect(() => {
     const y = how === 'POP' ? place : 0
@@ -89,7 +117,8 @@ function All() {
       <div data-help="library" className="space-y-3">
         <input type="search" aria-label="Search exercises" placeholder="Search a name, muscle or equipment" className={inputCls} value={q} onChange={(e) => { setQ(e.target.value); put({ q: e.target.value }) }} autoComplete="off" />
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="Muscle">{MUSCLE_TABS.map((m) => <Chip key={m.id} on={f.muscle === m.id} onClick={() => put({ muscle: f.muscle === m.id ? undefined : m.id, part: undefined })} className="px-3!">{m.label}</Chip>)}
-          <Chip on={f.kit === 'kettlebells'} onClick={() => put({ kit: f.kit === 'kettlebells' ? undefined : 'kettlebells' })} className="px-3!">Kettlebell</Chip></div>
+          <Chip on={f.kit === 'kettlebells'} onClick={() => put({ kit: f.kit === 'kettlebells' ? undefined : 'kettlebells' })} className="px-3!">Kettlebell</Chip>
+          <Chip on={onlyCardio} onClick={() => { const n = onlyCardio ? '' : 'Cardio'; setQ(n); put({ q: n, muscle: undefined, part: undefined, kit: undefined, skill: undefined, mine: undefined }) }} className="px-3!">Cardio</Chip></div>
         {parts.length > 0 && <div className="flex flex-wrap gap-1.5" role="group" aria-label="Part of the muscle">{parts.map((x) => <Chip key={x} on={f.part === x} onClick={() => put({ part: f.part === x ? undefined : x })} className="px-3!">{x === f.muscle ? `Whole ${x}` : cap(x)}</Chip>)}</div>}
         <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-2">
           <select aria-label="Equipment" className={inputCls} value={f.kit ?? ''} onChange={(e) => put({ kit: (e.target.value || undefined) as Equipment | undefined })}><option value="">Any equipment</option>{KIT.map((k) => <option key={k.id} value={k.id}>{k.label}</option>)}</select>
@@ -99,7 +128,8 @@ function All() {
         <div className="flex min-h-11 flex-wrap items-center justify-between gap-2"><p role="status" className="text-sm font-semibold">{count} {count === 1 ? 'exercise' : 'exercises'}</p>{filtered && <Button size="sm" variant="ghost" onClick={() => { setQ(''); setParams({}, { replace: true }) }}>Clear filters</Button>}</div>
       </div>
       {groups.map((g) => <section key={g.label ?? 'found'}>{g.label && <SectionTitle>{g.label}</SectionTitle>}<ul className={LIST} aria-label={g.label ?? 'Search results'}>{g.list.map((e) => <Row key={e.id} e={e} p={p} loadout={loadout} onOpen={() => { place = window.scrollY }} />)}</ul></section>)}
-      {count === 0 && <Card><p className="text-sm">Nothing fits all of that. Try one filter less, or a shorter word.</p></Card>}
+      {cardio && <Cardio q={q} />}
+      {count === 0 && !(cardio && findCardio(q).length) && <Card><p className="text-sm">Nothing fits all of that. Try one filter less, or a shorter word.</p></Card>}
     </Screen>
   )
 }

@@ -28,7 +28,7 @@ const sheets = [
     row('Exercise', 'Sets x Reps', 'Weight', 'Notes'),
     row('Back squat', '4 × 5–6', '135 lb', null),
     row('RDL', '3 × 8', '95 lb', 'Hips back'),
-    row("Farmer's carry", '3 × 40 sec', null, 'Heavy but tidy'),
+    row("Battle rope waves", '3 × 40 sec', null, 'Heavy but tidy'),
   ] },
   { sheet: 'Wed - Circuit', data: [
     row('Exercise', 'Rd 1', 'Rd 2', 'Rd 3', 'Rd 4', 'Notes'),
@@ -186,8 +186,8 @@ describe('matching exercise names', () => {
     expect(matchExercise('Incline benchpress').kind).not.toBe('exact')
   })
   it('no match: the caller keeps it as the person\'s own exercise', () => {
-    expect(matchExercise("Farmer's carry").kind).toBe('none')
-    expect(matchExercise('Sled push').kind).toBe('none')
+    expect(matchExercise("Battle rope waves").kind).toBe('none')
+    expect(matchExercise('Tire flip').kind).toBe('none')
     expect(matchExercise('').kind).toBe('none')
     expect(matchExercise('(note only)').kind).toBe('none')
   })
@@ -205,9 +205,9 @@ describe('matching exercise names', () => {
     expect(similarity(['squat'], ['curl'])).toBeLessThan(0.4)
   })
   it('own exercises get a stable id and a readable name', () => {
-    const e = makeOwnExercise("Farmer's carry (heavy)")
-    expect(e.id).toBe(makeOwnExercise("Farmer's carry").id)
-    expect(e.name).toBe("Farmer's carry")
+    const e = makeOwnExercise("Battle rope waves (heavy)")
+    expect(e.id).toBe(makeOwnExercise("Battle rope waves").id)
+    expect(e.name).toBe("Battle rope waves")
     expect(e.custom).toBe(true)
   })
 })
@@ -248,7 +248,7 @@ describe('review and save', () => {
     expect(circuit.items).toHaveLength(3)
     expect(plan.days[4].blocks[0]).toMatchObject({ kind: 'timed', items: [{ type: 'move', name: 'Treadmill', seconds: 1650, speed: '3.5 mph', incline: '8%' }] })
     expect(plan.days[3].blocks[1].items[0]).toMatchObject({ exId: q.id })
-    expect(f.own.map((o) => o.name)).toEqual(["Farmer's carry"])
+    expect(f.own.map((o) => o.name)).toEqual(["Battle rope waves"])
   })
   it('the swap picks which of "A or B" leads, and the other is the one-tap swap', async () => {
     const p = await parseXlsx()
@@ -308,7 +308,7 @@ describe('imported plans run in gym mode', () => {
     const { session, layout } = toSession(tue, ctx, '2026-01-06')
     const idx = session.exercises.findIndex((e) => e.exId.startsWith('own:'))
     expect(idx).toBeGreaterThanOrEqual(0) // kept
-    expect(getExercise(session.exercises[idx].exId).name).toBe("Farmer's carry")
+    expect(getExercise(session.exercises[idx].exId).name).toBe("Battle rope waves")
     const logged = logSet({ ...session, started: true }, idx, { reps: 40, kg: 20 }, 1)
     expect(logged.exercises[idx].sets).toHaveLength(1) // logged
     const block = layout.blocks.find((b) => b.items.some((i) => i.type === 'lift' && i.ex === idx))!
