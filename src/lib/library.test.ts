@@ -1,7 +1,7 @@
 import { existsSync, readdirSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import data from '../data/library.json'
-import type { Library } from '../data/library'
+import { picOf, type Library } from '../data/library'
 import { cleanFood, EMPTY_FOOD, toggleHidden, toggleLike } from './food'
 import { cuisinesIn, effortOf, goalTip, ideaHelp, itemText, match, mealFits, mealsOfTheDay, pickMeals, qtyText, shakeFits, sizeOf, stepText, swapText, swapsFor, toShop } from './library'
 
@@ -17,6 +17,12 @@ describe('the recipe library', () => {
     }
     expect(readdirSync('public/meals').length).toBe([...meals, ...shakes].filter((d) => d.pic).length)
     for (const m of meals) expect(m.mins, m.id).toBeGreaterThan(0)
+  })
+  it('has a picture for every dessert, and a new address for a picture that was replaced', () => {
+    expect(meals.filter((m) => /^d\d/.test(m.id) && !m.pic).map((m) => m.id)).toEqual([])
+    expect(picOf({ id: 'r144', pic: true })).toMatch(/r144\.webp\?v=2$/)
+    expect(picOf({ id: 'd001', pic: true })).toMatch(/d001\.webp$/)
+    expect(picOf({ id: 'x001' })).toBeUndefined()
   })
   it('sorts by effort and by size, and together they cover every meal', () => {
     for (const e of ['easy', 'medium', 'hard'] as const) for (const s of ['snack', 'regular', 'large'] as const) for (const m of pickMeals(meals, adult, none, { effort: e, size: s })) expect([effortOf(m), sizeOf(m)]).toEqual([e, s])

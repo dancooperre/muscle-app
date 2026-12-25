@@ -1,4 +1,5 @@
 import type { Goal } from '../lib/types'
+import redone from './redone.json'
 
 /** The recipe library. The file is made by tools/recipes.py and loaded only when a food screen needs it. */
 export type Item = [what: string, qty: number, unit: string, grams: number]
@@ -35,5 +36,9 @@ export interface Library { meals: Meal[]; shakes: LibShake[] }
 let ready: Library | undefined
 export const libraryNow = (): Library | undefined => ready
 export const loadLibrary = async (): Promise<Library> => (ready ??= (await import('./library.json')).default as unknown as Library)
-export const picOf = (d: Pick<Dish, 'id' | 'pic'>): string | undefined => (d.pic ? `${import.meta.env.BASE_URL}meals/${d.id}.webp` : undefined)
+/** Phones keep a picture for good. One that was replaced has a number in redone.json (tools/recipes.py does that), so they get the new one. */
+export const picOf = (d: Pick<Dish, 'id' | 'pic'>): string | undefined => {
+  const v = (redone as Record<string, number>)[d.id]
+  return d.pic ? `${import.meta.env.BASE_URL}meals/${d.id}.webp${v ? `?v=${v}` : ''}` : undefined
+}
 export const modeOf = (goal?: Goal): 'gain' | 'lean' | 'cut' => (goal === 'hard' || goal === 'max' ? 'gain' : goal === 'cut' ? 'cut' : 'lean')

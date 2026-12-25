@@ -2,7 +2,7 @@
 Usage: python3 -I tools/recipes.py <recipes folder>   (needs Pillow; run it again when new pictures are ready)
 Writes src/data/library.json and public/meals/*.webp. Pictures marked "to be redone" are left out."""
 import importlib.util, json, os, re, sys
-from PIL import Image
+from PIL import Image, ImageChops, ImageStat
 
 src, app = sys.argv[1], os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 load = lambda f: json.load(open(os.path.join(src, f), encoding='utf-8'))
@@ -59,17 +59,32 @@ extra = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(extra)
 m, s = extra.more()
 known = {x['id']: x for x in meals + shakes + m + s}
+# Phones keep a meal picture for good, so a picture that changed needs a new address: its number here goes up by one.
+REDONE = os.path.join(app, 'src', 'data', 'redone.json')
+redone = json.load(open(REDONE, encoding='utf-8'))
+
+
+def changed(old, new):
+    with Image.open(old) as o:
+        return max(ImageStat.Stat(ImageChops.difference(o.convert('RGB'), new)).mean) > 8
+
+
 for im in load('images/manifest.json')['images']:
     x = known.get(im['id'])
     if not x or im['status'] != 'final':
         continue
     dst = os.path.join(out, im['id'] + '.webp')
     f = os.path.join(src, 'images', im['file'])
-    if not os.path.exists(dst) or os.path.getmtime(dst) < os.path.getmtime(f):
-        Image.open(f).convert('RGB').resize((560, 420), Image.LANCZOS).save(dst, 'WEBP', quality=72, method=6)
+    new, old = Image.open(f).convert('RGB').resize((560, 420), Image.LANCZOS), os.path.exists(dst)
+    if not old or changed(dst, new):
+        new.save(dst, 'WEBP', quality=72, method=6)
+        if old:
+            redone[im['id']] = redone.get(im['id'], 1) + 1
     x['pic'] = True
 for f in os.listdir(out):
     if not known.get(f[:-5], {}).get('pic'):
         os.remove(os.path.join(out, f))
+with open(REDONE, 'w', encoding='utf-8') as f:
+    f.write(json.dumps(dict(sorted(redone.items()))) + '\n')
 extra.write(meals + m, shakes + s)
 print(len(meals), 'meals,', len(shakes), 'shakes,', sum('pic' in x for x in known.values()), 'pictures')
