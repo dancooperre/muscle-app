@@ -12,17 +12,21 @@ import TeenPowder from '../components/TeenPowder'
 import { FuelRing } from '../components/food'
 import { Badge, Button, Card, LinkButton, ProgressBar, Screen, SectionTitle, Why, cx, inputCls } from '../components/ui'
 import type { Food } from '../data/foods'
+import type { Meal as LibMeal } from '../data/library'
 import MealIdeas from '../components/MealIdeas'
 import { SMALL_APPETITE_TIPS } from '../data/meals'
-import { addEntry, eatPlanned, hadPowder, removeEntry, shakeEntry, toggleMeal } from '../lib/food'
-import { extrasOf, sumOf } from '../lib/bites'
+import { addEntry, eatPlanned, hadPowder, removeEntry, shakeEntry, toggleMeal, type Meal as MealSlot } from '../lib/food'
+import { extrasOf, plantsIn, sumOf } from '../lib/bites'
+import { eatPick, hasMenu, menuDates, menuOf, servingsText, toCook, type MenuPick } from '../lib/menu'
+import { mealFor } from '../lib/library'
+import { DishSheet, useLibrary } from '../components/Dish'
 import { teenIdeas } from '../lib/foods'
 import { onTarget } from '../lib/fuel'
 import { greet } from '../lib/name'
 import { drankShake } from '../lib/myshakes'
 import { powderToday } from '../lib/shakes'
 import type { Profile } from '../lib/types'
-import { addDays, parseYmd, ymd } from '../lib/week'
+import { addDays, parseYmd, weekKey, ymd } from '../lib/week'
 import { useEat } from '../lib/useEat'
 import { isComplete, useStore } from '../store'
 
@@ -34,7 +38,8 @@ export default function Eat() {
 function EatToday({ p }: { p: Profile }) {
   const { food, setFood } = useStore()
   const { date, target, pick, shake, day, had, meals, gap, minor, hide, fuel, easy, week, bite, spread, care, tip, extra } = useEat(p)
-  const [open, setOpen] = useState<Food>()
+  const [open, setOpen] = useState<Food>(), [recipe, setRecipe] = useState<{ slot: MealSlot; x: MenuPick }>()
+  const lib = useLibrary(), menu = menuOf(food), week7 = menuDates(date, false), dish = recipe && lib?.meals.find((m) => m.id === recipe.x.id)
   const seen = (k: string) => setFood((f) => ({ ...f, seen: { ...f.seen, [k]: date } }))
   const planned = food.planned[date] ?? []
   const teen = minor ? teenIdeas(p) : undefined
@@ -42,7 +47,7 @@ function EatToday({ p }: { p: Profile }) {
   const shakes = day.log.filter((x) => x.kind === 'shake')
   const others = extrasOf(day), extras = sumOf(others)
   const drink = () => setFood((f) => { const g = addEntry(f, date, shakeEntry(shake.name, powderToday(shake.amounts, p, hadPowder(f, date)))); return g.favs.some((x) => x.id === shake.from) ? drankShake(g, shake.from, shake.amounts) : g })
-  const left = food.shopping.filter((x) => !x.done).length
+  const left = food.shopping.filter((x) => !x.done && !x.gone).length
   return (
     <Screen title="Eat" kicker={greet(p.name)}>
       <LinkButton to="/scan" variant="primary" size="lg" block icon="barcode">Scan a food</LinkButton>
@@ -69,6 +74,9 @@ function EatToday({ p }: { p: Profile }) {
       <DayLine p={p} />
       <AllergyAsk p={p} />
       <EatsAsk p={p} />
+      {!hasMenu(menu, week7) && food.seen.menu !== weekKey(parseYmd(date)) && (
+        <Card help="meal-plan"><h2 className="font-bold">Want a meal plan for the rest of this week?</h2><p className="mt-1 text-sm text-muted">Choose for me, or pick your own meals. It fills your shopping list too.</p><div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-2"><LinkButton to="/ahead" size="sm" variant="primary">Plan my meals</LinkButton><Button size="sm" variant="secondary" onClick={() => setFood((f) => ({ ...f, seen: { ...f.seen, menu: weekKey(parseYmd(date)) } }))}>Not now</Button></div></Card>
+      )}
       <LinkButton to="/snacks" block icon="plus">Log a snack or dessert</LinkButton>
       {!minor && <LinkButton to="/log" block icon="plus">Add one food or a drink</LinkButton>}
 
@@ -92,12 +100,14 @@ function EatToday({ p }: { p: Profile }) {
       )}
 
       <div>
-        <SectionTitle>Meals</SectionTitle>
+        <SectionTitle action={hasMenu(menu, week7) ? <LinkButton to="/ahead" size="sm" variant="ghost">My week</LinkButton> : undefined}>Meals</SectionTitle>
         <Card className="py-2!">
           <ul className="divide-y divide-line">
             {meals.map((m) => {
               const mine = day.meals[m.id], on = !!mine
               if (mine?.what) return <Had key={m.id} title={m.name} what={mine.what} note={hide ? undefined : `${mine.kcal.toLocaleString()} kcal, ${mine.protein} g protein`} onRemove={() => setFood((f) => toggleMeal(f, date, m))} />
+              const x = menu.days[date]?.[m.id]
+              if (x && !on) return <li key={m.id} className="flex items-center gap-2"><div className="min-w-0 flex-1"><Tick on={false} title={`${m.name}: ${x.name}`} note={[x.left ? 'Leftovers' : `${x.mins} min`, ...(x.n === 1 ? [] : [servingsText(x.n)]), ...(hide ? [] : [`${Math.round(x.kcal * x.n).toLocaleString()} kcal, ${Math.round(x.protein * x.n)} g protein`])].join(', ')} onClick={() => setFood((f) => eatPick(f, date, m, x, p, Date.now(), lib && plantsOf(lib.meals, x.id)))} /></div><button aria-label={`Recipe for ${x.name}`} className="flex size-11 shrink-0 items-center justify-center rounded-full border border-line bg-surface2" onClick={() => setRecipe({ slot: m, x })}><Icon name="info" size={18} /></button></li>
               return <li key={m.id}><Tick on={on} title={m.name} note={hide ? undefined : `about ${(on ? day.meals[m.id].kcal : m.kcal).toLocaleString()} kcal, ${on ? day.meals[m.id].protein : m.protein} g protein`} onClick={() => setFood((f) => toggleMeal(f, date, m, Date.now()))} /></li>
             })}
             <li><Tick on={shakes.length > 0} title={`Shake: ${shakes[0]?.name ?? shake.name}`} note={hide ? undefined : `${(shakes[0]?.kcal ?? Math.round(shake.totals.kcal)).toLocaleString()} kcal, ${shakes[0]?.protein ?? Math.round(shake.totals.protein)} g protein`}
@@ -137,7 +147,7 @@ function EatToday({ p }: { p: Profile }) {
       <div className="grid grid-cols-2 gap-2">
         <LinkButton to="/recipes" size="sm">My recipes</LinkButton>
         <LinkButton to="/shopping" size="sm">Shopping list{left ? ` (${left})` : ''}</LinkButton>
-        {!minor && <LinkButton to="/ahead" size="sm">Plan ahead</LinkButton>}
+        <LinkButton to="/ahead" size="sm">Meal plan</LinkButton>
       </div>
 
       {teen && ([['Good for energy', teen.energy], ['Good for protein', teen.protein]] as const).map(([t, l]) => <Card key={t}><h2 className="font-bold">{t}</h2><p className="mt-1 text-sm">{l.map((f) => f.name.replace(/,.*$/, '')).filter((n, i, a) => a.indexOf(n) === i).join(', ')}.</p></Card>)}
@@ -158,11 +168,13 @@ function EatToday({ p }: { p: Profile }) {
           {easy && <label className="mt-1 block text-sm text-muted">Until<input type="date" className={`${inputCls} mt-1`} min={date} value={food.easyUntil} onChange={(e) => { const v = e.target.value; if (v >= date) setFood((f) => ({ ...f, easyUntil: v })) }} /></label>}
         </Card>
       )}
+      {recipe && dish && <DishSheet d={mealFor(dish, p) ?? dish} p={p} date={date} hide={hide} make={toCook(menu, date, recipe.x) || recipe.x.n} onClose={() => setRecipe(undefined)} plan={{ eat: () => setFood((f) => eatPick(f, date, recipe.slot, recipe.x, p, Date.now(), plantsIn(dish))) }} />}
       {open && <FoodSheet food={open} p={p} date={date} hide={hide} onClose={() => setOpen(undefined)} />}
     </Screen>
   )
 }
 
+const plantsOf = (meals: readonly LibMeal[], id: string) => { const m = meals.find((x) => x.id === id); return m && plantsIn(m) }
 const SHORT = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' })
 function Switch({ label, note, on, onClick }: { label: string; note?: string; on: boolean; onClick: () => void }) {
   return (

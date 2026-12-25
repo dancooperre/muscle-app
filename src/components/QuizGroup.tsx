@@ -15,7 +15,7 @@ type Val = string | number | boolean | string[] | number[] | undefined
 type Num = Extract<Step, { kind: 'number' }>
 
 /** Sensible starting picks so most people only change a few things. Shown selected, never hidden. */
-const DEFAULTS: Record<string, string> = { appetite: 'normal', meals: '3', budget: 'medium', diet: 'no', days: '3', warmMins: '10', workMins: '45', coolMins: '5', checkTimes: 'no', remindCount: 'workouts' }
+const DEFAULTS: Record<string, string> = { appetite: 'normal', meals: '3', budget: 'medium', tastes: 'most', diet: 'no', days: '3', warmMins: '10', workMins: '45', coolMins: '5', checkTimes: 'no', remindCount: 'workouts' }
 
 const toStr = (s: Extract<Step, { kind: 'choice' }>, v: unknown): string | undefined =>
   v === undefined ? undefined : s.bool ? (v ? 'yes' : 'no') : String(v)

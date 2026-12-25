@@ -39,7 +39,7 @@ import { dropTarget, dropTyped, learnTyped, okDay, type TypedMax } from './lib/t
 import { NO_HELP, type HelpState } from './data/help'
 import { EMPTY_PLANNER, moveSlots, withMoves, type Move, type PlannerState } from './lib/planner'
 
-interface State {
+export interface State {
   profile: Partial<Profile>
   step: number
   done: boolean

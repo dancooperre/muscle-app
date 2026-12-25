@@ -415,7 +415,7 @@ test('settings save, and every page fits the screen', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
   await page.reload()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
-  for (const path of ['/plan', '/workout', '/eat', '/progress', '/help', '/checkin', '/mine', '/log', '/scan', '/exercises', '/body', '/credits', '/recipes', '/meals', '/snacks', '/form', '/code', '/sport', '/results', '/full-plan', '/history', '/more']) {
+  for (const path of ['/plan', '/workout', '/eat', '/ahead', '/progress', '/help', '/checkin', '/mine', '/log', '/scan', '/exercises', '/body', '/credits', '/recipes', '/meals', '/snacks', '/form', '/code', '/sport', '/results', '/full-plan', '/history', '/more']) {
     await page.goto(`/#${path}`)
     await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
     await fits(page)
@@ -510,6 +510,7 @@ test('one yes, and the week goes in Google Calendar without a button', async ({ 
   // the Sunday plan too, once
   await page.goto('/#/checkin')
   await page.getByRole('button', { name: 'Use this plan for next week' }).click()
+  await page.getByRole('button', { name: 'Not this week' }).click() // the meals of that week come next
   await expect(page).toHaveURL(/plan/)
   await expect(quiet).toBeVisible()
   await page.waitForTimeout(500)
@@ -557,6 +558,7 @@ test('free times from the calendar, at the time of day they like, or their own t
   await fits(page)
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT, fullPage: true })
   await page.getByRole('button', { name: 'Use this plan for next week' }).click()
+  await page.getByRole('button', { name: 'Not this week' }).click() // the meals of that week come next
   await expect(page).toHaveURL(/plan/)
   const s = await saved(page), own = Object.values(s.planner.slots as Record<string, { start: string }>).map((x) => x.start)
   expect(own.slice(0, 2)).toEqual([picked, '20:15'])
@@ -650,7 +652,7 @@ test(`${who} no page shows calories to reach`, async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Eating today' })).toBeVisible()
   await page.getByRole('button', { name: "I'm spent today" }).click()
   await expect(page.locator('main')).not.toContainText(/kcal|calories|\d g protein/i)
-  for (const path of ['/eat', '/plans', '/checkin', '/progress', '/workout']) { await page.goto(`/#${path}`); await expect(page.locator('h1').first()).toBeVisible(); await expect(page.locator('main')).not.toContainText(/\d kcal|calories a day/i) }
+  for (const path of ['/eat', '/ahead', '/plans', '/checkin', '/progress', '/workout']) { await page.goto(`/#${path}`); await expect(page.locator('h1').first()).toBeVisible(); await expect(page.locator('main')).not.toContainText(/\d kcal|calories a day/i) }
 })
 
 test('under 18 the full plan shows no weight or calories to reach', async ({ page }) => {
@@ -1102,4 +1104,57 @@ test('quick ab workout on Plan asks the health check first, and shows every work
   await expect(page.getByRole('link', { name: /Mayo Clinic/ }).first()).toBeVisible()
   expect((await saved(page)).logs ?? []).toEqual([])
   await fits(page)
+})
+
+test('the Sunday check-in goes on to the meals, and choose for me fills the week and the shopping list', async ({ page }) => {
+  await open(page, '/checkin', { profile: { ...person, birth: '1996-05-05', allergies: [], eats: 'all', tastes: 'most' } }, new Date('2026-12-27T10:00:00'))
+  await page.getByRole('button', { name: 'Use this plan for next week' }).click()
+  await expect(page.getByRole('heading', { name: 'Meal plan' })).toBeVisible()
+  await page.getByRole('group', { name: 'Time to cook on Tuesday' }).getByRole('button', { name: 'Little' }).click()
+  await page.getByRole('button', { name: 'Choose for me' }).click()
+  await expect(page.getByRole('button', { name: /^Change dinner on/ })).toHaveCount(7)
+  await fits(page)
+  let s = await saved(page)
+  expect(Object.keys(s.food.menu.days)).toHaveLength(7)
+  expect(s.food.shopping.length).toBeGreaterThan(20)
+  for (const x of Object.values(s.food.menu.days['2026-12-29']) as { mins: number; left?: string }[]) expect(x.left ? 0 : x.mins).toBeLessThanOrEqual(15)
+  // change one meal: only that one is new, and it is theirs
+  await page.getByRole('button', { name: 'Change dinner on Monday' }).click()
+  const sheet = page.getByRole('dialog', { name: 'Monday, dinner' })
+  await sheet.getByLabel('Search meals').fill('smash burgers')
+  await sheet.getByRole('button', { name: /^Smash burgers/ }).click()
+  await expect(sheet).toHaveCount(0)
+  s = await saved(page)
+  expect(s.food.menu.days['2026-12-28'].dinner).toMatchObject({ id: 'r039', mine: true })
+  expect(s.food.shopping.some((x: { name: string }) => /ground beef/i.test(x.name))).toBe(true)
+  await page.getByRole('button', { name: 'Done' }).click()
+  await expect(page).toHaveURL(/\/plan$/)
+  // a new allergy changes the meals that no longer fit, without a question
+  await page.evaluate(() => { const x = JSON.parse(localStorage.getItem('muscle-app')!); x.state.profile.allergies = ['wheat']; localStorage.setItem('muscle-app', JSON.stringify(x)) })
+  await page.reload()
+  await expect.poll(async () => (await saved(page)).food.menu.days['2026-12-28'].dinner.id).not.toBe('r039')
+})
+
+test('a teen starts in the middle of a week, picks meals and ticks one, without numbers', async ({ page }) => {
+  await open(page, '/eat', { profile: { ...person, age: 15, birth: '2011-05-05', goal: 'hard', allergies: [], eats: 'all' } }, new Date('2026-12-31T07:00:00'))
+  await page.getByRole('link', { name: 'Plan my meals' }).click()
+  await page.getByRole('button', { name: 'Only some' }).click()
+  const foods = page.getByRole('dialog', { name: 'Which foods do you like?' })
+  for (const g of ['Meat and fish', 'Eggs, dairy and beans', 'Rice, bread and potatoes', 'Fruit']) await foods.getByRole('button', { name: `Select all: ${g}` }).click()
+  await expect(foods.getByText(/meals fit/)).toBeVisible()
+  await foods.getByRole('button', { name: 'Save' }).click()
+  await page.getByRole('button', { name: 'Pick my own meals' }).click()
+  const first = page.getByRole('dialog', { name: 'Thursday, breakfast' })
+  await first.getByRole('list', { name: 'Good for this day' }).getByRole('listitem').first().getByRole('button').first().click()
+  await expect(page.getByRole('dialog', { name: 'Thursday, lunch' })).toBeVisible() // straight on to the next empty place
+  await page.getByRole('button', { name: 'Close' }).click()
+  await page.getByRole('button', { name: 'Choose the rest for me' }).click()
+  await expect(page.getByRole('button', { name: /^Change \w+ on / })).toHaveCount(12)
+  await expect(page.locator('main')).not.toContainText(/kcal|\d g/)
+  await fits(page)
+  await page.goto('/#/eat')
+  await page.getByRole('checkbox', { name: /^Breakfast: / }).click()
+  await expect(page.getByRole('button', { name: 'Remove Breakfast' })).toBeVisible()
+  const s = await saved(page)
+  expect(s.food.days['2026-12-31'].meals.breakfast.what).toBe(s.food.menu.days['2026-12-31'].breakfast.name)
 })

@@ -21,6 +21,7 @@ export type Step = Base & (
   | { kind: 'chips'; key: 'platesKg' | 'dumbbellsKg' | 'kettlebellsKg'; kg: number[]; lb: number[]; fallbackKg: number[]; fallbackLb: number[] }
   | { kind: 'gear'; key: 'gear' }
   | { kind: 'sport'; key: 'sport' }
+  | { kind: 'tastes'; key: 'foodsLiked' }
   | { kind: 'weekdays'; key: 'availableDays' }
   | { kind: 'text'; key: 'dislikes' | 'allergyOther' | 'activityOther' | 'name'; placeholder: string; required?: boolean }
   | { kind: 'connect'; key: 'calendarOther' | 'phoneOther' | 'remindOther'; target: 'calendar' | 'phone' | 'reminder'; label: string; placeholder: string }
@@ -94,6 +95,9 @@ export const steps: Step[] = [
   { id: 'eats', kind: 'choice', key: 'eats', title: 'How do you eat?', hint: 'Every shake, meal, snack and tip follows this.', options: EATS },
   { id: 'diet', kind: 'choice', key: 'dairyFree', bool: true, when: (p) => !isVegan(p), title: 'Do you need dairy-free food?', hint: 'We leave out milk, cheese, yogurt and butter.', options: [{ value: 'no', label: 'No, dairy is fine' }, { value: 'yes', label: 'Yes, dairy-free' }] },
   { id: 'dislikes', kind: 'text', key: 'dislikes', title: 'Any foods you dislike?', hint: 'Optional. Separate with commas.', placeholder: 'e.g. bananas, oats' },
+  { id: 'tastes', kind: 'choice', key: 'tastes', title: 'Do you like most foods, or only some?', hint: 'Your meal plan follows this.', options: [
+    { value: 'most', label: 'Most foods' }, { value: 'some', label: 'Only some' }] },
+  { id: 'foodsLiked', kind: 'tastes', key: 'foodsLiked', when: (p) => p.tastes === 'some', title: 'Which foods do you like?', hint: 'Tick all that you like. Your meal plan stays with these.' },
   { id: 'phone', kind: 'choice', key: 'phone', title: 'Which phone do you use?', hint: 'So reminders work the right way.', options: [{ value: 'iphone', label: 'iPhone' }, { value: 'android', label: 'Android' }, { value: 'other', label: 'Other', hint: 'Type its name' }] },
   { id: 'phoneOther', kind: 'connect', key: 'phoneOther', target: 'phone', when: (p) => p.phone === 'other', title: 'Which phone is it?', hint: 'We check it can show notifications.', label: 'Phone make or model', placeholder: 'e.g. Fairphone 5' },
   { id: 'calendar', kind: 'choice', key: 'calendar', title: 'Which calendar do you use?', options: [{ value: 'google', label: 'Google Calendar' }, { value: 'apple', label: 'Apple Calendar' }, { value: 'outlook', label: 'Outlook Calendar' }, { value: 'other', label: 'Other calendar', hint: 'Type its name' }, { value: 'none', label: 'None, keep my plan in the app' }] },
@@ -123,7 +127,8 @@ const LAYOUT: Entry[] = [
   'activities', 'activityOther', 'sport',
   'equipment', 'plates', 'dumbbells', 'kettlebells', 'injuries',
   { id: 'allergy', title: 'Food allergies', hint: 'We leave these out of every shake, meal and tip.', ids: ['allergies', 'allergyOther'] },
-  { id: 'food', title: 'Food and appetite', hint: 'Pick what is closest. You can change it later.', ids: ['appetite', 'meals', 'budget', 'eats', 'diet', 'dislikes'] },
+  { id: 'food', title: 'Food and appetite', hint: 'Pick what is closest. You can change it later.', ids: ['appetite', 'meals', 'budget', 'eats', 'diet', 'dislikes', 'tastes'] },
+  'foodsLiked',
   { id: 'phoneCal', title: 'Your phone and calendar', hint: 'So reminders work the right way.', ids: ['phone', 'calendar'] },
   'phoneOther', 'calendarOther',
   { id: 'remind', title: 'Reminders', hint: 'Choose how and how often. You can change this any time.', ids: ['remindMethods', 'remindCount'] },

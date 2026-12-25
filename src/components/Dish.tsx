@@ -53,10 +53,10 @@ export function DishCard({ d, why, hide, onOpen, onHide }: { d: CardDish; /** a 
 export const DishGrid = ({ children, label }: { children: ReactNode; label: string }) => <ul aria-label={label} className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,8.25rem),1fr))] gap-3">{children}</ul>
 
 /** The whole recipe: what goes in, the steps, the numbers and the swaps. */
-export function DishSheet({ d, p, date, hide, onClose }: { d: AnyDish; p: Profile; date: string; hide: boolean; onClose: () => void }) {
+export function DishSheet({ d, p, date, hide, onClose, make, plan }: { d: AnyDish; p: Profile; date: string; hide: boolean; onClose: () => void; /** servings to cook */ make?: number; /** opened from the meal plan: ticking it fills that meal, and a day ahead has nothing to log yet */ plan?: { eat?: () => void } }) {
   const { units, setFood } = useStore()
   const meal = isMeal(d) ? d : undefined, shake = isMeal(d) ? undefined : d
-  const [times, setTimes] = useState(1)
+  const [times, setTimes] = useState(make && meal ? make / meal.serves : 1)
   const [msg, setMsg] = useState<string>(), { one, per, makes } = dishPiece(d), [ate, setAte] = useState(per) // in pieces
   const serves = (meal?.serves ?? 1) * times
   const line = (n: number) => `${Math.round((d.kcal * n) / per).toLocaleString()} kcal, ${Math.round((d.protein * n) / per)} g protein`
@@ -91,14 +91,15 @@ export function DishSheet({ d, p, date, hide, onClose }: { d: AnyDish; p: Profil
         {shown.map(([k, l]) => <div key={k} className="mt-3 text-sm"><p className="font-semibold">{k}</p><ul className="mt-1 space-y-1 text-muted">{l.map((s) => <li key={s}>{swapText(s)}</li>)}</ul></div>)}
       </Card>}
       <p role="status" className="text-sm font-semibold empty:hidden">{msg}</p>
-      <Card>
+      {plan?.eat && <Button block icon="check" onClick={() => { plan.eat!(); toast(`${d.name} added to today.`); onClose() }}>I ate this</Button>}
+      {!plan && <Card>
         <HowMany label={shake ? 'How much did you drink?' : 'How much did you eat?'} n={ate} one={one} onChange={setAte} total={hide ? undefined : line(ate)}
           about={`One whole ${one}${hide ? '' : ` is about ${line(1)}`}${makes > 1 ? `${hide ? ' is' : ', and'} ${hide ? '1 of the' : 'the recipe makes'} ${makes}${hide ? ' the recipe makes' : ''}` : hide ? ' is what the recipe makes' : ''}.`} />
         <Button block className="mt-3" icon="check" onClick={() => { setFood((f) => eatDish(f, date, d, ate / per, p)); toast(`${d.name} added to today.`); onClose() }}>{shake ? 'I drank this' : 'I ate this'}</Button>
-      </Card>
-      <div className="grid gap-2">
+      </Card>}
+      {!plan && <div className="grid gap-2">
         <Button block variant="secondary" onClick={() => { setFood((f) => addShopping(f, toShop(d, times))); setMsg('The ingredients are on your shopping list.') }}>Add to shopping list</Button>
-      </div>
+      </div>}
       {d.pic && <p className="text-xs text-muted">The picture was made with AI. Yours may look a little different.</p>}
     </Sheet>
   )

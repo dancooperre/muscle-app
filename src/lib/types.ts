@@ -67,6 +67,9 @@ export interface Profile {
   eats?: import('./diet').Eats
   dairyFree: boolean
   dislikes: string
+  /** most foods, or only some: the meal plan then stays with `foodsLiked` (ids of data/tastes.ts). Never asked = undefined */
+  tastes?: 'most' | 'some'
+  foodsLiked?: string[]
   /** food allergies they ticked. Not there yet means we never asked, and [] means none. */
   allergies?: AllergenId[]
   /** other allergies, in their own words */

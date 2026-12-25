@@ -16,6 +16,7 @@ import { nextUnansweredScreen, sectionOf } from '../lib/answers'
 import ConnectPanel from '../components/ConnectPanel'
 import GearPicker from '../components/GearPicker'
 import { SportStep } from '../components/SportPicker'
+import { TasteStep } from '../components/TastePicker'
 import QuizGroup from '../components/QuizGroup'
 
 const chip = (on: boolean) =>
@@ -196,6 +197,7 @@ function StepBody({ s, next, last, editing }: { s: Step; next: () => void; last:
   }
 
   if (s.kind === 'sport') return <SportStep label={label} onDone={next} />
+  if (s.kind === 'tastes') return <TasteStep label={label} onDone={next} />
   if (s.kind === 'gear') return <GearPicker label={label} onDone={next} />
 
   if (s.kind === 'connect') {

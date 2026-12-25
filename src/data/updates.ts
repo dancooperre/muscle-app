@@ -4,6 +4,7 @@
  */
 export interface Update { n: number; name: string; /** YYYY-MM-DD */ date: string; lines: string[] }
 export const UPDATES: Update[] = [
+  { n: 108, name: 'Your Meal Plan', date: '2026-12-25', lines: ['After the Sunday check-in, plan your meals too: choose for me, or pick your own.', 'Say which days you have time to cook. Leftovers are planned in, so you cook less.', 'Change any meal, and the shopping list follows. Works from age 13, on the Eat tab.'] },
   { n: 107, name: 'Quick Abs', date: '2026-12-25', lines: ['One tap on Workout or Plan starts a 5 minute ab workout with no equipment.', 'Ten workouts and a surprise mix, with 24 new moves such as hollow holds and V-ups.', 'The clock leads you, and easier moves step in when one is too hard or hurts.'] },
   { n: 106, name: 'Eat It Again', date: '2026-12-25', lines: ['Eat it again now has 3 tabs: Recent, Most common and All.', 'Most common sorts what you have often into snacks, desserts and meals.', 'All has everything you ever put in, with a search. One tap adds it to today.'] },
   { n: 105, name: 'Simpler Bar', date: '2026-12-25', lines: ['The Maxes tab is gone from the bar at the bottom, so the other tabs have more room.', 'Your maxes are safe. Tap the Maxes box at the top of Workout, any time.'] },

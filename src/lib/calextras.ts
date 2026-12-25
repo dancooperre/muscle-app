@@ -1,4 +1,4 @@
-import { mealNames, type FoodState, type ShopItem } from './food'
+import { mealId, mealNames, type FoodState, type ShopItem } from './food'
 import { atTime, timeText } from './freetime'
 import type { Extra } from './google'
 import { eventsOn } from './mycal'
@@ -7,13 +7,13 @@ import { DEFAULT_REMIND, mealTimes, nextDays } from './reminders'
 import type { Profile } from './types'
 import { ymd } from './week'
 
-export interface MealPlan { /** each meal with its time */ meals: { name: string; at: string }[]; /** food they put on this day ahead of time */ planned: string[] }
+export interface MealPlan { /** each meal with its time */ meals: { name: string; at: string; /** from the meal plan */ dish?: string }[]; /** food they put on this day ahead of time */ planned: string[] }
 /** What they eat on a day, in words. No calories: a calendar widget is there for everyone to see. */
-export function mealPlan(p: Partial<Profile>, planner: Pick<PlannerState, 'times'>, food: Pick<FoodState, 'planned'>, date: string): MealPlan {
+export function mealPlan(p: Partial<Profile>, planner: Pick<PlannerState, 'times'>, food: Pick<FoodState, 'planned' | 'menu'>, date: string): MealPlan {
   const t = { ...DEFAULT_REMIND, ...planner.times }, names = mealNames(p.meals ?? 3), at = mealTimes(names.length, t.wake, t.sleep)
-  return { meals: [...names.map((name, k) => ({ name, at: at[k] })), { name: 'Shake', at: t.shake }].sort((a, b) => (a.at < b.at ? -1 : 1)), planned: (p.age ?? 0) < 18 ? [] : (food.planned[date] ?? []).map((x) => x.name) }
+  return { meals: [...names.map((name, k) => { const x = food.menu?.days[date]?.[mealId(name)]; return { name: x ? `${name}: ${x.name}` : name, at: at[k], ...(x ? { dish: x.name } : {}) } }), { name: 'Shake', at: t.shake }].sort((a, b) => (a.at < b.at ? -1 : 1)), planned: (p.age ?? 0) < 18 ? [] : (food.planned[date] ?? []).map((x) => x.name) }
 }
-export const toBuy = (food: Pick<FoodState, 'shopping'>): ShopItem[] => food.shopping.filter((x) => !x.done)
+export const toBuy = (food: Pick<FoodState, 'shopping'>): ShopItem[] => food.shopping.filter((x) => !x.done && !x.gone)
 
 /**
  * Everything next to the workouts that goes in their Muscle App calendar: events they typed in (4 weeks) and the food plan (1 week).
@@ -27,7 +27,7 @@ export function calendarExtras(p: Partial<Profile>, planner: PlannerState, food:
   })
   const eat = nextDays(today, 7).map((date): Extra => {
     const m = mealPlan(p, planner, food, date), start = new Date(atTime(date, '00:00'))
-    return { key: `food:${date}`, date, event: { uid: `${date}-food@muscle-app`, title: m.planned.length ? `Eat: ${m.planned.slice(0, 3).join(', ')}` : `Eat: ${m.meals.map((x) => x.name.toLowerCase()).join(', ')}`, description: [m.meals.map((x) => `${timeText(x.at)} ${x.name}`).join('\n'), ...(m.planned.length ? [`Planned: ${m.planned.join(', ')}`] : [])].join('\n\n'), start, end: start, allDay: true } }
+    return { key: `food:${date}`, date, event: { uid: `${date}-food@muscle-app`, title: m.planned.length ? `Eat: ${m.planned.slice(0, 3).join(', ')}` : m.meals.some((x) => x.dish) ? `Eat: ${m.meals.flatMap((x) => x.dish ?? []).slice(0, 3).join(', ')}` : `Eat: ${m.meals.map((x) => x.name.toLowerCase()).join(', ')}`, description: [m.meals.map((x) => `${timeText(x.at)} ${x.name}`).join('\n'), ...(m.planned.length ? [`Planned: ${m.planned.join(', ')}`] : [])].join('\n\n'), start, end: start, allDay: true } }
   })
   return [...mine, ...eat]
 }

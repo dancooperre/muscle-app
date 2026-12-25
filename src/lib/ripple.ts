@@ -145,6 +145,7 @@ export function whatChanged(a: Saved & { profile: Profile }, b: Saved & { profil
     if (gone.length) out.push(`Taken off your food plan: ${listed([...new Set(gone)])}.`)
   }
   if (touched(p, q, ['dairyFree', 'dislikes'])) out.push('Shakes, meal ideas and your shopping list leave out what you do not want.')
+  if (touched(p, q, ['tastes', 'foodsLiked'])) out.push(q.tastes === 'some' ? 'Your meal plan stays with the foods you ticked.' : 'Your meal plan uses every kind of food you can have.')
   if (p.meals !== q.meals) out.push(`Your food is split over ${q.meals} meals.`)
   if (touched(p, q, ['remindMethods', 'remindCount', 'calendar'])) out.push('Your reminders follow the new answer.')
   else if (!same(wa, wb) && q.calendar && q.calendar !== 'none' && q.remindMethods?.includes('calendar')) out.push('Add your workouts to your calendar again, so it has the new days.')

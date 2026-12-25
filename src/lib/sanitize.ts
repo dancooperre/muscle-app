@@ -1,3 +1,4 @@
+import { ALL_TASTES } from '../data/tastes'
 import { cleanTrainTimes } from './traintimes'
 import { cleanForm } from './form'
 import { cleanNotes } from './feedback'
@@ -47,6 +48,8 @@ export function sanitizeProfile(raw: unknown): Obj {
   set('focus', oneOf(raw.focus, ['upper', 'lower', 'both'] as const))
   set('appetite', oneOf(raw.appetite, ['small', 'normal', 'big'] as const))
   set('eats', oneOf(raw.eats, ['all', 'fish', 'vegetarian', 'vegan'] as const))
+  set('tastes', oneOf(raw.tastes, ['most', 'some'] as const))
+  if ('foodsLiked' in raw) set('foodsLiked', strings(raw.foodsLiked)?.filter((x) => ALL_TASTES.some((t) => t.id === x)))
   set('budget', oneOf(raw.budget, ['low', 'medium', 'high'] as const))
   set('phone', oneOf(raw.phone, ['iphone', 'android', 'other'] as const))
   set('calendar', oneOf(raw.calendar, ['google', 'apple', 'outlook', 'none', 'other'] as const))

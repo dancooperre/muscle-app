@@ -1,5 +1,6 @@
 import { optionsFor, type QuizScreen, type Step } from '../data/quiz'
 import type { Profile, Units } from './types'
+import { ALL_TASTES } from '../data/tastes'
 import { DAY_NAMES, ACTIVITY_LABEL } from './plan'
 import { sportText } from './sportplan'
 import { shortDate } from './timeset'
@@ -13,7 +14,7 @@ export const SECTION: Record<string, string> = {
   goal: 'Training', level: 'Training', focus: 'Training', days: 'Training', available: 'Training', trainTimes: 'Training', warmMins: 'Training', workMins: 'Training', coolMins: 'Training', checkTimes: 'Training',
   active: 'Your sport', activities: 'Your sport', activityOther: 'Your sport', sport: 'Your sport',
   equipment: 'Equipment', plates: 'Equipment', dumbbells: 'Equipment', kettlebells: 'Equipment', injuries: 'Equipment',
-  appetite: 'Food', meals: 'Food', budget: 'Food', eats: 'Food', diet: 'Food', allergies: 'Food', allergyOther: 'Food', dislikes: 'Food',
+  appetite: 'Food', meals: 'Food', budget: 'Food', eats: 'Food', diet: 'Food', allergies: 'Food', allergyOther: 'Food', dislikes: 'Food', tastes: 'Food', foodsLiked: 'Food',
   phone: 'Reminders', phoneOther: 'Reminders', calendar: 'Reminders', calendarOther: 'Reminders', remindMethods: 'Reminders', remindOther: 'Reminders', remindCount: 'Reminders',
 }
 export const sectionOf = (id: string) => SECTION[id] ?? 'Setup'
@@ -26,6 +27,7 @@ export function isAnswered(step: Step, p: Partial<Profile>, unitsSet: boolean): 
   if (step.kind === 'birth') return p.birth !== undefined || p.age !== undefined
   if (step.kind === 'connect') return !!p[step.key]
   if (step.kind === 'sport') return p.sport !== undefined
+  if (step.kind === 'tastes') return !!p.foodsLiked?.length
   if (step.kind === 'gear') return p.gear !== undefined || !!p.equipment?.length
   if (step.kind === 'text') return step.required ? !!p[step.key]?.toString().trim() : p[step.key] !== undefined
   if (step.kind === 'weekdays' || step.id === 'trainTimes') return true // not answered means any day, and any time
@@ -41,6 +43,7 @@ export function describe(step: Step, p: Partial<Profile>, units: Units, unitsSet
     if (!names.length) return GEAR_LABEL.bodyweight
     return names.length > 6 ? `${names.slice(0, 5).join(', ')} and ${names.length - 5} more` : names.join(', ')
   }
+  if (step.kind === 'tastes') { const l = ALL_TASTES.filter((t) => p.foodsLiked?.includes(t.id)).map((t) => t.label); return l.length > 6 ? `${l.slice(0, 5).join(', ')} and ${l.length - 5} more` : l.join(', ') }
   if (step.kind === 'sport') return sportText(p.sport) ?? 'Skipped'
   if (step.kind === 'units') return units === 'imperial' ? 'US (lb, ft, in)' : 'Metric (kg, cm)'
   if (step.kind === 'birth') return p.birth ? `${shortDate(p.birth)}, ${p.birth.slice(0, 4)} (${p.age} years)` : `${p.age} years`
