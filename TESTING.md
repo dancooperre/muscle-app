@@ -46,6 +46,7 @@ Do each one with a squat, a dumbbell curl and a push-up, and then a Romanian dea
 | Eat, Scan a food, Open the camera. The camera opens after you allow it. | [ ] | [ ] |
 | Scan a real package. The product shows up, or you can type the numbers in. | [ ] | [ ] |
 | Scan inside Log a meal and the shake builder. It asks how much, in cups, ounces and more. | [ ] | [ ] |
+| Eat, Log already made shake. Scan a bottle from the store. It shows up as your shake today. | [ ] | [ ] |
 | Move a slider in the shake builder. The calories change. | [ ] | [ ] |
 
 ## 4. No internet

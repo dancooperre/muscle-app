@@ -22,7 +22,7 @@ const CAFFEINE = /\b(?:caffeine|coffee|espresso|matcha|green tea|energy drink|re
 const POWDER = /\b(?:whey|casein|protein (?:powder|isolate|concentrate|blend)|pea protein|soy protein|hemp protein|mass gainer|weight gainer|gainer)\b/i
 const GAINER = /\bgainer\b/i
 /** Under 14 only. Why it is here: src/data/rules.json, `proteinPowder`. */
-const ASK_PARENT = `Under ${AGES.proteinPowder}, ask a parent first. When they say yes, turn protein powder on under Eat.`
+export const ASK_PARENT = `Under ${AGES.proteinPowder}, ask a parent first. When they say yes, turn protein powder on under Eat.`
 const SUPPLEMENT = /\b(?:creatine|pre ?-?workout|c4|bcaas?|eaas?|amino acids?|glutamine|beta ?-?alanine|hmb|citrulline|arginine|carnitine|collagen|ashwagandha|maca|tribulus|zma|test(?:osterone)? ?booster|fat burner|greens powder|nitric oxide)\b/i
 
 export type Verdict =

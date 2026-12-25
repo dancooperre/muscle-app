@@ -9,6 +9,12 @@ export function readCode(text: string): string | undefined {
   if (d.length === 8 && /^[01]/.test(d)) { const a = expandE(d); return checkDigit(a) ? a : undefined }
   return [12, 13, 14].includes(d.length) && checkDigit(d) ? d : undefined
 }
+/** The product number inside a QR code on a pack (GS1 Digital Link), such as https://brand.com/01/00012345678905. The link itself is never opened. */
+export function codeInLink(text: string): string | undefined {
+  const m = /^https?:\/\/[^?#]*\/(?:01|gtin)\/(\d{8,14})(?:[/?#]|$)/i.exec(text.trim())
+  // the zeros in front only fill it up to 14 digits
+  return m ? readCode(m[1].length === 14 ? m[1].replace(/^0{1,2}/, '') : m[1]) : undefined
+}
 /** The number under the bars, read as words from a photo where the bars themselves could not be read. */
 export function codeInText(text: string): string | undefined {
   for (const l of text.split('\n')) for (const m of l.matchAll(/(?<![\d-])\d(?:[ ]{0,3}\d){11,12}(?![\d-])/g)) { const c = readCode(m[0]); if (c && !/^(\d)\1+$/.test(c)) return c }

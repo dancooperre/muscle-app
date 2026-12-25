@@ -90,11 +90,11 @@ export function OffCredit({ code }: { code?: string }) {
 const CHOICES: { v: FoodCat; label: string }[] = [{ v: 'meal', label: 'Meal' }, { v: 'dairy', label: 'Dairy' }, { v: 'grain', label: 'Bread or cereal' }, { v: 'protein', label: 'Meat or eggs' }, { v: 'fish', label: 'Fish' }, { v: 'fruit', label: 'Fruit' }, { v: 'veg', label: 'Vegetable' }, { v: 'beans', label: 'Beans' }, { v: 'nuts', label: 'Nuts' }, { v: 'snack', label: 'Snack' }, { v: 'sweet', label: 'Sweet' }, { v: 'sauce', label: 'Sauce' }, { v: 'drink', label: 'Drink' }]
 const read = (s: string) => { const n = Number(s.trim().replace(',', '.')); return s.trim() && Number.isFinite(n) && n >= 0 ? n : undefined }
 /** Type the numbers from a label, for one serving, the way labels print them. */
-export function NumbersForm({ title, start, code, intro, numbers, onSave, onClose }: { title: string; start?: Food; /** read from a photo, for one serving */ numbers?: Partial<Nutri>; code?: string; /** shown instead of the usual line on top */ intro?: string; onSave: (f: Food) => void; onClose: () => void }) {
+export function NumbersForm({ title, start, cat: usual = 'meal', code, intro, numbers, onSave, onClose }: { title: string; start?: Food; /** the kind that is picked first */ cat?: FoodCat; /** read from a photo, for one serving */ numbers?: Partial<Nutri>; code?: string; /** shown instead of the usual line on top */ intro?: string; onSave: (f: Food) => void; onClose: () => void }) {
   const g = start?.grams ?? 0
   const [name, setName] = useState(start?.name ?? '')
   const [size, setSize] = useState(g ? String(Math.round(g)) : '')
-  const [cat, setCat] = useState<FoodCat>(start?.cat ?? 'meal')
+  const [cat, setCat] = useState<FoodCat>(start?.cat ?? usual)
   const [v, setV] = useState<Partial<Record<keyof Nutri, string>>>(() => (numbers ? Object.fromEntries(Object.entries(numbers).map(([k, x]) => [k, String(Math.round(x * 10) / 10)])) : start ? Object.fromEntries(NUM.filter(([k]) => start.per[k] !== undefined).map(([k]) => [k, String(Math.round((start.per[k]! * g) / 10) / 10)])) : {}))
   const [photo, setPhoto] = useState<Label>()
   const grams = read(size), kcal = read(v.kcal ?? ''), protein = read(v.protein ?? '')

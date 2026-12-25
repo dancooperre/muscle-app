@@ -5,6 +5,7 @@ import { safeFor } from './allergens'
 import { biteOf } from './bites'
 import { addEntry, dayOf, logMeal, type FoodEntry, type FoodState } from './food'
 import { isLiquid } from './foods'
+import { madeIds } from './madeshake'
 import { mealFits, sizeOf } from './library'
 import { matchFood } from './recipe'
 import { SWEET } from './something'
@@ -38,12 +39,12 @@ function kindOf(name: string, slot?: string): PastKind {
 }
 /** Everything they ate, the last one first. What they can not have is left out. */
 export function pastFoods(f: FoodState, p: Profile, /** not there yet: recipes wait, because we can not check them for allergens */ dishes?: readonly Meal[]): Past[] {
-  const find = finder(f), dish = new Map((dishes ?? []).map((d) => [low(d.name), d]))
+  const find = finder(f), made = madeIds(f), dish = new Map((dishes ?? []).map((d) => [low(d.name), d]))
   // under 18 only the words are saved, so the food is found by its name
   const named = new Map(Object.keys(f.usual).flatMap((id) => { const x = find(id); return x ? [[low(x.name), x] as const] : [] }))
   const all = new Map<string, Past>()
   const put = (x: Past) => { const o = all.get(x.key), n = (o?.times ?? 0) + x.times; all.set(x.key, { ...(o && o.at > x.at ? o : x), times: n }) }
-  const food = (x: Food, times: number, at: number) => { if (!isLiquid(x) && mayHave(x, p)) put({ key: `f:${x.id}`, name: x.name, kind: biteOf(x), times, at, food: x }) }
+  const food = (x: Food, times: number, at: number) => { if (!isLiquid(x) && !made.has(x.id) && mayHave(x, p)) put({ key: `f:${x.id}`, name: x.name, kind: biteOf(x), times, at, food: x }) }
   const other = (name: string, at: number, entry: Past['entry'], slot?: string) => {
     const d = dish.get(low(name))
     if (d ? !mealFits(d, p) : !safeFor(name, p)) return

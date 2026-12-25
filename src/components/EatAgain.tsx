@@ -3,6 +3,7 @@ import type { Food } from '../data/foods'
 import { againFoods, eatFood } from '../lib/again'
 import { mealId, mealNames } from '../lib/food'
 import { isLiquid } from '../lib/foods'
+import { madeIds } from '../lib/madeshake'
 import { PAST_KINDS, RECENT, common, eatPast, everything, freeSlot, pastFoods, recent, type Past } from '../lib/past'
 import { piecesText } from '../lib/pieces'
 import { toast } from '../lib/toast'
@@ -26,7 +27,7 @@ export default function EatAgain({ p, date, hide }: { p: Profile; date: string; 
   const [open, setOpen] = useState<Food>()
   const grams = (f: Food) => food.usual[f.id] ?? f.grams
   const add = (f: Food) => { setFood((s) => eatFood(s, date, f, grams(f), p, units)); bump(f.id); toast(`${f.name} added to today.`) }
-  const drinks = againFoods(food, p).filter(isLiquid)
+  const made = madeIds(food), drinks = againFoods(food, p).filter((f) => isLiquid(f) && !made.has(f.id))
   // rows stay where they are while people tap, or the next tap lands on the wrong drink
   const [first] = useState(() => drinks.map((f) => f.id))
   const past = useMemo(() => pastFoods(food, p, lib?.meals), [food, p, lib])
@@ -90,7 +91,7 @@ const sayOf = (x: Past, hide: boolean): string => {
   return hide ? much : !e.kcal && !e.protein ? `${much}, no calories saved` : `${much}, ${Math.round(e.kcal).toLocaleString()} kcal, ${Math.round(e.protein)} g protein`
 }
 
-/** You drink milk and you eat a meal (Dan, December 23, 2026), so each has its own list. Shakes are not here: they pick one a day (TodayShake.tsx). */
+/** You drink milk and you eat a meal (Dan, December 23, 2026), so each has its own list. Shakes are not here: they pick one a day (TodayShake.tsx), and ready-made ones are in MadeShake.tsx. */
 function Drinks({ rows }: { rows: ReactNode[] }) {
   const [all, setAll] = useState(false)
   if (!rows.length) return null

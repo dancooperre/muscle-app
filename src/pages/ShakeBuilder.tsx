@@ -8,6 +8,7 @@ import { INGREDIENTS, INGREDIENT_LIST, SHAKES, shakeById, type Amounts, type Ing
 import { DishCard, DishGrid, DishSheet, useLibrary } from '../components/Dish'
 import { shakeFor } from '../lib/library'
 import AmountRow from '../components/AmountRow'
+import MadeShake from '../components/MadeShake'
 import DrankCard from '../components/DrankCard'
 import { ScanSheet } from '../components/ScanFood'
 import { DefaultAsk } from '../components/TodayShake'
@@ -137,6 +138,7 @@ function Builder({ p }: { p: Profile }) {
       <div className="grid gap-2">
         {!hide && (gap >= 100 ? <Button variant="secondary" block onClick={fill}>Fill my gap: {gap.toLocaleString()} kcal left today</Button> : <p className="text-sm text-muted">You have reached your calories for today. No gap to fill.</p>)}
         <Button block icon="check" disabled={t.kcal <= 0} onClick={() => { setFood((f) => { const g = addEntry(f, eat.date, shakeEntry(name, today)); return fav ? drankShake(g, fav.id, a) : g }); setAtTop(false); setMsg(undefined); setDrank(less > 0 ? `Logged with ${powderIn(today) > 0 ? 'less' : 'no'} powder, because you had ${had} ${had === 1 ? 'scoop' : 'scoops'} today. ${capText(p)}` : servings > 1 ? 'Logged one. Tap again for the next one.' : '') }}>I drank this{shakes.length ? ` (${shakes.length} today)` : ''}</Button>
+        <MadeShake p={p} date={eat.date} hide={hide} onLogged={() => setDrank(undefined)} />
         {drank !== undefined && <DrankCard shakes={shakes} had={eat.had} target={eat.target} hide={hide} note={drank || undefined} onUndo={() => { const x = shakes[shakes.length - 1]; setFood((f) => { const g = removeEntry(f, eat.date, x.id), was = f.favs.find((y) => y.name === x.name); return was ? undrank(g, was.id) : g }); if (shakes.length < 2) setDrank(undefined) }} onAnother={() => { setDrank(undefined); document.getElementById('all-shakes')?.scrollIntoView({ behavior: 'smooth' }) }} />}
         {drank !== undefined && <DefaultAsk date={eat.date} />}
         {t.kcal > 0 && (fav || base) && (food.main === from ? <p className="flex flex-wrap items-center justify-between gap-2 text-sm"><span>This is your default shake. Every new day starts with it.</span><Button size="sm" variant="ghost" onClick={() => setFood((f) => setMain(f, undefined))}>Take it off</Button></p> : <Button variant="ghost" size="sm" onClick={() => { setFood((f) => setMain(f, from)); toast(`${name} is your default shake.`) }}>Make {name} my default shake</Button>)}

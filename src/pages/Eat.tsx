@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import { AllergyAsk, AllergyInfo, EatsAsk, EatsInfo } from '../components/Allergy'
 import { safeLines } from '../lib/allergens'
+import MadeShake from '../components/MadeShake'
 import EatAgain from '../components/EatAgain'
 import DayLine from '../components/DayLine'
 import Icon from '../components/Icon'
@@ -45,6 +46,7 @@ function EatToday({ p }: { p: Profile }) {
   const teen = minor ? teenIdeas(p) : undefined
   const cut = (p.goal === 'cut' || p.goal === 'same') && !minor
   const shakes = day.log.filter((x) => x.kind === 'shake')
+  const made = shakes.findLast((x) => x.food) // a ready-made one they had today
   const others = extrasOf(day), extras = sumOf(others)
   const drink = () => setFood((f) => { const g = addEntry(f, date, shakeEntry(shake.name, powderToday(shake.amounts, p, hadPowder(f, date)))); return g.favs.some((x) => x.id === shake.from) ? drankShake(g, shake.from, shake.amounts) : g })
   const left = food.shopping.filter((x) => !x.done && !x.gone).length
@@ -129,15 +131,16 @@ function EatToday({ p }: { p: Profile }) {
 
       <DefaultAsk date={date} />
       <Card help="today-shake">
-        <div className="flex items-start justify-between gap-2"><h2 className="font-bold">Today's shake: {shake.name}</h2>{shake.from === food.main ? <Badge tone="accent">Your default</Badge> : shake.from === pick.id && <Badge tone="accent">Best for you</Badge>}</div>
-        {!hide && <p className="mt-1 text-sm text-muted">{Math.round(shake.totals.kcal).toLocaleString()} kcal, {Math.round(shake.totals.protein)} g protein</p>}
-        {shake.changed.length > 0 && <p className="mt-1 text-sm">{shake.changed.join('. ')}.</p>}
+        <div className="flex items-start justify-between gap-2"><h2 className="font-bold">Today's shake: {made?.name ?? shake.name}</h2>{made ? <Badge tone="accent">You had it</Badge> : shake.from === food.main ? <Badge tone="accent">Your default</Badge> : shake.from === pick.id && <Badge tone="accent">Best for you</Badge>}</div>
+        {!hide && <p className="mt-1 text-sm text-muted">{(made?.kcal ?? Math.round(shake.totals.kcal)).toLocaleString()} kcal, {made?.protein ?? Math.round(shake.totals.protein)} g protein</p>}
+        {!made && shake.changed.length > 0 && <p className="mt-1 text-sm">{shake.changed.join('. ')}.</p>}
         <div className="mt-3 grid gap-2">
           <LinkButton to="/shake" variant="primary" block>Open the shake builder</LinkButton>
           <PickShake p={p} date={date} now={shake.from} best={pick.id} hide={hide} />
+          <MadeShake p={p} date={date} hide={hide} />
           {!hide && gap >= 100 && <LinkButton to="/shake?fill=1" block>Fill my gap: {gap.toLocaleString()} kcal left</LinkButton>}
         </div>
-        <Why>{pick.why}</Why>
+        {!made && <Why>{pick.why}</Why>}
       </Card>
 
       <EatsInfo p={p} />

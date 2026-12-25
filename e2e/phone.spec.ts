@@ -292,6 +292,37 @@ test('a barcode in a chosen photo is read, and the food is found', async ({ page
   expect(asked[0]).toContain('/3017620422003?')
 })
 
+test('a shake from the store is scanned, counts as the shake of today, and is one tap the next time', async ({ page }) => {
+  await open(page, '/eat', {})
+  await page.route('**/world.openfoodfacts.org/**', (r) => r.fulfill({ json: { product: { product_name: 'Vanilla nutrition shake', serving_size: '1 bottle (237 ml)', serving_quantity: 237, nutriments: { 'energy-kcal_100g': 93, proteins_100g: 3.8, carbohydrates_100g: 14, fat_100g: 2.5 } } } }) )
+  await page.getByRole('button', { name: 'Log already made shake' }).click()
+  await fits(page)
+  await page.getByLabel('Or type the number under the bars').fill('3017620422003')
+  await page.getByRole('button', { name: 'Look it up' }).click()
+  const got = page.getByRole('dialog', { name: 'Vanilla nutrition shake' })
+  await expect(got.getByText('220 kcal, 9 g protein')).toBeVisible()
+  await fits(page)
+  await got.getByRole('button', { name: 'I drank this' }).click()
+  await expect(page.getByRole('checkbox', { name: /^Shake: Vanilla nutrition shake/ })).toHaveAttribute('aria-checked', 'true')
+  await expect(page.getByRole('heading', { name: "Today's shake: Vanilla nutrition shake" })).toBeVisible()
+  await page.getByRole('button', { name: 'Log already made shake' }).click()
+  await page.getByRole('button', { name: 'Log Vanilla nutrition shake again' }).click()
+  const day = Object.values((await saved(page)).food.days)[0] as { log: { kind: string; kcal: number }[] }
+  expect(day.log.map((x) => [x.kind, x.kcal])).toEqual([['shake', 220], ['shake', 220]])
+  await expect(page.getByRole('region', { name: 'Drink it again' })).toHaveCount(0)
+})
+test('under 14 a strong protein shake asks for a parent, and no numbers show', async ({ page }) => {
+  await open(page, '/shake', { profile: { ...person, age: 13 } })
+  await page.route('**/world.openfoodfacts.org/**', (r) => r.fulfill({ json: { product: { product_name: 'Chocolate protein shake', product_quantity: 414, nutriments: { 'energy-kcal_100g': 57, proteins_100g: 10, carbohydrates_100g: 3, fat_100g: 1 } } } }))
+  await page.getByRole('button', { name: 'Log already made shake' }).click()
+  await page.getByLabel('Or type the number under the bars').fill('3017620422003')
+  await page.getByRole('button', { name: 'Look it up' }).click()
+  const got = page.getByRole('dialog', { name: 'Chocolate protein shake' })
+  await expect(got.getByText('ask a parent first')).toBeVisible()
+  await expect(got.getByRole('button', { name: 'I drank this' })).toHaveCount(0); await expect(got.getByText(/kcal/)).toHaveCount(0)
+  await fits(page)
+})
+
 test('from 14 protein powder goes into a shake with one tap, under 14 a parent says OK first', async ({ page }) => {
   await open(page, '/shake', { profile: { ...person, age: 15 } })
   await page.getByRole('button', { name: 'Add an ingredient' }).click()

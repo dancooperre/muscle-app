@@ -4,8 +4,8 @@ import PhotoRead, { type PhotoResult } from './PhotoRead'
 import { Sheet } from './food'
 import { NumbersForm, OffCredit } from './FoodSheet'
 import { Button, Card, Field, inputCls } from './ui'
-import type { Food } from '../data/foods'
-import { lookup, readCode } from '../lib/barcode'
+import type { Food, FoodCat } from '../data/foods'
+import { codeInLink, lookup, readCode } from '../lib/barcode'
 import { newId, saveProduct } from '../lib/food'
 import { foodFrom, type Label } from '../lib/labelread'
 import { readShared, type Recipe } from '../lib/recipe'
@@ -15,13 +15,13 @@ import { useStore } from '../store'
 const NO_CAMERA = { denied: 'The camera is turned off for this app. You can allow it in your browser settings, or type the number under the bars below.', none: 'No camera was found. Type the number under the bars below.', failed: 'The camera did not start. Another app may be using it. You can type the number under the bars below.' }
 const NOT_FOUND = { unknown: 'We could not find the numbers for this one.', offline: 'We could not look this one up. Your internet may be off.', busy: 'That was a lot of scans in one minute.' }
 
-interface Props { hide?: boolean; /** the food they scanned, already saved with their products */ onFood: (f: Food) => void; /** a recipe from the QR code of a friend */ onRecipe?: (r: Recipe) => void; said?: string }
+interface Props { hide?: boolean; /** the food they scanned, already saved with their products */ onFood: (f: Food) => void; /** a recipe from the QR code of a friend */ onRecipe?: (r: Recipe) => void; said?: string; /** what it most likely is, for numbers they type */ cat?: FoodCat; /** the tap that opened this was for the camera */ camera?: boolean }
 
 /** Every way to find a product: the barcode, a picture, its name, or the number under the bars. Used by the Scan page and wherever a food is added. */
-export default function ScanFood({ hide, onFood, onRecipe, said }: Props) {
+export default function ScanFood({ hide, onFood, onRecipe, said, cat, camera = false }: Props) {
   const { food, setFood } = useStore()
   const video = useRef<HTMLVideoElement>(null)
-  const [on, setOn] = useState(false)
+  const [on, setOn] = useState(camera)
   const [note, setNote] = useState<string>()
   const [typed, setTyped] = useState('')
   const [missing, setMissing] = useState<{ code: string; why: keyof typeof NOT_FOUND; name?: string }>()
@@ -64,9 +64,11 @@ export default function ScanFood({ hide, onFood, onRecipe, said }: Props) {
           const seen = await reader.read(v)
           if (stop) return
           if (seen?.format === 'qr_code') {
+            const number = codeInLink(seen.text)
+            if (number) { navigator.vibrate?.(60); end(); return void finder.current(number) }
             const r = readShared(seen.text, newId())
             if (r && shared.current) { end(); return shared.current(r) }
-            setNote(r ? 'That is a recipe. Scan it with Scan a food on the Eat tab.' : 'That QR code is not a recipe from this app.')
+            setNote(r ? 'That is a recipe. Scan it with Scan a food on the Eat tab.' : 'That QR code has no product number in it. Scan the bars on the pack instead.')
           } else if (seen) {
             const code = readCode(seen.text)
             if (code && code === last) { navigator.vibrate?.(60); end(); return void finder.current(code) } // two reads that agree
@@ -122,7 +124,7 @@ export default function ScanFood({ hide, onFood, onRecipe, said }: Props) {
         </form>
         <OffCredit />
       </Card>
-      {form && <NumbersForm title={form.label ? 'Check the numbers' : 'Type in the label'} code={form.code} start={form.label || form.name ? foodFrom(form.label ?? { n: {}, has: [], odd: false }, form.name) : undefined}
+      {form && <NumbersForm title={form.label ? 'Check the numbers' : 'Type in the label'} code={form.code} start={form.label || form.name ? foodFrom(form.label ?? { n: {}, has: [], odd: false }, form.name, cat) : undefined} cat={cat}
         numbers={form.label?.n} intro={form.label ? (form.label.odd ? 'Some of these do not add up. Compare every number with the label.' : form.label.grams ? 'We read these from your picture. Compare them with the label.' : 'We could not read the serving size. Type it in, and compare the numbers with the label.') : undefined} onClose={() => setForm(undefined)} onSave={(f) => { setFood((s) => saveProduct(s, f)); setForm(undefined); setMissing(undefined); onFood(f) }} />}
     </>
   )

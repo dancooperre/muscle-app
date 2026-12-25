@@ -1,4 +1,4 @@
-import { readCode } from './barcode'
+import { codeInLink, readCode } from './barcode'
 import { library, ownReader, type Seen } from './scanner'
 
 type Pic = { width: number; height: number }
@@ -13,8 +13,8 @@ export function looks({ width: w, height: h }: Pic): Look[] {
   const near = [0.25, 0, 0.5].flatMap((y) => [0.25, 0, 0.5].map((x): Look => ({ x: w * x, y: h * y, w: w / 2, h: h / 2, scale: Math.min(3, 1400 / (long / 2)), turn: 0 })))
   return [whole(2000), whole(1400), whole(Math.min(long, 4000)), whole(800), ...near, ...[15, -15, 30, -30, 45].map((d) => whole(Math.min(long, 1400), (d * Math.PI) / 180))]
 }
-/** The first real product number. A QR code or a number that does not add up is passed over, also when it comes first. */
-export const productCode = (seen: Seen[]): string | undefined => { for (const s of seen) { const c = s.format === 'qr_code' ? undefined : readCode(s.text); if (c) return c } return undefined }
+/** The first real product number, also from a QR code that has one. Any other QR code or a number that does not add up is passed over, also when it comes first. */
+export const productCode = (seen: Seen[]): string | undefined => { for (const s of seen) { const c = s.format === 'qr_code' ? codeInLink(s.text) : readCode(s.text); if (c) return c } return undefined }
 
 function draw(img: ImageBitmap, l: Look): HTMLCanvasElement {
   const c = document.createElement('canvas'), w = l.w * l.scale, h = l.h * l.scale, a = Math.abs(Math.cos(l.turn)), b = Math.abs(Math.sin(l.turn))
