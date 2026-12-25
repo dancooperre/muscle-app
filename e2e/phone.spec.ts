@@ -815,11 +815,15 @@ test('a snack that is not on the list is typed in, estimated, and one tap away n
   await expect(page.getByRole('button', { name: "Add grandma's brownie" })).toBeVisible()
 })
 
-test('Maxes is always one tap away in the bar at the bottom', async ({ page }) => {
-  await open(page, '/eat', {})
-  await page.getByRole('navigation').getByRole('link', { name: 'Maxes' }).click()
-  await expect(page.getByRole('heading', { name: /max/i }).first()).toBeVisible()
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+test('Maxes is not in the bar at the bottom, but in the box at the top of Workout', async ({ page }) => {
+  await open(page, '/workout', {})
+  await expect(page.getByRole('navigation').getByRole('link')).toHaveText(['Plan', 'Workout', 'Exercises', 'Eat', 'Progress', 'More'])
+  await page.getByRole('link', { name: 'Maxes' }).first().click()
+  await expect(page.getByRole('heading', { name: 'Maxes', exact: true })).toBeVisible()
+  await expect(page.getByRole('navigation').getByRole('link', { name: 'Workout' })).toHaveAttribute('aria-current', 'page')
+  await fits(page)
+  await page.getByRole('button', { name: 'Back', exact: true }).click()
+  await expect(page).toHaveURL(/#\/workout$/)
 })
 
 const EVE = new Date('2026-12-24T09:00:00')

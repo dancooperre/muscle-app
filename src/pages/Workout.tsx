@@ -360,7 +360,7 @@ export default function Workout() {
 
   return (
     <Screen title={making ? 'Your own workout' : `${day.label ?? `${day.focus} workout`}${day.light ? ' (light)' : ''}`} kicker={`${when} · ${greet(p.name)}`}
-      subtitle={deload ? `Deload week ${weekNo}` : `Week ${weekNo}`} action={making || (session && isStarted(session)) ? undefined : <MaxButton />}>
+      subtitle={deload ? `Deload week ${weekNo}` : `Week ${weekNo}`} action={making ? undefined : <MaxButton />}>
       {!making && !(session && isStarted(session)) && <SeasonCard />}
       {session && <RestTimer
         endsAt={session.restEndsAt}

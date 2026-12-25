@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import Icon from '../components/Icon'
 import { Day } from '../components/QuickAdd'
 import { Button, Card, Field, IconButton, Screen, SectionTitle, inputCls } from '../components/ui'
@@ -23,7 +23,9 @@ const whose = (e: Exercise, m: MaxEst) => `${repsOnly(e) && m.kg === undefined ?
 /** Every main lift with its max (Dan, December 23, 2026): see them, type in the ones you know, and put in a better one later. */
 export default function Maxes() {
   const { maxes, units } = useStore()
-  const [params] = useSearchParams()
+  const [params] = useSearchParams(), go = useNavigate()
+  // back to the page they came from. Opened from a link: to Workout, where the Maxes box is
+  const back = () => { if ((window.history.state?.idx ?? 0) > 0) go(-1); else go('/workout') }
   const [open, setOpen] = useState<string | undefined>(() => MAX_LIFTS.find((e) => e.id === params.get('lift'))?.id)
   const have = MAX_LIFTS.filter((e) => hasMax(maxes[e.id])), none = MAX_LIFTS.filter((e) => !hasMax(maxes[e.id]))
   const saved = (e: Exercise, first: boolean) => {
@@ -47,7 +49,7 @@ export default function Maxes() {
     })}</ul></Card>
   )
   return (
-    <Screen title="Maxes" subtitle="The heaviest weight you lifted once with clean form.">
+    <Screen title="Maxes" subtitle="The heaviest weight you lifted once with clean form." action={<Button size="sm" variant="secondary" icon="back" onClick={back}>Back</Button>}>
       <p className="text-sm">{have.length ? 'Lifted more? Tap the lift and type your new max.' : 'Know some of your maxes? Tap a lift and type it in. Skip the ones you do not know.'}</p>
       {have.length > 0 && <section><SectionTitle>Your maxes</SectionTitle>{list(have)}</section>}
       {none.length > 0 && <section><SectionTitle>{have.length ? 'No max yet' : 'Main lifts'}</SectionTitle>{list(none)}</section>}

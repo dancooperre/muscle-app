@@ -20,7 +20,7 @@ export const TOUR: Stop[] = [
   { id: 'workout', path: '/workout', target: 'week', title: 'Workout', text: 'Your whole week, Monday to Sunday. Tap a day to see its exercises.' },
   { id: 'gym', path: '/workout', target: 'gym', title: 'Gym mode', text: 'Tap this button at the gym. It leads you through every set, and saves as you go.' },
   { id: 'library', path: '/exercises', target: 'library', title: 'Exercises', text: 'Look up any exercise and see how it is done. Filter by muscle, equipment or level.' },
-  { id: 'maxes', path: '/maxes', title: 'Maxes', text: 'The most you can lift once on each main lift. Type in the ones you know, any time.' },
+  { id: 'maxes', path: '/maxes', title: 'Maxes', text: 'The most you can lift once on each main lift. Open them with the Maxes box at the top of Workout.' },
   { id: 'eat', path: '/eat', target: 'eat', title: 'Eat', text: 'See how your eating is going today. Ticking off meals is enough, so you never have to weigh food.' },
   { id: 'progress', path: '/progress', target: 'progress', title: 'Progress', text: 'Weigh in here, in the morning before you eat. Your records and charts are here too.' },
   { id: 'sunday', path: '/checkin', target: 'days', title: 'Sunday check-in', text: 'Every Sunday, tell us which days you are available. Your workouts move to those days.' },
