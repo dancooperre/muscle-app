@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom'
-import { ABS_MINS } from '../lib/abs'
+import { ROUNDS } from '../lib/abs'
 import { unlockAudio } from '../lib/audio'
 import { useStore } from '../store'
 import { Button, Card, LinkButton } from './ui'
@@ -12,10 +12,9 @@ export function AbsButton({ size = 'md', label = 'Quick abs' }: { size?: 'sm' | 
 
 /** On the Workout tab, on every day of the week. */
 export function AbsCard() {
-  const mins = useStore((s) => s.prefs.abs?.mins ?? ABS_MINS[0])
   return (
     <Card help="abs">
-      <AbsButton label={`Quick ab workout, ${mins} min`} />
+      <AbsButton label={`Quick ab workout, ${ROUNDS} rounds`} />
       <div className="mt-1 flex flex-wrap items-center justify-between gap-x-3">
         <p className="min-w-0 flex-1 basis-40 text-sm text-muted">No equipment, any time. It starts right away.</p>
         <LinkButton to="/abs" size="sm" variant="ghost">All ab workouts</LinkButton>

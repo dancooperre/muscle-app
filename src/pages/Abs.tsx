@@ -5,7 +5,7 @@ import HealthCheck, { HealthWait } from '../components/HealthCheck'
 import { Button, Card, LinkButton, Screen, Segmented, Why } from '../components/ui'
 import { ABS_SOURCES, type AbsHard, type AbsWorkout } from '../data/abs'
 import { getExercise } from '../data/exercises'
-import { ABS_MINS, PACE, absDone, absLevel, absList, absPool, absSteps, absToday, movesOf, paces, startAbs, stepsTime, type AbsMins } from '../lib/abs'
+import { ABS_COUNTS, PACE, ROUNDS, ROUND_REST, absDone, absLevel, absList, absPool, absSteps, absToday, movesOf, paces, startAbs, stepsTime, type AbsCount } from '../lib/abs'
 import { unlockAudio } from '../lib/audio'
 import { mayStart } from '../lib/health'
 import { fmtMinutes } from '../lib/blocks'
@@ -27,12 +27,12 @@ function Workouts({ p }: { p: Profile }) {
   const nav = useNavigate(), go = !!(useLocation().state as { go?: boolean } | null)?.go
   const [ask, setAsk] = useState<AbsWorkout>(), [mins, setDone] = useState<number>(), [all, setAll] = useState(false)
   const body = { equipment: p.equipment ?? [], gear: p.gear, injuries: p.injuries ?? [] }
-  const hard = absLevel(p, prefs.abs?.pace), long: AbsMins = prefs.abs?.mins ?? ABS_MINS[0]
+  const hard = absLevel(p, prefs.abs?.pace), count = prefs.abs?.count
   const done = absDone(logs), today = ymd(new Date()), had = done.filter((l) => l.date === today).length
   const best = absToday(done.length, hard, body), list = absList(done.length, hard, body), pool = absPool(hard, body)
-  const stepsOf = (w: AbsWorkout) => absSteps(movesOf(w, hard, body), long, hard)
+  const stepsOf = (w: AbsWorkout) => absSteps(movesOf(w, hard, body).slice(0, count), hard)
 
-  /** The moves that fit in the time, and how many more there are with a longer one. */
+  /** The moves of one round, and how many more there are with all of them. */
   const inIt = (w: AbsWorkout) => { const ids = [...new Set(stepsOf(w).map((s) => s.id))]; return { ids, more: movesOf(w, hard, body).length - ids.length } }
   const begin = (w: AbsWorkout) => { setDone(undefined); setAsk(undefined); setAbs(startAbs(w.name, stepsOf(w), Date.now())) }
   const start = (w: AbsWorkout) => { unlockAudio(); if (mayStart(health, today)) begin(w); else setAsk(w) }
@@ -66,14 +66,15 @@ function Workouts({ p }: { p: Profile }) {
         <p className="text-sm font-semibold text-accent">{had ? 'Another one' : 'Ready for you'}</p>
         <h2 className="text-xl font-extrabold">{best.name}</h2>
         <p className="mt-1 text-sm text-muted">{best.why}</p>
+        <p className="mt-2 text-sm font-semibold">{ROUNDS} rounds, with a rest after each one</p>
         <Moves {...inIt(best)} />
         <Button size="lg" block className="mt-4" icon="play" onClick={() => start(best)}>Start, {fmtMinutes(stepsTime(stepsOf(best)))}</Button>
         {had > 1 && <p className="mt-2 text-sm">You did {had} today. Your abs need rest too, so tomorrow is fine.</p>}
         <div className="mt-4 space-y-3">
-          <div><p className="mb-1 text-sm font-semibold">How long?</p><Segmented label="How long" value={String(long)} onChange={(v) => setPrefs({ abs: { ...prefs.abs, mins: Number(v) as AbsMins } })} options={ABS_MINS.map((m) => ({ v: String(m), label: `${m} min` }))} /></div>
+          <div><p className="mb-1 text-sm font-semibold">How many moves in a round?</p><Segmented label="How many moves" value={String(count ?? 'all')} onChange={(v) => setPrefs({ abs: { ...prefs.abs, count: v === 'all' ? undefined : Number(v) as AbsCount } })} options={[...ABS_COUNTS.map((n) => ({ v: String(n), label: `${n} moves` })), { v: 'all', label: 'All' }]} /></div>
           <div><p className="mb-1 text-sm font-semibold">How hard?</p><Segmented label="How hard" value={String(hard)} onChange={(v) => setPrefs({ abs: { ...prefs.abs, pace: Number(v) as AbsHard } })} options={paces(p).map((x) => ({ v: String(x), label: PACE[x].label }))} /></div>
         </div>
-        <Why>{PACE[hard].work} seconds of work and {PACE[hard].rest} of rest. Short holds with good form work better than one long one, so that is how it is built. Moves that are too hard or bother a sore spot are replaced by easier ones. Two to four times a week is plenty. It is an extra, so it does not count as one of your planned workouts.</Why>
+        <Why>Every move once, then {ROUND_REST} seconds of rest, {ROUNDS} rounds in all. Each move is {PACE[hard].work} seconds of work with {PACE[hard].rest} to get to the next one. Short holds with good form work better than one long one, so that is how it is built. Moves that are too hard or bother a sore spot are replaced by easier ones. Two to four times a week is plenty. It is an extra, so it does not count as one of your planned workouts.</Why>
       </Card>
 
       <h2 className="mt-6 text-lg font-bold">All ab workouts</h2>
@@ -99,5 +100,5 @@ function Workouts({ p }: { p: Profile }) {
 }
 
 const Moves = ({ ids, more }: { ids: string[]; more?: number }) => (
-  <><ul className="mt-3 flex flex-wrap gap-2">{ids.map((id) => <li key={id}><LinkButton to={`/exercises/${id}`} size="sm" className="px-3! font-medium!">{getExercise(id).name}</LinkButton></li>)}</ul>{!!more && <p className="mt-2 text-sm text-muted">{more} more with a longer time.</p>}</>
+  <><ul className="mt-3 flex flex-wrap gap-2">{ids.map((id) => <li key={id}><LinkButton to={`/exercises/${id}`} size="sm" className="px-3! font-medium!">{getExercise(id).name}</LinkButton></li>)}</ul>{!!more && <p className="mt-2 text-sm text-muted">{more} more when you pick All.</p>}</>
 )

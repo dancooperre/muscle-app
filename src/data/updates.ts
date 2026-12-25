@@ -4,6 +4,7 @@
  */
 export interface Update { n: number; name: string; /** YYYY-MM-DD */ date: string; lines: string[] }
 export const UPDATES: Update[] = [
+  { n: 120, name: 'Three Rounds of Abs', date: '2026-12-25', lines: ['Quick abs now goes through every move once, then you rest for a minute, for 3 rounds.', 'The screen and the voice say which round you are in.', 'Short on time? Pick 3 or 4 moves a round under All ab workouts.'] },
   { n: 119, name: 'Save Your Workouts', date: '2026-12-25', lines: ['Made your own workout? Give it a name and save it. Next time it is one tap on Workout.', 'Change it any time, then save it again or keep both. Your weights stay up to date.'] },
   { n: 118, name: 'Your Week in Weight', date: '2026-12-25', lines: ['The weight trend on Progress can now show just your last week.', 'Tap 1 week, next to 30 days, 90 days and All.'] },
   { n: 117, name: 'Weigh-Ins Count', date: '2026-12-25', lines: ['A weigh-in now adds the day to your streak, just like a meal or a workout.', 'Weigh-ins you already saved count too, so your number may go up.'] },

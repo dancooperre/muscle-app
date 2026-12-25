@@ -71,14 +71,14 @@ export const ABS_MOVES: Record<string, AbsMove> = {
 }
 
 export interface AbsWorkout { id: string; name: string; why: string; hard: AbsHard; moves: string[]; from: AbsSource[] }
-/** Most important moves first: a short one stops earlier in the list. */
+/** Most important moves first: with 3 or 4 moves a round the rest is left out. */
 export const ABS: AbsWorkout[] = [
   { id: 'basics', name: 'Core basics', why: 'The best place to start. Every move is easy to learn.', hard: 1, moves: ['dead-bug', 'glute-bridge', 'plank', 'bird-dog', 'side-plank', 'crunch'], from: ['mayo', 'aap'] },
   { id: 'three', name: 'The big three', why: 'Three calm moves that teach your middle to stay still.', hard: 1, moves: ['curl-up', 'side-plank', 'bird-dog'], from: ['musc'] },
   { id: 'floor', name: 'On your back', why: 'You stay on the floor the whole time. Quiet, and easy on your wrists.', hard: 1, moves: ['heel-tap', 'crunch', 'knee-press-hold', 'glute-bridge', 'dead-bug'], from: ['mayo', 'life'] },
   { id: 'classic', name: 'Classic abs', why: 'Crunches, bicycle kicks and holds, front to side.', hard: 2, moves: ['bicycle-crunch', 'hollow-hold', 'reverse-crunch', 'plank', 'toe-touch-crunch', 'flutter-kick'], from: ['greatist', 'hollow'] },
   { id: 'planks', name: 'Plank ladder', why: 'High, low and side, each a bit different, so no hold gets too long.', hard: 2, moves: ['high-plank', 'plank', 'side-plank', 'plank-shoulder-tap', 'plank-leg-lift', 'reverse-plank'], from: ['nasm', 'planks'] },
-  { id: 'nine', name: 'Nine moves', why: 'A bit of everything. Pick 8 or 10 minutes to do them all.', hard: 2, moves: ['bird-dog', 'plank', 'dolphin-push-up', 'mountain-climber', 'dead-bug', 'heel-tap', 'bicycle-crunch', 'glute-bridge', 'side-plank'], from: ['life'] },
+  { id: 'nine', name: 'Nine moves', why: 'A bit of everything. The longest one.', hard: 2, moves: ['bird-dog', 'plank', 'dolphin-push-up', 'mountain-climber', 'dead-bug', 'heel-tap', 'bicycle-crunch', 'glute-bridge', 'side-plank'], from: ['life'] },
   { id: 'hollow', name: 'Hollow and V', why: 'Holds and V-ups that work your whole front.', hard: 2, moves: ['lean-back-hold', 'hollow-rock', 'single-leg-v-up', 'side-plank', 'mountain-climber'], from: ['ace'] },
   { id: 'sides', name: 'Side abs', why: 'Twists and side holds for the muscles next to your abs.', hard: 2, moves: ['side-plank', 'bicycle-crunch', 'russian-twist', 'side-crunch', 'dead-bug'], from: ['greatist'] },
   { id: 'lower', name: 'Lower abs', why: 'Your legs do the moving, and your lower back stays on the floor.', hard: 3, moves: ['leg-raise', 'flutter-kick', 'reverse-crunch', 'hollow-hold', 'knee-in-crunch'], from: ['nike', 'greatist'] },

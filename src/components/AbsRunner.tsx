@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ABS_MOVES } from '../data/abs'
 import { getExercise } from '../data/exercises'
-import { AWAY, HOW, absAt, awayAbs, backAbs, pauseAbs, resumeAbs, sideName, skipAbs, type AbsRun } from '../lib/abs'
+import { AWAY, HOW, absAt, absPlace, awayAbs, backAbs, pauseAbs, resumeAbs, sideName, skipAbs, type AbsRun } from '../lib/abs'
 import { beep, buzz, speak } from '../lib/audio'
 import { useWakeLock } from '../lib/useWakeLock'
 import { useStore } from '../store'
@@ -12,7 +12,7 @@ import { Button, ProgressBar, cx } from './ui'
 
 const WORD = { ready: 'Get ready', rest: 'Rest', switch: 'Switch sides', work: 'Go' } as const
 
-/** Full screen and hands-free: work, rest, next move, until the time is up. */
+/** Full screen and hands-free: work, rest, next move, until all rounds are done. */
 export default function AbsRunner({ run, onEnd }: { run: AbsRun; onEnd: () => void }) {
   const { prefs, setPrefs, setAbs } = useStore()
   const [now, setNow] = useState(() => Date.now()), last = useRef(now)
@@ -43,6 +43,7 @@ export default function AbsRunner({ run, onEnd }: { run: AbsRun; onEnd: () => vo
   useEffect(() => { if (over) onEnd() }, [over, onEnd])
 
   const step = at && run.steps[at.i], ex = step && getExercise(step.id), side = step && sideName(step), move = step && ABS_MOVES[step.id]
+  const place = at && absPlace(run.steps, at.i), newRound = at?.phase === 'rest' && !!place && place.round > 1 && place.move === 1
   const key = at ? `${at.i}-${at.phase}` : '', left = at?.left
   // say it once, when it starts
   const said = useRef('')
@@ -53,8 +54,8 @@ export default function AbsRunner({ run, onEnd }: { run: AbsRun; onEnd: () => vo
     if (r) setAbs({ ...r, seen: Date.now() })
     const [, phase] = key.split('-')
     if (phase === 'work') { if (prefs.beep) beep(1320, 400); buzz(250) } else if (prefs.beep) beep(660, 250)
-    if (prefs.voice) speak(phase === 'work' ? 'Go' : phase === 'switch' ? `Switch. ${side}` : `${phase === 'ready' ? 'Get ready' : 'Rest'}. ${phase === 'ready' ? 'First' : 'Next'}, ${ex?.name}${side ? `, ${side}` : ''}`)
-  }, [key, paused, prefs.beep, prefs.voice, ex?.name, side, setAbs])
+    if (prefs.voice) speak(phase === 'work' ? 'Go' : phase === 'switch' ? `Switch. ${side}` : `${phase === 'ready' ? 'Get ready' : newRound ? `Round ${place.round - 1} done. Rest` : 'Rest'}. ${phase === 'ready' ? 'First' : 'Next'}, ${ex?.name}${side ? `, ${side}` : ''}`)
+  }, [key, paused, prefs.beep, prefs.voice, ex?.name, side, newRound, place?.round, setAbs])
   useEffect(() => { if (!paused && prefs.beep && left && left <= 3) beep(880, 120) }, [left, paused, prefs.beep])
 
   const top = useRef<HTMLHeadingElement>(null)
@@ -65,14 +66,14 @@ export default function AbsRunner({ run, onEnd }: { run: AbsRun; onEnd: () => vo
     <div className="fixed inset-0 z-[100] safe-x flex flex-col overflow-y-auto bg-bg text-text" role="dialog" aria-modal="true" aria-label="Quick ab workout">
       <div className="border-b border-line bg-surface px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
         <div className="mx-auto flex max-w-xl items-center justify-between gap-2">
-          <p className="min-w-0 font-semibold">{run.name} <span className="whitespace-nowrap text-sm font-normal text-muted">{at.i + 1} of {run.steps.length}</span></p>
+          <p className="min-w-0 font-semibold">{run.name} <span className="whitespace-nowrap text-sm font-normal text-muted">{place ? `Round ${place.round} of ${place.rounds}, move ${place.move} of ${place.moves}` : `${at.i + 1} of ${run.steps.length}`}</span></p>
           <Button size="sm" variant="ghost" onClick={onEnd}>End</Button>
         </div>
         <div className="mx-auto max-w-xl"><ProgressBar value={at.i + (work ? 1 - at.left / at.of : 0)} max={run.steps.length} label="Progress" /></div>
       </div>
       <div className="mx-auto min-h-64 w-full max-w-xl flex-1 space-y-4 overflow-y-auto px-4 py-4">
         <div className={cx('rounded-3xl border p-4 text-center', work && !paused ? 'border-accent bg-accent text-accent-ink' : 'border-line bg-surface')}>
-          <p className="text-lg font-bold" aria-live="polite">{paused ? 'Paused' : WORD[at.phase]}</p>
+          <p className="text-lg font-bold" aria-live="polite">{paused ? 'Paused' : newRound ? `Round ${place.round - 1} done. Rest` : WORD[at.phase]}</p>
           <p role="timer" className="text-7xl font-extrabold tabular-nums">{at.left}</p>
           {work && <p className="font-semibold">{HOW[move.how]}</p>}
         </div>

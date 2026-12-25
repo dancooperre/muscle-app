@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ABS, ABS_MOVES, ABS_SOURCES, type AbsHard } from '../data/abs'
 import { EXERCISE_BY_ID, needsOf } from '../data/exercises'
-import { ABS_MINS, ABS_NAME, PACE, READY, absAt, absLevel, absList, absLog, absPool, absSteps, absToday, awayAbs, backAbs, cleanAbs, cleanAbsPrefs, isAbs, movesOf, pauseAbs, paces, resumeAbs, skipAbs, startAbs, stepsTime, surprise, workDone } from './abs'
+import { ABS_NAME, READY, ROUNDS, ROUND_REST, absAt, absPlace, absLevel, absList, absLog, absPool, absSteps, absToday, awayAbs, backAbs, cleanAbs, cleanAbsPrefs, isAbs, movesOf, pauseAbs, paces, resumeAbs, skipAbs, startAbs, surprise, workDone } from './abs'
 import { weekCount } from './history'
 import { sanitizeState as sanitize } from './sanitize'
 import { activeDays } from './streak'
@@ -59,15 +59,25 @@ describe('the pick', () => {
 })
 
 describe('the clock', () => {
-  const run = startAbs('Test', absSteps(['plank', 'side-plank', 'crunch'], 5, 2), NOW), at = (s: number) => NOW + s * 1000
-  it('fills the minutes they picked and always does both sides', () => {
-    for (const mins of ABS_MINS) for (const hard of HARD) for (const w of ABS) {
-      const s = absSteps(movesOf(w, hard, body), mins, hard), t = stepsTime(s)
-      expect(t, `${w.id} ${mins}`).toBeGreaterThan(mins * 60 - PACE[hard].work - PACE[hard].rest - 20)
-      expect(t).toBeLessThanOrEqual(mins * 60 + PACE[hard].rest)
-      expect(s.filter((x) => x.side === 0).length).toBe(s.filter((x) => x.side === 1).length)
+  const run = startAbs('Test', absSteps(['plank', 'side-plank', 'crunch'], 2), NOW), at = (s: number) => NOW + s * 1000
+  it('does every move once, rests, and goes back to the top, 3 rounds in all', () => {
+    for (const hard of HARD) for (const w of absList(2, hard, body)) {
+      const moves = movesOf(w, hard, body), s = absSteps(moves, hard)
+      for (let round = 1; round <= ROUNDS; round++) {
+        const r = s.filter((x) => x.round === round)
+        expect(r.filter((x) => x.side !== 1).map((x) => x.id), w.id).toEqual(moves)
+        expect(r.filter((x) => x.side === 0).length).toBe(r.filter((x) => x.side === 1).length)
+        expect(r[0].rest).toBe(round === 1 ? READY : ROUND_REST)
+        expect(r.slice(1).every((x) => x.rest < ROUND_REST)).toBe(true)
+      }
+      expect(s.every((x) => x.round! <= ROUNDS)).toBe(true)
     }
-    expect(absSteps([], 5, 1)).toEqual([])
+    expect(absSteps([], 1)).toEqual([])
+  })
+  it('knows the round and the move, with both sides as one move', () => {
+    expect(run.steps.map((_, i) => absPlace(run.steps, i)!).map((p) => `${p.round}.${p.move}`).join(' ')).toBe('1.1 1.2 1.2 1.3 2.1 2.2 2.2 2.3 3.1 3.2 3.2 3.3')
+    expect(absPlace(run.steps, 0)).toMatchObject({ rounds: 3, moves: 3 })
+    expect(absPlace([{ id: 'plank', work: 20, rest: 10 }], 0)).toBeUndefined() // started before the update
   })
   it('goes get ready, work, rest, switch sides', () => {
     expect(absAt(run, at(0))).toEqual({ i: 0, phase: 'ready', left: READY, of: READY })
@@ -98,24 +108,25 @@ describe('the clock', () => {
     for (let n = 0; n < 40; n++) r = skipAbs(r, at(1))
     expect(workDone(r, at(1))).toBe(0)
     expect(absLog(r, at(1))).toBeUndefined()
-    expect(absLog(run, at(400))).toEqual({ date: '2026-12-25', activity: ABS_NAME, mins: 5, feel: 'okay', adjust: false })
+    expect(absLog(run, at(400))).toEqual({ date: '2026-12-25', activity: ABS_NAME, mins: 7, feel: 'okay', adjust: false })
   })
 })
 
 describe('saved', () => {
   it('is an extra: it keeps the streak and never changes the week', () => {
-    const log = { ...absLog(startAbs('x', absSteps(['plank'], 5, 1), NOW), NOW + 9e5)!, id: `${NOW.toString(36)}abcd` }
+    const log = { ...absLog(startAbs('x', absSteps(['plank'], 1), NOW), NOW + 9e5)!, id: `${NOW.toString(36)}abcd` }
     expect(isAbs(log)).toBe(true)
     expect(weekCount({ sessions: {}, logs: [log] }, '2026-12-21')).toBe(0)
     expect(weekArgs({ logs: [log], weeks: {}, moves: {}, sessions: {} }, '2026-12-21').logs).toEqual([])
     expect([...activeDays({ sessions: {}, logs: [log], food: { days: {} }, checks: {}, planner: {} })]).toEqual(['2026-12-25'])
   })
   it('survives a reload, and a damaged one is dropped', () => {
-    const run = { ...startAbs('Test', absSteps(['side-plank'], 5, 1), NOW), cut: [3, 4] as [number, number] }
+    const run = { ...startAbs('Test', absSteps(['side-plank'], 1), NOW), cut: [3, 4] as [number, number] }
     expect(cleanAbs(JSON.parse(JSON.stringify(run)))).toEqual(run)
     expect(cleanAbs({ ...run, steps: [{ id: 'nope', work: 1, rest: 1 }] })).toBeUndefined()
     expect(cleanAbs('x')).toBeUndefined()
-    expect(cleanAbsPrefs({ mins: 8, pace: 9 })).toEqual({ mins: 8 })
+    expect(cleanAbsPrefs({ count: 4, pace: 9 })).toEqual({ count: 4 })
+    expect(cleanAbsPrefs({ mins: 8 })).toBeUndefined() // from before there were rounds
     expect(sanitize({ profile: {}, abs: { name: 4 } })).not.toHaveProperty('abs')
   })
   it('there is always enough to pick from', () => { for (const h of HARD) expect(absPool(h, body).length).toBeGreaterThanOrEqual(12) })

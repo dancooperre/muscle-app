@@ -1102,8 +1102,8 @@ test('eat it again has Recent, Most common and All, and one tap adds it', async 
 })
 
 test('quick ab workout: one tap on Workout starts it, and it saves an extra that leaves the week alone', async ({ page }) => {
-  await open(page, '/workout', {}, new Date('2026-12-28T09:00:00')) // a day without falling snow, which is slow with a test clock
-  await page.getByRole('button', { name: 'Quick ab workout, 5 min' }).click()
+  await open(page, '/workout', { prefs: { abs: { count: 3 } } }, new Date('2026-12-28T09:00:00')) // a day without falling snow, which is slow with a test clock
+  await page.getByRole('button', { name: 'Quick ab workout, 3 rounds' }).click()
   const box = page.getByRole('dialog', { name: 'Quick ab workout' })
   await expect(box.getByText('Get ready')).toBeVisible()
   await fits(page)
@@ -1115,12 +1115,18 @@ test('quick ab workout: one tap on Workout starts it, and it saves an extra that
   await page.reload()
   await expect(box.getByText('Paused', { exact: true })).toBeVisible()
   await box.getByRole('button', { name: 'Keep going' }).click()
-  await page.clock.runFor(330_000)
+  await expect(box.getByText('Round 1 of 3, move 1 of 3')).toBeVisible()
+  await page.clock.runFor(151_000)
+  await expect(box.getByText('Round 1 done. Rest')).toBeVisible()
+  await expect(box.getByText('Round 2 of 3, move 1 of 3')).toBeVisible()
+  await fits(page)
+  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/rest.png` })
+  await page.clock.runFor(425_000)
   await expect(page.getByText('That was your first one.')).toBeVisible()
   await fits(page)
   const s = await saved(page)
   expect(s.abs).toBeUndefined()
-  expect(s.logs).toMatchObject([{ activity: 'Quick abs', date: '2026-12-28', mins: 5 }])
+  expect(s.logs).toMatchObject([{ activity: 'Quick abs', date: '2026-12-28', mins: 10 }])
   // the planned workout is still there
   await page.goto('/#/workout')
   await expect(page.getByRole('button', { name: 'Start gym mode' })).toBeVisible()

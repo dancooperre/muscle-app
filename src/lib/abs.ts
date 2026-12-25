@@ -15,13 +15,17 @@ export const isAbs = (l: Pick<ActivityLog, 'activity' | 'lift'>): boolean => !l.
 export const absDone = (logs: readonly ActivityLog[]): ActivityLog[] => logs.filter(isAbs)
 
 // ---- which moves -------------------------------------------------------------------------------------------
-export const ABS_MINS = [5, 8, 10] as const
-export type AbsMins = (typeof ABS_MINS)[number]
+/** A workout is this many rounds of all its moves, with a longer rest after each round. */
+export const ROUNDS = 3
+export const ROUND_REST = 60
+/** How many moves in a round, for people who are short on time. Not picked means all of them. */
+export const ABS_COUNTS = [3, 4] as const
+export type AbsCount = (typeof ABS_COUNTS)[number]
 /** Seconds of work, then rest. Holds of 10 to 30 seconds beat one long one (NASM). */
 export const PACE: Record<AbsHard, { label: string; work: number; rest: number }> = {
   1: { label: 'Easy', work: 20, rest: 20 }, 2: { label: 'Normal', work: 30, rest: 15 }, 3: { label: 'Hard', work: 40, rest: 15 },
 }
-export interface AbsPrefs { mins?: AbsMins; pace?: AbsHard }
+export interface AbsPrefs { count?: AbsCount; pace?: AbsHard }
 /** How hard it may get: the moves and the pace. Under 14 never more than Normal. */
 export const paces = (p: Pick<Profile, 'age'>): AbsHard[] => (p.age < 14 ? [1, 2] : [1, 2, 3])
 /** What they picked, or what fits them: children and new lifters start with moves that are easy to learn. */
@@ -68,22 +72,28 @@ export function absToday(done: number, hard: AbsHard, body: Body): AbsWorkout {
 }
 
 // ---- the clock ---------------------------------------------------------------------------------------------
-export interface AbsStep { id: string; /** 0 = left, 1 = right */ side?: 0 | 1; work: number; /** seconds before it: get ready, rest or switch */ rest: number }
+export interface AbsStep { id: string; /** 0 = left, 1 = right */ side?: 0 | 1; /** from 1 */ round?: number; work: number; /** seconds before it: get ready, rest or switch */ rest: number }
 export const READY = 10
 const SWITCH = 5
 /** One side takes a bit more than half the time of a whole move. */
 const oneSide = (work: number) => Math.ceil(work / 10) * 5 + 5
 export const stepsTime = (s: readonly AbsStep[]): number => s.reduce((n, x) => n + x.work + x.rest, 0)
-/** Round after round until the minutes are full. It always ends on a whole move, with both sides done. */
-export function absSteps(moves: readonly string[], mins: number, pace: AbsHard): AbsStep[] {
+/** Every move once, a longer rest, and back to the top, for all rounds (Dan, December 25, 2026). */
+export function absSteps(moves: readonly string[], pace: AbsHard): AbsStep[] {
   const { work, rest } = PACE[pace], out: AbsStep[] = []
-  if (!moves.length) return out
-  for (let k = 0; ; k++) {
-    const id = moves[k % moves.length], first = k ? rest : READY
-    const next: AbsStep[] = ABS_MOVES[id]?.sides ? [{ id, side: 0, work: oneSide(work), rest: first }, { id, side: 1, work: oneSide(work), rest: SWITCH }] : [{ id, work, rest: first }]
-    if (out.length && stepsTime([...out, ...next]) > mins * 60 + rest) return out
-    out.push(...next)
-  }
+  for (let round = 1; round <= ROUNDS; round++) moves.forEach((id, k) => {
+    const first = k ? rest : round > 1 ? ROUND_REST : READY
+    if (ABS_MOVES[id]?.sides) out.push({ id, side: 0, round, work: oneSide(work), rest: first }, { id, side: 1, round, work: oneSide(work), rest: SWITCH })
+    else out.push({ id, round, work, rest: first })
+  })
+  return out
+}
+/** Which round and which move of it, both sides as one move. Nothing for a workout started before there were rounds. */
+export function absPlace(steps: readonly AbsStep[], i: number): { round: number; rounds: number; move: number; moves: number } | undefined {
+  const round = steps[i]?.round
+  if (!round) return undefined
+  const count = (s: readonly AbsStep[]) => s.filter((x) => x.round === round && x.side !== 1).length
+  return { round, rounds: steps[steps.length - 1].round ?? round, move: count(steps.slice(0, i + 1)), moves: count(steps) }
 }
 
 /** Everything comes from the time it started, so a slow phone never loses a second. */
@@ -140,11 +150,11 @@ const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object
 const good = (v: unknown, lo: number, hi: number): v is number => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi
 export function cleanAbs(v: unknown): AbsRun | undefined {
   if (!isObj(v) || typeof v.name !== 'string' || !good(v.from, 0, 1e14) || !good(v.seen, 0, 1e14) || !Array.isArray(v.steps)) return undefined
-  const steps = v.steps.filter((s): s is AbsStep & Record<string, unknown> => isObj(s) && typeof s.id === 'string' && Object.hasOwn(ABS_MOVES, s.id) && good(s.work, 1, 600) && good(s.rest, 0, 600) && (s.side === undefined || s.side === 0 || s.side === 1))
+  const steps = v.steps.filter((s): s is AbsStep & Record<string, unknown> => isObj(s) && typeof s.id === 'string' && Object.hasOwn(ABS_MOVES, s.id) && good(s.work, 1, 600) && good(s.rest, 0, 600) && (s.side === undefined || s.side === 0 || s.side === 1) && (s.round === undefined || good(s.round, 1, 99)))
   return steps.length && steps.length === v.steps.length ? { name: v.name.slice(0, 40), steps, from: v.from, seen: v.seen, ...(good(v.pausedAt, 1, 1e14) ? { pausedAt: v.pausedAt } : {}), ...(Array.isArray(v.cut) && v.cut.length === 2 && v.cut.every((x) => good(x, 0, 1e5)) ? { cut: [v.cut[0], v.cut[1]] as [number, number] } : {}) } : undefined
 }
 export const cleanAbsPrefs = (v: unknown): AbsPrefs | undefined => {
   if (!isObj(v)) return undefined
-  const mins = ABS_MINS.find((m) => m === v.mins), pace = ([1, 2, 3] as const).find((x) => x === v.pace)
-  return mins || pace ? { ...(mins ? { mins } : {}), ...(pace ? { pace } : {}) } : undefined
+  const count = ABS_COUNTS.find((n) => n === v.count), pace = ([1, 2, 3] as const).find((x) => x === v.pace)
+  return count || pace ? { ...(count ? { count } : {}), ...(pace ? { pace } : {}) } : undefined
 }
