@@ -24,13 +24,12 @@ export default function Abs() {
 
 const Link = ({ id }: { id: keyof typeof ABS_SOURCES }) => <a className="font-semibold text-accent underline" target="_blank" rel="noreferrer" href={ABS_SOURCES[id].url}>{ABS_SOURCES[id].name}</a>
 
-const FEW = 6
 /** Short ab workouts with no equipment. The button on Workout and Plan starts one right away, and all of them are here. */
 function Workouts({ p }: { p: Profile }) {
   const { abs: run, setAbs, endAbs, logs, prefs, setPrefs, health, myAbs, setMyAbs, absDraft: draft, setAbsDraft } = useStore()
   const nav = useNavigate(), [q] = useSearchParams(), editing = q.has('edit'), go = !!(useLocation().state as { go?: boolean } | null)?.go
   const [ask, setAsk] = useState<() => void>(), [mins, setDone] = useState<number>(), [all, setAll] = useState(false)
-  const [tag, setTag] = useState<AbsTag>(), [every, setEvery] = useState(false), [sure, setSure] = useState<string>(), [wait, setWait] = useState<AbsDraft>()
+  const [tag, setTag] = useState<AbsTag>(), [sure, setSure] = useState<string>(), [wait, setWait] = useState<AbsDraft>()
   const body = { equipment: p.equipment ?? [], gear: p.gear, injuries: p.injuries ?? [] }
   const hard = absLevel(p, prefs.abs?.pace), count = prefs.abs?.count
   const done = absDone(logs), today = ymd(new Date()), had = done.filter((l) => l.date === today).length
@@ -53,7 +52,7 @@ function Workouts({ p }: { p: Profile }) {
   const change = (w: AbsWorkout) => { const m = movesOf(w, hard, body); edit({ base: w.name, name: '', moves: m, was: m }) }
   const changeMine = (w: MyAbs) => { const m = ownMoves(w.moves, p); edit({ id: w.id, name: w.name, moves: m, was: m }) }
   const open = draft && absTouched(draft, myAbs) ? draft : undefined
-  const list2 = tag ? list.filter((w) => w.tag === tag) : list, shown = every || tag ? list2 : list2.slice(0, FEW)
+  const shown = tag ? list.filter((w) => w.tag === tag) : list
   // the button was tapped somewhere else: it starts by itself, once
   const first = useRef(true)
   useEffect(() => {
@@ -142,7 +141,6 @@ function Workouts({ p }: { p: Profile }) {
           <Button size="sm" variant="secondary" icon="swap" className="mt-3" aria-label={`Change ${w.name}`} onClick={() => change(w)}>Change the moves</Button>
         </Card>
       ))}
-      {shown.length < list2.length && <Button block variant="secondary" onClick={() => setEvery(true)}>Show all {list2.length} ab workouts</Button>}
       <Card>
         <h2 className="font-bold">All {pool.length} moves for you</h2>
         <p className="mt-1 text-sm text-muted">Tap one to see how it goes.</p>
