@@ -4,6 +4,7 @@
  */
 export interface Update { n: number; name: string; /** YYYY-MM-DD */ date: string; lines: string[] }
 export const UPDATES: Update[] = [
+  { n: 123, name: 'Abs at Every Level', date: '2026-12-26', lines: ['Every body part in Quick abs now has workouts from Beginner to Challenge, 76 in all.', 'Pick a body part and a level together, or just one, and sort by how hard they are.', 'Under 18? A Challenge is now one of your picks when you want to push yourself.'] },
   { n: 122, name: 'Abs Picked for You', date: '2026-12-26', lines: ['Quick abs now recommends 3 or 4 ab workouts that go with your plan today, and says why.', 'It looks at your goal, level, sport, sore spots, sleep and today\'s workout.', 'Six levels, from Beginner to Challenge. Find one by body part, level, length or style.'] },
   { n: 121, name: 'Your Own Abs', date: '2026-12-26', lines: ['Quick abs now has 30 workouts and 62 moves, also standing up, slow, or all planks.', 'Swap, add or take out any move, or make your own. Name it, save it and change it later.', 'Every new move has written steps. Their animations come later.'] },
   { n: 120, name: 'Three Rounds of Abs', date: '2026-12-25', lines: ['Quick abs now goes through every move once, then you rest for a minute, for 3 rounds.', 'The screen and the voice say which round you are in.', 'Short on time? Pick 3 or 4 moves a round under All ab workouts.'] },

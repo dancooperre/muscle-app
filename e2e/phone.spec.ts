@@ -1420,6 +1420,11 @@ test('quick abs: recommends ours for today with a reason', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Create your own' })).toBeInViewport()
 })
 
+test('quick abs: under 18 a Challenge is recommended too', async ({ page }) => {
+  await open(page, '/abs', { profile: { ...person, age: 15 } }, new Date('2026-12-28T09:00:00'))
+  await expect(page.getByRole('region', { name: 'Recommended for you' }).getByText(/This is a Challenge/)).toBeVisible(); await fits(page)
+})
+
 test('quick abs: on a rough day the recommended ones are easy, and the first one starts', async ({ page }) => {
   const rec = page.getByRole('region', { name: 'Recommended for you' })
   await open(page, '/abs', { checks: { '2026-12-28': { sore: 'very' } } }, new Date('2026-12-28T09:00:00'))
@@ -1433,16 +1438,22 @@ test('quick abs: on a rough day the recommended ones are easy, and the first one
 test('quick abs: change a workout, save it under a name, edit it later and run it', async ({ page }) => {
   await open(page, '/abs', { prefs: { abs: { count: 3 } } }, new Date('2026-12-28T09:00:00'))
   const moves = page.getByRole('list', { name: 'Moves in this workout' }).getByRole('listitem').filter({ has: page.getByRole('button', { name: /^Swap/ }) }), sheet = page.getByRole('dialog')
-  const kinds = page.getByRole('group', { name: 'Kind of ab workout' })
+  const kinds = (name: string) => page.getByRole('group', { name, exact: true })
   if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/abs.png`, fullPage: true })
-  // together by level, how long and style, and only one group after a tap
-  await page.getByRole('button', { name: 'Level', exact: true }).click()
-  await kinds.getByRole('button', { name: /^Challenge/ }).click()
-  await expect(page.getByRole('region', { name: 'Challenge' }).getByRole('heading', { name: 'Hard and fast' })).toBeVisible()
-  await expect(page.getByRole('region', { name: 'Easy', exact: true })).toHaveCount(0)
-  await page.getByRole('button', { name: 'How long', exact: true }).click(); await fits(page)
-  await page.getByRole('button', { name: 'Style', exact: true }).click()
-  await kinds.getByRole('button', { name: /^Standing/ }).click()
+  // a body part and a level together, one of them alone, and sorted
+  await kinds('Level').getByRole('button', { name: /^Challenge/ }).click()
+  await expect(page.getByRole('region', { name: 'Side abs', exact: true })).toBeVisible()
+  await kinds('Body part').getByRole('button', { name: /^Whole core/ }).click()
+  await expect(page.getByText(/^\d+ workouts: Whole core, Challenge$/)).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Challenge' }).getByRole('heading', { name: 'The full test' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Side abs', exact: true })).toHaveCount(0); await fits(page)
+  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/picked.png`, fullPage: true })
+  await kinds('Level').getByRole('button', { name: 'All', exact: true }).click()
+  await expect(page.getByRole('region', { name: 'Beginner' })).toBeVisible(); await expect(page.getByRole('region', { name: 'Challenge' })).toBeVisible()
+  await page.getByRole('button', { name: 'Longest first' }).click(); await expect(page.getByRole('region', { name: 'Beginner' })).toHaveCount(0); await fits(page)
+  await page.getByRole('button', { name: 'Show all', exact: true }).first().click()
+  await page.getByRole('button', { name: 'Pick a style too' }).click()
+  await kinds('Style').getByRole('button', { name: /^Standing/ }).click()
   await page.getByRole('button', { name: 'Change Standing abs', exact: true }).click()
   await expect(moves).toHaveCount(5); await fits(page)
   // see how it goes, swap one, take one out, add two

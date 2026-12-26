@@ -8,7 +8,7 @@ import { Button, Card, Chip, LinkButton, Screen, Segmented, Why } from '../compo
 import { ABS_SOURCES, LEVEL_NAME, type AbsHard, type AbsWorkout } from '../data/abs'
 import { getExercise } from '../data/exercises'
 import { ABS_COUNTS, PACE, ROUNDS, ROUND_REST, absDone, absLevel, absList, absPool, absSteps, movesOf, paces, startAbs, stepsTime, type AbsCount } from '../lib/abs'
-import { ABS_VIEWS, groupAbs, partsText, type AbsView } from '../lib/absgroups'
+import { ABS_SORTS, filterAbs, groupAbs, groupsIn, mainPart, partsText, showAbs, type AbsSort, type AbsView } from '../lib/absgroups'
 import { PLENTY, absCounts, absPicks, type AbsPick } from '../lib/abspick'
 import { unlockAudio } from '../lib/audio'
 import { mayStart } from '../lib/health'
@@ -40,9 +40,9 @@ function usePicks(p: Profile, hard: AbsHard, body: Parameters<typeof absPicks>[4
 /** Everything for quick abs in one place: what fits them today, their own, and all of ours. The button on Workout and Plan starts the first one right away. */
 function Workouts({ p }: { p: Profile }) {
   const { abs: run, setAbs, endAbs, logs, prefs, setPrefs, health, myAbs, setMyAbs, absDraft: draft, setAbsDraft } = useStore()
-  const nav = useNavigate(), [q] = useSearchParams(), editing = q.has('edit'), go = !!(useLocation().state as { go?: boolean } | null)?.go
+  const nav = useNavigate(), [q, setQ] = useSearchParams(), editing = q.has('edit'), go = !!(useLocation().state as { go?: boolean } | null)?.go
   const [ask, setAsk] = useState<() => void>(), [mins, setDone] = useState<number>(), [all, setAll] = useState(false)
-  const [view, setView] = useState<AbsView>('part'), [only, setOnly] = useState<string>(), [sure, setSure] = useState<string>(), [wait, setWait] = useState<AbsDraft>()
+  const [more, setMore] = useState(false), [sure, setSure] = useState<string>(), [wait, setWait] = useState<AbsDraft>()
   const body = { equipment: p.equipment ?? [], gear: p.gear, injuries: p.injuries ?? [] }
   const hard = absLevel(p, prefs.abs?.pace), count = prefs.abs?.count
   const done = absDone(logs), today = ymd(new Date()), { had, week } = absCounts(logs, today)
@@ -67,9 +67,14 @@ function Workouts({ p }: { p: Profile }) {
   const change = (w: AbsWorkout, at = hard) => { const m = movesOf(w, at, body); edit({ base: w.name, name: '', moves: m, was: m }) }
   const changeMine = (w: MyAbs) => { const m = ownMoves(w.moves, p); edit({ id: w.id, name: w.name, moves: m, was: m }) }
   const open = draft && absTouched(draft, myAbs) ? draft : undefined
-  const groups = groupAbs(list, view, (w) => stepsTime(stepsOf(w)))
+  // what they picked is in the address, so Back from a move brings them to the same list
+  const got = (k: 'part' | 'level' | 'style') => { const v = q.get(k); return groupsIn(k).some((g) => g.id === v) ? v! : undefined }
+  const f = { part: got('part'), level: got('level'), style: got('style') }, by = q.get('sort') ?? '', sort: AbsSort = by in ABS_SORTS ? by as AbsSort : 'easy'
+  const pick = (k: 'part' | 'level' | 'style' | 'sort', v?: string) => setQ((old) => { const n = new URLSearchParams(old); if (v) n.set(k, v); else n.delete(k); return n }, { replace: true })
+  const groups = showAbs(list, f, sort, (w) => stepsTime(stepsOf(w))), found = groups.reduce((n, g) => n + g.list.length, 0)
+  const picked = (['part', 'level', 'style'] as const).flatMap((k) => groupsIn(k).filter((g) => g.id === f[k]).map((g) => g.name)).join(', ')
   /** What it works, its level and how long it takes. */
-  const works = (w: AbsWorkout, at?: AbsHard) => <><p className="text-sm font-semibold text-accent">{partsText(movesOf(w, at ?? hard, body))}</p><p className="text-sm text-muted">{LEVEL_NAME[w.level]} · {fmtMinutes(stepsTime(stepsOf(w, at)))}</p></>
+  const works = (w: AbsWorkout, at?: AbsHard) => <><p className="text-sm font-semibold text-accent">{partsText(movesOf(w, at ?? hard, body), mainPart(w))}</p><p className="text-sm text-muted">{LEVEL_NAME[w.level]} · {fmtMinutes(stepsTime(stepsOf(w, at)))}</p></>
   // the button was tapped somewhere else: it starts by itself, once
   const first = useRef(true)
   useEffect(() => {
@@ -160,11 +165,18 @@ function Workouts({ p }: { p: Profile }) {
 
       <section ref={every} aria-label="All ab workouts" className="scroll-mt-4 space-y-4">
       <h2 className="mt-6 text-lg font-bold">All ab workouts</h2>
-      <div><p className="mb-1 text-sm font-semibold">Put them together by</p><Segmented label="Put them together by" value={view} onChange={(v) => { setView(v as AbsView); setOnly(undefined) }} options={(Object.keys(ABS_VIEWS) as AbsView[]).map((v) => ({ v, label: ABS_VIEWS[v] }))} /></div>
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Kind of ab workout"><Chip on={!only} onClick={() => setOnly(undefined)}>All {list.length}</Chip>{groups.map((g) => <Chip key={g.id} on={only === g.id} onClick={() => setOnly(only === g.id ? undefined : g.id)}>{g.name} {g.list.length}</Chip>)}</div>
-      {view === 'long' && count && <p className="text-sm text-muted">You picked {count} moves a round, so they are all shorter. Pick All under How long and how hard for the full ones.</p>}
-      {view === 'part' && <p className="text-sm text-muted">Every ab workout works your whole middle. The group says where you feel it most.</p>}
-      {groups.filter((g) => !only || g.id === only).map((g) => (
+      <p className="text-sm text-muted">Pick a body part, a level, or both together.</p>
+      <div className="space-y-4">
+        <Pick label="Body part" view="part" list={filterAbs(list, { level: f.level, style: f.style })} value={f.part} onChange={(v) => pick('part', v)} />
+        <Pick label="Level" view="level" list={filterAbs(list, { part: f.part, style: f.style })} value={f.level} onChange={(v) => pick('level', v)} />
+        {more || f.style ? <Pick label="Style" view="style" list={filterAbs(list, { part: f.part, level: f.level })} value={f.style} onChange={(v) => pick('style', v)} /> : <Button size="sm" variant="ghost" onClick={() => setMore(true)}>Pick a style too</Button>}
+        <div><p className="mb-1 text-sm font-semibold">Sort by</p><Segmented label="Sort by" value={sort} onChange={(v) => pick('sort', v === 'easy' ? undefined : v)} options={(Object.keys(ABS_SORTS) as AbsSort[]).map((v) => ({ v, label: ABS_SORTS[v] }))} /></div>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-2" role="status"><p className="font-semibold">{found} {found === 1 ? 'workout' : 'workouts'}{picked && `: ${picked}`}</p>{picked && <Button size="sm" variant="ghost" onClick={() => setQ({}, { replace: true })}>Show all</Button>}</div>
+      {!found && <p className="text-sm">Nothing fits all of these together. Take one off, or tap Show all.</p>}
+      {(sort === 'short' || sort === 'long') && count && <p className="text-sm text-muted">You picked {count} moves a round, so they are all shorter. Pick All under How long and how hard for the full ones.</p>}
+      {!f.part && <p className="text-sm text-muted">Every ab workout works your whole middle. The body part says where you feel it most.</p>}
+      {groups.map((g) => (
         <section key={g.id} aria-label={g.name} className="space-y-3">
           <div className="pt-2"><h3 className="text-base font-extrabold text-accent">{g.name}</h3><p className="text-sm text-muted">{g.hint}</p></div>
           {g.list.map((w) => (
@@ -175,7 +187,7 @@ function Workouts({ p }: { p: Profile }) {
               </div>
               <Moves {...inIt(w)} />
               {w.hard > hard && <p className="mt-2 text-sm text-muted">This one is for a harder level, so some moves are easier ones for you.</p>}
-              {w.from.length > 0 && <p className="mt-2 text-sm text-muted">Based on {w.from.map((s, i) => <span key={s}>{i > 0 && ' and '}<Link id={s} /></span>)}.</p>}
+              {w.from.length > 0 && <p className="mt-2 text-sm text-muted">Moves from {w.from.map((s, i) => <span key={s}>{i > 0 && (i === w.from.length - 1 ? ' and ' : ', ')}<Link id={s} /></span>)}.</p>}
               <Button size="sm" variant="secondary" icon="swap" className="mt-3" aria-label={`Change ${w.name}`} onClick={() => change(w)}>Change the moves</Button>
             </Card>
           ))}
@@ -194,6 +206,11 @@ function Workouts({ p }: { p: Profile }) {
 
 const Moves = ({ ids, more }: { ids: string[]; more?: number }) => (
   <><ul className="mt-3 flex flex-wrap gap-2">{ids.map((id) => <li key={id}><LinkButton to={`/exercises/${id}`} size="sm" className="px-3! font-medium!">{getExercise(id).name}</LinkButton></li>)}</ul>{!!more && <p className="mt-2 text-sm text-muted">{more} more when you pick All.</p>}</>
+)
+
+/** One row of choices, each with how many there are together with what they picked in the other rows. */
+const Pick = ({ label, view, list, value, onChange }: { label: string; view: AbsView; list: AbsWorkout[]; value?: string; onChange: (v?: string) => void }) => (
+  <div><p className="mb-1 text-sm font-semibold">{label}</p><div className="flex flex-wrap gap-2" role="group" aria-label={label}><Chip on={!value} onClick={() => onChange()}>All</Chip>{groupsIn(view).map((g) => <Chip key={g.id} on={value === g.id} onClick={() => onChange(value === g.id ? undefined : g.id)}>{g.name} {groupAbs(list, view, () => 0).find((x) => x.id === g.id)?.list.length ?? 0}</Chip>)}</div></div>
 )
 
 const Jump = ({ to, children }: { to: RefObject<HTMLElement | null>; children: ReactNode }) => <Button size="sm" variant="secondary" onClick={() => to.current?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })}>{children}</Button>

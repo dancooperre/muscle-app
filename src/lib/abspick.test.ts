@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ABS, type AbsHard } from '../data/abs'
+import { ABS, ABS_MOVES, type AbsHard } from '../data/abs'
 import { SPORTS } from '../data/sports'
 import { absLevel, absPool, movesOf } from './abs'
 import { LEAST_PICKS, MOST_PICKS, absCounts, absPicks, type AbsDay } from './abspick'
@@ -19,7 +19,7 @@ describe('recommended ab workouts', () => {
         const who = { ...p, age, level, goal }, hard = absLevel(who), x = absPicks(who, { ...d, hour }, seed, hard, { ...body, injuries })
         expect(x.length).toBeGreaterThanOrEqual(LEAST_PICKS); expect(x.length).toBeLessThanOrEqual(MOST_PICKS)
         expect(new Set(x.map((k) => k.w.id)).size).toBe(x.length)
-        for (const k of x) { expect(ABS).toContain(k.w); expect(k.w.hard).toBeLessThanOrEqual(k.pace ?? hard); expect(k.why).toMatch(/^[A-Z].*\.$/); expect(k.why).not.toMatch(/belly/); if (age < 14) expect(k.w.level).toBeLessThanOrEqual(2); if (age < 18) expect(k.w.level).toBeLessThan(6); if (level === 'new') expect(k.w.level).toBeLessThanOrEqual(2) }
+        for (const k of x) { expect(ABS).toContain(k.w); expect(k.why).toMatch(/^[A-Z].*\.$/); expect(k.why).not.toMatch(/belly/); for (const id of movesOf(k.w, k.pace ?? hard, { ...body, injuries })) expect(ABS_MOVES[id].hard).toBeLessThanOrEqual(k.pace ?? hard); if (k.push) continue; expect(k.w.hard).toBeLessThanOrEqual(k.pace ?? hard); if (age < 14 || level === 'new') expect(k.w.level).toBeLessThanOrEqual(2) }
       }
   })
   it('go with the workout of today: calm before it, and other muscles after it', () => {
@@ -45,9 +45,18 @@ describe('recommended ab workouts', () => {
     const sore = { ...body, injuries: ['wrist'] }, k = absPicks(p, day, 0, 3, sore).find((x) => /sore wrist/.test(x.why))!
     expect(k.w.moves.every((m) => absPool(3, sore).includes(m))).toBe(true)
   })
-  it('go up with the level, and Challenge is only for advanced adults', () => {
-    const max = (level: Level, age = 30) => Math.max(...Array.from({ length: 12 }, (_, n) => absPicks({ ...p, level, age }, day, n, absLevel({ level, age }), body)).flat().map((k) => k.w.level))
-    expect([max('new'), max('beginner'), max('intermediate'), max('advanced'), max('advanced', 16)]).toEqual([2, 3, 4, 6, 5])
+  it('go up with the level, up to Challenge', () => {
+    const max = (level: Level, age = 30) => Math.max(...Array.from({ length: 12 }, (_, n) => absPicks({ ...p, level, age }, day, n, absLevel({ level, age }), body)).flat().filter((k) => !k.push).map((k) => k.w.level))
+    expect([max('new'), max('beginner'), max('intermediate'), max('advanced'), max('advanced', 16)]).toEqual([2, 3, 4, 6, 6])
+  })
+  it('always have a Challenge under 18, never as the first one, and not on a rough day or after plenty', () => {
+    for (const age of [10, 13, 15, 17]) for (const level of ['new', 'advanced'] as Level[]) for (const d of [day, legs, { ...push, done: true }]) for (let seed = 0; seed < 8; seed++) {
+      const who = { ...p, age, level }, x = absPicks(who, d, seed, absLevel(who), body), k = x.filter((o) => o.push)
+      expect(k).toHaveLength(1); expect(k[0].w.level).toBe(6); expect(x[0].push).toBeUndefined(); expect(k[0].why).toMatch(/Challenge/)
+      if (d === legs) expect(k[0].why).toMatch(/Do it after Legs/)
+    }
+    for (const d of [{ ...day, had: 1 }, { ...day, spent: true }, { ...day, check: { sore: 'very' as const } }, { ...day, week: 4 }]) expect(absPicks({ ...p, age: 15 }, d, 0, 3, body).some((k) => k.push || (d.week < 4 && k.w.level > 2))).toBe(false)
+    expect(absPicks(p, day, 0, 3, body).some((k) => k.push)).toBe(false)
   })
   it('are other ones next time', () => { expect(new Set([0, 1, 2, 3].map((n) => absPicks(p, day, n, 3, body)[0].w.id)).size).toBeGreaterThan(2) })
   it('count the last 7 days', () => {
