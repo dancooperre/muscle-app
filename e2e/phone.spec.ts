@@ -125,6 +125,49 @@ test('makes a kettlebell complex with one bell', async ({ page }) => {
 
 const CIRCUIT = ['Exercise,Rd 1,Rd 2,Rd 3,Notes', 'Goblet squat,12,12,12,Chest up', 'Push-up,10,10,10,', 'Dumbbell row,10,10,10,', 'Lateral raise,12,12,12,'].join('\n')
 
+test('the next set works from the lock screen', async ({ page, context }, info) => {
+  test.skip(!/Pixel|Galaxy|Android/.test(info.project.name), 'iPhones show no buttons there')
+  await context.grantPermissions(['notifications'])
+  await open(page, '/workout', {})
+  await page.getByRole('button', { name: 'Start gym mode' }).click()
+  const start = page.getByRole('dialog', { name: 'Before you start' })
+  await start.getByRole('button', { name: /Just the main workout/ }).click()
+  await start.getByRole('button', { name: /^Looks good/ }).click()
+  const bars = start.getByRole('button', { name: /^Safety bars/ })
+  if (await bars.isVisible()) { await bars.click(); await start.getByRole('button', { name: /^Looks good/ }).click() }
+  const gym = page.getByRole('dialog', { name: 'Gym mode' })
+  await expect(gym).toBeVisible()
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined))
+  const see = (state: string) => page.evaluate((v) => { Object.defineProperty(document, 'visibilityState', { value: v, configurable: true }); document.dispatchEvent(new Event('visibilitychange')) }, state)
+  const cards = () => page.evaluate(async () => (await (await navigator.serviceWorker.ready).getNotifications({ tag: 'set' })).map((n) => ({ title: n.title, body: n.body, id: (n.data as { id: string }).id, buttons: (n as unknown as { actions: { title: string }[] }).actions.map((a) => a.title) })))
+  const sets = async () => ((await saved(page)).sessions['2026-12-21'].exercises as { sets: { kg: number }[] }[]).flatMap((e) => e.sets)
+  await see('hidden')
+  await expect.poll(async () => (await cards()).length).toBe(1)
+  // the buttons themselves are drawn by the phone, so the tap is given to the service worker
+  const sw = context.serviceWorkers()[0]
+  const tap = (id: string, action: string) => sw.evaluate(([i, a]) => { void (self as unknown as { lockTap: (i: string, a: string) => Promise<void> }).lockTap(i, a) }, [id, action])
+  // light sets come first and have no heavier weight, only Skip
+  for (let i = 0; i < 4 && (await cards())[0].buttons[1] === 'Skip'; i++) {
+    const { id } = (await cards())[0]
+    await tap(id, 'done')
+    await expect.poll(async () => (await cards())[0].id).not.toBe(id)
+  }
+  const first = (await cards())[0]
+  expect(first.buttons).toEqual(['Done, next', expect.stringMatching(/^Go to /)])
+  await tap(first.id, 'up')
+  await expect.poll(async () => (await cards())[0].body).not.toBe(first.body)
+  await tap(first.id, 'done')
+  await expect.poll(async () => (await cards())[0].body).toMatch(/^Logged /)
+  await tap(first.id, 'done') // the old card again: nothing happens
+  await tap((await cards())[0].id, 'done')
+  await expect.poll(async () => (await cards())[0].id).not.toBe(first.id)
+  expect(await sets()).toHaveLength(0) // the app is still asleep
+  await see('visible')
+  await expect.poll(async () => (await sets()).length).toBe(2)
+  await expect.poll(async () => (await cards()).length).toBe(0)
+  await fits(page)
+})
+
 test('imports a circuit from a spreadsheet and runs it in gym mode', async ({ page }) => {
   await open(page, '/mine', {})
   await page.getByRole('button', { name: 'Import my plan' }).first().click()

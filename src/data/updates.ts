@@ -4,6 +4,7 @@
  */
 export interface Update { n: number; name: string; /** YYYY-MM-DD */ date: string; lines: string[] }
 export const UPDATES: Update[] = [
+  { n: 125, name: 'Lock Screen Sets', date: '2026-12-26', lines: ['Android: lock your phone in gym mode, and your next set shows on the lock screen.', 'Tap "Done, next" to log it, or go up in weight, without unlocking your phone.', 'No buttons? Swipe down on the card. Switch it off under More, Gym mode.'] },
   { n: 124, name: 'Remove a Calendar', date: '2026-12-26', lines: ['My calendar now has a Remove button for every calendar you added, at any age.', 'It asks first, then its events leave the app. The calendar itself never changes.'] },
   { n: 123, name: 'Abs at Every Level', date: '2026-12-26', lines: ['Every body part in Quick abs now has workouts from Beginner to Challenge, 76 in all.', 'Pick a body part and a level together, or just one, and sort by how hard they are.', 'Under 18? A Challenge is now one of your picks when you want to push yourself.'] },
   { n: 122, name: 'Abs Picked for You', date: '2026-12-26', lines: ['Quick abs now recommends 3 or 4 ab workouts that go with your plan today, and says why.', 'It looks at your goal, level, sport, sore spots, sleep and today\'s workout.', 'Six levels, from Beginner to Challenge. Find one by body part, level, length or style.'] },

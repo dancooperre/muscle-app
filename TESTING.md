@@ -86,5 +86,12 @@ Do each one with a squat, a dumbbell curl and a push-up, and then a Romanian dea
 - [ ] Android, installed app: the same page shows a card in the notifications with your streak. Log food changes it. Next morning, look if a new card is there before you open the app.
 - [ ] Android: hold the app icon. Log a meal, My shake and Workout show, and each can be dragged onto the home screen.
 
+## Next set on the lock screen (Update 125, Android)
+- [ ] Start a workout in gym mode and lock the phone. The next set is on the lock screen. Swipe down on it if you see no buttons.
+- [ ] Tap "Go to ..." and the weight goes up. Tap "Done, next" and the next set shows at once, without unlocking.
+- [ ] Do 3 sets that way, also with the phone in airplane mode. Unlock: all 3 are logged with the right weight, once.
+- [ ] Does the phone buzz when the rest is over while it is locked? Android may stop this, so write down what happens.
+- [ ] Your music keeps playing the whole time.
+
 ## Holiday looks (Update 92)
 - [ ] More, Holidays, try Christmas on. Snow falls, piles up above the bottom bar and stops after about a minute. Scrolling and tapping stay quick the whole time.

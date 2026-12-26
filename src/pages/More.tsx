@@ -18,6 +18,7 @@ import ReminderSettings from '../components/ReminderSettings'
 import TimeSettings from '../components/TimeSettings'
 import { testWeekOn } from '../lib/strength'
 import { erasePhotos } from '../lib/photos'
+import { LockSetting } from '../components/LockAsk'
 import { stopGlance } from '../lib/glance'
 import { disablePush } from '../lib/pushsync'
 import { ymd } from '../lib/week'
@@ -90,6 +91,7 @@ export default function More() {
             <input type="checkbox" className="size-6 accent-[var(--color-accent)]" checked={prefs.beep} onChange={(e) => setPrefs({ beep: e.target.checked })} /></label>
           <label className="flex min-h-11 items-center justify-between gap-3 text-sm"><span>Hands-free: the timer runs the workout and logs each set</span>
             <input type="checkbox" className="size-6 shrink-0 accent-[var(--color-accent)]" checked={prefs.handsFree !== false} onChange={(e) => setPrefs({ handsFree: e.target.checked })} /></label>
+          <LockSetting />
           <p className="mt-1 text-xs text-muted">Sounds play only while the app is open. We cannot promise alerts while your phone is locked.</p>
         </Card>
       </Section>

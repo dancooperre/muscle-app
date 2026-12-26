@@ -78,7 +78,7 @@ export default defineConfig({
       },
       workbox: {
         // reminders while the app is closed
-        importScripts: ['push-sw.js'],
+        importScripts: ['push-sw.js', 'lock-sw.js'],
         globPatterns: ['**/*.{js,css,html,svg,png,jpg,woff2,woff}', 'demos/*.webp'],
         globIgnores: ['splash/**', 'ocr/**', 'reader/**', 'pose/**', 'assets/ort-*', 'badges/years-*', 'badges/holiday-*', 'badges/weeks-[1-9][0-9][0-9]*', 'badges/bests-[1-9][0-9][0-9]*', 'badges/workouts-[1-9][0-9][0-9][0-9]*'], // iPhones fetch the one they need when the app is installed
         ignoreURLParametersMatching: [/^utm_/, /^v$/],

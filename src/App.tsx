@@ -9,6 +9,7 @@ import { UpdateBanner } from './components/UpdateApp'
 import Home from './pages/Home'
 import Quiz from './pages/Quiz'
 import { useStore } from './store'
+import { takeTaps, withTaps } from './lib/lockcard'
 
 const Tour = lazy(() => import('./components/Tour'))
 const Celebrate = lazy(() => import('./components/Celebrate'))
@@ -72,6 +73,16 @@ function Shell() {
     look()
     document.addEventListener('visibilitychange', look)
     return () => document.removeEventListener('visibilitychange', look)
+  }, [])
+  // sets they did from the lock screen are logged the moment the app is back
+  useEffect(() => {
+    const back = () => {
+      if (document.visibilityState !== 'visible') return
+      void takeTaps((key, taps) => useStore.getState().updateSession(key, (s) => withTaps(s, taps, Date.now())))
+    }
+    back()
+    document.addEventListener('visibilitychange', back)
+    return () => document.removeEventListener('visibilitychange', back)
   }, [])
   const showTabs = pathname !== '/' && pathname !== '/quiz'
   return (

@@ -36,6 +36,8 @@ import type { Units } from '../lib/types'
 import { fmtMax, fmtWeight, showWeight, weightUnit } from '../lib/units'
 import { beep, buzz, speak, unlockAudio } from '../lib/audio'
 import { useWakeLock } from '../lib/useWakeLock'
+import { cardFrom, lockHeld, lockKind, sendCard } from '../lib/lockcard'
+import LockAsk from './LockAsk'
 import { Button, ProgressBar, cx } from './ui'
 import Icon from './Icon'
 
@@ -99,6 +101,15 @@ export default function GymMode({ session, layout, units, prefs, loadable, allSe
     return () => { clearInterval(t); document.removeEventListener('visibilitychange', onVis) }
   }, [])
 
+  // the phone is locked, or they left the app: the next set goes on the lock screen (Android)
+  const toLock = useRef<() => void>(() => undefined)
+  useEffect(() => { toLock.current = () => { if (prefs.lockCard !== false) sendCard(cardFrom(session, layout, { units, loadable, draft: draft.current, sound: prefs.beep }, Date.now())) } })
+  useEffect(() => {
+    const onHide = () => { if (document.visibilityState === 'hidden') toLock.current() }
+    document.addEventListener('visibilitychange', onHide)
+    return () => document.removeEventListener('visibilitychange', onHide)
+  }, [])
+
   const clock = session.clock
   const secLeft = clockLeftSec(clock, now)
   const resting = !!clock && clock.kind !== 'work'
@@ -107,6 +118,7 @@ export default function GymMode({ session, layout, units, prefs, loadable, allSe
   // the start loop: work, rest, next exercise, on and on until something needs an answer
   useEffect(() => {
     const at = Date.now()
+    if (lockHeld()) return // the lock screen has the workout now, so nothing is logged twice
     if (!loopDue(session, steps, layout, at)) return
     const c = session.clock, late = !!c && at - c.endsAt > LATE_MS
     if (c && !late) {
@@ -120,7 +132,7 @@ export default function GymMode({ session, layout, units, prefs, loadable, allSe
   // what happens when a clock reaches zero in tap mode
   const handled = useRef<number | undefined>(undefined)
   useEffect(() => {
-    if (running || !clock || paused || clock.pausedLeft !== undefined || secLeft > 0 || handled.current === clock.endsAt) return
+    if (lockHeld() || running || !clock || paused || clock.pausedLeft !== undefined || secLeft > 0 || handled.current === clock.endsAt) return
     handled.current = clock.endsAt
     if (prefs.beep) beep(1320, 400)
     buzz(250)
@@ -134,7 +146,7 @@ export default function GymMode({ session, layout, units, prefs, loadable, allSe
   // 3, 2, 1 beeps
   const lastBeep = useRef<string>('')
   useEffect(() => {
-    if (!clock || paused || !prefs.beep || clock.kind === 'work') return
+    if (lockHeld() || !clock || paused || !prefs.beep || clock.kind === 'work') return
     if (secLeft >= 1 && secLeft <= 3) {
       const key = `${clock.endsAt}-${secLeft}`
       if (lastBeep.current !== key) { lastBeep.current = key; beep(880, 120) }
@@ -331,6 +343,7 @@ export default function GymMode({ session, layout, units, prefs, loadable, allSe
       secLeft={secLeft} clock={clock} paused={paused} nextUp={left.slice(1, 5)} shell={shell} change={change}
       onSwap={onSwap} onLack={onLack} swapOk={swapOk} onFinish={onFinish} allSessions={allSessions} typed={typed}
       running={running} startBtn={startBtn} logged={logged} hands={<HandsFree on={hands} onChange={switchHands} />} partners={partners} onDraft={onDraft}
+      lockAsk={prefs.lockCard === undefined && lockKind() === 'ask' ? <LockAsk onPrefs={onPrefs} /> : undefined}
     />
   )
 }
@@ -339,7 +352,7 @@ const headBtn = 'min-h-11 rounded-xl border border-line bg-surface2 px-3 text-sm
 const footBtn = 'min-h-12 rounded-xl border border-line bg-surface2 font-semibold disabled:opacity-30'
 type Shell = (body: React.ReactNode, footer?: React.ReactNode) => React.ReactNode
 type Change = (f: (s: SessionLog) => SessionLog) => void
-interface LoopBits { running: boolean; startBtn?: React.ReactNode; logged: React.ReactNode; hands: React.ReactNode; partners: React.ReactNode; onDraft: (d: Draft | undefined) => void }
+interface LoopBits { running: boolean; startBtn?: React.ReactNode; logged: React.ReactNode; hands: React.ReactNode; partners: React.ReactNode; lockAsk?: React.ReactNode; onDraft: (d: Draft | undefined) => void }
 
 const BANNER = {
   work: { word: 'WORK', icon: 'bolt', cls: 'bg-accent text-accent-ink' },
@@ -389,7 +402,7 @@ function TeamStep({ session, turn, units, loadable, clock, secLeft, paused, runn
   )
 }
 
-function StepScreen({ step, session, steps, layout, units, loadable, resting, timedRunning, secLeft, clock, paused, nextUp, shell, change, onSwap, onLack, swapOk, onFinish, allSessions, typed, running, startBtn, logged, hands, partners, onDraft }: LoopBits & {
+function StepScreen({ step, session, steps, layout, units, loadable, resting, timedRunning, secLeft, clock, paused, nextUp, shell, change, onSwap, onLack, swapOk, onFinish, allSessions, typed, running, startBtn, logged, hands, partners, lockAsk, onDraft }: LoopBits & {
   step: Step; session: SessionLog; steps: Step[]; layout: Layout; units: Units; loadable: (id: string) => number[]; resting: boolean; timedRunning: boolean
   secLeft: number; clock: SessionLog['clock']; paused: boolean; nextUp: Step[]
   allSessions: Record<string, SessionLog>; typed: readonly TypedMax[]
@@ -495,6 +508,7 @@ function StepScreen({ step, session, steps, layout, units, loadable, resting, ti
         </div>
       )}
       {!resting && logged}
+      {lockAsk}
       {hands}
       {partners}
     </>

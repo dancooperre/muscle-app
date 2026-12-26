@@ -42,6 +42,7 @@ self.addEventListener('periodicsync', (e) => {
   })())
 })
 self.addEventListener('notificationclick', (e) => {
+  if (e.notification.tag === 'set' && e.action) return // the buttons of the workout card: lock-sw.js
   e.notification.close()
   const page = e.action || (e.notification.data && e.notification.data.page) || 'plan'
   const url = new URL(`./#/${page}`, self.registration.scope).href
