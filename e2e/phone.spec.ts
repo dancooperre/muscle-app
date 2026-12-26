@@ -1235,6 +1235,7 @@ test('eat it again has Recent, Most common and All, and one tap adds it', async 
 })
 
 test('quick ab workout: one tap on Workout starts it, and it saves an extra that leaves the week alone', async ({ page }) => {
+  test.slow() // ten minutes of test clock take WebKit on GitHub 28 to 30 seconds, and the limit is 30
   await open(page, '/workout', { prefs: { abs: { count: 3 } } }, new Date('2026-12-28T09:00:00')) // a day without falling snow, which is slow with a test clock
   await page.getByRole('button', { name: 'Quick ab workout, 3 rounds' }).click()
   const box = page.getByRole('dialog', { name: 'Quick ab workout' })

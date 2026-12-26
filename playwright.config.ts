@@ -4,6 +4,9 @@ import { defineConfig, devices } from '@playwright/test'
 // Without it, set NO_WEBKIT=1 to use the iPhone screen sizes in Chromium.
 const iphone = process.env.NO_WEBKIT ? ({ browserName: 'chromium' } as const) : ({ browserName: 'webkit' } as const)
 
+// The full Chromium: the small headless one that Playwright picks by itself can not show notifications (the lock screen test needs them).
+const android = { channel: 'chromium' } as const
+
 export default defineConfig({
   testDir: 'e2e',
   fullyParallel: true,
@@ -14,8 +17,8 @@ export default defineConfig({
   projects: [
     { name: 'iPhone SE', use: { ...devices['iPhone SE'], ...iphone } },
     { name: 'iPhone 15 Pro', use: { ...devices['iPhone 15 Pro'], ...iphone } },
-    { name: 'Pixel 7', use: devices['Pixel 7'] },
-    { name: 'Galaxy S24', use: devices['Galaxy S24'] },
-    { name: 'Small Android', use: { ...devices['Pixel 7'], viewport: { width: 360, height: 640 }, screen: { width: 360, height: 640 } } },
+    { name: 'Pixel 7', use: { ...devices['Pixel 7'], ...android } },
+    { name: 'Galaxy S24', use: { ...devices['Galaxy S24'], ...android } },
+    { name: 'Small Android', use: { ...devices['Pixel 7'], ...android, viewport: { width: 360, height: 640 }, screen: { width: 360, height: 640 } } },
   ],
 })
