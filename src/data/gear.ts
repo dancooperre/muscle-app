@@ -128,6 +128,7 @@ export const EXERCISE_NEEDS: Record<string, Need[]> = {
   'bicycle-crunch': [],
   'mountain-climber': [],
   'high-plank': [], 'knee-plank': [], 'hollow-hold': [], 'hollow-rock': [], 'bird-dog': [], 'heel-tap': [], 'flutter-kick': [], 'leg-raise': [], 'single-leg-v-up': [], 'v-up': [], 'plank-shoulder-tap': [], 'plank-jack': [], 'plank-leg-lift': [], 'dolphin-push-up': [], 'superman': [], 'curl-up': [], 'toe-touch-crunch': [], 'windshield-wiper': [], 'knee-in-crunch': [], 'x-up': [], 'side-crunch': [], 'reverse-plank': [], 'lean-back-hold': [], 'knee-press-hold': [],
+  'standing-bicycle': [], 'standing-side-crunch': [], 'standing-dead-bug': [], 'standing-knee-press': [], 'standing-reach-crunch': [], 'sumo-side-bend': [], 'lying-march': [], 'marching-bridge': [], 'one-leg-bridge': [], 'bear-hold': [], 'bear-rock': [], 'bear-shoulder-tap': [], 'single-leg-stretch': [], 'double-leg-stretch': [], 'scissor-stretch': [], 'straight-leg-lower': [], 'plank-step': [], 'plank-hip-dip': [], 'side-plank-dip': [], 'plank-walk': [], 'walkout': [], 'plank-up-down': [], 'spider-plank': [], 'cross-climber': [], 'plank-arm-leg': [], 't-plank': [], 'side-v-up': [], 'side-plank-crunch': [], 'rolling-ball': [],
   'sissy-squat': [],
   'sled-push': ['sled'],
   'band-squat': ['bands'], 'band-good-morning': ['bands'], 'band-chest-press': ['bands'], 'band-row': ['bands'], 'band-pulldown': ['bands'],

@@ -27,6 +27,7 @@ import { EMPTY_FOOD, type FoodState } from './lib/food'
 import type { Note } from './lib/feedback'
 import type { Path } from './lib/path'
 import { absLog, type AbsRun } from './lib/abs'
+import type { AbsDraft, MyAbs } from './lib/myabs'
 import type { VestState } from './lib/vest'
 import type { HealthCheck } from './lib/health'
 import type { Results } from './lib/results'
@@ -134,6 +135,10 @@ export interface State {
   health?: HealthCheck
   /** the quick ab workout that is going */
   abs?: AbsRun
+  /** ab workouts they made and named */
+  myAbs: MyAbs[]
+  /** the one they are changing now, not saved yet */
+  absDraft?: AbsDraft
   /** running with a weighted vest, only when they turned it on */
   vest?: VestState
   setVest: (v: VestState | undefined) => void
@@ -160,6 +165,8 @@ export interface State {
   setTimeOverride: (o: TimeOverride | undefined) => void
   setPrefs: (p: Partial<Prefs>) => void
   setAbs: (r: AbsRun | undefined) => void
+  setMyAbs: (f: (l: MyAbs[]) => MyAbs[]) => void
+  setAbsDraft: (d: AbsDraft | undefined) => void
   /** ends it, and logs it when they did at least a minute. Gives back the minutes. */
   endAbs: (now: number) => number | undefined
   setAnswer: <K extends keyof Profile>(k: K, v: Profile[K]) => void
@@ -232,6 +239,8 @@ const initial = {
   grown: undefined as StepUp | undefined,
   health: undefined as HealthCheck | undefined,
   abs: undefined as AbsRun | undefined,
+  myAbs: [] as MyAbs[],
+  absDraft: undefined as AbsDraft | undefined,
   vest: undefined as VestState | undefined,
   backupAt: undefined as string | undefined,
 }
@@ -276,6 +285,8 @@ export const useStore = create<State>()(
       setPath: (path) => set({ path }),
       setHealth: (health) => set({ health }),
       setAbs: (abs) => set({ abs }),
+      setMyAbs: (f) => set((s) => ({ myAbs: f(s.myAbs) })),
+      setAbsDraft: (absDraft) => set({ absDraft }),
       setVest: (vest) => set({ vest }),
       endAbs: (now) => {
         let mins: number | undefined

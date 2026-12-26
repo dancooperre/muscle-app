@@ -51,6 +51,10 @@ export const PART_OF: Record<string, string> = {
   'bicycle-crunch': 'side abs',
   'hollow-hold': 'deep core', 'hollow-rock': 'deep core', 'bird-dog': 'deep core', 'heel-tap': 'lower abs', 'flutter-kick': 'lower abs', 'leg-raise': 'lower abs',
   'toe-touch-crunch': 'upper abs', 'curl-up': 'upper abs', 'x-up': 'side abs', 'side-crunch': 'side abs', 'windshield-wiper': 'side abs', superman: 'lower back', 'reverse-plank': 'lower back',
+  'standing-bicycle': 'side abs', 'standing-side-crunch': 'side abs', 'standing-dead-bug': 'deep core', 'standing-knee-press': 'deep core', 'standing-reach-crunch': 'upper abs', 'sumo-side-bend': 'side abs', 'lying-march': 'lower abs', 'marching-bridge': 'lower back',
+  'one-leg-bridge': 'lower back', 'bear-hold': 'deep core', 'bear-rock': 'deep core', 'bear-shoulder-tap': 'deep core', 'single-leg-stretch': 'lower abs', 'double-leg-stretch': 'deep core', 'scissor-stretch': 'lower abs', 'straight-leg-lower': 'lower abs',
+  'plank-step': 'deep core', 'plank-hip-dip': 'side abs', 'side-plank-dip': 'side abs', 'plank-walk': 'deep core', 'walkout': 'deep core', 'plank-up-down': 'deep core', 'spider-plank': 'side abs', 'cross-climber': 'side abs',
+  'plank-arm-leg': 'deep core', 't-plank': 'side abs', 'side-v-up': 'side abs', 'side-plank-crunch': 'side abs', 'rolling-ball': 'deep core',
   'hanging-leg-raise': 'lower abs', 'dead-bug': 'deep core',
 }
 export const partOf = (e: Pick<Exercise, 'id' | 'primary' | 'custom'>): string | undefined => (e.custom ? undefined : PART_OF[e.id] ?? e.primary[0])

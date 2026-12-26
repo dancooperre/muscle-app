@@ -43,6 +43,8 @@ export function fitMove(id: string, hard: AbsHard, body: Body): string | undefin
   for (let x: string | undefined = id, n = 0; x && n < 9; x = ABS_MOVES[x].easy, n++) if (fine(x, hard, body)) return x
   return undefined
 }
+/** The most any move may ask for at this age, whatever pace they picked. */
+export const topHard = (p: Pick<Profile, 'age'>): AbsHard => { const l = paces(p); return l[l.length - 1] }
 const LEAST = 3
 /** The moves of a workout for this person: easier ones where needed, no doubles, and at least three. */
 export function movesOf(w: Pick<AbsWorkout, 'moves'>, hard: AbsHard, body: Body): string[] {
@@ -58,7 +60,7 @@ const KINDS: AbsKind[] = ['brace', 'curl', 'side', 'legs', 'back', 'brace']
 export function surprise(seed: number, hard: AbsHard, body: Body): AbsWorkout {
   const roll = dice(seed), pool = absPool(hard, body), moves: string[] = []
   for (const k of KINDS) { const from = pool.filter((id) => ABS_MOVES[id].kind === k && !moves.includes(id)); if (from.length) moves.push(from[roll(from.length)]) }
-  return { id: 'surprise', name: 'Surprise me', why: 'A new mix every time, with holds, curls, legs, sides and back.', hard, moves, from: [] }
+  return { id: 'surprise', name: 'Surprise me', why: 'A new mix every time, with holds, curls, legs, sides and back.', hard, tag: 'mix', moves, from: [] }
 }
 /** All of them for this person, the best fit first. Harder ones stay in the list, with easier moves in them. */
 export function absList(seed: number, hard: AbsHard, body: Body): AbsWorkout[] {

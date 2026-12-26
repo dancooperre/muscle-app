@@ -20,6 +20,7 @@ import { cleanChecks, cleanMeasures } from './daycheck'
 import { cleanFood } from './food'
 import { cleanPath } from './path'
 import { cleanAbs, cleanAbsPrefs } from './abs'
+import { cleanAbsDraft, cleanMyAbs } from './myabs'
 import { cleanHealth } from './health'
 import { cleanDaily, cleanTuning } from './tuning'
 import { cleanAllergies } from './allergens'
@@ -223,6 +224,8 @@ export function sanitizeState(raw: unknown): Obj {
   if ('measures' in raw) s.measures = cleanMeasures(raw.measures)
   if ('vest' in raw) { const v = cleanVest(raw.vest); if (v) s.vest = v; else delete s.vest }
   if ('abs' in raw) { const a = cleanAbs(raw.abs); if (a) s.abs = a; else delete s.abs }
+  if ('myAbs' in raw) s.myAbs = cleanMyAbs(raw.myAbs)
+  if ('absDraft' in raw) { const d = cleanAbsDraft(raw.absDraft); if (d) s.absDraft = d; else delete s.absDraft }
   if ('health' in raw) { const h = cleanHealth(raw.health); if (h) s.health = h; else delete s.health }
   if ('path' in raw) s.path = cleanPath(raw.path)
   if ('tuning' in raw) s.tuning = cleanTuning(raw.tuning)
