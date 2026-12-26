@@ -4,6 +4,7 @@
  */
 export interface Update { n: number; name: string; /** YYYY-MM-DD */ date: string; lines: string[] }
 export const UPDATES: Update[] = [
+  { n: 127, name: 'Hard, Not Spent', date: '2026-12-26', lines: ['Logging a workout or sport? You can now pick Hard: tough, but you could do more.', 'It sits between Okay and Spent, and it never changes your plan.'] },
   { n: 126, name: 'My Shakes', date: '2026-12-26', lines: ['The shake builder starts empty. Every shake you make is saved when you drink it.', 'My shakes keeps them all, under Most made, Recent and All shakes.', 'Same shake again? Tap it, then "Same, I drank this", and it is logged.'] },
   { n: 125, name: 'Lock Screen Sets', date: '2026-12-26', lines: ['Android: lock your phone in gym mode, and your next set shows on the lock screen.', 'Tap "Done, next" to log it, or go up in weight, without unlocking your phone.', 'No buttons? Swipe down on the card. Switch it off under More, Gym mode.'] },
   { n: 124, name: 'Remove a Calendar', date: '2026-12-26', lines: ['My calendar now has a Remove button for every calendar you added, at any age.', 'It asks first, then its events leave the app. The calendar itself never changes.'] },

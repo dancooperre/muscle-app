@@ -18,6 +18,10 @@ describe('sanitizeState', () => {
     expect(p.equipment).toEqual(['barbell'])
     expect(p.dumbbellsKg).toEqual([8, 12])
   })
+  it('keeps how hard a logged workout was, and reads anything odd as Okay', () => {
+    const feels = ['fresh', 'okay', 'hard', 'spent', 'huge'].map((feel, i) => ({ id: `${i}`, date: '2026-01-05', activity: 'run', feel }))
+    expect((sanitizeState({ logs: feels }).logs as { feel: string }[]).map((l) => l.feel)).toEqual(['fresh', 'okay', 'hard', 'spent', 'okay'])
+  })
   it('drops garbage logs, weeks, sessions and a bad start date', () => {
     const s = sanitizeState({
       logs: [null, { date: 5 }, {}, { id: 'a', date: '2026-01-05', activity: 'run', feel: 'okay' }],

@@ -93,7 +93,7 @@ function cleanWeek(w: Obj): Obj {
   return out
 }
 function cleanLog(l: Obj): Obj {
-  const out: Obj = { ...l, activity: typeof l.activity === 'string' ? l.activity.slice(0, 60) : '', feel: oneOf(l.feel, ['fresh', 'okay', 'spent'] as const) ?? 'okay' }
+  const out: Obj = { ...l, activity: typeof l.activity === 'string' ? l.activity.slice(0, 60) : '', feel: oneOf(l.feel, ['fresh', 'okay', 'hard', 'spent'] as const) ?? 'okay' }
   delete out.lift
   if (typeof l.adjust !== 'boolean') delete out.adjust
   if (typeof l.workout !== 'boolean') delete out.workout

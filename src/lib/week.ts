@@ -8,7 +8,8 @@ import { goodSlots, groupsOfFocus, overlap, placeWorkouts, type Group, type Rest
 import { GENTLE_WEEKS, isHeavyBeginner, stepGoal } from './nutrition'
 import type { BodyFocus, Goal, Level } from './types'
 
-export type Feel = 'fresh' | 'okay' | 'spent'
+/** `hard`: tough, but there was more left. A note, like every one but a Spent day they asked for. */
+export type Feel = 'fresh' | 'okay' | 'hard' | 'spent'
 export interface ActivityLog { id: string; date: string; activity: string; mins?: number; feel: Feel; /** a lift done outside the app */ lift?: LiftLog; /** not a lift, but they count it as a workout */ workout?: boolean
   /** false = only a note. Spent changes the plan only when the person tapped "I'm spent today" (older logs have no value and still count). */ adjust?: boolean }
 /** Does this log change the plan? Only a Spent day they asked for. */

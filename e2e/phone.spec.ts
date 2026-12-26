@@ -955,6 +955,7 @@ test('Maxes is not in the bar at the bottom, but in the box at the top of Workou
 })
 
 const EVE = new Date('2026-12-24T09:00:00')
+const REST = new Date('2026-12-23T09:00:00') // a normal rest day
 test('a holiday is an off day, and a workout they did can be added', async ({ page }) => {
   await open(page, '/plan', {}, EVE)
   await expect(page.getByRole('heading', { name: 'Merry Christmas Eve, Sam!' })).toBeVisible()
@@ -973,6 +974,21 @@ test('a holiday is an off day, and a workout they did can be added', async ({ pa
   await expect(page.getByRole('listitem').filter({ hasText: 'Christmas Eve workout' }).first()).toContainText('Dec 24')
   await fits(page)
 })
+test('a workout can be logged as Hard, between Okay and Spent, and the plan stays', async ({ page }) => {
+  await open(page, '/plan', {}, REST)
+  const card = page.locator('section').filter({ hasText: 'Log a workout or sport' }).first()
+  await card.getByRole('button', { name: 'Running', exact: true }).click()
+  const feels = card.getByRole('group', { name: 'How hard was it' })
+  await expect(feels.getByRole('button')).toHaveText([/^Fresh/, /^Okay/, /^HardBut I could do more/, /^Spent/])
+  await feels.getByRole('button', { name: /^Hard/ }).click()
+  await fits(page)
+  await card.screenshot({ path: test.info().outputPath('hard.png') })
+  await card.getByRole('button', { name: 'Save', exact: true }).click()
+  expect((await saved(page)).logs).toMatchObject([{ date: '2026-12-23', activity: 'Running', feel: 'hard', adjust: false }])
+  await expect(page.getByRole('button', { name: "I'm spent today" })).toBeVisible()
+  await page.reload()
+  expect((await saved(page)).logs).toMatchObject([{ feel: 'hard' }])
+})
 test('on a holiday they can train anyway', async ({ page }) => {
   await open(page, '/workout', {}, EVE)
   await expect(page.getByRole('heading', { name: 'Off day', level: 1 })).toBeVisible()
@@ -980,7 +996,6 @@ test('on a holiday they can train anyway', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Upper workout', level: 1 })).toBeVisible()
   expect((await saved(page)).planner.holidays).toEqual({ train: ['2026-12-24'] })
 })
-const REST = new Date('2026-12-23T09:00:00') // a normal rest day
 test('a rest day asks if they want to train, and no means rest', async ({ page }) => {
   await open(page, '/plan', {}, REST)
   await expect(page.getByText('Do you want to work out today?')).toBeVisible()

@@ -16,7 +16,8 @@ import { Button, Card, Chip, LinkButton, Why, inputCls } from './ui'
 const FEELS: { v: Feel; label: string; hint: string }[] = [
   { v: 'fresh', label: 'Fresh', hint: 'Easy, could do more' },
   { v: 'okay', label: 'Okay', hint: 'A normal effort' },
-  { v: 'spent', label: 'Spent', hint: 'Hard, a note only' },
+  { v: 'hard', label: 'Hard', hint: 'But I could do more' },
+  { v: 'spent', label: 'Spent', hint: 'Nothing left, a note only' },
 ]
 const TRAINED = ['Full body', 'Upper', 'Lower', 'Push', 'Pull', 'Legs'] as const
 const MUSCLES: Muscle[] = ['chest', 'shoulders', 'triceps', 'lats', 'upper back', 'biceps', 'quads', 'hamstrings', 'glutes', 'calves', 'core']
@@ -109,7 +110,7 @@ export default function ActivityLogCard({ lifting, onSaved, edit }: { lifting?: 
         <input inputMode="numeric" value={mins} onChange={(e) => setMins(e.target.value.replace(/\D/g, '').slice(0, 3))} placeholder="min" aria-label="Minutes" className={`${inputCls} min-h-11! w-20! px-3!`} />
       </div>
       {pick && <div className="mt-3"><Day value={date} onChange={setDate} /></div>}
-      <div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(4.9rem,1fr))] gap-2" role="group" aria-label="How hard was it">
+      <div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(7.5rem,1fr))] gap-2" role="group" aria-label="How hard was it">
         {FEELS.map((f) => (
           <Chip key={f.v} on={feel === f.v} onClick={() => setFeel(f.v)} className="flex flex-col items-center px-1! py-2">
             {f.label}<span className="text-center text-xs font-normal text-muted">{f.hint}</span>

@@ -22,6 +22,7 @@ describe('dates', () => {
 
 describe('weekly calories from logs', () => {
   it('2 Spent days -> +150', () => expect(weeklyKcalAdjust([log('a', 'spent', '1'), log('b', 'spent', '2')]).kcal).toBe(150))
+  it('Hard days are not Spent days: no change', () => expect(weeklyKcalAdjust([log('a', 'hard', '1'), log('b', 'hard', '2'), log('c', 'spent', '3')]).kcal).toBe(0))
   it('1 Spent day -> no change', () => expect(weeklyKcalAdjust([log('a', 'spent'), log('b', 'fresh')]).kcal).toBe(0))
   it('no logs -> no change, with a reason', () => {
     const r = weeklyKcalAdjust([])
@@ -64,7 +65,7 @@ describe('Spent day', () => {
     expect(notes.join(' ')).toMatch(/shrinks to 2 sets/)
   })
   it('a sport that was not Spent never changes the plan', () => {
-    const { days } = planWeek({ ...base, profile, key: KEY, logs: [log('2026-12-21', 'fresh'), log('2026-12-22', 'okay')] })
+    const { days } = planWeek({ ...base, profile, key: KEY, logs: [log('2026-12-21', 'fresh'), log('2026-12-22', 'okay'), log('2026-12-24', 'hard'), log('2026-12-25', 'hard')] })
     expect(days.every((d) => d.kcal === 3000 && !d.spent)).toBe(true)
     expect(days.map((d) => d.focus)).toEqual(plain.days.map((d) => d.focus))
   })
