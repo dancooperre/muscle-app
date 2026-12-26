@@ -77,7 +77,7 @@ export default function AbsEditor({ d, p, hard, body, pace, onStart, onLeave }: 
   }
   const newName = !!saved && name.toLowerCase() !== saved.name.toLowerCase()
   return (
-    <Screen kicker="Quick abs" title={saved ? `Edit ${saved.name}` : d.base ? `Change ${d.base}` : 'Make your own'} subtitle={d.base ? 'The one in the list stays as it is.' : undefined}>
+    <Screen kicker="Quick abs" title={saved ? `Edit ${saved.name}` : d.base ? `Change ${d.base}` : 'Create your own'} subtitle={d.base ? 'The one in the list stays as it is.' : undefined}>
       <Card>
         <h2 className="font-bold">{empty ? 'No moves yet' : `${d.moves.length} ${d.moves.length === 1 ? 'move' : 'moves'}, ${ROUNDS} rounds, ${fmtMinutes(stepsTime(absSteps(d.moves, hard)))}`}</h2>
         <p className="mt-1 text-sm text-muted">{empty ? 'Add the moves you like. You do every one once, rest, and go again.' : 'You do every move once in this order, rest, and go again.'}</p>

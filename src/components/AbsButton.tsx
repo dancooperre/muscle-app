@@ -16,8 +16,8 @@ export function AbsCard() {
     <Card help="abs">
       <AbsButton label={`Quick ab workout, ${ROUNDS} rounds`} />
       <div className="mt-1 flex flex-wrap items-center justify-between gap-x-3">
-        <p className="min-w-0 flex-1 basis-40 text-sm text-muted">No equipment, any time. It starts right away.</p>
-        <LinkButton to="/abs" size="sm" variant="ghost">All ab workouts</LinkButton>
+        <p className="min-w-0 flex-1 basis-40 text-sm text-muted">No equipment, any time. Starts the one that fits you best today.</p>
+        <LinkButton to="/abs" size="sm" variant="ghost">See all options</LinkButton>
       </div>
     </Card>
   )

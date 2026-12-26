@@ -60,7 +60,7 @@ const KINDS: AbsKind[] = ['brace', 'curl', 'side', 'legs', 'back', 'brace']
 export function surprise(seed: number, hard: AbsHard, body: Body): AbsWorkout {
   const roll = dice(seed), pool = absPool(hard, body), moves: string[] = []
   for (const k of KINDS) { const from = pool.filter((id) => ABS_MOVES[id].kind === k && !moves.includes(id)); if (from.length) moves.push(from[roll(from.length)]) }
-  return { id: 'surprise', name: 'Surprise me', why: 'A new mix every time, with holds, curls, legs, sides and back.', hard, tag: 'mix', moves, from: [] }
+  return { id: 'surprise', name: 'Surprise me', why: 'A new mix every time, with holds, curls, legs, sides and back.', hard, level: ({ 1: 1, 2: 3, 3: 4 } as const)[hard], tag: 'mix', moves, from: [] }
 }
 /** All of them for this person, the best fit first. Harder ones stay in the list, with easier moves in them. */
 export function absList(seed: number, hard: AbsHard, body: Body): AbsWorkout[] {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ABS, ABS_MOVES, ABS_TAGS, type AbsTag } from '../data/abs'
+import { ABS, ABS_MOVES, type AbsTag } from '../data/abs'
 import { getExercise } from '../data/exercises'
 import { ROUNDS, absSteps } from './abs'
 import { MOST_MOVES, absCaution, absNameTaken, absTouched, addMoves, cleanAbsDraft, cleanMyAbs, moveBy, movesToPick, ownMoves, saveAbs, swapMove, type MyAbs } from './myabs'
@@ -15,7 +15,7 @@ describe('plenty to pick from', () => {
     expect(new Set(ABS.map((w) => w.id)).size).toBe(ABS.length)
     expect(new Set(ABS.map((w) => w.name)).size).toBe(ABS.length)
     expect(new Set(ABS.map((w) => [...w.moves].sort().join())).size).toBe(ABS.length)
-    for (const t of Object.keys(ABS_TAGS) as AbsTag[]) expect(ABS.filter((w) => w.tag === t).length, t).toBeGreaterThanOrEqual(2)
+    for (const t of ['mix', 'standing', 'planks', 'lower', 'sides', 'calm'] as AbsTag[]) expect(ABS.filter((w) => w.tag === t).length, t).toBeGreaterThanOrEqual(2)
     expect(ABS.every((w) => w.tag)).toBe(true)
     for (const id of Object.keys(ABS_MOVES)) expect(getExercise(id).steps.length, id).toBeGreaterThanOrEqual(3)
   })
