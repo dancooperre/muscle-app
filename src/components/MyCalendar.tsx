@@ -9,6 +9,7 @@ import { useStore } from '../store'
 import { Sheet } from './food'
 import Icon from './Icon'
 import LinkCalendar from './LinkCalendar'
+import RemoveCalendar from './RemoveCalendar'
 import { Button, Card, Chip, Field, inputCls } from './ui'
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
@@ -85,7 +86,9 @@ export function ImportCalendar() {
       <input ref={pick} type="file" accept=".ics,.zip,text/calendar,application/zip" className="sr-only" aria-label="Choose a calendar file" onChange={(e) => { void load(e.target.files?.[0]); e.target.value = '' }} />
       <Button block variant={planner.file && !old ? 'secondary' : 'primary'} icon="calendar" className="mt-3" disabled={busy} onClick={() => pick.current?.click()}>{busy ? 'Reading' : planner.file ? 'Update with a new file' : 'Import my calendar'}</Button>
       <p role="status" className="mt-2 text-sm empty:hidden">{msg}</p>
-      {planner.file && <button className="min-h-11 text-sm font-semibold text-muted underline" onClick={() => { setPlanner({ file: undefined }); toast('Your imported events are gone from the app.') }}>Take my imported events out</button>}
+      {planner.file && <div className="mt-2"><RemoveCalendar name="Your imported calendar" events={planner.file.events} onRemove={() => { setPlanner({ file: undefined }); setMsg(''); toast('Your imported calendar is removed from the app.') }}>
+        <span className="min-w-0 flex-1 text-sm text-muted">Do not need it anymore?</span></RemoveCalendar></div>}
+
       {steps.sort((a, b) => Number(b[0].toLowerCase().startsWith(profile.calendar ?? '-')) - Number(a[0].toLowerCase().startsWith(profile.calendar ?? '-'))).map(([name, list]) => (
         <details key={name} className="mt-2 rounded-2xl bg-surface2 px-4 py-1"><summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-sm font-semibold">How to get the file from {name}<Icon name="down" size={16} /></summary>
           <ol className="list-decimal space-y-1.5 pb-3 pl-5 text-sm">{list.map((x) => <li key={x}>{x}</li>)}</ol></details>

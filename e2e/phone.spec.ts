@@ -1001,6 +1001,11 @@ test('the calendar: an imported file, a typed event, holidays and the plan toget
   await fits(page)
   await page.reload()
   await expect(page.getByText('Choir practice')).toBeVisible()
+  await page.getByRole('button', { name: 'Remove Your imported calendar' }).click()
+  await fits(page)
+  await page.getByRole('button', { name: 'Yes, remove it' }).click()
+  await expect(page.getByText('Choir practice')).toHaveCount(0)
+  await expect(page.getByText('Grocery shopping', { exact: true })).toBeVisible() // what they typed stays
 })
 
 test('a game in the calendar: is it yours, move the workout, food on the day', async ({ page }) => {
@@ -1020,7 +1025,7 @@ test('a game in the calendar: is it yours, move the workout, food on the day', a
 test.describe('with a pretend calendar server', () => {
 test.use({ serviceWorkers: 'block' })
 // Dan, December 24, 2026: calendars are for everyone from 14, not only adults
-for (const age of [30, 14]) test(`a calendar link at ${age}: a wrong one, a good one, and new events by themselves`, async ({ page }) => {
+for (const age of [30, 14, 13]) test(`a calendar link at ${age}: a wrong one, a good one, and new events by themselves`, async ({ page }) => {
   let title = 'Choir practice', status = 200
   let day = ''
   const asked: string[] = []
@@ -1051,8 +1056,25 @@ for (const age of [30, 14]) test(`a calendar link at ${age}: a wrong one, a good
   await page.getByRole('button', { name: 'Update now' }).click()
   await expect(page.getByText('This link stopped working.')).toBeVisible()
   await expect(page.getByText('Dinner with Alex')).toBeVisible()
-  await page.getByRole('button', { name: 'Take out Home' }).click()
+  // Dan, December 26, 2026: every calendar they added can be removed, at every age, and it asks first
+  await page.getByRole('button', { name: 'Remove Home' }).click()
+  await expect(page.getByText('Remove “Home”?')).toBeVisible()
+  await fits(page)
+  await page.getByRole('button', { name: 'Keep it' }).click()
+  await expect(page.getByText('Dinner with Alex')).toBeVisible()
+  // a second one stays when the first one goes
+  status = 200; title = 'Swim class'
+  await page.getByRole('button', { name: 'Add another' }).click()
+  await box.fill('https://calendar.google.com/calendar/ical/alex/private-def/basic.ics')
+  await go.click()
+  await expect(page.getByText('Swim class')).toBeVisible()
+  await page.getByRole('button', { name: 'Remove Home' }).first().click()
+  await page.getByRole('button', { name: 'Yes, remove it' }).click()
   await expect(page.getByText('Dinner with Alex')).toHaveCount(0)
+  await expect(page.getByText('Swim class')).toBeVisible()
+  await page.reload()
+  await expect(page.getByText('Swim class')).toBeVisible()
+  expect((await saved(page)).planner.links).toHaveLength(1)
 })
 })
 

@@ -20,7 +20,7 @@ describe('a pasted calendar link', () => {
     expect(whyNot('https://outlook.live.com/owa/calendar/a/b/calendar.html')).toMatch(/ICS/)
     expect(whyNot('https://example.com/a.ics')).toMatch(/import a file/)
     expect(whyNot(G, [link()])).toMatch(/already/)
-    expect(whyNot(G, Array.from({ length: LINK_MAX }, (_, i) => link({ url: `x${i}` })))).toMatch(/Take one out/)
+    expect(whyNot(G, Array.from({ length: LINK_MAX }, (_, i) => link({ url: `x${i}` })))).toMatch(/Remove one/)
   })
   it('sends only the link, and gets the events and the name', async () => {
     const s = server(200, ics('Dentist')), r = await readLink(G, NOW, s.get)

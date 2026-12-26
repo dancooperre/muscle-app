@@ -7,6 +7,7 @@ import { ymd } from '../lib/week'
 import { useStore } from '../store'
 import Icon from './Icon'
 import { refreshLinks } from './LinkSync'
+import RemoveCalendar from './RemoveCalendar'
 import { Button, Card, Field, inputCls } from './ui'
 
 const STEPS: ['google' | 'apple' | 'outlook', string[]][] = [
@@ -41,11 +42,14 @@ export default function LinkCalendar() {
   return (
     <Card>
       <h2 className="font-bold">{links.length ? 'Connected calendars' : 'Connect your own calendar'}</h2>
-      <p className="mt-1 text-sm text-muted">{links.length ? 'New events come over by themselves every few minutes while the app is open, and each time you open it.' : 'Paste its link once, and everything you add in Google, Apple or Outlook shows here too. Nothing ever changes in that calendar.'}</p>
+      <p className="mt-1 text-sm text-muted">{links.length ? 'New events come over by themselves every few minutes while the app is open, and each time you open it. Remove a calendar you do not need anymore.' : 'Paste its link once, and everything you add in Google, Apple or Outlook shows here too. Nothing ever changes in that calendar.'}</p>
       {links.length > 0 && <ul className="mt-2 divide-y divide-line">{links.map((l) => (
-        <li key={l.url} className="flex min-h-14 items-center gap-3 py-2"><Icon name="calendar" size={18} className="shrink-0 text-accent" />
-          <span className="min-w-0 flex-1 break-words"><b>{l.name}</b><span className={`block text-sm ${l.gone ? 'text-danger' : 'text-muted'}`}>{l.gone ? 'This link stopped working. Take it out and paste a new one.' : `Updated ${when(l.at)}`}</span></span>
-          <button className="flex size-11 items-center justify-center text-muted" aria-label={`Take out ${l.name}`} onClick={() => { setPlanner((s) => ({ links: (s.links ?? []).filter((x) => x.url !== l.url) })); toast(`${l.name} is out of the app.`) }}><Icon name="close" size={18} /></button></li>
+        <li key={l.url} className="py-3">
+          <RemoveCalendar name={l.name} events={l.events} note={planner.file && l.events.some((e) => planner.file!.events.some((x) => x.t === e.t && x.s === e.s && x.e === e.e)) ? 'Some of its events are also in the file you imported, and those stay until you remove that too.' : undefined}
+            onRemove={() => { setPlanner((s) => ({ links: (s.links ?? []).filter((x) => x.url !== l.url) })); toast(`${l.name} is removed from the app.`) }}>
+            <Icon name="calendar" size={18} className="shrink-0 text-accent" />
+            <span className="min-w-0 flex-1 break-words"><b>{l.name}</b><span className={`block text-sm ${l.gone ? 'text-danger' : 'text-muted'}`}>{l.gone ? 'This link stopped working. Remove it and paste a new one.' : `Updated ${when(l.at)}`}</span></span>
+          </RemoveCalendar></li>
       ))}</ul>}
       {(add || !links.length) ? (
         <div className="mt-3 space-y-3">

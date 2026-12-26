@@ -20,7 +20,7 @@ export function whyNot(raw: string, have: CalLink[] = []): string | undefined {
   const url = tidyLink(raw)
   if (!url) return 'Paste your calendar link first.'
   if (have.some((l) => l.url === url)) return 'That calendar is already connected.'
-  if (linkKind(url)) return have.length >= LINK_MAX ? `You can connect ${LINK_MAX} calendars. Take one out first.` : undefined
+  if (linkKind(url)) return have.length >= LINK_MAX ? `You can connect ${LINK_MAX} calendars. Remove one first.` : undefined
   if (/calendar\.google\.com|calendar\.app\.google/i.test(url)) return 'That is a different Google link. You need the one called "Secret address in iCal format". It ends in .ics.'
   if (/outlook\.|office/i.test(url)) return 'That is a different Outlook link. You need the ICS link. It ends in .ics.'
   if (/icloud\.com/i.test(url)) return 'That is a different Apple link. Turn on Public Calendar, then copy the link from there.'
