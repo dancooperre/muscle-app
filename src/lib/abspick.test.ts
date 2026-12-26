@@ -13,14 +13,23 @@ const why = (x: ReturnType<typeof absPicks>) => x.map((k) => k.why).join(' | ')
 
 describe('recommended ab workouts', () => {
   it('are always 3 or 4 different ones of ours, never above their level, whatever the person and the day', () => {
+    const bad: string[] = []
     const days = [day, legs, push, { ...legs, done: true }, { ...push, done: true }, { ...day, groups: ['push', 'pull', 'legs'] as const, title: 'Full body', done: true }, { ...day, other: true }, { ...day, spent: true }, { ...day, had: 1 }, { ...day, check: { sore: 'very' as const } }]
     for (const age of [9, 13, 16, 30, 70]) for (const level of ['new', 'beginner', 'advanced'] as Level[]) for (const goal of ['max', 'same', 'cut'] as Goal[])
       for (const injuries of [[], ['wrist'], ['lower back', 'shoulder', 'knee', 'wrist', 'elbow']]) for (const d of days) for (const hour of [7, 14, 22]) for (const seed of [0, 1, 5]) {
         const who = { ...p, age, level, goal }, hard = absLevel(who), x = absPicks(who, { ...d, hour }, seed, hard, { ...body, injuries })
-        expect(x.length).toBeGreaterThanOrEqual(LEAST_PICKS); expect(x.length).toBeLessThanOrEqual(MOST_PICKS)
-        expect(new Set(x.map((k) => k.w.id)).size).toBe(x.length)
-        for (const k of x) { expect(ABS).toContain(k.w); expect(k.why).toMatch(/^[A-Z].*\.$/); expect(k.why).not.toMatch(/belly/); for (const id of movesOf(k.w, k.pace ?? hard, { ...body, injuries })) expect(ABS_MOVES[id].hard).toBeLessThanOrEqual(k.pace ?? hard); if (k.push) continue; expect(k.w.hard).toBeLessThanOrEqual(k.pace ?? hard); if (age < 14 || level === 'new') expect(k.w.level).toBeLessThanOrEqual(2) }
+        // thousands of cases: plain checks, and one expect at the end, or this takes too long on a slow computer
+        const say = `${age} ${level} ${goal} ${injuries.join()} ${hour} ${seed} ${JSON.stringify(d)}`, must = (ok: boolean, what: string) => { if (!ok) bad.push(`${what}: ${say}`) }
+        must(x.length >= LEAST_PICKS && x.length <= MOST_PICKS, 'number of picks'); must(new Set(x.map((k) => k.w.id)).size === x.length, 'the same one twice')
+        for (const k of x) {
+          const top = k.pace ?? hard
+          must(ABS.includes(k.w), 'not one of ours'); must(/^[A-Z].*\.$/.test(k.why) && !/belly/.test(k.why), k.why)
+          must(movesOf(k.w, top, { ...body, injuries }).every((id) => ABS_MOVES[id].hard <= top), 'a move that is too hard')
+          if (k.push) continue
+          must(k.w.hard <= top, 'too hard'); must((age >= 14 && level !== 'new') || k.w.level <= 2, 'above their level')
+        }
       }
+    expect(bad.slice(0, 5)).toEqual([])
   })
   it('go with the workout of today: calm before it, and other muscles after it', () => {
     expect(absPicks(p, legs, 0, 3, body)[0].why).toMatch(/Legs is still to come/)
