@@ -1172,7 +1172,8 @@ test('the Sunday check-in goes on to the meals, and choose for me fills the week
   await page.getByRole('button', { name: 'Done' }).click()
   await expect(page).toHaveURL(/\/plan$/)
   // a new allergy changes the meals that no longer fit, without a question
-  await page.evaluate(() => { const x = JSON.parse(localStorage.getItem('muscle-app')!); x.state.profile.allergies = ['wheat']; localStorage.setItem('muscle-app', JSON.stringify(x)) })
+  // written while the page loads: the open app saves too, right after Done, and would put the old answer back
+  await page.addInitScript(() => { const x = JSON.parse(localStorage.getItem('muscle-app')!); x.state.profile.allergies = ['wheat']; localStorage.setItem('muscle-app', JSON.stringify(x)) })
   await page.reload()
   await expect.poll(async () => (await saved(page)).food.menu.days['2026-12-28'].dinner.id).not.toBe('r039')
 })
