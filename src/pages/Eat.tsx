@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import { AllergyAsk, AllergyInfo, EatsAsk, EatsInfo } from '../components/Allergy'
 import { safeLines } from '../lib/allergens'
+import MyShakes from '../components/MyShakes'
 import MadeShake from '../components/MadeShake'
 import EatAgain from '../components/EatAgain'
 import DayLine from '../components/DayLine'
@@ -16,7 +17,7 @@ import type { Food } from '../data/foods'
 import type { Meal as LibMeal } from '../data/library'
 import MealIdeas from '../components/MealIdeas'
 import { SMALL_APPETITE_TIPS } from '../data/meals'
-import { addEntry, eatPlanned, hadPowder, removeEntry, shakeEntry, toggleMeal, type Meal as MealSlot } from '../lib/food'
+import { eatPlanned, removeEntry, toggleMeal, type Meal as MealSlot } from '../lib/food'
 import { extrasOf, plantsIn, sumOf } from '../lib/bites'
 import { eatPick, hasMenu, menuDates, menuOf, servingsText, toCook, type MenuPick } from '../lib/menu'
 import { mealFor } from '../lib/library'
@@ -24,8 +25,7 @@ import { DishSheet, useLibrary } from '../components/Dish'
 import { teenIdeas } from '../lib/foods'
 import { onTarget } from '../lib/fuel'
 import { greet } from '../lib/name'
-import { drankShake } from '../lib/myshakes'
-import { powderToday } from '../lib/shakes'
+import { drinkShake } from '../lib/shakebook'
 import type { Profile } from '../lib/types'
 import { addDays, parseYmd, weekKey, ymd } from '../lib/week'
 import { useEat } from '../lib/useEat'
@@ -48,7 +48,7 @@ function EatToday({ p }: { p: Profile }) {
   const shakes = day.log.filter((x) => x.kind === 'shake')
   const made = shakes.findLast((x) => x.food) // a ready-made one they had today
   const others = extrasOf(day), extras = sumOf(others)
-  const drink = () => setFood((f) => { const g = addEntry(f, date, shakeEntry(shake.name, powderToday(shake.amounts, p, hadPowder(f, date)))); return g.favs.some((x) => x.id === shake.from) ? drankShake(g, shake.from, shake.amounts) : g })
+  const drink = () => setFood((f) => drinkShake(f, p, date, { id: shake.from, name: shake.name, amounts: shake.amounts }))
   const left = food.shopping.filter((x) => !x.done && !x.gone).length
   return (
     <Screen title="Eat" kicker={greet(p.name)}>
@@ -136,6 +136,7 @@ function EatToday({ p }: { p: Profile }) {
         {!made && shake.changed.length > 0 && <p className="mt-1 text-sm">{shake.changed.join('. ')}.</p>}
         <div className="mt-3 grid gap-2">
           <LinkButton to="/shake" variant="primary" block>Open the shake builder</LinkButton>
+          <MyShakes p={p} date={date} hide={hide} />
           <PickShake p={p} date={date} now={shake.from} best={pick.id} hide={hide} />
           <MadeShake p={p} date={date} hide={hide} />
           {!hide && gap >= 100 && <LinkButton to="/shake?fill=1" block>Fill my gap: {gap.toLocaleString()} kcal left</LinkButton>}

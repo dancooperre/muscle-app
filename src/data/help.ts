@@ -44,7 +44,7 @@ export const TIPS = {
   circuit: 'In a rotation you do one set of each exercise, then go around again. The short clock between them is time to move.',
   partners: 'Everyone gets a job each turn: lift, spot or rest. Swap jobs when the screen changes.',
   import: 'Paste your plan or pick a spreadsheet. You check everything before it is saved.',
-  shake: 'Drag a slider to change an ingredient. The numbers at the top change with it.',
+  shake: 'Tap what you put in, then slide to the right amount. Every shake you make is kept under My shakes.',
 } as const
 export type TipId = keyof typeof TIPS
 
@@ -101,8 +101,8 @@ export const TOPICS: Topic[] = [
   { id: 'again', group: 'Eat', title: 'Eat it again, drink it again', text: 'What you ate before, under Recent, Most common and All, with drinks below. Tap the plus to add it, or the name to change the amount.', path: '/eat', target: 'again', words: 'saved foods repeat same log quick history frequent often snacks desserts meals' },
   { id: 'today-shake', group: 'Eat', title: "Today's shake", text: 'Pick a different shake any day. Drink the same one often and we ask if it should be your default. Every new day starts with your default, and you can still change it.', path: '/eat', target: 'today-shake', words: 'default change shake other favorite' },
   { id: 'made-shake', group: 'Eat', title: 'Log already made shake', text: 'Scan a shake from the store, of any brand, and it counts as your shake today. The ones you had before are one tap.', path: '/eat', target: 'today-shake', words: 'ready made store bought bottle scan barcode qr camera ensure core power premier protein fairlife boost' },
-  { id: 'default-shake', group: 'Eat', title: 'Your default shake', text: 'We ask when you had the same shake on 3 days of a week. Yes means every new day starts with it. Take it off in the shake builder.', path: '/shake', words: 'default usual same every day' },
-  { id: 'myshake', group: 'Eat', title: 'Your shakes', text: 'Name a shake you made, and its name opens it with what you usually put in. Then move the sliders if today is different.', path: '/shake', words: 'name custom favorite save usual sliders' },
+  { id: 'default-shake', group: 'Eat', title: 'Your default shake', text: 'We ask when you had the same shake on 3 days of a week. Yes means every new day starts with it. Set it or take it off any time: tap the shake under My shakes.', path: '/shake', words: 'default usual same every day' },
+  { id: 'myshake', group: 'Eat', title: 'My shakes', text: 'Every shake you make, under Most made, Recent and All shakes. Tap one and say if it is the same or changed. The same is logged with one tap.', path: '/eat', target: 'today-shake', words: 'name custom favorite save usual side folder list again' },
   { id: 'servings', group: 'Eat', title: 'Count in servings', text: 'Scan a package or take a picture of its label. Then you can say 2 servings, and we use the serving size on the label.', path: '/scan', words: 'serving size scoop amount powder protein' },
   { id: 'photo', group: 'Eat', title: 'Take a picture of a label', text: 'Your phone reads the numbers and you check them. A picture of the front finds the name to search. Pictures are never sent.', path: '/scan', target: 'photo', words: 'photo camera nutrition facts label ocr' },
   { id: 'exact', group: 'Eat', title: 'Your own products in shakes', text: 'Scan the peanut butter, honey or powder you use and tap "Use this one". Every shake then uses that one.', path: '/scan', words: 'brand exact ingredient whey product' },
@@ -117,7 +117,7 @@ export const TOPICS: Topic[] = [
   { id: 'addfood', group: 'Eat', title: 'Add one food or a drink', text: 'Search, type calories or pick a usual portion. This is optional, ticking meals is enough.', path: '/log', words: 'log calories track', adult: true },
   { id: 'scan', group: 'Eat', title: 'Scan a food', text: 'See what is in a package, also while you add to a meal, shake or recipe. Only the barcode number leaves your phone, or the name you search.', path: '/scan', words: 'barcode camera store allergens' },
   { id: 'score', group: 'Eat', title: 'Food score', text: 'From 0 to 100: how well a food fits your goal. Great is 70 or more.', path: '/log', words: 'points rating', adult: true },
-  { id: 'shake', group: 'Eat', title: 'Shake builder', text: 'Start from a shake that fits you and change any ingredient. Give your own mix a name to keep it.', path: '/shake', words: 'recipe protein' },
+  { id: 'shake', group: 'Eat', title: 'Shake builder', text: 'Starts empty. Tap what you put in, set the amounts, then tap "I drank this". It is saved, and the glass is empty again. Need an idea? Our own shakes are at the bottom.', path: '/shake', words: 'recipe protein empty new' },
   { id: 'checks', group: 'Settings', title: 'Rules and checks', text: 'The ages and laws the app follows, and what the monthly check for new laws and recalls found.', path: '/checks', words: 'law legal creatine recall state' },
   { id: 'birth', group: 'Settings', title: 'Your birth date', text: 'Your plan follows your age. At 14 more goals open, and at 18 the adult goals, food logging and creatine. It never leaves your phone.', path: '/quiz?edit=age', words: 'age birthday old 18' },
   { id: 'health', group: 'Workout', title: 'Health check', text: 'A few questions before your first workout, and again after a year. If one is true for you, talk to your doctor first. We only save if you should ask, never which one it was.', path: '/safety', words: 'doctor medical heart pregnant surgery safe terms disclaimer' },

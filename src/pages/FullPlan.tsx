@@ -84,7 +84,7 @@ export default function FullPlanPage() {
           {hide
             ? <p className="text-sm">Eat a little more than you do now: 3 real meals and 2 or 3 snacks, with protein each time. Your list for today is on the Plan tab.</p>
             : <p className="text-sm"><b>{t.kcal.toLocaleString()} kcal and {t.protein} g of protein a day.</b> <span className="text-muted">On a day your sport wore you out, tap "I'm spent today" and you get more.</span></p>}
-          <div className="mt-3 flex flex-wrap gap-2"><LinkButton to="/eat" size="sm">My food for today</LinkButton><LinkButton to="/shake" size="sm">My shake</LinkButton></div>
+          <div className="mt-3 flex flex-wrap gap-2"><LinkButton to="/eat" size="sm">My food for today</LinkButton><LinkButton to="/shake" size="sm">Make a shake</LinkButton></div>
         </Card>
       </div>
       <MealIdeas p={q} hide={hide} />

@@ -4,6 +4,7 @@
  */
 export interface Update { n: number; name: string; /** YYYY-MM-DD */ date: string; lines: string[] }
 export const UPDATES: Update[] = [
+  { n: 126, name: 'My Shakes', date: '2026-12-26', lines: ['The shake builder starts empty. Every shake you make is saved when you drink it.', 'My shakes keeps them all, under Most made, Recent and All shakes.', 'Same shake again? Tap it, then "Same, I drank this", and it is logged.'] },
   { n: 125, name: 'Lock Screen Sets', date: '2026-12-26', lines: ['Android: lock your phone in gym mode, and your next set shows on the lock screen.', 'Tap "Done, next" to log it, or go up in weight, without unlocking your phone.', 'No buttons? Swipe down on the card. Switch it off under More, Gym mode.'] },
   { n: 124, name: 'Remove a Calendar', date: '2026-12-26', lines: ['My calendar now has a Remove button for every calendar you added, at any age.', 'It asks first, then its events leave the app. The calendar itself never changes.'] },
   { n: 123, name: 'Abs at Every Level', date: '2026-12-26', lines: ['Every body part in Quick abs now has workouts from Beginner to Challenge, 76 in all.', 'Pick a body part and a level together, or just one, and sort by how hard they are.', 'Under 18? A Challenge is now one of your picks when you want to push yourself.'] },

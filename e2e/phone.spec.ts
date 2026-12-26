@@ -251,24 +251,74 @@ test('closing the app during a rest loses nothing', async ({ page }) => {
   expect(count(await saved(page))).toBe(1)
 })
 
-test('the shake builder counts as you move a slider', async ({ page }) => {
+test('the shake builder starts empty and counts as you add and move a slider', async ({ page }) => {
   await open(page, '/shake', {})
+  await expect(page.getByText('What is in your shake?')).toBeVisible()
+  await expect(page.getByRole('slider')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'I drank this' })).toHaveCount(0)
   await fits(page)
-  const oats = page.getByRole('slider').first()
+  await page.getByRole('button', { name: 'Banana', exact: true }).click()
+  const slider = page.getByRole('slider').first()
   const before = await page.locator('main').innerText()
-  await oats.focus()
-  for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowRight')
+  await slider.focus()
+  for (let i = 0; i < 2; i++) await page.keyboard.press('ArrowRight')
   await expect.poll(() => page.locator('main').innerText()).not.toBe(before)
+  await page.reload() // what they are still making is not lost
+  await expect(page.getByRole('button', { name: 'Remove Banana' })).toBeVisible()
+  await page.getByRole('button', { name: 'Start over' }).click()
+  await expect(page.getByRole('slider')).toHaveCount(0)
+  expect((await saved(page)).food.draft).toBeUndefined()
+})
+
+test('a shake they drink is saved, the glass is empty again, and one question logs it the next time', async ({ page }) => {
+  await open(page, '/shake', {})
+  await page.getByRole('button', { name: 'Banana', exact: true }).click()
+  await page.getByRole('button', { name: 'I drank this' }).click() // no name typed
+  await expect(page.getByText('You drank your shake')).toBeVisible()
+  await expect(page.getByRole('slider')).toHaveCount(0)
+  let s = await saved(page)
+  expect(s.food.favs).toHaveLength(1)
+  const name = s.food.favs[0].name as string
+  const row = page.getByRole('list', { name: 'Your shakes' }).getByRole('button', { name: new RegExp(`^${name}`) })
+  await row.click()
+  await expect(page.getByText('Did you change it, or is it the same?')).toBeVisible()
+  await fits(page)
+  await page.getByRole('button', { name: 'Same, I drank this' }).click()
+  await expect(page.getByText('2 shakes today')).toBeVisible()
+  // changed: only today counts it, the saved one stays
+  await row.click()
+  await page.getByRole('button', { name: 'I changed it' }).click()
+  await expect(page.getByText(`Changing ${name}`)).toBeVisible()
+  await page.getByRole('slider').first().focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(page.getByRole('button', { name: 'Save the changes' })).toBeVisible()
+  await fits(page)
+  await page.getByRole('button', { name: 'I drank this' }).click()
+  await expect(page.getByText('3 shakes today')).toBeVisible()
+  const amounts = s.food.favs[0].amounts
+  s = await saved(page)
+  expect(s.food.favs).toHaveLength(1); expect(s.food.favs[0].amounts).toEqual(amounts)
+  const log = (Object.values(s.food.days)[0] as { log: { kcal: number }[] }).log
+  expect(log).toHaveLength(3); expect(log[0].kcal).toBe(log[1].kcal); expect(log[2].kcal).toBeGreaterThan(log[1].kcal)
+  // the panel on the side, also from the Eat tab
+  await page.goto('/#/eat')
+  await page.getByRole('button', { name: 'My shakes' }).click()
+  const side = page.getByRole('dialog', { name: 'My shakes' })
+  await expect(side.getByRole('list', { name: 'Most made' })).toContainText('3 times')
+  for (const folder of ['Recent', 'All shakes']) { await side.getByRole('button', { name: folder }).click(); await expect(side.getByRole('list', { name: folder })).toContainText(name) }
+  await fits(page)
+  await side.getByRole('list').getByRole('button', { name: new RegExp(`^${name}`) }).click()
+  await side.getByRole('button', { name: 'I changed it' }).click()
+  await expect(page.getByText(`Changing ${name}`)).toBeVisible()
 })
 
 test('a shake gets a name, and one tap has it again', async ({ page }) => {
   await open(page, '/shake', {})
-  const oats = page.getByRole('slider').first()
-  await oats.focus()
-  for (let i = 0; i < 2; i++) await page.keyboard.press('ArrowRight')
+  await page.getByRole('button', { name: 'Banana', exact: true }).click()
   await page.getByLabel('Name this shake').fill('Morning shake')
-  await page.getByRole('button', { name: 'Save', exact: true }).click()
-  await expect(page.getByRole('group', { name: 'Your shakes' }).getByRole('button', { name: 'Morning shake' })).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('button', { name: 'Save it for later' }).click()
+  await expect(page.getByRole('list', { name: 'Your shakes' })).toContainText('Morning shake')
+  await expect(page.getByRole('slider')).toHaveCount(0)
   await fits(page)
   // it is under Shakes in Meals too, next to ours
   await page.goto('/#/meals')
@@ -281,7 +331,7 @@ test('a shake gets a name, and one tap has it again', async ({ page }) => {
   await fits(page)
   await shakes.getByRole('button', { name: /^Budget/ }).click()
   await expect(page.getByRole('heading', { name: 'Shake builder' })).toBeVisible()
-  await expect(page.getByText('Budget', { exact: true }).first()).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Budget' })).toBeVisible()
   await page.getByRole('link', { name: 'Meals' }).click()
   await expect(shakes).toBeVisible()
   await page.goto('/#/eat')
@@ -368,16 +418,18 @@ test('under 14 a strong protein shake asks for a parent, and no numbers show', a
 
 test('from 14 protein powder goes into a shake with one tap, under 14 a parent says OK first', async ({ page }) => {
   await open(page, '/shake', { profile: { ...person, age: 15 } })
-  await page.getByRole('button', { name: 'Add an ingredient' }).click()
   await page.getByRole('button', { name: 'Whey protein', exact: true }).click()
   await expect(page.getByText('Two scoops a day is the most at your age')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Remove Whey protein' })).toBeVisible()
   await fits(page)
   const s = await saved(page)
-  expect(s.food.shake.amounts.whey).toBe(1); expect(s.food.favs).toHaveLength(0)
-  for (const n of [1, 2]) { await page.getByRole('button', { name: /^I drank this/ }).click(); await expect(page.getByRole('button', { name: `I drank this (${n} today)` })).toBeVisible() }
+  expect(s.food.draft.amounts.whey).toBe(1); expect(s.food.favs).toHaveLength(0)
+  await page.getByRole('button', { name: 'I drank this' }).click()
+  const again = async () => { await page.getByRole('list', { name: 'Your shakes' }).getByRole('button').first().click(); await page.getByRole('button', { name: 'Same, I drank this' }).click() }
+  await again()
+  await expect(page.getByText('2 shakes today')).toBeVisible()
   await expect(page.getByText(/Logged with (less|no) powder/)).toHaveCount(0) // two shakes with one scoop each are fine
-  await page.getByRole('button', { name: /^I drank this/ }).click()
+  await again()
   await expect(page.getByText('Logged with no powder, because you had 2 scoops today.')).toBeVisible()
   const day = Object.values((await saved(page)).food.days)[0] as { log: { powder?: number }[] }
   expect(day.log.map((x) => x.powder ?? 0)).toEqual([1, 1, 0])
@@ -850,7 +902,8 @@ test('someone who eats vegan gets vegan shakes and meals after one tap', async (
   await expect(cards.first()).toBeVisible()
   expect((await cards.allInnerTexts()).join(' ')).not.toMatch(/chicken|beef|turkey|salmon|cheese|yogurt/i)
   await page.goto('/#/shake')
-  await expect(page.getByText('Soy milk', { exact: true }).first()).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Soy milk', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Whole milk', exact: true })).toHaveCount(0)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 })
 
