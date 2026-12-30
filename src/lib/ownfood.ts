@@ -22,7 +22,7 @@ const RAW_EGG = /\b(?:raw )?eggs?\b/i
 const CAFFEINE = /\b(?:caffeine|coffee|espresso|matcha|green tea|energy drink|red ?bull|monster|guarana|yerba)\b/i
 const GAINER = /\bgainer\b/i
 /** Under 14 only. Why it is here: src/data/rules.json, `proteinPowder`. */
-export const ASK_PARENT = `Under ${AGES.proteinPowder}, ask a parent first. When they say yes, turn protein powder on under Eat.`
+export const ASK_PARENT = `Under ${AGES.proteinPowder}, ask a parent first. When they say yes, turn protein powder on in Settings.`
 const SUPPLEMENT = /\b(?:creatine|pre ?-?workout|c4|bcaas?|eaas?|amino acids?|glutamine|beta ?-?alanine|hmb|citrulline|arginine|carnitine|collagen|ashwagandha|maca|tribulus|zma|test(?:osterone)? ?booster|fat burner|greens powder|nitric oxide)\b/i
 
 export type Verdict =

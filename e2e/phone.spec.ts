@@ -461,17 +461,44 @@ test('from 14 protein powder goes into a shake with one tap, under 14 a parent s
   await expect(page.getByText('Logged with no powder, because you had 2 scoops today.')).toBeVisible()
   const day = Object.values((await saved(page)).food.days)[0] as { log: { powder?: number }[] }
   expect(day.log.map((x) => x.powder ?? 0)).toEqual([1, 1, 0])
+  // using it in a shake is a yes, so the Eat tab does not ask
   await page.goto('/#/eat')
-  await expect(page.getByRole('heading', { name: 'Protein powder: up to 2 scoops a day' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /^Today's shake/ })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Do you use protein powder?' })).toHaveCount(0)
+})
+for (const [answer, value] of [['Yes', true], ['No', false]] as const) test(`${answer} takes the protein powder question away for good, and Settings changes it both ways`, async ({ page }) => {
+  const ask = page.getByRole('heading', { name: 'Do you use protein powder?' }), shake = page.getByRole('heading', { name: /^Today's shake/ })
+  await open(page, '/eat', { profile: { ...person, age: 15 } })
+  await expect(ask).toBeVisible(); await fits(page)
+  await page.getByRole('button', { name: answer, exact: true }).click()
+  await expect(ask).toHaveCount(0)
+  await page.reload()
+  await expect(shake).toBeVisible(); await expect(ask).toHaveCount(0)
+  expect((await saved(page)).profile.teenPowder).toBe(value)
+  await page.goto('/#/more')
+  const group = page.getByRole('group', { name: 'Protein powder' }), use = group.getByRole('button', { name: 'I use it' }), not = group.getByRole('button', { name: 'I do not use it' })
+  await expect(value ? use : not).toHaveAttribute('aria-pressed', 'true')
+  for (const [b, v] of [[not, false], [use, true], [not, false]] as const) { await b.click(); await expect(b).toHaveAttribute('aria-pressed', 'true'); expect((await saved(page)).profile.teenPowder).toBe(v) }
+  await expect(page.getByText('Two scoops a day is the most at your age')).toBeVisible(); await fits(page)
+  await page.goto('/#/eat')
+  await expect(shake).toBeVisible(); await expect(ask).toHaveCount(0) // a changed answer never brings the question back
 })
 test('under 14 the parent step stays for protein powder', async ({ page }) => {
   await open(page, '/eat', { profile: { ...person, age: 13 } })
-  await page.getByRole('button', { name: 'I use protein powder' }).click()
+  await page.getByRole('button', { name: 'Yes', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Turn it on' })).toBeDisabled()
   await page.getByLabel('None of these is true for me').check()
   await page.getByLabel('My parent or guardian says it is OK.').check()
   await page.getByRole('button', { name: 'Turn it on' }).click()
-  await expect(page.getByRole('heading', { name: 'Protein powder: one scoop a day' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Food comes first' })).toHaveCount(0); await expect(page.getByRole('heading', { name: 'Do you use protein powder?' })).toHaveCount(0)
+  expect((await saved(page)).profile.teenPowder).toBe(true)
+  // stopped, then started again in Settings: the parent step comes back
+  await page.goto('/#/more')
+  await expect(page.getByText('One scoop a day is the most at your age')).toBeVisible()
+  await page.getByRole('button', { name: 'I do not use it' }).click()
+  await page.getByRole('button', { name: 'I use it', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Turn it on' })).toBeDisabled()
+  expect((await saved(page)).profile.teenPowder).toBe(false)
 })
 
 test('all maxes are in one place: type them in, then put in a better one', async ({ page }) => {
