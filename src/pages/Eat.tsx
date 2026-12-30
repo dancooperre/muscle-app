@@ -10,7 +10,7 @@ import Icon from '../components/Icon'
 import Logged from '../components/Logged'
 import FoodSheet from '../components/FoodSheet'
 import { DefaultAsk, PickShake } from '../components/TodayShake'
-import TeenPowder from '../components/TeenPowder'
+import { PowderAsk } from '../components/TeenPowder'
 import { FuelRing } from '../components/food'
 import { Badge, Button, Card, LinkButton, ProgressBar, Screen, SectionTitle, Why, cx, inputCls } from '../components/ui'
 import type { Food } from '../data/foods'
@@ -146,7 +146,7 @@ function EatToday({ p }: { p: Profile }) {
 
       <EatsInfo p={p} />
       <AllergyInfo p={p} />
-      {minor && <TeenPowder p={p} />}
+      {minor && <PowderAsk p={p} />}
 
       <div className="grid grid-cols-2 gap-2">
         <LinkButton to="/recipes" size="sm">My recipes</LinkButton>

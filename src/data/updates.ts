@@ -4,7 +4,8 @@
  */
 export interface Update { n: number; name: string; /** YYYY-MM-DD */ date: string; lines: string[] }
 export const UPDATES: Update[] = [
-  { n: 134, name: 'Log Your Abs', date: '2026-12-30', lines: ['Log a workout or sport now has Abs, for ab work you already did.', 'Not done yet? The same place takes you to the ab workouts.'] },
+  { n: 135, name: 'Log Your Abs', date: '2026-12-30', lines: ['Log a workout or sport now has Abs, for ab work you already did.', 'Not done yet? The same place takes you to the ab workouts.'] },
+  { n: 134, name: 'Asked Once', date: '2026-12-30', lines: ['Under 18: the protein powder question now has Yes and No, and leaves once you answer.', 'Started or stopped using it? Change it any time in Settings.'] },
   { n: 133, name: 'Are You Sore?', date: '2026-12-30', lines: ['Finish a workout and tap what is sore, from your chest to your calves.', 'You get easy moves, stretches and foam rolling for just those spots.', 'It is one optional question, and it never changes your plan.'] },
   { n: 132, name: 'Every Scoop Counts', date: '2026-12-30', lines: ['Under 18: protein powder of any brand now counts toward your scoops for the day.', 'In a shake, scanned, in a meal or on top of a food, it all adds up.'] },
   { n: 131, name: 'Pre-made Meals', date: '2026-12-30', lines: ['Not cooking today? Pick Pre-made in your meal plan, for food that comes ready.', 'Meals has a Pre-made button too. Easy now only means quick cooking.'] },

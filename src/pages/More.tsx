@@ -12,7 +12,8 @@ import { GOAL_LABEL } from '../lib/nutrition'
 import { steps } from '../data/quiz'
 import { SETTINGS, type SettingId } from '../data/tabs'
 import { describe } from '../lib/answers'
-import type { Level } from '../lib/types'
+import { isMinor } from '../lib/shakes'
+import type { Level, Profile } from '../lib/types'
 import { loadChoice, saveChoice, type ThemeChoice } from '../lib/theme'
 import ReminderSettings from '../components/ReminderSettings'
 import TimeSettings from '../components/TimeSettings'
@@ -24,6 +25,7 @@ import { disablePush } from '../lib/pushsync'
 import { ymd } from '../lib/week'
 import UpdateCard from '../components/UpdateApp'
 import { sportText } from '../lib/sportplan'
+import { PowderSetting } from '../components/TeenPowder'
 import Testing from '../components/Testing'
 import DataCard from '../components/DataCard'
 import AutoCalendar, { CalendarSetting, GoogleConnect } from '../components/AutoCalendar'
@@ -142,6 +144,8 @@ export default function More() {
           {!p.weightKg && <LinkButton to="/quiz" block className="mt-2">Start quiz</LinkButton>}
         </Card>
       </Section>
+
+      {isMinor(p) && <PowderSetting p={p as Profile} />}
 
       <Section id="look">
         <Card>

@@ -38,7 +38,7 @@ const ADDONS = ['creatine', 'cocoa', 'berries']
 const ADD_AMOUNT: Record<string, number> = { creatine: 5, cocoa: 1, berries: 75 }
 
 /** Shown once, when someone under 18 puts powder in a shake. */
-const POWDER_NOTE = 'See a doctor first if you have kidney disease, a milk allergy or an eating disorder. What to look for is on the Eat tab.'
+const POWDER_NOTE = 'See a doctor first if you have kidney disease, a milk allergy or an eating disorder. What to look for is in Settings, under Protein powder.'
 function Builder({ p }: { p: Profile }) {
   const { units, food, setFood, setAnswer } = useStore()
   const eat = useEat(p)
