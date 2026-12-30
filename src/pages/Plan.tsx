@@ -35,7 +35,12 @@ import { inWords } from '../lib/plain'
 import { isMinor } from '../lib/shakes'
 import { sportText } from '../lib/sportplan'
 import { trainedDays } from '../lib/history'
-import Tracker from '../components/Tracker'
+import Tracker, { MaxDue } from '../components/Tracker'
+import StreakRow from '../components/Streak'
+import { createPortal } from 'react-dom'
+import { Sheet } from '../components/food'
+import { AddButton, Fold, Inbox } from '../components/Simple'
+import { SIMPLE } from '../lib/simple'
 import DayLine from '../components/DayLine'
 import GameCard from '../components/GameCard'
 import VestCard from '../components/VestCard'
@@ -67,6 +72,7 @@ export default function Plan() {
   const [sel, setSel] = useState<number | undefined>()
   const [info, setInfo] = useState<'kcal' | 'protein' | undefined>()
   const [notesOpen, setNotesOpen] = useState(false)
+  const [dayOpen, setDayOpen] = useState(false) // the simple layout: behind the rings
   const today = useMemo(() => new Date(), [])
   useEffect(() => { ensureStart(weekKey(today)) }, [ensureStart, today])
   if (!isComplete(profile)) return <Navigate to="/quiz" replace />
@@ -277,6 +283,61 @@ export default function Plan() {
     </>),
   }
 
+  const checkin = needsCheckin && (
+        <Card tone={isSunday ? 'hero' : 'default'}>
+          <div className="flex items-start gap-3">
+            <Icon name="calendar" size={22} className="mt-0.5 text-accent" />
+            <div className="flex-1">
+              <h2 className="font-bold">{isSunday ? 'Sunday check-in' : 'Plan next week'}</h2>
+              <p className="mt-1 text-sm text-muted">Weigh in, see how your week went, and pick the days you are available next week.</p>
+              <LinkButton to="/checkin" variant={isSunday ? 'primary' : 'secondary'} size="sm" className="mt-3">Start the check-in</LinkButton>
+            </div>
+          </div>
+        </Card>
+      )
+  const joined = newHere && (
+        <Card tone="hero">
+          <h2 className="font-bold">Set up the rest of this week</h2>
+          <p className="mt-1 text-sm text-muted">Tell us which days you are available until Sunday, and your workouts go there.</p>
+          <div className="mt-3 flex gap-2"><LinkButton to="/checkin?week=this" variant="primary" size="sm">Pick my days</LinkButton><Button size="sm" variant="ghost" onClick={() => store.setPlanner((x) => ({ asked: { ...x.asked, firstweek: todayKey } }))}>It is fine as it is</Button></div>
+        </Card>
+      )
+  const gear = !p.gear && (
+        <Card tone="hero">
+          <h2 className="font-bold">Tell us what else you have</h2>
+          <p className="mt-1 text-sm text-muted">Bikes, benches, racks and more. Until then your warm-ups and cardio use no equipment.</p>
+          <LinkButton to="/quiz?edit=equipment" variant="primary" size="sm" className="mt-3">Update my equipment</LinkButton>
+        </Card>
+      )
+
+  if (SIMPLE) {
+    const now = which === 'this' && todayPlan
+    return (
+      <Screen title={greet(p.name)} kicker={dateLine} subtitle={`Week ${weekNo}${deload ? ' · deload' : ''} · ${split.name}`}>
+        {now && <Tracker p={p} days={days} onOpen={() => setDayOpen(true)} />}
+        {parts.today}
+        <HolidayCard p={p} date={todayKey} />
+        <TodayBanner date={todayKey} />
+        <Inbox>{[
+          checkin, joined, now && <CatchUp p={p} today={todayKey} />, now && <GameCard p={p} today={todayKey} />, gear, <AllergyAsk p={p} />, <EatsAsk p={p} />,
+          <MaxDue p={p} />, <BirthdayCard />, <WelcomeBack />, <TimeBanner compact />, <HomeAsk />,
+        ]}</Inbox>
+        <ReminderBanner p={p} />
+        {now && <TodayList p={p} day={todayPlan} />}
+        {now && !store.sessions[todayPlan.date]?.finishedAt && <Fold title="How are you today?" note="Sleep, sore or spent" icon="moon"><DayCheckCard workout={!restDay && !todayPlan.doneBy} /><div data-help="spent"><SpentButton /></div></Fold>}
+        {now && <TonightCard p={p} />}
+        {parts.week}
+        {now && <VestCard p={p} today={todayKey} />}
+        <SeasonCard />
+        <NotMedical />
+        <AddButton p={p} workout={!restDay} />
+        {dayOpen && createPortal(<Sheet title="Your day" onClose={() => setDayOpen(false)}>
+          <DayLine p={p} />{parts.targets}{store.prefs.streak !== false && <StreakRow days={days} today={todayKey} />}{parts.goal}
+        </Sheet>, document.body)}
+      </Screen>
+    )
+  }
+
   const [first, ...rest] = shownParts(store.look), part = (id: PartId) => <div key={id} className="space-y-4 empty:hidden">{parts[id]}</div>
 
   return (
@@ -297,34 +358,9 @@ export default function Plan() {
       <WelcomeBack />
       <TimeBanner compact />
 
-      {needsCheckin && (
-        <Card tone={isSunday ? 'hero' : 'default'}>
-          <div className="flex items-start gap-3">
-            <Icon name="calendar" size={22} className="mt-0.5 text-accent" />
-            <div className="flex-1">
-              <h2 className="font-bold">{isSunday ? 'Sunday check-in' : 'Plan next week'}</h2>
-              <p className="mt-1 text-sm text-muted">Weigh in, see how your week went, and pick the days you are available next week.</p>
-              <LinkButton to="/checkin" variant={isSunday ? 'primary' : 'secondary'} size="sm" className="mt-3">Start the check-in</LinkButton>
-            </div>
-          </div>
-        </Card>
-      )}
-
-      {newHere && (
-        <Card tone="hero">
-          <h2 className="font-bold">Set up the rest of this week</h2>
-          <p className="mt-1 text-sm text-muted">Tell us which days you are available until Sunday, and your workouts go there.</p>
-          <div className="mt-3 flex gap-2"><LinkButton to="/checkin?week=this" variant="primary" size="sm">Pick my days</LinkButton><Button size="sm" variant="ghost" onClick={() => store.setPlanner((x) => ({ asked: { ...x.asked, firstweek: todayKey } }))}>It is fine as it is</Button></div>
-        </Card>
-      )}
-
-      {!p.gear && (
-        <Card tone="hero">
-          <h2 className="font-bold">Tell us what else you have</h2>
-          <p className="mt-1 text-sm text-muted">Bikes, benches, racks and more. Until then your warm-ups and cardio use no equipment.</p>
-          <LinkButton to="/quiz?edit=equipment" variant="primary" size="sm" className="mt-3">Update my equipment</LinkButton>
-        </Card>
-      )}
+      {checkin}
+      {joined}
+      {gear}
 
       {rest.map(part)}
 

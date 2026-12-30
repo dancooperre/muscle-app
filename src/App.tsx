@@ -1,6 +1,7 @@
 import { Suspense, lazy, useEffect } from 'react'
 import Toast from './components/Toast'
-import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { SIMPLE } from './lib/simple'
+import { HashRouter, MemoryRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import ErrorBoundary from './components/ErrorBoundary'
 import TabBar from './components/TabBar'
 import Festive from './components/Festive'
@@ -154,5 +155,7 @@ function Shell() {
 }
 
 export default function App() {
+  // the test version runs inside another page, which does not pass addresses on
+  if (SIMPLE) return <ErrorBoundary><MemoryRouter><p className="bg-surface2 px-4 py-1 text-center text-sm text-muted" style={{ paddingTop: 'max(.25rem, env(safe-area-inset-top))' }}>Test version with a made-up person</p><Shell /></MemoryRouter></ErrorBoundary>
   return <ErrorBoundary><HashRouter><Shell /></HashRouter></ErrorBoundary>
 }

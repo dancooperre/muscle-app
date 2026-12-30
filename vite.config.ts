@@ -38,6 +38,7 @@ export default defineConfig({
   optimizeDeps: { exclude: ['@mediapipe/tasks-vision'] }, // so the plugin below sees it in development too
   define: { __APP_VERSION__: JSON.stringify(version) },
   base: './',
+  build: process.env.VITE_SIMPLE ? { rolldownOptions: { output: { codeSplitting: false } } } : {}, // the test version is one file (tools/simple-preview.cjs)
   worker: { format: 'es' },
   plugins: [
     react(),
