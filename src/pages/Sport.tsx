@@ -10,7 +10,7 @@ import { ymd } from '../lib/week'
 import { toast } from '../lib/toast'
 import { Badge, Button, Card, LinkButton, Screen, SectionTitle, Why, cx } from '../components/ui'
 import { hasLoad, usable } from '../lib/program'
-import { NEED_WORD, areasFor, knownAs, needsFor, positionOf, sizeUp, sportText, type SportPick } from '../lib/sportplan'
+import { NEED_WORD, areasFor, knownAs, needsFor, positionOf, sizeUp, sportFocus, sportText, type SportPick } from '../lib/sportplan'
 import { fmtWeight, kgToLb, lbToKg } from '../lib/units'
 import { useGp } from '../lib/useGp'
 import { ranked, tabOf } from '../lib/picker'
@@ -50,7 +50,7 @@ export default function SportPage() {
         ) : (
           <>
             <h2 className="text-lg font-bold">Build my workouts for this?</h2>
-            <p className="mt-1 text-sm text-muted">Your days and your big lifts stay the same. The smaller exercises after them change.</p>
+            <p className="mt-1 text-sm text-muted">Your days and your big lifts stay the same. The smaller exercises after them change.{x.pos.kicks && p.age >= 14 && sportFocus({ ...p, sport: { ...pick, on: true } }) === 'lower' && p.focus !== 'lower' ? ' Leg exercises get an extra set.' : ''}</p>
             <FirstUp p={p} pick={pick} />
             <Button block className="mt-3" onClick={() => setAnswer('sport', { ...pick, on: true })}>Yes, build them for my sport</Button>
             <p className="mt-2 text-sm text-muted">Not sure? Leave it. Nothing changes until you say yes.</p>

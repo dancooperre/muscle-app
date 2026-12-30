@@ -23,6 +23,8 @@ export interface Position {
   /** the smaller exercises that go to the front of the workout, most important first */
   work: Pattern[]
   common?: { male?: Common; female?: Common }
+  /** kicking is their job on the field: a kicking plan with limits, flexibility, and more leg work (lib/kicking.ts) */
+  kicks?: true
 }
 export interface Sport { id: string; label: string; /** one kind of stamina fits a sport better than the other */ stamina: 'runs' | 'repeats'; /** people who play in weight classes */ classes?: boolean; /** how they move when it is not running */ by?: 'swim' | 'bike' | 'row'; /** other words people type for it */ also?: string[]; positions: Position[] }
 
@@ -56,7 +58,7 @@ const FB = 'college players', KHL = 'professional players in Russia and the Czec
 const volley = (m: number, f: number) => ({ male: { kg: [m - 3, m + 3] as [number, number], who: VB, from: ['palao'] as SourceId[] }, female: { kg: [f - 3, f + 3] as [number, number], who: VB, from: ['palao'] as SourceId[] } })
 
 export const SPORTS: Sport[] = [
-  { id: 'football', label: 'Football', stamina: 'repeats', also: ['flag football', 'american football'], positions: [
+  { id: 'football', label: 'Football', stamina: 'repeats', also: ['flag football', 'american football', 'kicker', 'punter', 'placekicker'], positions: [
     { id: 'qb', label: 'Quarterback', job: 'Throw hard, move well and take hits.', needs: { power: 3, strength: 2, speed: 2, size: 1 }, protect: ['shoulders', 'elbows', 'knees'], work: ['rearDelt', 'core', 'lunge', 'vPull'], common: men(80, 90, FB, 'lockie') },
     { id: 'rb', label: 'Running back', job: 'Burst through gaps, turn fast and stay on your feet.', needs: { power: 3, speed: 3, strength: 3, size: 2 }, protect: ['hamstrings', 'knees', 'ankles'], work: legs, common: men(87, 100, FB, 'lockie', 'johnson') },
     { id: 'wr', label: 'Wide receiver', job: 'Top speed, sharp turns and high catches.', needs: { speed: 3, power: 3, strength: 2, stamina: 1 }, protect: ['hamstrings', 'groin', 'ankles'], work: legs, common: men(78, 88, FB, 'lockie', 'johnson') },
@@ -65,7 +67,7 @@ export const SPORTS: Sport[] = [
     { id: 'dl', label: 'Defensive line', job: 'Explode off the ball, shed blocks and chase.', needs: { strength: 3, power: 3, size: 3, speed: 1 }, protect: ['knees', 'shoulders', 'neck', 'lower back'], work: ['traps', 'glute', 'triceps', 'core'], common: men(112, 132, FB, 'lockie', 'johnson') },
     { id: 'lb', label: 'Linebacker', job: 'Read, run and hit, in every direction.', needs: { strength: 3, power: 3, speed: 2, size: 2 }, protect: ['shoulders', 'hamstrings', 'neck'], work: ['traps', 'legCurl', 'lunge', 'core'], common: men(95, 106, FB, 'lockie', 'johnson') },
     { id: 'db', label: 'Cornerback or safety', job: 'Run backward, turn and match the fastest players.', needs: { speed: 3, power: 3, strength: 2, stamina: 1 }, protect: ['hamstrings', 'groin', 'shoulders'], work: legs, common: men(78, 87, FB, 'lockie', 'johnson') },
-    { id: 'k', label: 'Kicker or punter', job: 'One fast, clean leg swing, again and again.', needs: { power: 3, strength: 2, speed: 1 }, protect: ['groin', 'hamstrings', 'lower back'], work: ['core', 'legCurl', 'glute', 'lunge'] },
+    { id: 'k', label: 'Kicker or punter', job: 'One fast, clean leg swing, again and again.', needs: { power: 3, strength: 2, speed: 1 }, protect: ['groin', 'hamstrings', 'lower back', 'ankles'], work: ['legCurl', 'lunge', 'glute', 'core'], kicks: true },
   ] },
   { id: 'basketball', label: 'Basketball', stamina: 'repeats', positions: [
     { id: 'guard', label: 'Guard', job: 'Quick first step, fast stops and lots of running.', needs: { speed: 3, power: 3, stamina: 2, strength: 2 }, protect: ['ankles', 'knees', 'hamstrings'], work: ['lunge', 'calf', 'legCurl', 'core'], common: men(76, 86, HOOP, 'han') },

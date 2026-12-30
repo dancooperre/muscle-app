@@ -808,6 +808,17 @@ test(`${who} no page shows calories to reach`, async ({ page }) => {
   for (const path of ['/eat', '/ahead', '/plans', '/checkin', '/progress', '/workout']) { await page.goto(`/#${path}`); await expect(page.locator('h1').first()).toBeVisible(); await expect(page.locator('main')).not.toContainText(/\d kcal|calories a day/i) }
 })
 
+test('a young kicker sees a kicking limit, flexibility and leg work', async ({ page }) => {
+  await open(page, '/sport', { profile: { ...person, age: 16, focus: 'both', level: 'intermediate', sport: { id: 'football', pos: 'k', on: false, season: 'off' } } })
+  await expect(page.getByText('Leg exercises get an extra set.')).toBeVisible()
+  await expect(page.getByText('3 days a week, at most 40 balls a day', { exact: true })).toBeVisible()
+  await expect(page.getByText('Flexible hips', { exact: true })).toBeVisible()
+  await fits(page)
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT, fullPage: true })
+  await page.getByRole('button', { name: 'Yes, build them for my sport' }).click()
+  await expect(page.getByText('leg exercises get 4 sets')).toBeVisible()
+})
+
 test('under 18 the full plan shows no weight or calories to reach', async ({ page }) => {
   await open(page, '/full-plan', { profile: { ...person, age: 15, level: 'intermediate', sport: { id: 'soccer', pos: 'cm', on: true, season: 'in' } }, fullPlan: { since: '2026-12-01', kg: 60 } })
   await expect(page.getByText('look at your growth chart')).toBeVisible()
