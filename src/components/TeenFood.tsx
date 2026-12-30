@@ -4,6 +4,7 @@ import { hasAllergy, listed } from '../lib/allergens'
 import { eatFood } from '../lib/again'
 import { addShopping, saveProduct } from '../lib/food'
 import { isLiquid } from '../lib/foods'
+import { overWith } from '../lib/madeshake'
 import { labelAllergens, teenLook } from '../lib/teenscan'
 import { toast } from '../lib/toast'
 import type { Profile } from '../lib/types'
@@ -20,7 +21,7 @@ export default function TeenFood({ food: first, p, date, onClose }: { food: Food
   const { food: state, setFood, units } = useStore()
   const [id, setId] = useState(first.id), [fixing, setFixing] = useState(false)
   const [grams, setGrams] = useState(state.usual[first.id] ?? first.grams)
-  const f = state.products.find((x) => x.id === id) ?? first, look = teenLook(f, p), has = labelAllergens(f)
+  const f = state.products.find((x) => x.id === id) ?? first, look = teenLook(f, p), over = overWith(state, date, f, grams, p), has = labelAllergens(f)
   const done = (text: string) => { toast(text); onClose() }
   if (fixing) return <NumbersForm title="Fix the label" start={f} onClose={() => setFixing(false)} onSave={(x) => { setFood((y) => saveProduct(y, x)); setId(x.id); setFixing(false) }} />
   return (
@@ -38,11 +39,11 @@ export default function TeenFood({ food: first, p, date, onClose }: { food: Food
         {hasAllergy(p) && !look.stop && <div className="mt-2"><FoodAllergy food={f} scanned /></div>}
       </Card>
       {!look.stop && (
-        <Card><HowMuch food={f} grams={grams} onGrams={setGrams} /></Card>
+        <Card><HowMuch food={f} grams={grams} onGrams={setGrams} />{over && <p role="status" className="mt-3 text-sm font-semibold">{over}</p>}</Card>
       )}
       {!look.stop && (
         <div className="grid gap-2">
-          <Button block onClick={() => { setFood((x) => eatFood(x, date, f, grams, p, units)); done(`${f.name} added to today.`) }}>{isLiquid(f) ? 'I drank this' : 'I ate this'}</Button>
+          <Button block onClick={() => { setFood((x) => eatFood(x, date, f, grams, p, units)); done(`${f.name} added to today.${over ? ` ${over}` : ''}`) }}>{isLiquid(f) ? 'I drank this' : 'I ate this'}</Button>
           <Button block variant="secondary" onClick={() => { setFood((x) => addShopping(x, [{ name: f.name, amount: grams, unit: isLiquid(f) ? 'ml' : 'g' }])); done('On your shopping list.') }}>Shopping list</Button>
         </div>
       )}

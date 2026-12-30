@@ -3,8 +3,9 @@ import type { Food } from '../data/foods'
 import { codeInLink, fromOff } from './barcode'
 import { productCode } from './codephoto'
 import { addEntry, cleanFood, eaten, EMPTY_FOOD, hadPowder, removeEntry } from './food'
-import { asShake, drinkMade, isTub, madeBefore, madeStop, overCap, scoopsIn } from './madeshake'
+import { asShake, drinkMade, isTub, madeBefore, madeStop, overCap } from './madeshake'
 import { pastFoods } from './past'
+import { scoopsIn } from './powder'
 import type { Profile } from './types'
 
 const D = '2026-12-25', P = { age: 30, goal: 'lean', allergies: [], dislikes: '', dairyFree: false } as unknown as Profile

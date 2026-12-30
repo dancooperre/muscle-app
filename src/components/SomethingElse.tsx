@@ -3,6 +3,7 @@ import type { Food } from '../data/foods'
 import { eatFood } from '../lib/again'
 import { saveProduct } from '../lib/food'
 import { searchFoods } from '../lib/foods'
+import { overWith } from '../lib/madeshake'
 import { recipeFood } from '../lib/recipe'
 import { ONES, badNumbers, guessOne, looksLike, somethingFood } from '../lib/something'
 import { teenLook } from '../lib/teenscan'
@@ -31,11 +32,12 @@ export default function SomethingElse({ first, sweet, p, date, hide, onClose, on
     if (!stop) { setGot({ food: f, mine }); setGrams(food.usual[f.id] ?? f.grams) }
   }
   const type = (v: string) => { setText(v); setOne(undefined); setNo(undefined) }
+  const over = got && overWith(food, date, got.food, grams, p)
   if (scan) return <ScanSheet hide={hide} onClose={() => setScan(false)} onFood={(f) => pick(f)} />
   if (got) return (
     <Sheet title={got.food.name} onClose={() => setGot(undefined)}>
       <FoodAllergy food={got.food} scanned />
-      <Card><FoodPieces food={got.food} grams={grams} hide={hide} onGrams={setGrams} /></Card>
+      <Card><FoodPieces food={got.food} grams={grams} hide={hide} onGrams={setGrams} />{over && <p role="status" className="mt-3 text-sm font-semibold">{over}</p>}</Card>
       <Button block icon="check" onClick={() => { setFood((s) => eatFood(got.mine ? saveProduct(s, got.food) : s, date, got.food, grams, p, units, true)); onAdded(got.food) }}>Add to today</Button>
       <p className="text-sm text-muted">Next time it is at the top of the list, ready to add with a tap.</p>
     </Sheet>

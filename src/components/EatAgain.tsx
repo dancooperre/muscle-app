@@ -1,9 +1,9 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import type { Food } from '../data/foods'
 import { againFoods, eatFood } from '../lib/again'
-import { mealId, mealNames } from '../lib/food'
+import { mealId, mealNames, scoopsAt } from '../lib/food'
 import { isLiquid } from '../lib/foods'
-import { madeIds } from '../lib/madeshake'
+import { madeIds, overLimit, overWith } from '../lib/madeshake'
 import { PAST_KINDS, RECENT, common, eatPast, everything, freeSlot, pastFoods, recent, type Past } from '../lib/past'
 import { piecesText } from '../lib/pieces'
 import { toast } from '../lib/toast'
@@ -26,7 +26,7 @@ export default function EatAgain({ p, date, hide }: { p: Profile; date: string; 
   const { added, bump } = useAdded(), lib = useLibrary()
   const [open, setOpen] = useState<Food>()
   const grams = (f: Food) => food.usual[f.id] ?? f.grams
-  const add = (f: Food) => { setFood((s) => eatFood(s, date, f, grams(f), p, units)); bump(f.id); toast(`${f.name} added to today.`) }
+  const add = (f: Food) => { const over = overWith(food, date, f, grams(f), p); setFood((s) => eatFood(s, date, f, grams(f), p, units)); bump(f.id); toast(`${f.name} added to today.${over ? ` ${over}` : ''}`) }
   const made = madeIds(food), drinks = againFoods(food, p).filter((f) => isLiquid(f) && !made.has(f.id))
   // rows stay where they are while people tap, or the next tap lands on the wrong drink
   const [first] = useState(() => drinks.map((f) => f.id))
@@ -57,8 +57,9 @@ function Eats({ past, p, date, hide, added, bump, row }: { past: Past[]; p: Prof
   const slots = mealNames(p.meals).map((n) => ({ id: mealId(n), n }))
   const again = (x: Past) => {
     const slot = freeSlot(food, date, x, slots.map((s) => s.id))
+    const over = overLimit(food, date, x.entry ? scoopsAt(x.entry) : 0, p)
     setFood((s) => eatPast(s, date, x, p, units, slots.map((y) => y.id))); bump(x.key)
-    toast(`${x.name.slice(0, 40)} added to today${slot ? ` as ${slots.find((s) => s.id === slot)!.n.toLowerCase()}` : ''}.`)
+    toast(`${x.name.slice(0, 40)} added to today${slot ? ` as ${slots.find((s) => s.id === slot)!.n.toLowerCase()}` : ''}.${over ? ` ${over}` : ''}`)
   }
   const line = (x: Past) => x.food ? row(x.food) : (
     <li key={x.key} className="flex items-center gap-2 py-1.5">

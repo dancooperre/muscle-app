@@ -1,7 +1,8 @@
 import { ADDONS, ANYTHING, type AddKind } from '../data/addons'
 import { FOODS, type Food } from '../data/foods'
 import type { FoodAdd, FoodEntry, FoodState, Nums } from './food'
-import { entryFor, suits } from './foods'
+import { entryFor, powderPart, suits } from './foods'
+import { scoopsOf } from './powder'
 import { teenLook } from './teenscan'
 import type { Profile } from './types'
 
@@ -15,9 +16,9 @@ export const addonsFor = (name: string): AddKind | undefined => ADDONS.find((k) 
 export const kindFor = (name: string): AddKind => addonsFor(name) ?? ANYTHING
 /** Does it ask by itself? */
 export const asksFor = (name: string): AddKind | undefined => { const k = addonsFor(name); return k && !k.quiet ? k : undefined }
-/** The taps: only what this person can have, and not what is there already. */
-export const chipsFor = (k: AddKind, p: Profile, have: readonly string[] = []): { food: Food; grams: number }[] =>
-  k.adds.flatMap(([name, grams]) => { const food = BY_NAME.get(name); return food && !have.includes(name) && suits(food, p) && !(p.age < 18 && teenLook(food, p).stop) ? [{ food, grams }] : [] })
+/** The taps: only what this person can have, and not what is there already. `left`: the scoops they still have today, and we never offer more. */
+export const chipsFor = (k: AddKind, p: Profile, have: readonly string[] = [], left = Infinity): { food: Food; grams: number }[] =>
+  k.adds.flatMap(([name, grams]) => { const food = BY_NAME.get(name); return food && !have.includes(name) && suits(food, p) && !(p.age < 18 && teenLook(food, p).stop) && scoopsOf(food, grams) <= left ? [{ food, grams }] : [] })
 /** Without the words only a food list needs. */
 export const shortName = (f: Pick<Food, 'name'>): string => f.name.replace(/, (?:sweetened|unsweetened|dried.*|plain.*|\d+%.*|romaine|iceberg|dry|vanilla|cooked)\b.*$/, '')
 
@@ -34,7 +35,7 @@ const edit = (f: FoodState, date: string, id: string, g: (x: FoodEntry) => FoodE
 /** Under 18 only the name is kept, with no numbers. */
 export function addOf(food: Food, grams: number, p: Pick<Profile, 'age'>): FoodAdd {
   const e = entryFor(food, grams)
-  return { name: food.name, food: food.id, grams, ...(p.age < 18 ? { kcal: 0, protein: 0, fiber: 0, produce: 0 } : { kcal: e.kcal, protein: e.protein, fiber: e.fiber ?? 0, produce: e.produce ?? 0 }) }
+  return { name: food.name, food: food.id, grams, ...powderPart(food, grams), ...(p.age < 18 ? { kcal: 0, protein: 0, fiber: 0, produce: 0 } : { kcal: e.kcal, protein: e.protein, fiber: e.fiber ?? 0, produce: e.produce ?? 0 }) }
 }
 export const putOn = (f: FoodState, date: string, id: string, a: FoodAdd[]): FoodState => edit(f, date, id, (x) => ({ ...x, base: baseOf(x), adds: [...(x.adds ?? []), ...a].slice(0, 40) }))
 export const changeAdd = (f: FoodState, date: string, id: string, k: number, a?: FoodAdd): FoodState => edit(f, date, id, (x) => ({ ...x, adds: (x.adds ?? []).flatMap((y, i) => (i === k ? (a ? [a] : []) : [y])) }))

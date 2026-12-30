@@ -416,6 +416,34 @@ test('under 14 a strong protein shake asks for a parent, and no numbers show', a
   await fits(page)
 })
 
+test('under 18 powder on a food counts for the day, and the next shake gets none', async ({ page }) => {
+  const smoothie = { id: 'a1', name: 'Smoothie', kind: 'food', at: 1, kcal: 0, protein: 0, piece: { of: 'Smoothie', one: 'serving', n: 1, kcal: 0, protein: 0 } }
+  await open(page, '/snacks', { profile: { ...person, age: 16, teenPowder: true }, food: { days: { '2026-12-21': { meals: {}, log: [smoothie] } } } })
+  await page.getByRole('button', { name: 'Toppings and add-ons for Smoothie' }).click()
+  const sheet = page.getByRole('dialog', { name: 'Smoothie' }), whey = sheet.getByRole('button', { name: 'Whey protein powder', exact: true })
+  await whey.click()
+  await expect(whey).toHaveCount(0); await expect(sheet.getByText('more protein powder than your limit')).toHaveCount(0)
+  await sheet.getByRole('button', { name: 'How much Whey protein powder' }).click()
+  await sheet.getByRole('textbox').first().fill('3')
+  await expect(sheet.getByText('This is more protein powder than your limit for today. Two scoops a day')).toBeVisible()
+  await expect(sheet.getByText(/kcal/)).toHaveCount(0); await fits(page)
+  // the tick on Plan makes the shake without powder
+  await page.goto('/#/plan')
+  await page.getByRole('button', { name: /^Shake: / }).click()
+  const log = (Object.values((await saved(page)).food.days)[0] as { log: { kind: string; powder?: number; adds?: { powder?: number }[] }[] }).log
+  expect(log[0].adds![0].powder).toBe(3); expect(log[1].kind).toBe('shake'); expect(log[1].powder ?? 0).toBe(0)
+})
+test('a tub of any brand counts after a scan, and says when it is too much', async ({ page }) => {
+  await open(page, '/scan', { profile: { ...person, age: 16 }, food: { days: { '2026-12-21': { meals: {}, log: [{ id: 'a1', name: 'Mine', kind: 'shake', at: 1, kcal: 0, protein: 0, powder: 2 }] } } } })
+  await page.route('**/world.openfoodfacts.org/**', (r) => r.fulfill({ json: { product: { product_name: 'Double Rich Chocolate', brands: 'Acme', serving_size: '1 scoop (32 g)', serving_quantity: 32, nutriments: { 'energy-kcal_100g': 390, proteins_100g: 76, carbohydrates_100g: 8, fat_100g: 4 } } } }))
+  await page.getByLabel('Or type the number under the bars').fill('3017620422003')
+  await page.getByRole('button', { name: 'Look it up' }).click()
+  await expect(page.getByText('This is more protein powder than your limit for today.')).toBeVisible()
+  await page.getByRole('button', { name: 'I ate this' }).click()
+  const log = (Object.values((await saved(page)).food.days)[0] as { log: { powder?: number }[] }).log
+  expect(log.map((x) => x.powder)).toEqual([2, 1])
+})
+
 test('from 14 protein powder goes into a shake with one tap, under 14 a parent says OK first', async ({ page }) => {
   await open(page, '/shake', { profile: { ...person, age: 15 } })
   await page.getByRole('button', { name: 'Whey protein', exact: true }).click()

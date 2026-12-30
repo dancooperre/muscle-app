@@ -17,6 +17,7 @@ import { BITES, extrasOf, goodBites, grabList, sumOf, type Bite } from '../lib/b
 import { standing } from '../lib/dayline'
 import { isLiquid, searchFoods, suits } from '../lib/foods'
 import { mealFor, pickMeals, sizeOf } from '../lib/library'
+import { overWith } from '../lib/madeshake'
 import { recipeFood } from '../lib/recipe'
 import { teenLook } from '../lib/teenscan'
 import { toast } from '../lib/toast'
@@ -56,7 +57,7 @@ function All({ p }: { p: Profile }) {
   const grab = find ? searchFoods(find, p, own, 12).filter((f) => !minor || okay(f)) : [...theirs, ...grabList(kind, p)].filter(okay).map((f, i) => ({ f, i, had: before.indexOf(f.id) })).sort((a, b) => (a.had < 0 ? 999 : a.had) - (b.had < 0 ? 999 : b.had) || a.i - b.i).map((x) => x.f)
   const grams = (f: Food) => food.usual[f.id] ?? f.grams
   const done = (f: Food) => { bump(f.id); toast(`${f.name} added to today.`) }
-  const add = (f: Food, g: number) => { setFood((s) => eatFood(s, date, f, g, p, units, true)); setAsk(undefined); done(f) }
+  const add = (f: Food, g: number) => { const over = overWith(food, date, f, g, p); setFood((s) => eatFood(s, date, f, g, p, units, true)); setAsk(undefined); done(f); if (over) toast(`${f.name} added to today. ${over}`) }
   const extras = extrasOf(eat.day), sum = sumOf(extras)
   const asked = lib?.meals.find((m) => m.id === params.get('r')), dish = asked && (mealFor(asked, p) ?? asked)
   const here = (x: Record<string, string>) => new URLSearchParams({ ...(kind === 'all' ? {} : { kind }), ...x }).toString()

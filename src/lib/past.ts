@@ -82,6 +82,6 @@ export function eatPast(f: FoodState, date: string, x: Past, p: Pick<Profile, 'a
   if (!x.entry) return f
   const e = p.age < 18 ? { ...x.entry, kcal: 0, protein: 0, fiber: undefined, produce: undefined, ...(x.entry.piece ? { piece: { ...x.entry.piece, kcal: 0, protein: 0 } } : {}) } : x.entry
   const free = freeSlot(f, date, x, slots)
-  return free ? logMeal(f, date, free, { kcal: e.kcal, protein: e.protein, ...(e.fiber !== undefined ? { fiber: e.fiber } : {}), ...(e.produce !== undefined ? { produce: e.produce } : {}), what: x.name }, now) : addEntry(f, date, e, now)
+  return free ? logMeal(f, date, free, { kcal: e.kcal, protein: e.protein, ...(e.fiber !== undefined ? { fiber: e.fiber } : {}), ...(e.produce !== undefined ? { produce: e.produce } : {}), ...(e.powder ? { powder: e.powder } : {}), what: x.name }, now) : addEntry(f, date, e, now)
 }
 export const freeSlot = (f: FoodState, date: string, x: Past, slots: readonly string[]): string | undefined => (x.slot && slots.includes(x.slot) && !dayOf(f, date).meals[x.slot] ? x.slot : undefined)

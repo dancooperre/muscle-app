@@ -3,6 +3,7 @@ import { INGREDIENTS, INGREDIENT_LIST, OWN, type Amounts, type Ingredient } from
 import { hasDairy, isLiquid, produceIn, searchFoods, stemWord, words } from './foods'
 import { blockedBy, listed, safeFor } from './allergens'
 import { readNumber } from './measure'
+import { isPowderName, saysPowder, scoopsOf } from './powder'
 import { AGES, isStopped, oldEnough } from './rules'
 import { servingOf } from './serving'
 import { canHave, isMinor, powderOk, setAmount } from './shakes'
@@ -19,7 +20,6 @@ const DANGER = /\b(?:sarms?|ostarine|ligandrol|rad ?140|steroids?|anavar|dianabo
 const ALCOHOL = /\b(?:alcohol|beer|wine|vodka|rum|whisk(?:e)?y|tequila|gin|baileys|liqueur|bourbon|brandy|kahlua)\b/i
 const RAW_EGG = /\b(?:raw )?eggs?\b/i
 const CAFFEINE = /\b(?:caffeine|coffee|espresso|matcha|green tea|energy drink|red ?bull|monster|guarana|yerba)\b/i
-const POWDER = /\b(?:whey|casein|protein (?:powder|isolate|concentrate|blend)|pea protein|soy protein|hemp protein|mass gainer|weight gainer|gainer)\b/i
 const GAINER = /\bgainer\b/i
 /** Under 14 only. Why it is here: src/data/rules.json, `proteinPowder`. */
 export const ASK_PARENT = `Under ${AGES.proteinPowder}, ask a parent first. When they say yes, turn protein powder on under Eat.`
@@ -38,14 +38,13 @@ export function warnAbout(text: string, p: Partial<Profile>): string | undefined
   return undefined
 }
 
-export const isPowderName = (name: string): boolean => POWDER.test(name)
 /** Drinks and food with alcohol in it. Root beer, vinegar and beer batter are not. */
 export const hasLiquor = (name: string): boolean => ALCOHOL.test(name.replace(/\b(?:(?:root|ginger|birch) beer|(?:non-?alcoholic|alcohol[- ]free) \w+|beer[- ]batter\w*|\w* ?wine vinegar|rum raisin)\b/gi, ''))
 /** Why a product on the shelf is not for them, or undefined. The same rules as for the shake builder. */
 export function warnFor(name: string, p: Partial<Profile>): string | undefined {
   if (DANGER.test(name)) return 'Please do not use this. It can seriously harm your health.'
   if (isStopped(name)) return 'We stopped using this one, because of a new law, a recall or new health advice.'
-  if (POWDER.test(name) && !powderOk(p)) return ASK_PARENT
+  if (isPowderName(name) && !powderOk(p)) return ASK_PARENT
   if (GAINER.test(name) && isMinor(p)) return 'A mass gainer is much more than one plain scoop. Use a plain protein powder, or real food.'
   return warnAbout(name.replace(/\bdecaf\w*(?: \w+)?/gi, ''), p)
 }
@@ -65,14 +64,14 @@ export function judge(text: string, p: Partial<Profile>, products: Food[] = []):
   if (isStopped(name)) return { kind: 'no', why: 'We stopped using this one, because of a new law, a recall or new health advice.' }
   if (ALCOHOL.test(name) && !(p.age !== undefined && p.age >= AGES.alcohol)) return { kind: 'no', why: 'We leave alcohol out. It also slows muscle building after training.' }
   if (RAW_EGG.test(name) && !/pasteuri[sz]ed|carton|powder/i.test(name)) return { kind: 'no', why: 'Raw egg in a shake can make you sick. Eat your eggs cooked, or type "pasteurized egg whites" from a carton.' }
-  if (POWDER.test(name) && !powderOk(p)) return { kind: 'no', why: `${ASK_PARENT} ${same}` }
-  if (young && POWDER.test(name)) { const x = ours(name) ?? INGREDIENTS.whey; if (canHave(x, p)) return { kind: 'have', ing: x }; return { kind: 'no', why: 'Use the protein powder in our list, so your scoops are counted right.' } }
+  if ((isPowderName(name) || saysPowder(name)) && !powderOk(p)) return { kind: 'no', why: `${ASK_PARENT} ${same}` }
+  if (young && (isPowderName(name) || saysPowder(name))) { const x = ours(name) ?? INGREDIENTS.whey; if (canHave(x, p)) return { kind: 'have', ing: x }; return { kind: 'no', why: 'Use the protein powder in our list, so your scoops are counted right.' } }
   if ((!oldEnough(p.age, 'creatine') && SUPPLEMENT.test(name)) || (!oldEnough(p.age, 'caffeine') && CAFFEINE.test(name))) return { kind: 'no', why: 'This one is for older people, so we did not add it. You grow and build muscle well on food, training and sleep.' }
   const own = ours(name)
   const bad = own ? blockedBy(own.name, p, own.has) : []
   if (own && bad.length) return { kind: 'no', why: `${own.name} may have ${listed(bad)}, so we left it out.` }
   if (own) return canHave(own, p) ? { kind: 'have', ing: own } : { kind: 'no', why: `${own.name} does not fit your answers about food. You can change those in Settings.` }
-  const foods = searchFoods(name, p, products, 5).filter((f) => f.per.kcal !== undefined)
+  const foods = searchFoods(name, p, products, 5).filter((f) => f.per.kcal !== undefined && !(young && scoopsOf(f, f.grams) > 0)) // under 18 a powder goes in as the one in our list, so its scoops count
   if (foods.length) return { kind: 'found', foods }
   return { kind: 'new', name: name[0].toUpperCase() + name.slice(1), ...(CAFFEINE.test(name) || SUPPLEMENT.test(name) ? { note: 'Follow the amount on the label, and ask a doctor first if you take medicine.' } : {}) }
 }

@@ -3,7 +3,8 @@ import { ALSO, FOODS, type Food } from '../data/foods'
 import { withText } from './addons'
 import type { Eaten } from './food'
 import { produceIn, stemWord, words } from './foods'
-import { matchFood, readLine } from './recipe'
+import { saysPowder, scoopsOf } from './powder'
+import { matchFood, readAmount, readLine } from './recipe'
 
 /** One thing they ate, looked up in our food list. `guess`: some of their words did not fit the food we found. */
 export interface MealLine { text: string; food?: Food; grams: number; guess?: boolean
@@ -74,7 +75,7 @@ export function readMeal(text: string, own: Food[] = []): MealLine[] {
 }
 
 /** Everything on the plate added up. */
-export function mealTotal(lines: MealLine[]): Required<Omit<Eaten, 'at' | 'what'>> {
+export function mealTotal(lines: MealLine[]): Required<Omit<Eaten, 'at' | 'what' | 'powder'>> {
   const t = { kcal: 0, protein: 0, fiber: 0, produce: 0 }
   for (const { food: f, grams, own } of lines) {
     if (!f || own) continue
@@ -82,6 +83,17 @@ export function mealTotal(lines: MealLine[]): Required<Omit<Eaten, 'at' | 'what'
     t.produce += f.plants !== undefined ? (f.plants * grams) / f.grams : produceIn(f, grams)
   }
   return { ...t, kcal: Math.round(t.kcal), protein: Math.round(t.protein) }
+}
+/** Scoops of protein powder on the plate. */
+export const mealScoops = (lines: MealLine[]): number => lines.reduce((n, l) => n + (l.food && !l.own ? scoopsOf(l.food, l.grams) : 0), 0)
+/** Scoops in what someone under 18 typed, because only their words are kept: "2 scoops of Ghost whey". Without an amount it is one. */
+export function textScoops(text: string): number {
+  return splitMeal(text).reduce((sum, t) => {
+    if (!saysPowder(t)) return sum
+    const line = t.toLowerCase().replace(/^.*?(?=\b(?:\d+(?:\.\d+)?|a|an|one|two|three|four|five|six|half(?: an?)?) (?:heaping |level |big )?(?:scoops?|servings?|shakes?|bottles?)\b)/, '').replace(/^(a couple of|a couple|half an?|two|three|four|five|six|seven|eight)\b/, (x) => NUMBERS[x])
+    const { n = 1, unit } = readAmount(line), grams = unit && /^(?:g|gr|grams?)$/.test(unit) ? n : unit && /^(?:oz|ounces?)$/.test(unit) ? n * 28.35 : undefined
+    return sum + Math.min(20, grams === undefined ? (n > 0 ? n : 1) : grams / 30)
+  }, 0)
 }
 /** What to call it in the list of today. */
 export const mealName = (lines: MealLine[]): string => {

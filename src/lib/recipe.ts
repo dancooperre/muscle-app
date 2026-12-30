@@ -1,3 +1,4 @@
+import { scoopsOf } from './powder'
 import { ALSO, FOODS, type Food, type FoodCat, type Nutri } from '../data/foods'
 import { byId, CATS, cleanNutri, searchFoods, stemWord, words } from './foods'
 
@@ -16,8 +17,9 @@ export function recipeFood(r: Recipe): Food {
     return (t / total) * 100
   }
   const share = (f: (x: RecipeItem) => boolean, w: (x: RecipeItem) => number) => { const all = r.items.reduce((a, x) => a + w(x), 0); return all > 0 && r.items.filter(f).reduce((a, x) => a + w(x), 0) / all >= 0.5 }
+  const scoops = r.items.reduce((a, x) => a + scoopsOf({ ...x, portion: '', per: x.per }, x.grams), 0) / r.serves
   return {
-    plants: recipeProduce(r),
+    plants: recipeProduce(r), ...(scoops > 0 ? { scoops } : {}),
     id: `r${r.id}`, name: r.name, cat: 'meal', portion: '1 serving', grams: Math.max(1, Math.round(total / r.serves)),
     per: { kcal: sum('kcal', true)!, protein: sum('protein', true)!, carbs: sum('carbs', true)!, fat: sum('fat', true)!, fiber: sum('fiber', false), sugar: sum('sugar', true), sat: sum('sat', true), sodium: sum('sodium', true) },
     whole: share((x) => !!x.whole, (x) => x.grams), goodFat: share((x) => !!x.goodFat, (x) => x.per.fat * x.grams),

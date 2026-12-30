@@ -3,8 +3,9 @@ import type { AddKind } from '../data/addons'
 import type { Food } from '../data/foods'
 import { finder } from '../lib/again'
 import { addOf, askAbout, changeAdd, chipsFor, kindFor, lastAdds, madeIt, nothingElse, putOn, shortName, withText } from '../lib/addons'
-import { dayOf, type FoodEntry } from '../lib/food'
+import { dayOf, hadPowder, scoopsAt, type FoodEntry } from '../lib/food'
 import { allWays } from '../lib/howmuch'
+import { capText, powderCap } from '../lib/shakes'
 import { teenLook } from '../lib/teenscan'
 import type { Profile } from '../lib/types'
 import { ymd } from '../lib/week'
@@ -18,7 +19,7 @@ import { Sheet } from './food'
 import { Button, Card, Chip } from './ui'
 
 /** The taps for one kind of food, and a scan or a search for everything else. */
-export function AddPicker({ kind, p, hide, have, times = 1, onAdd }: { kind: AddKind; p: Profile; hide: boolean; /** names that are on it already */ have: readonly string[]; /** 3 tacos get cheese 3 times */ times?: number; onAdd: (f: Food, grams: number) => void }) {
+export function AddPicker({ kind, p, hide, have, times = 1, left, onAdd }: { kind: AddKind; p: Profile; hide: boolean; /** names that are on it already */ have: readonly string[]; /** 3 tacos get cheese 3 times */ times?: number; /** scoops of powder they still have today */ left?: number; onAdd: (f: Food, grams: number) => void }) {
   const usual = useStore((s) => s.food.usual), minor = p.age < 18
   const [scan, setScan] = useState(false), [find, setFind] = useState(false), [no, setNo] = useState<string>()
   const add = (f: Food) => {
@@ -28,7 +29,7 @@ export function AddPicker({ kind, p, hide, have, times = 1, onAdd }: { kind: Add
   }
   return (
     <>
-      <div role="group" aria-label={kind.ask} className="flex flex-wrap gap-2">{chipsFor(kind, p, have).map(({ food, grams }) => <Chip key={food.id} on={false} type="button" onClick={() => { setNo(undefined); onAdd(food, Math.round(grams * times)) }}>{shortName(food)}</Chip>)}</div>
+      <div role="group" aria-label={kind.ask} className="flex flex-wrap gap-2">{chipsFor(kind, p, have, left === undefined ? undefined : left / times).map(({ food, grams }) => <Chip key={food.id} on={false} type="button" onClick={() => { setNo(undefined); onAdd(food, Math.round(grams * times)) }}>{shortName(food)}</Chip>)}</div>
       <div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-2"><Button size="sm" type="button" variant="secondary" icon="barcode" onClick={() => setScan(true)}>Scan one</Button><Button size="sm" type="button" variant="secondary" icon="plus" onClick={() => setFind(true)}>Something else</Button></div>
       {no && <p role="status" className="mt-2 text-sm font-semibold">{no}</p>}
       {scan && <ScanSheet title="Scan what was on it" hide={hide} onClose={() => setScan(false)} onFood={add} />}
@@ -40,6 +41,7 @@ export function AddPicker({ kind, p, hide, have, times = 1, onAdd }: { kind: Add
 /** What was on a food that is on the day already. */
 export function AddOnSheet({ x, date, p, hide, asked, onClose }: { x: FoodEntry; date: string; p: Profile; hide: boolean; /** it opened by itself after they logged it */ asked?: boolean; onClose: () => void }) {
   const { food, setFood, units } = useStore(), [much, setMuch] = useState<number>()
+  const had = hadPowder(food, date), over = had > powderCap(p) && scoopsAt(x) > 0
   const name = x.piece?.of ?? x.name, kind = kindFor(name), adds = x.adds ?? [], find = finder(food), last = lastAdds(food, x).filter((a) => !a.food || find(a.food))
   // the numbers of today, also when they fixed a label since then
   const again = () => setFood((f) => putOn(f, date, x.id, last.map((a) => { const y = a.food ? find(a.food) : undefined; return y ? addOf(y, a.grams ?? y.grams, p) : a })))
@@ -50,7 +52,7 @@ export function AddOnSheet({ x, date, p, hide, asked, onClose }: { x: FoodEntry;
         <h2 className="text-lg font-bold leading-snug">{kind.ask}</h2>
         <p className="mb-3 mt-1 text-sm text-muted">Tap everything it had. You can scan each one too, and change how much below.</p>
         {!adds.length && last.length > 0 && <Button block variant="secondary" className="mb-3 h-auto! py-3" onClick={again}>Same as last time: {withText(last).replace('With ', '')}</Button>}
-        <AddPicker kind={kind} p={p} hide={hide} have={adds.map((a) => a.name)} onAdd={(f, g) => setFood((s) => putOn(s, date, x.id, [addOf(f, g, p)]))} />
+        <AddPicker kind={kind} p={p} hide={hide} have={adds.map((a) => a.name)} left={powderCap(p) - had} onAdd={(f, g) => setFood((s) => putOn(s, date, x.id, [addOf(f, g, p)]))} />
       </Card>
       {adds.length > 0 && (
         <Card className="py-2!">
@@ -71,6 +73,7 @@ export function AddOnSheet({ x, date, p, hide, asked, onClose }: { x: FoodEntry;
           {kind.mix && !hide && <MadeIt on={!!x.own} onChange={(on) => setFood((s) => madeIt(s, date, x.id, on))} />}
         </Card>
       )}
+      {over && <p role="status" className="text-sm font-semibold">This is more protein powder than your limit for today. {capText(p)}</p>}
       {!hide && adds.length > 0 && <p role="status" className="text-center text-lg font-extrabold tabular-nums">{x.kcal.toLocaleString()} kcal, {x.protein} g protein together</p>}
       <Button size="lg" block onClick={close}>{adds.length ? 'Done' : asked ? 'Nothing else' : 'Close'}</Button>
     </Sheet>
