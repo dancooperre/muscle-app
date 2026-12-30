@@ -1,3 +1,4 @@
+import { SETTINGS_NAME, SIMPLE } from '../lib/simple'
 import { useRef, useState } from 'react'
 import { Button, Card, Why } from './ui'
 import { parseBackup } from '../lib/backup'
@@ -39,7 +40,7 @@ export default function DataCard({ importOnly }: { importOnly?: boolean }) {
   return (
     <Card>
       {importOnly
-        ? <p className="text-sm text-muted">On your old phone, open the app, go to More, then Your data, and tap Export. Send the file to this phone and choose it here.</p>
+        ? <p className="text-sm text-muted">On your old phone, open the app, go to {SETTINGS_NAME}, then {SIMPLE ? 'My data' : 'Your data'}, and tap Export. Send the file to this phone and choose it here.</p>
         : <>
           <p className="text-sm text-muted">{installed ? "Everything stays on this phone. Export a backup now and then, so you don't lose it if you change phones or clear your data." : 'Everything stays on this phone. Export a backup now and then, and before you install the app on your home screen.'}</p>
           <p className="mt-2 text-sm text-muted">Moving to a new phone? Export here, then import the file on the new phone.</p>

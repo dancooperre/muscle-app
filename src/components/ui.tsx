@@ -1,5 +1,6 @@
 import { useState, type ButtonHTMLAttributes, type ReactNode } from 'react'
-import { Link, type LinkProps } from 'react-router-dom'
+import { Link, useLocation, type LinkProps } from 'react-router-dom'
+import { GEAR_ON, SIMPLE } from '../lib/simple'
 import Logo from './Logo'
 import Icon, { type IconName } from './Icon'
 
@@ -31,10 +32,15 @@ export function IconButton({ icon, label, className, ...rest }: ButtonHTMLAttrib
 }
 
 // ---------- layout ----------
+/** The simple layout has no More tab: the settings are behind this button, at the top right of every tab. */
+function Gear() {
+  return GEAR_ON.includes(useLocation().pathname) ? <div className="float-right mb-1 ml-3 pt-1" data-help="more"><Link to="/more" aria-label="Settings" className="flex size-11 items-center justify-center rounded-full border border-line bg-surface2 transition active:scale-95"><Icon name="gear" size={20} /></Link></div> : null
+}
 /** Every screen uses this: same width, spacing and header, so new screens line up automatically. */
 export function Screen({ kicker, title, subtitle, action, children }: { kicker?: string; title: string; subtitle?: string; action?: ReactNode; children: ReactNode }) {
   return (
-    <main className="rise mx-auto w-full max-w-md px-4 pb-[calc(var(--tab-h)+2.5rem+var(--pile,0px)+env(safe-area-inset-bottom))] pt-[max(1.25rem,env(safe-area-inset-top))] md:max-w-3xl md:px-6">
+    <main className="rise relative mx-auto w-full max-w-md px-4 pb-[calc(var(--tab-h)+2.5rem+var(--pile,0px)+env(safe-area-inset-bottom))] pt-[max(1.25rem,env(safe-area-inset-top))] md:max-w-3xl md:px-6">
+      {SIMPLE && <Gear />}
       <header className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-[min(100%,9rem)] flex-1">
           <div className="mb-1 flex items-center gap-2">

@@ -130,7 +130,7 @@ function Mine({ p }: { p: Profile }) {
           <LevelOffer p={p} />
           <Strength sessions={sessions} logs={logs} typed={s.typedMax} units={units} />
         </>}
-        {now === 'badges' && (badgeCard || <Card><p className="text-sm">Badges are switched off. You can turn them on under More, Check-ins.</p></Card>)}
+        {now === 'badges' && (badgeCard || <Card><p className="text-sm">Badges are switched off. You can turn them on under Settings, Look.</p></Card>)}
         {now === 'body' && <><LinkButton to="/body" block icon="user">{p.age >= 18 ? 'Measurements and photos' : 'Measurements'}</LinkButton>{prefs.dayCheck !== false && <SleepCard p={p} />}{waist}</>}
       </Screen>
     )

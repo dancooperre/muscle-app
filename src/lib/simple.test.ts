@@ -11,10 +11,11 @@ describe('the simple layout', () => {
     expect(shownAsk([2, 5], 2)).toBe(2)
     expect(shownAsk([5], 1)).toBe(5)
   })
-  it('every setting has exactly one button on More', () => {
+  it('has 6 buttons in Settings, and every setting has exactly one of them', () => {
+    expect(MORE_PARTS).toHaveLength(6)
     expect(MORE_PARTS.flatMap((x) => x.sections).sort()).toEqual(Object.keys(SETTINGS).sort())
   })
-  it('the search on More finds a setting by its name', () => {
+  it('the search in Settings finds a setting by its name', () => {
     expect(findParts('units').map((x) => x.id)).toEqual(['look'])
     expect(findParts('  ')).toEqual([])
   })

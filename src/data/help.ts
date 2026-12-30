@@ -1,3 +1,4 @@
+import { SIMPLE } from '../lib/simple'
 import { SETTINGS, type SettingId } from './tabs'
 
 /**
@@ -24,7 +25,7 @@ export const TOUR: Stop[] = [
   { id: 'eat', path: '/eat', target: 'eat', title: 'Eat', text: 'See how your eating is going today. Ticking off meals is enough, so you never have to weigh food.' },
   { id: 'progress', path: '/progress', target: 'progress', title: 'Progress', text: 'Weigh in here, in the morning before you eat. Your records and charts are here too.' },
   { id: 'sunday', path: '/checkin', target: 'days', title: 'Sunday check-in', text: 'Every Sunday, tell us which days you are available. Your workouts move to those days.' },
-  { id: 'more', path: '/more', title: 'More: your settings', text: 'Here you can change anything about the app. Let us go through it one part at a time.' },
+  { id: 'more', path: '/more', title: SIMPLE ? 'Your settings' : 'More: your settings', text: SIMPLE ? 'The button at the top right of every tab opens your settings. Let us go through them one part at a time.' : 'Here you can change anything about the app. Let us go through it one part at a time.' },
   setting('plan', 'Use the plan we make, build your own, or bring one you already have.'),
   setting('times', 'Choose how long you train. A change can last a week, until a date, or for good.'),
   setting('gym', 'Switch the voice, the beeps and the hands-free timer on or off.'),
@@ -171,7 +172,7 @@ export const TOPICS: Topic[] = [
   { id: 'code', group: 'Settings', title: 'Enter a coupon code', text: 'The place for coupon codes. There are none yet, and everything is free right now.', path: '/code', words: 'voucher promo gift discount' },
   { id: 'best', group: 'Workout', title: 'Personal bests', text: 'Before a set you see the best you did with that weight. One more clean rep or a heavier weight is a new best. On easy days it stays quiet.', path: '/workout', words: 'record pr pb beat start weight' },
   { id: 'feedback', group: S, title: 'Help make it better', text: 'Write down a problem, an idea, an exercise or a recipe. It stays on your phone until you tap Share. When we fix it, the app tells you and takes it off your list.', path: '/feedback', target: 'feedback', words: 'bug report suggest contact testing beta' },
-  { id: 'more', group: S, title: 'More tab', text: 'All your settings, this Help page and the exercise library.', path: '/more' },
+  { id: 'more', group: S, title: SIMPLE ? 'Settings' : 'More tab', text: 'All your settings, this Help page and the exercise library.', path: '/more' },
   set('plan', 'Your plan', 'Switch between the plan we make and your own.'),
   set('times', 'Workout times', 'Minutes for each part, and the times of day you like to train. Pick how long a change lasts.', 'duration shorter longer busy'),
   set('gym', 'Voice and beeps', 'The voice says what is next, and beeps end your rest. Both work only while the app is open.', 'sound music mute'),

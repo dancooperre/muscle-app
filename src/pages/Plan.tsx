@@ -345,7 +345,7 @@ export default function Plan() {
 
   return (
     <Screen title={greet(p.name)} kicker={dateLine} subtitle={`Week ${weekNo}${deload ? ' · deload' : ''} · ${split.name}`}
-      action={<LinkButton to="/more" variant="secondary" size="sm" aria-label="Settings" icon="more">{''}</LinkButton>}>
+      action={!SIMPLE && <LinkButton to="/more" variant="secondary" size="sm" aria-label="Settings" icon="more">{''}</LinkButton>}>
       <HomeAsk />
       <HolidayCard p={p} date={todayKey} />
       <TodayBanner date={todayKey} />

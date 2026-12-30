@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useNavigationType, useParams, useSearchParams } from 'react-router-dom'
+import BodyPick from '../components/BodyPick'
 import BuyInfo from '../components/BuyInfo'
 import Demo, { DemoClip } from '../components/Demo'
 import { Fold } from '../components/Simple'
@@ -127,9 +128,7 @@ function All() {
     const muscle = MUSCLE_TABS.find((t) => t.id === f.muscle), kettle = f.kit === 'kettlebells' && !muscle, home = !filtered && !planned
     const row = (e: Exercise) => <Row key={e.id} e={e} p={p} loadout={loadout} onOpen={() => { place = window.scrollY }} />
     const open = (x: Partial<Browse>) => { setQ(x.q ?? ''); setParams(writeBrowse({ q: '', ...x })); window.scrollTo(0, 0) }
-    const tile = (label: string, pic: ReactNode, n: number, go: () => void) => (
-      <button key={label} type="button" onClick={go} className="flex min-w-0 flex-col items-center gap-1 rounded-2xl border border-line bg-surface p-2 active:scale-[.97]">{pic}<span className="text-sm font-bold">{label}</span><span className="text-xs text-muted">{n} moves</span></button>
-    )
+    const tile = (label: string, go: () => void) => <button key={label} type="button" onClick={go} className="min-h-11 min-w-0 rounded-2xl border border-line bg-surface px-1 text-sm font-bold active:scale-[.97]">{label}</button>
     /** The best ones first, the rest one tap away. */
     const short = (list: Exercise[], key: string) => {
       const can = known ? list.filter((e) => !caution(e, p, loadout)) : list, rest = known ? list.filter((e) => caution(e, p, loadout)) : [], more = can.slice(6)
@@ -141,15 +140,19 @@ function All() {
     }
     const key = `${f.muscle ?? ''}${f.part ?? ''}${f.kit ?? ''}${f.skill ?? ''}`
     return (
-      <Screen title={planned && !filtered ? 'In your plan' : onlyCardio ? 'Cardio' : muscle?.label ?? (kettle ? 'Kettlebell' : 'Exercises')} subtitle={home ? `Pick a muscle, or search all ${EXERCISES.length}` : undefined} action={!home && <Button size="sm" variant="secondary" icon="back" onClick={() => { setQ(''); setParams({}, { replace: true }); window.scrollTo(0, 0) }}>All muscles</Button>}>
+      <Screen title={planned && !filtered ? 'In your plan' : onlyCardio ? 'Cardio' : muscle?.label ?? (kettle ? 'Kettlebell' : 'Exercises')} subtitle={home ? `${EXERCISES.length} moves, with a demo for each` : undefined} action={!home && <Button size="sm" variant="secondary" icon="back" onClick={() => { setQ(''); setParams({}, { replace: true }); window.scrollTo(0, 0) }}>All muscles</Button>}>
         <div data-help="library" className="space-y-3">
           {!onlyCardio && <input type="search" aria-label="Search exercises" placeholder="Search a name, muscle or equipment" className={inputCls} value={q} onChange={(e) => { setQ(e.target.value); put({ q: e.target.value }) }} autoComplete="off" />}
           {home && mine.length > 0 && <button type="button" onClick={() => { setParams({ plan: '1' }); window.scrollTo(0, 0) }} className="flex min-h-16 w-full items-center gap-3 rounded-2xl border border-line bg-surface p-2 pr-3 text-left active:scale-[.98]"><Thumb ex={mine[0]} /><span className="min-w-0 flex-1"><span className="block font-bold">In your plan</span><span className="block text-sm text-muted">{mine.length} exercises in a usual week</span></span><Icon name="chevron" size={18} className="shrink-0 text-muted" /></button>}
-          {home && <div className="grid grid-cols-3 gap-2" role="group" aria-label="Muscle">
-            {groups.map((g) => { const m = MUSCLE_TABS.find((t) => t.label === g.label)!; return tile(m.label, <Thumb ex={g.list.find((e) => e.demo?.type === 'clip') ?? g.list[0]} />, g.list.length, () => open({ muscle: m.id })) })}
-            {tile('Kettlebell', <Thumb ex={EXERCISES.find((e) => e.equipment === 'kettlebells' && e.demo?.type === 'clip') ?? EXERCISES[0]} />, EXERCISES.filter((e) => e.equipment === 'kettlebells').length, () => open({ kit: 'kettlebells' }))}
-            {tile('Cardio', <img src={clipFor(findCardio('cardio')[0].clip)!.poster} alt="" width={48} height={48} className="size-12 rounded-xl object-cover" />, findCardio('cardio').length, () => open({ q: 'Cardio' }))}
-          </div>}
+          {home && <>
+            <BodyPick onPick={(id) => open({ muscle: id })} />
+            <p className="text-center text-sm text-muted">Tap a muscle on the body, or pick one here.</p>
+            <div className="grid grid-cols-3 gap-2" role="group" aria-label="Muscle">
+              {MUSCLE_TABS.map((m) => tile(m.label, () => open({ muscle: m.id })))}
+              {tile('Kettlebell', () => open({ kit: 'kettlebells' }))}
+              {tile('Cardio', () => open({ q: 'Cardio' }))}
+            </div>
+          </>}
           {parts.length > 0 && <div className="flex flex-wrap gap-1.5" role="group" aria-label="Part of the muscle">{parts.map((x) => <Chip key={x} on={f.part === x} onClick={() => put({ part: f.part === x ? undefined : x })} className="px-3!">{x === f.muscle ? `Whole ${x}` : cap(x)}</Chip>)}</div>}
           {!onlyCardio && !home && !(planned && !filtered) && <Fold title="Filter" note={[KIT.find((k) => k.id === f.kit)?.label, f.skill && SKILL[f.skill]].filter(Boolean).join(', ') || 'Equipment and level'} keep="filter">
             <div className="grid grid-cols-2 gap-2">

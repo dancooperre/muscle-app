@@ -1,4 +1,4 @@
-import { SIMPLE, whereIs } from '../lib/simple'
+import { SETTINGS_NAME, SIMPLE, whereIs } from '../lib/simple'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useLocation, useNavigate } from 'react-router-dom'
@@ -96,7 +96,7 @@ function Welcome({ onDone }: { onDone: (yes: boolean) => void }) {
         {card && <p className="text-xs font-semibold text-muted">{(at as number) + 1} of {WELCOME.length}</p>}
         {card && <span className="mt-2 flex size-12 items-center justify-center rounded-2xl bg-accent/15 text-accent"><Icon name={card.icon} size={24} /></span>}
         <h2 id="welcome-title" ref={title} tabIndex={-1} className="mt-2 text-xl font-extrabold outline-none">{card ? card.title : at === 'no' ? 'No problem' : 'Welcome! Would you like a quick walkthrough?'}</h2>
-        <p className="mt-2 text-muted">{card ? card.text : at === 'no' ? 'You can find this any time under More, then Help.' : 'It shows you what the app can do. You can stop at any moment.'}</p>
+        <p className="mt-2 text-muted">{card ? card.text : at === 'no' ? `You can find this any time under ${SETTINGS_NAME}, then Help.` : 'It shows you what the app can do. You can stop at any moment.'}</p>
         <div className="mt-5 grid gap-2">
           {at === 'ask' ? <><Button block onClick={() => setAt(0)}>Yes, show me</Button><Button block variant="secondary" onClick={() => setAt('no')}>Not now</Button></>
             : at === 'no' ? <Button block onClick={() => onDone(false)}>Okay</Button>

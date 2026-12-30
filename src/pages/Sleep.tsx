@@ -1,3 +1,4 @@
+import { SETTINGS_NAME } from '../lib/simple'
 import { Navigate } from 'react-router-dom'
 import { CalendarButton } from '../components/MyCalendar'
 import SleepStarts from '../components/SleepStarts'
@@ -42,7 +43,7 @@ function Schedule({ p }: { p: Profile }) {
         <p className="mt-1 text-sm">About {hoursText(next.hours)} of sleep.{next.why.length > 0 && ` ${next.why.join(' ')}`}</p>
         {nightTip(next) && <p className="mt-2 text-sm">{nightTip(next)}</p>}
         <Button size="sm" variant="secondary" icon="bell" className="mt-3" aria-pressed={reminded} onClick={() => setTime({ on: reminded ? on.filter((k) => k !== 'bed') : [...on, 'bed'] })}>{reminded ? 'Bedtime reminder is on' : 'Remind me 30 minutes before'}</Button>
-        {reminded && off && <p className="mt-2 text-sm">Your reminders are off. Switch them on under More, then Reminders.</p>}
+        {reminded && off && <p className="mt-2 text-sm">Your reminders are off. Switch them on under {SETTINGS_NAME}, then Reminders.</p>}
       </Card>
 
       <SleepStarts age={p.age} />

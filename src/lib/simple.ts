@@ -18,20 +18,18 @@ export const EAT_PARTS: Part[] = [
 export const PROGRESS_PARTS: Part[] = [
   { id: 'weight', label: 'Weight', icon: 'progress' }, { id: 'strength', label: 'Strength', icon: 'workout' }, { id: 'badges', label: 'Badges', icon: 'trophy' }, { id: 'body', label: 'Body', icon: 'user' },
 ]
-/** The buttons on More. `sections` are the parts of the old long page, and simple.test.ts checks that none got lost. */
+/** What the settings are called: a gear at the top right in the simple layout, and the More tab in the real app. */
+export const SETTINGS_NAME = SIMPLE ? 'Settings' : 'More'
+/** The tabs that show the gear. */
+export const GEAR_ON = ['/plan', '/workout', '/exercises', '/eat', '/progress']
+/** The 6 buttons in Settings. `sections` are the parts of the old long page, in order, and simple.test.ts checks that none got lost. */
 export const MORE_PARTS: (Part & { sections: SettingId[] })[] = [
-  { id: 'you', label: 'Me', note: 'Goal, level, equipment', icon: 'user', sections: ['training'] },
-  { id: 'plan', label: 'My plan', note: 'Plans, sport, holidays', icon: 'plan', sections: ['plan'] },
-  { id: 'workouts', label: 'Workouts', note: 'Times, voice, timer', icon: 'workout', sections: ['times', 'gym'] },
-  { id: 'tests', label: 'Tests', note: 'Maxes, sprints, form', icon: 'trophy', sections: [] },
-  { id: 'food', label: 'Food', note: 'Allergies, family', icon: 'eat', sections: [] },
-  { id: 'reminders', label: 'Reminders', note: 'What and when', icon: 'bell', sections: ['reminders'] },
-  { id: 'calendar', label: 'Calendar', note: 'And your phone', icon: 'calendar', sections: ['phone'] },
-  { id: 'look', label: 'Look', note: 'Colors, size, units', icon: 'sun', sections: ['look', 'units'] },
-  { id: 'checks', label: 'Check-ins', note: 'Sleep, badges, streak', icon: 'check', sections: ['checks'] },
+  { id: 'plan', label: 'My plan', note: 'Goal, equipment, sport', icon: 'plan', sections: ['plan', 'training'] },
+  { id: 'workouts', label: 'Workouts', note: 'Times, voice, timer', icon: 'workout', sections: ['gym', 'times'] },
+  { id: 'look', label: 'Look', note: 'Colors, units, streak', icon: 'sun', sections: ['look', 'units', 'checks'] },
+  { id: 'reminders', label: 'Reminders', note: 'And your calendar', icon: 'bell', sections: ['reminders', 'phone'] },
   { id: 'data', label: 'My data', note: 'Backup, update, erase', icon: 'lock', sections: ['data', 'updates', 'erase'] },
-  { id: 'help', label: 'Help', note: 'How things work', icon: 'info', sections: [] },
-  { id: 'about', label: 'About', note: 'Safety, privacy, ideas', icon: 'star', sections: [] },
+  { id: 'help', label: 'Help', note: 'Safety, privacy, ideas', icon: 'info', sections: [] },
 ]
 /** The buttons that fit a word, by their name, their note or the settings inside. */
 export const findParts = (q: string): Part[] => { const w = q.trim().toLowerCase(); return w ? MORE_PARTS.filter((x) => `${x.label} ${x.note} ${x.sections.map((s) => SETTINGS[s]).join(' ')}`.toLowerCase().includes(w)) : [] }
