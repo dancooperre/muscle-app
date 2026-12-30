@@ -1,3 +1,4 @@
+import { cleanSore } from './sore'
 import { cleanVest } from './vest'
 import { cleanSaved } from './myworkouts'
 import { ALL_TASTES } from '../data/tastes'
@@ -159,6 +160,7 @@ function cleanSession(x: Obj): Obj {
   if ('off' in x) out.off = Array.isArray(x.off) ? x.off.filter((e) => isObj(e) && typeof e.exId === 'string' && hasExercise(e.exId) && isObj(e.target) && fin(e.target.kg) && fin(e.target.reps) && Array.isArray(e.range) && Array.isArray(e.sets) && Array.isArray(e.plan) && e.plan.length > 0) : []
   if ('pick' in x && !['first', 'second', 'third', 'own'].includes(x.pick as string)) delete out.pick
   if ('saved' in x && !(isObj(x.saved) && typeof x.saved.id === 'string' && fin(x.saved.at))) delete out.saved
+  if ('sore' in x) { const sore = cleanSore(x.sore); if (sore) out.sore = sore; else delete out.sore }
   const c = x.clock
   if ('clock' in x && !(isObj(c) && ['rest', 'move', 'work', 'ready'].includes(c.kind as string) && fin(c.endsAt) && fin(c.total) && (c.pausedLeft === undefined || fin(c.pausedLeft)))) delete out.clock
   for (const k of ['pausedAt', 'pausedMs', 'restEndsAt', 'finishedAt']) if (k in x && !fin(x[k])) delete out[k]
