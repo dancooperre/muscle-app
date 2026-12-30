@@ -22,7 +22,7 @@ function lines(q: Profile, results: Results, phase: Phase | undefined, units: Un
   const out: string[] = [], lead = q.sport?.lead
   if (custom) out.push('Lifting: your own plan stays the way you made it.')
   else {
-    const legs = lead === 'speed' ? `leg exercises that make you faster come first after the big lifts${sportFocus(q) !== q.focus ? ', and leg exercises get 4 sets' : ''}` : undefined
+    const legs = lead === 'speed' ? `leg exercises that make you faster come first after the big lifts${sportFocus(q) !== q.focus ? ', and leg exercises get 4 sets' : ''}` : sportFocus(q) !== q.focus ? 'the big lifts first, then what your position needs, and leg exercises get 4 sets' : undefined
     const vol = volumeFor(q, today)
     out.push(`Lifting: ${legs ?? 'the big lifts first, then what your position needs'}${vol === 'more' ? '. Big lifts get one more set when it fits your time' : vol === 'less' ? '. Shorter workouts, because you are in season' : ''}.`)
   }

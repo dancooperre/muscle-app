@@ -2,6 +2,7 @@ import type { SourceKey } from '../data/seasonsources'
 import { drillsFor, type Drill } from '../data/drills'
 import { STAMINA, type Need } from '../data/sports'
 import { safeFor, safeLines } from './allergens'
+import { kickExtras } from './kicking'
 import { bmiOf } from './plans'
 import { positionOf, type SportPick } from './sportplan'
 import type { Profile, Units } from './types'
@@ -51,7 +52,7 @@ export function volumeFor(p: P, today: string): Volume | undefined {
   return phase === 'off' && p.level !== 'new' && (p.age ?? 0) >= 14 && p.goal !== 'cut' ? 'more' : undefined
 }
 
-export interface Extra { id: 'run' | 'speed' | 'jumps' | 'rest'; title: string; times: string; how: string; /** what that looks like in their sport */ drill?: Drill }
+export interface Extra { id: 'kick' | 'flex' | 'run' | 'speed' | 'jumps' | 'rest'; title: string; times: string; how: string; /** what that looks like in their sport */ drill?: Drill; /** the reason, behind "Why this?" */ why?: string }
 /** What a result was below the usual one for their position in (lib/results.ts). */
 export type Behind = ReadonlySet<'speed' | 'power' | 'stamina'>
 const NONE: Behind = new Set()
@@ -64,7 +65,7 @@ export function extrasFor(p: P, phase: Phase, o: { units: Units; week?: number; 
   const yd = (a: number, b: number) => (o.units === 'imperial' ? `${a} to ${b} yards` : `${a} to ${b} meters`)
   const runner = x.sport.stamina === 'runs' && n.stamina === 3
   const sore = p.injuries?.includes('knee') || (!!p.weightKg && !!p.heightCm && (p.age ?? 0) >= 18 && bmiOf({ weightKg: p.weightKg, heightCm: p.heightCm }) >= 30)
-  const out: Extra[] = [], by = x.sport.by, d = drillsFor(x.sport.id, x.pos.id), muscle = p.sport?.lead === 'muscle'
+  const out: Extra[] = x.pos.kicks ? kickExtras(p, phase, week) : [], by = x.sport.by, d = drillsFor(x.sport.id, x.pos.id), muscle = p.sport?.lead === 'muscle'
   // the hard workout of their sport goes with the hard days only: never on an easy off season day, and not for children
   const hard = !child && (phase === 'pre' || (runner && phase === 'in') || (phase === 'off' && p.sport?.lead === 'stamina')) ? d.run : undefined
   const run = (times: string, how: string) => out.push({ id: 'run', title: by ? 'Stamina' : 'Running and stamina', times, how, ...(hard ? { drill: hard } : {}) })
