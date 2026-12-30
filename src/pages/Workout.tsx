@@ -14,6 +14,7 @@ import StartScreen from '../components/StartScreen'
 import { SavedPicks, SaveWorkout } from '../components/SaveWorkout'
 import { fromSaved, readyOnes, sameWorkout, toSaved, withEnds, type SavedWorkout } from '../lib/myworkouts'
 import FixWorkout from '../components/FixWorkout'
+import SoreCard from '../components/SoreCard'
 import ActivityLogCard from '../components/ActivityLogCard'
 import { MaxButton } from '../components/QuickAdd'
 import SpentButton from '../components/SpentButton'
@@ -545,6 +546,7 @@ export default function Workout() {
           <LinkButton to="/plan" block className="mt-3">Back to my plan</LinkButton>
         </Card>
       )}
+      {stats && session && <SoreCard sore={session.sore} onChange={(sore) => updateSession(skey, (x) => ({ ...x, sore }))} />}
       {stats && session && !kept && !cday && <SaveWorkout all={keptOnes} onNew={saveNew} />}
       {stats && session && <><FixWorkout key={skey} session={session} /><LinkButton to={`/history?w=${encodeURIComponent(skey)}`} block variant="ghost">Wrong day, or delete this workout</LinkButton></>}
 

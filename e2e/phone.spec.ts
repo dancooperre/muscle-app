@@ -229,9 +229,40 @@ test('ends a workout early and makes one longer', async ({ page }) => {
   await fits(page)
   await end.getByRole('button', { name: /^Finish now/ }).click()
   await expect(gym.getByText('You stopped early today, and it still counts.')).toBeVisible()
+  await page.getByRole('button', { name: 'Keep going' }).click() // the badge for their first workout
+  await gym.getByRole('button', { name: 'Chest', exact: true }).click()
+  await expect(gym.getByRole('region', { name: 'Chest' })).toContainText('Doorway chest stretch')
+  expect((await saved(page)).sessions['2026-12-21'].sore).toEqual(['chest'])
   const s = await now()
   expect(s.finishedAt).toBeTruthy()
   expect(s.exercises.reduce((n, e) => n + e.sets.length, 0)).toBe(1)
+})
+
+const finished = { sessions: { '2026-12-21': { date: '2026-12-21', focus: 'Upper', deload: false, startedAt: 1, finishedAt: 60001, exercises: [{ exId: 'bench-press', range: [6, 10], target: { kg: 61.235, reps: 8 }, plan: [{ reps: 8, kg: 61.235 }], first: false, sets: [{ reps: 8, kg: 61.235, at: 1000 }] }] } } }
+test('after a workout: are you sore, and what helps', async ({ page }) => {
+  await open(page, '/workout', { ...finished, profile: { ...person, injuries: ['knee'] } })
+  await page.getByRole('button', { name: 'Keep going' }).click() // the badge for their first workout
+  const q = page.getByRole('group', { name: 'Are you sore?' })
+  await q.getByRole('button', { name: 'Not sore' }).click()
+  await expect(page.getByText('Soreness often starts a day later')).toBeVisible()
+  await q.getByRole('button', { name: 'Upper back' }).click()
+  await q.getByRole('button', { name: 'Front of thighs' }).click()
+  await expect(q.getByRole('button', { name: 'Not sore' })).toHaveAttribute('aria-pressed', 'false')
+  await expect(page.getByRole('region', { name: 'Upper back' })).toContainText('Foam roller, if you have one')
+  await expect(page.getByRole('region', { name: 'Front of thighs' })).not.toContainText('Foam roller') // their knee
+  await expect(page.getByText(/ask a doctor\.$/)).toBeVisible()
+  await fits(page)
+  await page.reload()
+  await expect(q.getByRole('button', { name: 'Upper back' })).toHaveAttribute('aria-pressed', 'true')
+  expect((await saved(page)).sessions['2026-12-21'].sore).toEqual(['upper-back', 'quads'])
+})
+
+test('under 18, sharp pain means telling an adult', async ({ page }) => {
+  await open(page, '/workout', { ...finished, profile: { ...person, age: 15 } })
+  await page.getByRole('button', { name: 'Keep going' }).click() // the badge for their first workout
+  await page.getByRole('group', { name: 'Are you sore?' }).getByRole('button', { name: 'Calves' }).click()
+  await expect(page.getByText(/tell a parent, your coach or another adult/)).toBeVisible()
+  await fits(page)
 })
 
 test('closing the app during a rest loses nothing', async ({ page }) => {
