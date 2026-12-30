@@ -25,5 +25,11 @@ export const SEASON_SOURCES = {
   codes: { name: 'Sprint training in football, soccer and rugby: a review of studies, 2021', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC8124057' },
   xcweek: { name: 'A high school cross-country week: NFHS', url: 'https://nfhs.org/stories/structuring-the-14-workout-week-in-high-school-cross-country' },
   runners: { name: 'Lifting for runners: Blagrove and others, 2018', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5889786' },
+  kicklimit: { name: 'How many balls a high school kicker should kick: Prep Redzone, 2021', url: 'https://prepredzone.com/2021/09/specialists-corner-week-two/' },
+  kickweek: { name: 'A high school kicker\u2019s week: The Kicking System', url: 'https://kickingsystem.com/2010/10/20/how-much-should-i-kick-high-school-level-field-goals-kickoffs/' },
+  kickdays: { name: 'Kicking days with rest between: The Kicking Coach', url: 'https://thekickingcoach.com/tips' },
+  kickhurt: { name: 'Injuries of NFL kickers and punters: Brophy and others, 2010', url: 'https://read.qxmd.com/read/20197495/injuries-to-kickers-in-american-football-the-national-football-league-experience' },
+  kickstretch: { name: 'Stretching before kicking: Amiri-Khorasani and others', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC3916919/' },
+  kickgrow: { name: 'Hip pain in growing athletes: Nationwide Children\u2019s Hospital', url: 'https://www.nationwidechildrens.org/conditions/sports-medicine-pelvic-apophysitis' },
 } as const
 export type SourceKey = keyof typeof SEASON_SOURCES

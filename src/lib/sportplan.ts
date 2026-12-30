@@ -29,8 +29,12 @@ export function sportWork(p: P): Pattern[] | undefined {
   const work = p.sport?.on ? positionOf(p.sport)?.pos.work : undefined
   return work && p.sport?.lead === 'speed' ? [...new Set([...FAST, ...work])] : work
 }
-/** Speed first gives the legs the extra sets. An area they picked themselves always wins. */
-export const sportFocus = (p: P): BodyFocus | undefined => (p.sport?.on && p.sport.lead === 'speed' && positionOf(p.sport) && (p.focus ?? 'both') === 'both' ? 'lower' : p.focus)
+/** Speed first gives the legs the extra sets, and so does kicking from 14, unless they put something else first. An area they picked themselves always wins. */
+export function sportFocus(p: P): BodyFocus | undefined {
+  const pos = p.sport?.on ? positionOf(p.sport)?.pos : undefined
+  const legs = !!pos && (p.sport?.lead === 'speed' || (!!pos.kicks && !p.sport?.lead && (p.age ?? 0) >= 14))
+  return legs && (p.focus ?? 'both') === 'both' ? 'lower' : p.focus
+}
 
 /** The sport in our list that goes by the name they typed. */
 export function knownAs(name: string | undefined): Sport | undefined {
