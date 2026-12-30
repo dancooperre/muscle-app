@@ -4,6 +4,7 @@
  */
 export interface Update { n: number; name: string; /** YYYY-MM-DD */ date: string; lines: string[] }
 export const UPDATES: Update[] = [
+  { n: 131, name: 'Pre-made Meals', date: '2026-12-30', lines: ['Not cooking today? Pick Pre-made in your meal plan, for food that comes ready.', 'Meals has a Pre-made button too. Easy now only means quick cooking.'] },
   { n: 130, name: 'Meals in Columns', date: '2026-12-30', lines: ['Meals are now in columns, from Breakfast to Desserts, each from A to Z.', 'New: 17 side dishes, and 20 meals for a microwave or no kitchen at all.'] },
   { n: 129, name: 'Toppings Count Too', date: '2026-12-30', lines: ['Log a taco, burger, salad or trail mix, and we ask what was on it or in it.', 'Tap it, search it or scan each one, and it is added to that food.', 'Made it yourself? Then only what you put in it counts.'] },
   { n: 128, name: 'Skip What You Like', date: '2026-12-30', lines: ['Sunday check-in: say which days you can cook, or skip the meals.', 'Groceries can be skipped too, once or always.', 'Shopping list: change amounts, undo, or buy last time again.'] },

@@ -53,7 +53,7 @@ function All({ p }: { p: Profile }) {
       <input type="search" aria-label="Search meals" placeholder="Search, for example chicken or Mexican" className={inputCls} value={f.q ?? ''} onChange={(e) => put({ q: e.target.value })} />
       <div className="space-y-3">
         {!shakes && <><div className={row} role="group" aria-label="How hard to make">{(Object.keys(EFFORT) as Effort[]).map((k) => <Chip key={k} on={f.effort === k} onClick={() => put({ effort: f.effort === k ? undefined : k })}>{EFFORT[k].label}</Chip>)}</div>
-        <p className="text-sm text-muted">{f.effort ? `${EFFORT[f.effort].label}: ${EFFORT[f.effort].hint}.` : 'Easy is 15 minutes or less, medium up to 35, and hard takes longer.'}</p></>}
+        <p className="text-sm text-muted">{f.effort ? `${EFFORT[f.effort].label}: ${EFFORT[f.effort].hint}.` : 'Pre-made comes ready, with no cooking. Easy takes up to 15 minutes, medium up to 35, and hard longer.'}</p></>}
         <div className={row} role="group" aria-label="What kind">{(Object.keys(GROUPS) as Group[]).map((k) => <Chip key={k} on={!shakes && group === k} onClick={() => { setShakes(false); setGroup(!shakes && group === k ? undefined : k); put({}) }}>{GROUPS[k]}</Chip>)}<Chip on={shakes} onClick={() => { setShakes(!shakes); setGroup(undefined); put({ size: undefined, effort: undefined }) }}>Shakes</Chip></div>
         <div className={row} role="group" aria-label="Show only"><Chip on={!!f.liked} onClick={() => put({ liked: !f.liked })}>Favorites</Chip>{!shakes && <Chip on={f.size === 'large'} onClick={() => put({ size: f.size ? undefined : 'large' })}>{SIZE.large}</Chip>}</div>
       </div>

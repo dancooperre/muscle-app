@@ -1641,6 +1641,7 @@ test('quick abs: change a workout, save it under a name, edit it later and run i
 
 test('Sunday: say when you can cook, or skip the meals', async ({ page }) => {
   await open(page, '/ahead?from=check', { profile: { ...person, allergies: [], eats: 'all' } })
+  await page.getByRole('group', { name: /^Time to cook on/ }).first().getByRole('button', { name: 'Pre-made' }).click()
   await page.getByRole('button', { name: 'Microwave', exact: false }).first().click()
   await expect(page.getByText(/165 F/)).toBeVisible()
   await fits(page)
@@ -1678,6 +1679,11 @@ test('the meals stand in columns from A to Z', async ({ page }) => {
   const all = page.getByRole('region', { name: 'Meals by column' })
   await expect(all.getByRole('heading', { level: 2 })).toHaveText([/^Breakfast/, /^Lunch/, /^Dinner/, /^Sides/, /^Snacks/, /^Desserts/])
   await fits(page)
+  await page.getByRole('group', { name: 'How hard to make' }).getByRole('button', { name: 'Pre-made' }).click()
+  await expect(all.getByText(/^Pre-made, /).first()).toBeVisible()
+  await expect(all.getByText(/^Easy, /)).toHaveCount(0)
+  await fits(page)
+  await page.getByRole('group', { name: 'How hard to make' }).getByRole('button', { name: 'Pre-made' }).click()
   await page.getByRole('group', { name: 'What kind' }).getByRole('button', { name: 'Sides' }).click()
   await expect(all).toHaveCount(0)
   await expect(page.getByRole('list', { name: 'Sides' }).getByRole('listitem').first()).toBeVisible()

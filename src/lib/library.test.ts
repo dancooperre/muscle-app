@@ -25,8 +25,8 @@ describe('the recipe library', () => {
     expect(picOf({ id: 'x001' })).toBeUndefined()
   })
   it('sorts by effort and by size, and together they cover every meal', () => {
-    for (const e of ['easy', 'medium', 'hard'] as const) for (const s of ['snack', 'regular', 'large'] as const) for (const m of pickMeals(meals, adult, none, { effort: e, size: s })) expect([effortOf(m), sizeOf(m)]).toEqual([e, s])
-    expect((['easy', 'medium', 'hard'] as const).reduce((n, effort) => n + pickMeals(meals, adult, none, { effort }).length, 0)).toBe(meals.length)
+    for (const e of ['premade', 'easy', 'medium', 'hard'] as const) for (const s of ['snack', 'regular', 'large'] as const) for (const m of pickMeals(meals, adult, none, { effort: e, size: s })) expect([effortOf(m), sizeOf(m)]).toEqual([e, s])
+    expect((['premade', 'easy', 'medium', 'hard'] as const).reduce((n, effort) => n + pickMeals(meals, adult, none, { effort }).length, 0)).toBe(meals.length)
     for (const size of ['snack', 'regular', 'large'] as const) expect(pickMeals(meals, adult, none, { size }).length).toBeGreaterThan(10)
   })
   it('keeps out what they can not have or typed as a food they avoid', () => {
