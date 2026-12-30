@@ -27,6 +27,7 @@ import PlateLine from './PlateLine'
 import Demo from './Demo'
 import { cardioClip } from '../data/demos'
 import FixWorkout from './FixWorkout'
+import SoreCard from './SoreCard'
 import TestPrompt from './TestPrompt'
 import { isMain } from '../data/mainlifts'
 import { testQuestion, type TryAnswer } from '../lib/strength'
@@ -254,6 +255,7 @@ export default function GymMode({ session, layout, units, prefs, loadable, allSe
             {newMax.map((e) => <p key={e.exId} className="mt-1 text-sm">{getExercise(e.exId).name}: <b>{fmtMax(e.max!.now, units)}</b>{e.test?.reps === 1 ? '' : ', estimated from your sets'}{e.max!.was ? ` (was ${fmtMax(e.max!.was, units)})` : ''}</p>)}
           </div>
         )}
+        <SoreCard sore={session.sore} onChange={(sore) => change((x) => ({ ...x, sore }))} />
         <div>
           <p className="mb-2 font-bold">Next time</p>
           <ul className="divide-y divide-line rounded-2xl border border-line bg-surface">

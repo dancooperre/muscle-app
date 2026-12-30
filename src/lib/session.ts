@@ -7,6 +7,7 @@ import type { Layout } from './blocks'
 import type { Clock } from './gym'
 import type { Crew } from './crew'
 import type { StartInfo } from './start'
+import type { Sore } from './sore'
 
 export interface SetLog { reps: number; kg: number; at: number; /** logged by the start loop, not confirmed yet */ auto?: boolean }
 export interface ExerciseLog {
@@ -95,6 +96,8 @@ export interface SessionLog {
   pick?: PickId
   /** made from one of their saved workouts (lib/myworkouts.ts). `at` is the version it was made from. */
   saved?: { id: string; at: number }
+  /** "Are you sore?" after the workout: the spots they tapped. An empty list is "Not sore". */
+  sore?: Sore
 }
 export const isStarted = (s: SessionLog | undefined): s is SessionLog => !!s && s.started !== false
 
