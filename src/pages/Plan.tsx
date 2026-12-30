@@ -6,6 +6,7 @@ import { TodayBanner } from '../components/DayBanner'
 import HolidayCard from '../components/HolidayCard'
 import RestAsk from '../components/RestAsk'
 import SeasonCard from '../components/SeasonCard'
+import WorkPicture from '../components/WorkPicture'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { shownParts, type PartId } from '../lib/look'
 import { Navigate } from 'react-router-dom'
@@ -136,6 +137,7 @@ export default function Plan() {
     today: (<>
       {which === 'this' && todayPlan && (
         <Card help="today" tone={restDay ? 'default' : 'hero'}>
+          {SIMPLE && !restDay && <WorkPicture p={p} day={todayPlan} />}
           <p className="text-xs font-semibold uppercase tracking-widest text-muted">Today</p>
           {restDay ? (
             <>
@@ -149,7 +151,7 @@ export default function Plan() {
               <h2 className="mt-1 text-2xl font-extrabold">{todayPlan.label ?? `${todayPlan.focus} workout`}{todayPlan.light ? ' (light)' : ''}</h2>
               <p className="mt-1 flex flex-wrap gap-1.5 text-sm text-muted">{todayPlan.custom ? <Badge tone="accent">{ownSummary(customDayFor(customPlan, todayPlan.custom))}</Badge> : Object.entries(todayPlan.sets).map(([r, n]) => <Badge key={r} tone="accent">{r} · {n} sets</Badge>)}{deload && <Badge>deload</Badge>}{todayPlan.busy && <Badge>+ sport</Badge>}</p>
               {cut && todayPlan.steps && <p className="mt-2 text-sm text-muted">Step goal: <b className="text-text">{todayPlan.steps.toLocaleString()} steps</b></p>}
-              <LinkButton to="/workout" variant="primary" size="lg" block icon="bolt" className="mt-4">Start workout</LinkButton>
+              <LinkButton to="/workout" variant="primary" size="lg" block icon="bolt" className="clear-both mt-4">Start workout</LinkButton>
             </>
           )}
         </Card>

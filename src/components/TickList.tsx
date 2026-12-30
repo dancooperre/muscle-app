@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
+import { buzz } from '../lib/audio'
 import { endedKey, proteinKey, tickWorkout, workoutState } from '../lib/byhand'
 import { shakeOf } from '../lib/defaultshake'
 import { unratedTargets } from '../lib/fix'
@@ -55,10 +56,12 @@ export default function TickList({ p, day }: { p: Profile; day: DayPlan }) {
 }
 
 function Row({ name, on, onTick, to, note }: { name: string; on: boolean; onTick: () => void; to: string; note?: ReactNode }) {
+  const [fresh, setFresh] = useState(false) // the check pops in for a tap, not each time the page opens
+  const tap = () => { setFresh(true); if (!on) buzz(20); onTick() }
   return (
     <li className="flex items-center">
-      <button type="button" role="checkbox" aria-checked={on} aria-label={`${name}, done`} onClick={onTick} className="-ml-2.5 flex size-12 shrink-0 items-center justify-center">
-        <span aria-hidden className={cx('flex size-7 items-center justify-center rounded-lg border-2', on ? 'border-accent bg-accent text-accent-ink' : 'border-muted')}>{on && <Icon name="check" size={18} />}</span>
+      <button type="button" role="checkbox" aria-checked={on} aria-label={`${name}, done`} onClick={tap} className="-ml-2.5 flex size-12 shrink-0 items-center justify-center">
+        <span aria-hidden className={cx('flex size-7 items-center justify-center rounded-lg border-2', on ? 'border-accent bg-accent text-accent-ink' : 'border-muted')}>{on && <Icon name="check" size={18} className={fresh ? 'tick' : undefined} />}</span>
       </button>
       <Link to={to} className="flex min-h-12 min-w-0 flex-1 items-center gap-3 py-2 pl-1"><span className="min-w-0 flex-1 font-semibold">{name}</span>{note && <span className="text-sm text-muted">{note}</span>}<Icon name="chevron" size={18} className="shrink-0 text-muted" /></Link>
     </li>

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
-import { Fold, PartBar, Tiles } from '../components/Simple'
+import { Fold, PartBar, Tiles, Empty} from '../components/Simple'
 import { PROGRESS_PARTS, SIMPLE, partIn } from '../lib/simple'
 import { MaxButton, WeighButton } from '../components/QuickAdd'
 import type { TypedMax } from '../lib/typedmax'
@@ -219,6 +219,7 @@ function Strength({ sessions, logs, typed, units }: { typed: TypedMax[]; session
   const records = useMemo(() => personalRecords(history), [history])
   const [pick, setPick] = useState<string>()
   const [all, setAll] = useState(false)
+  if (SIMPLE && !records.length) return <Empty icon="workout" text="Your records show up here after your first workout."><LinkButton to="/workout" variant="primary">Go to my workout</LinkButton></Empty>
   if (!records.length) return <Card><h2 className="font-bold">Your lifts</h2><p className="mt-1 text-sm text-muted">Your records and strength charts show up here after your first workout.</p><div className="mt-3 flex flex-wrap gap-2"><LinkButton to="/workout" size="sm">Go to my workout</LinkButton><MaxButton /></div></Card>
   const loaded = records.find((r) => getExercise(r.exId).big && r.best.max > 0 && history[r.exId].length > 1)
   const id = pick && history[pick] ? pick : loaded?.exId ?? records[0].exId

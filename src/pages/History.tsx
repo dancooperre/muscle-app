@@ -1,4 +1,5 @@
-import { hasBack } from '../lib/simple'
+import { Empty } from '../components/Simple'
+import { hasBack, SIMPLE } from '../lib/simple'
 import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import ActivityLogCard from '../components/ActivityLogCard'
@@ -50,7 +51,8 @@ export default function History() {
           ))}</ul></Card>
         </section>
       ))}
-      {!all.length && <Card><p className="text-sm">Nothing here yet. Your workouts show up when you finish one, or log one you did.</p></Card>}
+      {!all.length && SIMPLE && <Empty icon="list" text="Your workouts show up here when you finish or log one."><LinkButton to="/workout">Go to my workout</LinkButton></Empty>}
+      {!all.length && !SIMPLE && <Card><p className="text-sm">Nothing here yet. Your workouts show up when you finish one, or log one you did.</p></Card>}
     </Screen>
   )
 }

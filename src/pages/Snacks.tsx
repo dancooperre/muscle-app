@@ -1,4 +1,5 @@
-import { hasBack } from '../lib/simple'
+import { Fold } from '../components/Simple'
+import { hasBack, SIMPLE } from '../lib/simple'
 import { useMemo, useState } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { FoodAllergy } from '../components/Allergy'
@@ -106,7 +107,10 @@ function All({ p }: { p: Profile }) {
 
       {!lib && <p role="status" className="text-sm font-semibold">Loading recipes.</p>}
       {recipes.length > 0 && (
-        <section aria-label="Make one">
+        SIMPLE && !find ? <Fold title="Make one" note={`${recipes.length} recipes`} icon="eat" keep={`snacks-${kind}`}>
+          <DishGrid label="Recipes">{recipes.slice(0, n).map((m) => <DishCard key={m.id} d={m} hide={hide} onOpen={() => look(m.id)} onHide={() => toast(`${m.name} is off this list.`)} />)}</DishGrid>
+          {recipes.length > n && <Button block variant="secondary" className="mt-3" onClick={() => setN(n + PAGE)}>Show more</Button>}
+        </Fold> : <section aria-label="Make one">
           <SectionTitle>{find ? 'Recipes' : `Make one: ${recipes.length} recipes`}</SectionTitle>
           <DishGrid label="Recipes">{recipes.slice(0, n).map((m) => <DishCard key={m.id} d={m} hide={hide} onOpen={() => look(m.id)} onHide={() => toast(`${m.name} is off this list.`)} />)}</DishGrid>
           {recipes.length > n && <Button block variant="secondary" className="mt-3" onClick={() => setN(n + PAGE)}>Show more</Button>}

@@ -1,3 +1,5 @@
+import { Empty } from '../components/Simple'
+import { SIMPLE } from '../lib/simple'
 import { useState } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import PlanBuilder from '../components/PlanBuilder'
@@ -24,7 +26,8 @@ function List() {
   const make = () => { const d = emptyDay(''); setMyWorkouts((l) => [...l.filter((w) => w.at > 0 || (w.edit && exerciseCount(w.edit) > 0)), { ...d, at: 0, edit: d }]); open(d.id) }
   return (
     <Screen kicker="Saved on this phone" title="My workouts" subtitle="To do one, open Workout and tap its name.">
-      {!list.length && <Card><p className="font-semibold">Nothing saved yet</p><p className="mt-1 text-sm text-muted">Make a workout here, or on the Workout tab, and give it a name. After that it is one tap.</p></Card>}
+      {!list.length && SIMPLE && <Empty icon="star" text="Save a workout once, then start it with one tap." />}
+      {!list.length && !SIMPLE && <Card><p className="font-semibold">Nothing saved yet</p><p className="mt-1 text-sm text-muted">Make a workout here, or on the Workout tab, and give it a name. After that it is one tap.</p></Card>}
       {list.map((w) => {
         const d = w.at ? w : w.edit!, name = d.name || 'No name yet', n = summary(d)
         return (

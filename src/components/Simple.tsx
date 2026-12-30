@@ -68,6 +68,10 @@ export function PartBar({ parts, now, onPick }: { parts: readonly Part[]; now: s
     ))}</div>
   )
 }
+/** A page with nothing on it yet: a small picture, one line and one button. */
+export function Empty({ icon, text, children }: { icon: IconName; text: string; children?: ReactNode }) {
+  return <Card className="flex flex-col items-center gap-3 py-6! text-center"><span aria-hidden className="flex size-16 items-center justify-center rounded-full bg-surface2 text-accent"><Icon name={icon} size={30} /></span><p className="max-w-64 font-semibold">{text}</p>{children}</Card>
+}
 /** The buttons of a page that is only a way in: tap one, and that part opens on its own. */
 export function Tiles({ parts, onPick }: { parts: readonly Part[]; onPick: (id: string) => void }) {
   return (

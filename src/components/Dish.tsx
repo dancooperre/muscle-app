@@ -27,7 +27,7 @@ type AnyDish = Meal | LibShake
 /** What a card needs. `say` is the line under the name of a shake. */
 type CardDish = Meal | (Pick<LibShake, 'id' | 'name' | 'kcal' | 'protein' | 'pic'> & { say?: string })
 const isMeal = (d: object): d is Meal => 'mins' in d
-function Picture({ d, className }: { d: CardDish; className?: string }) {
+export function Picture({ d, className }: { d: CardDish; className?: string }) {
   // until there is a picture, a small band with an icon keeps the place
   const src = picOf(d), [bad, setBad] = useState(false)
   return src && !bad
