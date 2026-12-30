@@ -39,7 +39,7 @@ function Log({ p }: { p: Profile }) {
   const eat = useEat(p, date), { minor, hide, meals } = eat, times = { ...DEFAULT_REMIND, ...planner.times }
   const [time, setTime] = useState(() => hhmm(nowMins(new Date())))
   const [text, setText] = useState(''), [lines, setLines] = useState<MealLine[]>([])
-  const [slot, setSlot] = useState<string | undefined>(extra ? '' : undefined) // '' means extra food, undefined that we picked it from the time
+  const [slot, setSlot] = useState<string | undefined>(extra ? '' : params.get('slot') ?? undefined) // '' means extra food, undefined that we picked it from the time
   const [scan, setScan] = useState(false), [no, setNo] = useState<string>(), [much, setMuch] = useState<number>() // the line that asks how much
   const [pick, setPick] = useState<number>(), [keep, setKeep] = useState(false), [name, setName] = useState('')
 

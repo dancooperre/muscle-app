@@ -45,6 +45,7 @@ import DayLine from '../components/DayLine'
 import GameCard from '../components/GameCard'
 import VestCard from '../components/VestCard'
 import CatchUp from '../components/CatchUp'
+import TickList from '../components/TickList'
 import TodayList from '../components/TodayList'
 import WorkoutTime from '../components/WorkoutTime'
 import { Badge, Button, Card, LinkButton, Screen, SectionTitle, Segmented, Stat, Why, WhyPanel, cx } from '../components/ui'
@@ -318,12 +319,12 @@ export default function Plan() {
         {parts.today}
         <HolidayCard p={p} date={todayKey} />
         <TodayBanner date={todayKey} />
-        <Inbox>{[
-          checkin, joined, now && <CatchUp p={p} today={todayKey} />, now && <GameCard p={p} today={todayKey} />, gear, <AllergyAsk p={p} />, <EatsAsk p={p} />,
-          <MaxDue p={p} />, <BirthdayCard />, <WelcomeBack />, <TimeBanner compact />, <HomeAsk />,
-        ]}</Inbox>
+        <Inbox>
+          {checkin}{joined}{now && <CatchUp p={p} today={todayKey} />}{now && <GameCard p={p} today={todayKey} />}{gear}<AllergyAsk p={p} /><EatsAsk p={p} />
+          <MaxDue p={p} /><BirthdayCard /><WelcomeBack /><TimeBanner compact /><HomeAsk />
+        </Inbox>
         <ReminderBanner p={p} />
-        {now && <TodayList p={p} day={todayPlan} />}
+        {now && <TickList p={p} day={todayPlan} />}
         {now && !store.sessions[todayPlan.date]?.finishedAt && <Fold title="How are you today?" note="Sleep, sore or spent" icon="moon"><DayCheckCard workout={!restDay && !todayPlan.doneBy} /><div data-help="spent"><SpentButton /></div></Fold>}
         {now && <TonightCard p={p} />}
         {parts.week}

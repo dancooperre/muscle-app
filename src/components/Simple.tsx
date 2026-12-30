@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
-import { shownAsk } from '../lib/simple'
+import { shownAsk, type Part } from '../lib/simple'
 import type { Profile } from '../lib/types'
 import { isMinor } from '../lib/shakes'
 import { useStore } from '../store'
@@ -16,8 +16,10 @@ import { Button, Card, cx } from './ui'
 // The pieces of the simple layout (lib/simple.ts): one line that opens, questions one at a time, and one + for everything they log.
 
 /** One quiet line. What is behind it shows after a tap. */
-export function Fold({ title, note, icon, children }: { title: string; note?: string; icon?: IconName; children: ReactNode }) {
-  const [open, setOpen] = useState(false)
+const opened = new Set<string>()
+export function Fold({ title, note, icon, keep, children }: { title: string; note?: string; icon?: IconName; /** a name, to be open again after they come back */ keep?: string; children: ReactNode }) {
+  const [open, setNow] = useState(!!keep && opened.has(keep))
+  const setOpen = (on: boolean) => { if (keep) { if (on) opened.add(keep); else opened.delete(keep) } setNow(on) }
   return (
     <div>
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-14 w-full items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-2 text-left">
@@ -53,6 +55,27 @@ export function Inbox({ children }: { children: ReactNode[] }) {
       <div ref={box} className={cx(open && full.length > 0 && 'mt-3')}>{children.map((c, i) => <div key={i} className={cx('space-y-4', !(open && i === now) && 'hidden')}>{c}</div>)}</div>
       {open && full.length > 1 && <Button variant="ghost" size="sm" block className="mt-1" onClick={() => setAt((at % full.length) + 1)}>Later, show me the next one</Button>}
     </section>
+  )
+}
+
+/** The parts of a tab, as buttons at the top. */
+export function PartBar({ parts, now, onPick }: { parts: readonly Part[]; now: string; onPick: (id: string) => void }) {
+  return (
+    <div role="group" aria-label="Parts of this page" className="grid grid-cols-4 gap-2">{parts.map((x) => (
+      <button key={x.id} type="button" aria-pressed={x.id === now} onClick={() => onPick(x.id)} className={cx('flex min-h-16 min-w-0 flex-col items-center justify-center gap-1 rounded-2xl border px-1 py-2 text-sm font-semibold active:scale-[.97]', x.id === now ? 'border-accent bg-accent/15 text-accent' : 'border-line bg-surface')}>
+        <Icon name={x.icon} size={20} /><span className="max-w-full break-words">{x.label}</span>
+      </button>
+    ))}</div>
+  )
+}
+/** The buttons of a page that is only a way in: tap one, and that part opens on its own. */
+export function Tiles({ parts, onPick }: { parts: readonly Part[]; onPick: (id: string) => void }) {
+  return (
+    <div className="grid grid-cols-2 gap-2">{parts.map((x) => (
+      <button key={x.id} type="button" onClick={() => onPick(x.id)} className="flex min-h-18 min-w-0 items-center gap-2.5 rounded-2xl border border-line bg-surface px-2.5 py-2 text-left active:scale-[.97]">
+        <Icon name={x.icon} size={22} className="shrink-0 text-accent" /><span className="min-w-0"><span className="block text-[.95rem] font-bold">{x.label}</span>{x.note && <span className="block text-xs text-muted">{x.note}</span>}</span>
+      </button>
+    ))}</div>
   )
 }
 

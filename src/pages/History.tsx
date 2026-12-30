@@ -1,3 +1,4 @@
+import { hasBack } from '../lib/simple'
 import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import ActivityLogCard from '../components/ActivityLogCard'
@@ -28,7 +29,7 @@ export default function History() {
   const [params, setParams] = useSearchParams(), nav = useNavigate()
   const [adding, setAdding] = useState(params.get('add') === '1')
   const all = entries({ sessions, logs }), key = params.get('w'), one = key ? all.find((e) => e.key === key) : undefined
-  const back = () => (window.history.state?.idx > 0 ? nav(-1) : nav('/history', { replace: true }))
+  const back = () => (hasBack() ? nav(-1) : nav('/history', { replace: true }))
   if (one) return <Change key={one.key} e={one} onMoved={(k) => setParams({ w: k }, { replace: true })} onClose={back} />
   const today = ymd(new Date()), week = weekKey(new Date()), last = ymd(addDays(parseYmd(week), -7))
   const weeks = [...new Set(all.map((e) => weekKey(parseYmd(e.date))))]

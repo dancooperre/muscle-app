@@ -1,3 +1,4 @@
+import { hasBack } from '../lib/simple'
 import { toast } from '../lib/toast'
 import { useMemo, useState } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
@@ -46,7 +47,7 @@ function All({ p }: { p: Profile }) {
   // Back from the shake builder ends up at the shakes again
   const openShake = (x: ShakeItem) => { if (!x.recipe) nav('/meals?size=shake', { replace: true }); nav(x.recipe ? x.to : `${x.to}&back=1`) }
   const put = (x: Filter) => { setF((y) => ({ ...y, ...x })); setN(PAGE); setMore({}) }
-  const close = () => (window.history.state?.idx > 0 ? nav(-1) : nav('/meals', { replace: true }))
+  const close = () => (hasBack() ? nav(-1) : nav('/meals', { replace: true }))
   const row = 'flex flex-wrap gap-2'
   return (
     <Screen title="Meals" subtitle="Tap one for the whole recipe" action={<LinkButton to="/eat" size="sm" icon="back">Eat</LinkButton>}>

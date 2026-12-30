@@ -1,11 +1,14 @@
-import { useState, type ReactNode } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { createContext, useContext, useState, type ReactNode } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Tiles } from '../components/Simple'
+import { searchHelp } from '../data/help'
+import { hasBack, MORE_PARTS, SIMPLE, findParts, partIn, whereIs } from '../lib/simple'
 import { isComplete, useStore } from '../store'
-import { Button, btn, Card, Chip, LinkButton, Row, Screen, SectionTitle, Segmented } from '../components/ui'
+import { Button, btn, Card, Chip, LinkButton, Row, Screen, SectionTitle, Segmented, inputCls } from '../components/ui'
 import { fmtHeight, fmtWeight } from '../lib/units'
 import { buildIcs, downloadIcs, testEvent } from '../lib/ics'
 import { isOk } from '../lib/connect'
-import { cleanName } from '../lib/name'
+import { cleanName, greet } from '../lib/name'
 import { LEVEL_INFO } from '../lib/plan'
 import { openGoals } from '../lib/goals'
 import { GOAL_LABEL } from '../lib/nutrition'
@@ -31,7 +34,12 @@ import AutoCalendar, { CalendarSetting, GoogleConnect } from '../components/Auto
 const LEVELS: Level[] = ['new', 'beginner', 'intermediate', 'advanced']
 
 /** Every part of this page goes through here, so a test can check that each one is explained in Help. */
-const Section = ({ id, children }: { id: SettingId; children: ReactNode }) => <div data-help={`set-${id}`}><SectionTitle>{SETTINGS[id]}</SectionTitle>{children}</div>
+function Section({ id, children }: { id: SettingId; children: ReactNode }) {
+  const only = useContext(Only)
+  return only && !only.includes(id) ? null : <div data-help={`set-${id}`}><SectionTitle>{SETTINGS[id]}</SectionTitle>{children}</div>
+}
+/** The simple layout shows the sections of one button at a time. */
+const Only = createContext<readonly SettingId[] | undefined>(undefined)
 
 export default function More() {
   const nav = useNavigate()
@@ -39,6 +47,9 @@ export default function More() {
   const testing = testWeekOn({ strength, date: ymd(new Date()) })
   const equipStep = steps.find((x) => x.id === 'equipment')!
   const [confirm, setConfirm] = useState<0 | 1 | 2>(0)
+  const [params, setParams] = useSearchParams(), part = SIMPLE ? partIn(MORE_PARTS, params.get('part')) : undefined, now = MORE_PARTS.find((x) => x.id === part), home = SIMPLE && !now
+  const [q, setQ] = useState(''), found = q.trim() ? searchHelp(q, (p.age ?? 18) >= 18).slice(0, 8) : []
+  const open = (id: string) => { if (id === 'help') return nav('/help'); if (id === 'food') return nav('/eat?part=you'); setParams({ part: id }); window.scrollTo(0, 0) }
   const [theme, setTheme] = useState<ThemeChoice>(loadChoice)
 
   const CAL: Record<string, string> = { google: 'Google Calendar', apple: 'Apple Calendar', outlook: 'Outlook Calendar', none: 'None', other: 'Other calendar' }
@@ -53,8 +64,21 @@ export default function More() {
     : 'Quiz not finished yet.'
 
   return (
-    <Screen title="Settings" kicker="More">
-      <Card tone="hero">
+    <Only.Provider value={SIMPLE ? now?.sections ?? [] : undefined}>
+    <Screen title={now?.label ?? (SIMPLE ? 'More' : 'Settings')} kicker={SIMPLE ? greet(p.name) : 'More'} action={now && <Button size="sm" variant="secondary" icon="back" onClick={() => (hasBack() ? nav(-1) : setParams({}, { replace: true }))}>More</Button>}>
+      {home && <>
+        <input type="search" aria-label="Search everything in the app" placeholder="Search, for example units or backup" className={inputCls} value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" />
+        {q.trim() ? <>
+          <Tiles parts={findParts(q)} onPick={open} />
+          {(found.length > 0 || !findParts(q).length) && <Card className="py-2!"><ul aria-label="Found" className="divide-y divide-line">{found.map((t) => <li key={t.id}><button type="button" className="block min-h-14 w-full py-2 text-left" onClick={() => nav(whereIs(t.path, t.target))}><span className="block font-semibold">{t.title}</span><span className="block text-sm text-muted">{t.text}</span></button></li>)}</ul>{!found.length && <p className="py-2 text-sm">Nothing found. Try another word.</p>}</Card>}
+        </> : <Tiles parts={MORE_PARTS} onPick={open} />}
+      </>}
+      {part === 'tests' && <Card>
+        <Row title="Maxes" value="The most you can lift once" onClick={() => nav('/maxes')} />
+        <Row title="Sport tests" value="Like a 40-yard dash" onClick={() => nav('/results')} />
+        <Row title="Form check" value="Film a few reps and get one tip" onClick={() => nav('/form')} />
+      </Card>}
+      {(!SIMPLE || part === 'you') && <Card tone="hero">
         <div className="flex items-center gap-3">
           <span className="flex size-12 items-center justify-center rounded-2xl bg-accent text-lg font-extrabold text-accent-ink" aria-hidden>{(cleanName(p.name) || '?')[0].toUpperCase()}</span>
           <div className="min-w-0 flex-1">
@@ -65,10 +89,10 @@ export default function More() {
           </div>
         </div>
         <p className="mt-1 text-xs text-muted">Used for greetings and reminders. Stored only on this phone.</p>
-      </Card>
+      </Card>}
 
-      <LinkButton to="/help" block icon="info">Help and walkthrough</LinkButton>
-      <LinkButton to="/look" block icon="edit">Change the colors of the app</LinkButton>
+      {!SIMPLE && <LinkButton to="/help" block icon="info">Help and walkthrough</LinkButton>}
+      {!SIMPLE && <LinkButton to="/look" block icon="edit">Change the colors of the app</LinkButton>}
 
       <Section id="plan">
         <Card><Row title="Make me a plan, build my own, or import one" value={customPlan ? 'Using your own plan' : 'Using the plan we make'} onClick={() => nav('/mine')} />
@@ -181,12 +205,14 @@ export default function More() {
         <ReminderSettings />
       </Section>
 
+      {(!SIMPLE || part === 'about') && <>
       <Testing />
 
       <LinkButton to="/code" block>Enter a coupon code</LinkButton>
       <LinkButton to="/safety" block>Health, safety and terms</LinkButton>
       <LinkButton to="/credits" block>Sources and credits</LinkButton>
       <a className={btn('secondary', 'md', true)} href="privacy.html">Privacy policy</a>
+      </>}
 
       <Section id="erase">
         <Card>
@@ -208,5 +234,6 @@ export default function More() {
         </Card>
       </Section>
     </Screen>
+    </Only.Provider>
   )
 }

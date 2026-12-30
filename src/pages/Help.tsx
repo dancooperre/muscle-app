@@ -1,9 +1,14 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button, Card, LinkButton, Screen, SectionTitle, inputCls } from '../components/ui'
 import Icon from '../components/Icon'
+import { Fold } from '../components/Simple'
+import { SIMPLE } from '../lib/simple'
 import { FAQ, SUMMARY, searchHelp, type Stop } from '../data/help'
 import { isComplete, useStore } from '../store'
+
+/** In the simple layout every group is one line until they open it or search. */
+const Group = ({ title, fold, children }: { title: string; fold: boolean; children: ReactNode }) => (fold ? <Fold title={title} keep={`help-${title}`}>{children}</Fold> : <div><SectionTitle>{title}</SectionTitle>{children}</div>)
 
 export default function Help() {
   const nav = useNavigate()
@@ -24,22 +29,20 @@ export default function Help() {
       <label className="block"><span className="sr-only">Search help</span><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search help" className={inputCls} /></label>
       <p role="status" className="sr-only">{q ? `${found.length + asked.length} answers` : ''}</p>
       {asked.length > 0 && (
-        <div>
-          <SectionTitle>Common questions</SectionTitle>
+        <Group title="Common questions" fold={SIMPLE && !q.trim()}>
           <Card className="py-2!"><ul className="divide-y divide-line">{asked.map((f) => (
             <li key={f.q}><details className="group"><summary className="flex min-h-12 cursor-pointer items-center gap-2 py-2 font-semibold"><span className="flex-1">{f.q}</span><Icon name="down" size={18} className="shrink-0 text-muted transition group-open:rotate-180" /></summary>
               <p className="pb-2 text-sm text-muted">{f.a}</p>{f.path && ready && <Button size="sm" variant="secondary" className="mb-3" onClick={() => show({ path: f.path!, target: f.target, title: f.q, text: f.a })}>Show me</Button>}</details></li>
           ))}</ul></Card>
-        </div>
+        </Group>
       )}
       {groups.map((g) => (
-        <div key={g}>
-          <SectionTitle>{g}</SectionTitle>
+        <Group key={g} title={g} fold={SIMPLE && !q.trim()}>
           <Card className="py-2!"><ul className="divide-y divide-line">{found.filter((t) => t.group === g).map((t) => (
             <li key={t.id} className="flex items-center gap-3 py-3"><div className="min-w-0 flex-1"><p className="font-semibold">{t.title}</p><p className="mt-0.5 text-sm text-muted">{t.text}</p></div>
               {ready && <Button size="sm" variant="secondary" className="shrink-0 px-3!" aria-label={`Show me: ${t.title}`} onClick={() => show(t)}>Show me</Button>}</li>
           ))}</ul></Card>
-        </div>
+        </Group>
       ))}
       {!found.length && !asked.length && <Card><p className="text-sm">Nothing found. Try another word, for example "weight" or "calendar".</p></Card>}
     </Screen>

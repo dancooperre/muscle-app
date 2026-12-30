@@ -51,7 +51,7 @@ export default defineConfig({
     } },
     // never kept offline, so the app can ask the site which version is the newest
     { name: 'version-file', generateBundle() { this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify(version) }) } },
-    VitePWA({
+    process.env.VITE_SIMPLE ? undefined : VitePWA({
       registerType: 'autoUpdate',
       injectRegister: false,
       includeAssets: ['icon.svg', 'apple-touch-icon-v2.png', 'favicon-v2-32.png', 'logo-v2.jpg'],

@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react'
-import { Navigate } from 'react-router-dom'
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
+import { Fold, PartBar, Tiles } from '../components/Simple'
+import { PROGRESS_PARTS, SIMPLE, partIn } from '../lib/simple'
 import { MaxButton, WeighButton } from '../components/QuickAdd'
 import type { TypedMax } from '../lib/typedmax'
 import BodyInput from '../components/BodyInput'
@@ -56,17 +58,15 @@ function Mine({ p }: { p: Profile }) {
   const path = s.path?.goal === p.goal && paceOf(p) !== undefined ? s.path : firstPath({ p, weights, today, since: planSince({ programStart: s.programStart, tuning }) })
   const line = path && check.status !== 'maint' ? pathPoints(path, p, from, today, range === '7' ? 1 : range === '30' ? 6 : 12) : undefined
 
-  return (
-    <Screen title="Progress" kicker={greet(p.name)}>
-      {due && (
+  const [params, setParams] = useSearchParams(), nav = useNavigate()
+  const backupAsk = due && (
         <Card>
           <h2 className="font-bold">Time for a backup</h2>
           <p className="mt-1 text-sm text-muted">{s.backupAt ? `Your last one was ${shortDate(s.backupAt)}.` : 'You have not saved one yet.'} Everything is only on this phone.</p>
           <Button size="sm" icon="download" className="mt-3" onClick={() => { saveBackupFile(); setNote('Backup saved. Keep the file somewhere safe.') }}>Save a backup file</Button>
         </Card>
-      )}
-      {note && <p role="status" className="text-sm font-semibold text-accent">{note}</p>}
-
+      )
+  const weighCard = <>
       <Card tone="hero" help="progress">
         <label htmlFor="weight-today" className="block text-lg font-bold">Your weight today</label>
         <p className="mb-3 mt-1 text-sm text-muted">{lastDay && lastDay !== today ? `Last time: ${fmtWeight(weights[lastDay], units)} on ${shortDate(lastDay)}.` : 'Best in the morning, before you eat.'}</p>
@@ -75,24 +75,23 @@ function Mine({ p }: { p: Profile }) {
         {check.offer && <p className="mt-2 text-sm">We have a suggestion for you: {check.offer.title.toLowerCase()}.</p>}
         <div className="mt-3 flex flex-wrap gap-2"><LinkButton to="/checkin" size="sm" variant={check.offer ? 'primary' : 'secondary'}>Open the weekly check</LinkButton><WeighButton label="Add another day" /></div>
       </Card>
-
-      {prefs.streaks !== false && (
+  </>
+  const badgeCard = prefs.streaks !== false && (
         <Card>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 className="font-bold">Your next badge</h2><LinkButton to="/badges" size="sm" icon="trophy">All badges</LinkButton></div>
           <div className="space-y-5"><TrackBar track={badges.workouts} title={`${badges.total.toLocaleString()} ${badges.total === 1 ? 'workout' : 'workouts'} done`} />{badges.time && <TrackBar track={badges.time} title="Time with the app" />}</div>
           <LinkButton to="/history" size="sm" icon="list" className="mt-4">My workouts</LinkButton>
           {badges.list.length > 0 && <ul aria-label="Newest badges" className="mt-4 flex flex-wrap items-center gap-2">{[...badges.list].reverse().slice(0, 5).map((x) => <li key={x.id}><Medal badge={x} /><span className="sr-only">{x.name}</span></li>)}</ul>}
         </Card>
-      )}
-
-      {p.goal === 'same' && (
+      )
+  const working = p.goal === 'same' && (
         <Card>
           <h2 className="font-bold">Is it working?</h2>
           <p className="mt-1 text-sm">{sameWeightNews(check)}</p>
           <Why>On this plan your weight stays about the same, so the scale cannot show new muscle. A steady or smaller waist while your lifts go up can.</Why>
         </Card>
-      )}
-
+      )
+  const trend = <>
       <Card>
         <h2 className="mb-3 font-bold">Weight trend</h2>
         <Segmented label="Time shown" value={range} onChange={setRange} options={[{ v: '7', label: '1 week' }, { v: '30', label: '30 days' }, { v: '90', label: '90 days' }, { v: 'all', label: 'All' }]} />
@@ -100,23 +99,16 @@ function Mine({ p }: { p: Profile }) {
         {path && line && <PathLine p={p} path={path} weights={weights} today={today} units={units} offer={!!check.offer} good={check.status === 'ok'} />}
         <Why>The line is the average of your last 7 days. Single days go up and down with water, salt and food, so the line is what counts.{check.status === 'maint' || check.status === 'young' ? '' : line ? ' The dashed path climbs at the safe pace of your plan. When you are ahead, it moves up with you.' : ' The shaded area is where your plan aims, starting from the first day shown.'}</Why>
       </Card>
-
-      {tuning.changes.length > 0 && (
+  </>
+  const changes = tuning.changes.length > 0 && (
         <Card>
           <h2 className="font-bold">Changes to your plan</h2>
           <ul className="mt-2 divide-y divide-line text-sm">{[...tuning.changes].reverse().slice(0, 5).map((c, k) => <li key={`${c.date}${k}`} className="flex justify-between gap-3 py-2"><span className="min-w-0">{c.title}</span><span className="shrink-0 text-muted">{shortDate(c.date)}</span></li>)}</ul>
           {last && <Button size="sm" variant="secondary" icon="undo" className="mt-2" onClick={undo}>Bring my old plan back</Button>}
           <p className="mt-2 text-xs text-muted">This undoes the newest change.</p>
         </Card>
-      )}
-
-      <LevelOffer p={p} />
-
-      {prefs.dayCheck !== false && <SleepCard p={p} />}
-
-      <Strength sessions={sessions} logs={logs} typed={s.typedMax} units={units} />
-
-      {(p.age >= 18 || waistDays.length > 0) && (
+      )
+  const waist = (p.age >= 18 || waistDays.length > 0) && (
         <Card>
           <label htmlFor="waist-today" className="block font-bold">Waist, once a month</label>
           <p className="mb-3 mt-1 text-sm text-muted">{waistDays.length ? `Last time: ${showHeight(waists[waistDays[waistDays.length - 1]], units)} ${heightUnit(units)} on ${shortDate(waistDays[waistDays.length - 1])}.` : 'Measure around your belly button, relaxed. It helps tell muscle from fat.'}</p>
@@ -124,8 +116,42 @@ function Mine({ p }: { p: Profile }) {
           <BodyInput key={units} id="waist-today" name="Waist" kind="waist" units={units} value={waists[today]} hint={waistDays.length ? waists[waistDays[waistDays.length - 1]] : undefined} onSave={(v) => s.setWaist(today, v)} />
           {waistDays.length >= 2 && <TrendChart points={waistDays.map((d) => ({ t: parseYmd(d).getTime(), date: d, line: cm(waists[d]) }))} unit={heightUnit(units)} lineName="Waist" height={160} label="Waist over time" />}
         </Card>
-      )}
+      )
 
+  if (SIMPLE) {
+    const now = partIn(PROGRESS_PARTS, params.get('part')) ?? 'weight'
+    return (
+      <Screen title="Progress" kicker={greet(p.name)}>
+        <PartBar parts={PROGRESS_PARTS} now={now} onPick={(id) => { setParams(id === 'weight' ? {} : { part: id }, { replace: true }); window.scrollTo(0, 0) }} />
+        {note && <p role="status" className="text-sm font-semibold text-accent">{note}</p>}
+        {now === 'weight' && <>{weighCard}{trend}{working}{tuning.changes.length > 0 && <Fold title="Changes to your plan" icon="undo">{changes}</Fold>}{due && <Fold title="Time for a backup" note="Everything is only on this phone" icon="download">{backupAsk}</Fold>}</>}
+        {now === 'strength' && <>
+          <Tiles parts={[{ id: '/maxes', label: 'Maxes', note: 'Your heaviest single', icon: 'trophy' }, { id: '/results', label: 'Sport tests', note: 'Like a 40-yard dash', icon: 'clock' }, { id: '/history', label: 'My workouts', note: 'See or change them', icon: 'list' }, { id: '/form', label: 'Form check', note: 'Film a few reps', icon: 'play' }]} onPick={(to) => { void nav(to) }} />
+          <LevelOffer p={p} />
+          <Strength sessions={sessions} logs={logs} typed={s.typedMax} units={units} />
+        </>}
+        {now === 'badges' && (badgeCard || <Card><p className="text-sm">Badges are switched off. You can turn them on under More, Check-ins.</p></Card>)}
+        {now === 'body' && <><LinkButton to="/body" block icon="user">{p.age >= 18 ? 'Measurements and photos' : 'Measurements'}</LinkButton>{prefs.dayCheck !== false && <SleepCard p={p} />}{waist}</>}
+      </Screen>
+    )
+  }
+  return (
+    <Screen title="Progress" kicker={greet(p.name)}>
+      {backupAsk}
+      {note && <p role="status" className="text-sm font-semibold text-accent">{note}</p>}
+
+      {weighCard}
+      {badgeCard}
+      {working}
+      {trend}
+      {changes}
+      <LevelOffer p={p} />
+
+      {prefs.dayCheck !== false && <SleepCard p={p} />}
+
+      <Strength sessions={sessions} logs={logs} typed={s.typedMax} units={units} />
+
+      {waist}
       <LinkButton to="/results" block>Sport tests, like a 40-yard dash</LinkButton>
       <LinkButton to="/body" block>{p.age >= 18 ? 'Measurements and photos' : 'Measurements'}</LinkButton>
 

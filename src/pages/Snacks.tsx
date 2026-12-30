@@ -1,3 +1,4 @@
+import { hasBack } from '../lib/simple'
 import { useMemo, useState } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { FoodAllergy } from '../components/Allergy'
@@ -60,7 +61,7 @@ function All({ p }: { p: Profile }) {
   const extras = extrasOf(eat.day), sum = sumOf(extras)
   const asked = lib?.meals.find((m) => m.id === params.get('r')), dish = asked && (mealFor(asked, p) ?? asked)
   const here = (x: Record<string, string>) => new URLSearchParams({ ...(kind === 'all' ? {} : { kind }), ...x }).toString()
-  const close = () => (window.history.state?.idx > 0 ? nav(-1) : nav(`/snacks?${here({})}`, { replace: true }))
+  const close = () => (hasBack() ? nav(-1) : nav(`/snacks?${here({})}`, { replace: true }))
   const look = (id: string) => nav(`/snacks?${here({ r: id })}`)
 
   return (

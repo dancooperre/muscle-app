@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { SIMPLE, shownAsk } from './simple'
+import { SETTINGS } from '../data/tabs'
+import { MORE_PARTS, findParts, SIMPLE, shownAsk, whereIs } from './simple'
 
 describe('the simple layout', () => {
   it('is off unless a build asks for it', () => expect(SIMPLE).toBe(false))
@@ -9,5 +10,18 @@ describe('the simple layout', () => {
     expect(shownAsk([2, 5], 1)).toBe(5)
     expect(shownAsk([2, 5], 2)).toBe(2)
     expect(shownAsk([5], 1)).toBe(5)
+  })
+  it('every setting has exactly one button on More', () => {
+    expect(MORE_PARTS.flatMap((x) => x.sections).sort()).toEqual(Object.keys(SETTINGS).sort())
+  })
+  it('the search on More finds a setting by its name', () => {
+    expect(findParts('units').map((x) => x.id)).toEqual(['look'])
+    expect(findParts('  ')).toEqual([])
+  })
+  it('Help still finds what moved into a part', () => {
+    expect(whereIs('/more', 'set-gym')).toBe('/more?part=workouts')
+    expect(whereIs('/eat', 'today-shake')).toBe('/eat?part=shakes')
+    expect(whereIs('/eat', 'eat')).toBe('/eat')
+    expect(whereIs('/plan', 'list')).toBe('/plan')
   })
 })

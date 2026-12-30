@@ -1,8 +1,10 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useNavigationType, useParams, useSearchParams } from 'react-router-dom'
 import BuyInfo from '../components/BuyInfo'
 import Demo, { DemoClip } from '../components/Demo'
+import { Fold } from '../components/Simple'
 import Thumb from '../components/Thumb'
+import { hasBack, SIMPLE } from '../lib/simple'
 import { Badge, Button, Card, Chip, LinkButton, Screen, SectionTitle, inputCls } from '../components/ui'
 import { findCardio } from '../data/cardio'
 import { clipFor } from '../data/demos'
@@ -45,7 +47,7 @@ const LIST = 'divide-y divide-line rounded-2xl border border-line bg-surface'
 function One({ ex }: { ex: Exercise }) {
   const nav = useNavigate(), { p, loadout, known } = useMe(), missing = known ? lacks(ex.id, gearOf(p)) : []
   const others = useMemo(() => like(ex.id, p, loadout), [ex.id, p, loadout])
-  const back = () => (window.history.state?.idx > 0 ? nav(-1) : nav('/exercises', { replace: true }))
+  const back = () => (hasBack() ? nav(-1) : nav('/exercises', { replace: true }))
   return (
     <Screen title={ex.name} action={<Button size="sm" variant="secondary" icon="back" onClick={back}>Back</Button>}>
       <Card>
@@ -117,6 +119,46 @@ function All() {
     // only when the page opens: filtering later is not going back
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+  if (SIMPLE) {
+    const muscle = MUSCLE_TABS.find((t) => t.id === f.muscle), kettle = f.kit === 'kettlebells' && !muscle, home = !filtered
+    const row = (e: Exercise) => <Row key={e.id} e={e} p={p} loadout={loadout} onOpen={() => { place = window.scrollY }} />
+    const open = (x: Partial<Browse>) => { setQ(x.q ?? ''); setParams(writeBrowse({ q: '', ...x })); window.scrollTo(0, 0) }
+    const tile = (label: string, pic: ReactNode, n: number, go: () => void) => (
+      <button key={label} type="button" onClick={go} className="flex min-w-0 flex-col items-center gap-1 rounded-2xl border border-line bg-surface p-2 active:scale-[.97]">{pic}<span className="text-sm font-bold">{label}</span><span className="text-xs text-muted">{n} moves</span></button>
+    )
+    /** The best ones first, the rest one tap away. */
+    const short = (list: Exercise[], key: string) => {
+      const can = known ? list.filter((e) => !caution(e, p, loadout)) : list, rest = known ? list.filter((e) => caution(e, p, loadout)) : [], more = can.slice(6)
+      return <div className="space-y-3">
+        {can.length > 0 && <ul className={LIST} aria-label="Best for you">{can.slice(0, 6).map(row)}</ul>}
+        {more.length > 0 && <Fold title={`${more.length} more`} keep={`${key}-more`}><ul className={LIST}>{more.map(row)}</ul></Fold>}
+        {rest.length > 0 && <Fold title={`${rest.length} that do not fit you now`} note="Other equipment, or a sore spot" keep={`${key}-rest`}><ul className={LIST}>{rest.map(row)}</ul></Fold>}
+      </div>
+    }
+    const key = `${f.muscle ?? ''}${f.part ?? ''}${f.kit ?? ''}${f.skill ?? ''}`
+    return (
+      <Screen title={onlyCardio ? 'Cardio' : muscle?.label ?? (kettle ? 'Kettlebell' : 'Exercises')} subtitle={home ? `Pick a muscle, or search all ${EXERCISES.length}` : undefined} action={!home && <Button size="sm" variant="secondary" icon="back" onClick={() => { setQ(''); setParams({}, { replace: true }); window.scrollTo(0, 0) }}>All muscles</Button>}>
+        <div data-help="library" className="space-y-3">
+          {!onlyCardio && <input type="search" aria-label="Search exercises" placeholder="Search a name, muscle or equipment" className={inputCls} value={q} onChange={(e) => { setQ(e.target.value); put({ q: e.target.value }) }} autoComplete="off" />}
+          {home && <div className="grid grid-cols-3 gap-2" role="group" aria-label="Muscle">
+            {groups.map((g) => { const m = MUSCLE_TABS.find((t) => t.label === g.label)!; return tile(m.label, <Thumb ex={g.list.find((e) => e.demo?.type === 'clip') ?? g.list[0]} />, g.list.length, () => open({ muscle: m.id })) })}
+            {tile('Kettlebell', <Thumb ex={EXERCISES.find((e) => e.equipment === 'kettlebells' && e.demo?.type === 'clip') ?? EXERCISES[0]} />, EXERCISES.filter((e) => e.equipment === 'kettlebells').length, () => open({ kit: 'kettlebells' }))}
+            {tile('Cardio', <img src={clipFor(findCardio('cardio')[0].clip)!.poster} alt="" width={48} height={48} className="size-12 rounded-xl object-cover" />, findCardio('cardio').length, () => open({ q: 'Cardio' }))}
+          </div>}
+          {parts.length > 0 && <div className="flex flex-wrap gap-1.5" role="group" aria-label="Part of the muscle">{parts.map((x) => <Chip key={x} on={f.part === x} onClick={() => put({ part: f.part === x ? undefined : x })} className="px-3!">{x === f.muscle ? `Whole ${x}` : cap(x)}</Chip>)}</div>}
+          {!onlyCardio && !home && <Fold title="Filter" note={[KIT.find((k) => k.id === f.kit)?.label, f.skill && SKILL[f.skill]].filter(Boolean).join(', ') || 'Equipment and level'} keep="filter">
+            <div className="grid grid-cols-2 gap-2">
+              <select aria-label="Equipment" className={inputCls} value={f.kit ?? ''} onChange={(e) => put({ kit: (e.target.value || undefined) as Equipment | undefined })}><option value="">Any equipment</option>{KIT.map((k) => <option key={k.id} value={k.id}>{k.label}</option>)}</select>
+              <select aria-label="Level" className={inputCls} value={f.skill ?? ''} onChange={(e) => put({ skill: (e.target.value || undefined) as Skill | undefined })}><option value="">Any level</option>{(Object.keys(SKILL) as Skill[]).map((k) => <option key={k} value={k}>{SKILL[k]}</option>)}</select>
+            </div>
+          </Fold>}
+        </div>
+        {!home && !onlyCardio && (groups.length === 1 ? short(groups[0].list, `${key}${q.trim()}`) : groups.map((g) => <Fold key={g.label} title={g.label ?? ''} note={`${g.list.length} exercises`} keep={`${key}-${g.label}`}>{short(g.list, `${key}-${g.label}`)}</Fold>))}
+        {!home && cardio && <Cardio q={q} />}
+        {!home && count === 0 && !(cardio && findCardio(q).length) && <Card><p className="text-sm">Nothing fits all of that. Try one filter less, or a shorter word.</p></Card>}
+      </Screen>
+    )
+  }
   return (
     <Screen title="Exercises" subtitle={`All ${EXERCISES.length}, with a demo and how to do each one`}>
       <div data-help="library" className="space-y-3">

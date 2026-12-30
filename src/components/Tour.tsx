@@ -1,3 +1,4 @@
+import { SIMPLE, whereIs } from '../lib/simple'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useLocation, useNavigate } from 'react-router-dom'
@@ -48,7 +49,8 @@ function Spot({ stop, count, buttons, onClose }: { stop: Stop; count?: string; b
   const [box, setBox] = useState<{ top: number; left: number; width: number; height: number }>()
   const title = useRef<HTMLHeadingElement>(null)
   useCover()
-  useEffect(() => { if (pathname !== stop.path.split('?')[0]) nav(stop.path, { replace: true }) }, [stop, pathname, nav])
+  useEffect(() => { const to = SIMPLE ? whereIs(stop.path, stop.target) : stop.path; if (pathname !== to.split('?')[0]) nav(to, { replace: true }) }, [stop, pathname, nav])
+  useEffect(() => { if (SIMPLE) nav(whereIs(stop.path, stop.target), { replace: true }) }, [stop, nav])
   useEffect(() => { title.current?.focus({ preventScroll: true }) }, [stop])
   useEffect(() => {
     let el: Element | null = null, tries = 0
