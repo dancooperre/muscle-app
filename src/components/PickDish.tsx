@@ -4,7 +4,7 @@ import type { Meal as Slot } from '../lib/food'
 import { effortOf, match, sizeOf } from '../lib/library'
 import { listed } from '../lib/allergens'
 import { allCan, eatersOf } from '../lib/family'
-import { capFor, choicesFor, menuPool, servingsText, tasteFits, timeOn, type Choose, type MenuPick, type PlanDay } from '../lib/menu'
+import { capFor, choicesFor, heatFor, heatOn, menuPool, servingsText, tasteFits, timeOn, type Choose, type MenuPick, type PlanDay } from '../lib/menu'
 import { DishCard, DishGrid } from './Dish'
 import { Sheet } from './food'
 import { Button, Card, Chip, IconButton, SectionTitle, inputCls } from './ui'
@@ -21,9 +21,9 @@ export default function PickDish({ ask, day, slot, now, name, hide, onPick, onSe
   const mine = useMemo(() => pool.filter((m) => tasteFits(m, ask.p)), [pool, ask.p])
   // worked out once, so the cards stay in place while they look
   const [best] = useState(() => choicesFor(ask, mine, day, slot, ask.menu.days).filter((m) => m.id !== now?.id).slice(0, 4).map((m) => m.id))
-  const snack = /snack/i.test(slot.name), text = q.trim()
+  const most = heatOn(ask.menu, day.date), snack = /snack/i.test(slot.name), text = q.trim()
   const list = (every ? pool : mine).filter((m) => (!text || match(m, text) > 0) && (!quick || effortOf(m) === 'easy') && (!liked || likes.includes(m.id)))
-    .map((m, i) => ({ m, i, s: (text ? match(m, text) * 10 : 0) + (likes.includes(m.id) ? 3 : 0) + ((sizeOf(m) === 'snack' || sizeOf(m) === 'dessert') === snack ? 5 : 0) })).sort((a, b) => b.s - a.s || a.i - b.i).map((x) => x.m)
+    .map((m, i) => ({ m, i, s: (text ? match(m, text) * 10 : 0) + (likes.includes(m.id) ? 3 : 0) + (m.side ? -8 : 0) + (heatFor(m) <= most ? 2 : 0) + ((sizeOf(m) === 'snack' || sizeOf(m) === 'dessert') === snack ? 5 : 0) })).sort((a, b) => b.s - a.s || a.i - b.i).map((x) => x.m)
   const top = best.flatMap((id) => pool.find((m) => m.id === id) ?? []), cap = capFor(slot.name, timeOn(ask.menu, day.date))
   const card = (m: Meal) => <DishCard key={m.id} d={m} hide={hide} onOpen={() => onPick(m)} onHide={() => {}} />
   const put = (f: () => void) => { f(); setN(PAGE) }

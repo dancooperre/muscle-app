@@ -29,6 +29,12 @@ F = {
     'dtom': ('canned diced tomatoes', 'Tomatoes, crushed, canned', {'can': 411}, '', '', .25), 'ctom': ('canned crushed tomatoes', 'Tomatoes, crushed, canned', {'can': 411}, '', '', .25), 'paste': ('tomato paste', 'Tomato paste', {'tbsp': 16}, '', '', .6), 'salsa': ('salsa', 'Salsa', {'cup': 256}, '', '', .5), 'spinach': ('baby spinach', 'Spinach', {'cup': 30}, '', '', 1), 'kale': ('chopped kale', 'Kale', {'cup': 21}, '', '', .9), 'cab': ('coleslaw mix (shredded cabbage)', 'Cabbage', {'cup': 85}, '', '', .4), 'broc': ('broccoli florets (frozen)', 'Broccoli, raw', {'cup': 91}, '', '', .4), 'gbeans': ('frozen green beans', 'Green beans', {'cup': 121}, '', '', .4), 'mush': ('sliced mushrooms', 'Mushrooms', {'cup': 70}, '', '', .9), 'zuke': ('zucchini', 'Zucchini', {'each': 196}, '', '', .4), 'peas': ('frozen peas', 'Green peas', {'cup': 134}, '', '', .4), 'lettuce': ('romaine hearts', 'Lettuce, romaine', {'cup': 47}, '', '', .6),
     'tamari': ('low-sodium tamari', 'Soy sauce', {'tbsp': 18}, 'soy', '', 1.5), 'cornst': ('cornstarch', 'Cornstarch', {'tbsp': 8}, '', '', .4),
     **{k: (w, 'Spices and dried herbs', {'tsp': 2, 'tbsp': 6}, '', '', 3) for k, w in {'cumin': 'ground cumin', 'chili': 'chili powder', 'smoked': 'smoked paprika', 'paprika': 'paprika', 'oreg': 'dried oregano', 'turm': 'ground turmeric', 'coriander': 'ground coriander', 'cinn': 'ground cinnamon', 'gpow': 'garlic powder', 'thyme': 'dried thyme', 'flakes': 'crushed red pepper'}.items()},
+    # ready to eat, or ready after a few minutes in the microwave
+    'pouch': ('microwave white rice (pouch)', 'White rice', {'cup': 158}, '', 's', .7), 'qpouch': ('microwave quinoa (pouch)', 'Quinoa', {'cup': 185}, '', 's', 1.3), 'roti': ('rotisserie or precooked chicken', 'Rotisserie chicken', {'oz': 28.35}, '', '', 1.2),
+    'deli': ('sliced deli turkey breast', 'Deli turkey', {'oz': 28.35}, 'soy wheat dairy', '', 2), 'tuna': ('canned light tuna in water (drained)', 'Tuna, canned in water', {'can': 142}, 'fish', '', 1.1), 'csalmon': ('canned pink salmon (drained)', 'Salmon, canned', {'can': 140}, 'fish', '', 1.6),
+    'cchili': ('canned chili with beans', 'Chili with beans', {'cup': 242}, 'soy wheat', '', .6), 'lsoup': ('canned vegetable lentil soup', 'Lentil soup', {'cup': 248}, 'dairy soy wheat', '', .5), 'lasagna': ('frozen lasagna with meat sauce', 'Lasagna', {'oz': 28.35}, 'dairy wheat egg soy', 's', .8),
+    'fburrito': ('frozen bean and cheese burritos', 'Burrito, bean and cheese', {'each': 129}, 'dairy wheat soy', 's', .8), 'sub': ('6-inch turkey sub from the store', 'Sub sandwich, turkey', {'each': 184}, 'wheat soy egg dairy sesame', 's', 2.6), 'cereal': ('whole-grain oat cereal', 'Cheerios style oat cereal', {'cup': 28}, 'wheat', 's', 1.2),
+    'cheddar': ('shredded cheddar', 'Cheddar cheese', {'oz': 28.35}, 'dairy', 'f', 1.3),
     'cil': ('cilantro', 'Spinach', {'cup': 16}, '', '', 2), 'salt': ('salt', 'Salt', {'tsp': 6}, '', '', .1),
 }
 # desserts have their own file, with their own rules
@@ -101,7 +107,48 @@ MEALS = [
     ('x070', 'Quick chicken, rice and avocado bowl', 'American', 0, 1, 15, 'cooked 5 oz sliced; rice 0.33 cup; avo 0.5 each diced; cuke 0.25 each diced; tomato 1 each diced; lime 0.5 each; oil 0.5 tbsp; salt 0.125 tsp', ['Cook the rice, or use a cup of leftover rice and heat it until steaming.', 'Top with chicken, avocado, cucumber and tomato.', 'Pour lime juice and oil over it.']),
     ('x071', 'Chicken with white beans and tomatoes', 'Italian', 0, 3, 30, 'chicken 1.25 lb; white 2 can; dtom 1 can; spinach 5 cup; garlic 4 clove sliced; oil 2 tbsp; oreg 2 tsp; flakes 0.25 tsp; salt 0.5 tsp', ['Season the chicken with oregano and salt. Brown it in oil for 4 minutes a side.', 'Add garlic, tomatoes, beans and pepper flakes. Cover and simmer 10 to 12 minutes, until the chicken is 165 F.', 'Stir in the spinach.']),
     ('x072', 'Hot chicken and rice breakfast bowl', 'Chinese', 0, 2, 30, 'rice 0.67 cup; thigh 0.75 lb sliced thin; ginger 2 tbsp sliced; carrot 1 each diced; peas 1 cup; oil 1 tbsp; garlic 2 clove; salt 0.75 tsp', ['Simmer rice, ginger, garlic and carrot in 5 cups of water for 20 minutes and stir often.', 'Add the chicken and simmer 7 minutes, to 165 F.', 'Stir in peas, oil and salt.']),
+    # side dishes (Dan, December 28, 2026). They never count as a whole meal, so the meal plan does not pick them
+    ('x050', 'Microwave broccoli with lemon', 'American', 0, 2, 6, 'broc 4 cup; oil 1 tbsp; lemon 0.5 each juiced; salt 0.25 tsp', ['Put the broccoli in a bowl with 2 spoons of water. Cover it and leave a small gap for the steam.', 'Microwave 4 to 5 minutes, until tender. Drain it.', 'Toss with oil, lemon juice and salt.']),
+    ('x051', 'Oven-roasted potatoes', 'American', 0, 4, 40, 'spud 2 lb diced; oil 2 tbsp; paprika 2 tsp; gpow 1 tsp; salt 0.5 tsp', ['Heat the oven to 425 F.', 'Toss the potatoes with oil, spices and salt on a sheet pan.', 'Roast 30 to 35 minutes and turn them once, until brown.']),
+    ('x052', 'Cucumber tomato salad', 'Mediterranean', 0, 4, 10, 'cuke 1 each diced; tomato 3 each diced; redonion 0.25 each sliced thin; oil 2 tbsp; lemon 1 each juiced; oreg 1 tsp; salt 0.25 tsp', ['Toss everything in a bowl.', 'Let it stand for 5 minutes before you eat it.']),
+    ('x053', 'Garlic green beans', 'American', 0, 4, 12, 'gbeans 5 cup; oil 1.5 tbsp; garlic 3 clove sliced; salt 0.25 tsp; lemon 0.5 each juiced', ['Cook the beans in a pan with a splash of water for 6 minutes, until the water is gone.', 'Add oil, garlic and salt for 3 minutes.', 'Finish with lemon juice.']),
+    ('x054', 'Cilantro lime rice', 'Tex-Mex', 0, 4, 20, 'rice 1.25 cup; lime 1 each juiced; cil 0.5 cup chopped; oil 1 tbsp; salt 0.5 tsp', ['Cook the rice.', 'Stir in lime juice, cilantro, oil and salt.']),
+    ('x055', 'Creamy yogurt coleslaw', 'Southern', 0, 4, 10, 'cab 5 cup; carrot 1 each grated; greek 0.5 cup; lemon 0.5 each juiced; honey 1 tbsp; salt 0.25 tsp', ['Stir yogurt, lemon juice, honey and salt.', 'Toss with the cabbage and carrot. Chill it when you have time.']),
+    ('x056', 'Smoky black beans', 'Tex-Mex', 0, 3, 5, 'black 2 can; salsa 0.33 cup; smoked 1 tsp; cumin 1 tsp', ['Stir everything in a bowl and cover it loosely.', 'Microwave 2 to 3 minutes and stir halfway, until it steams.']),
+    ('x057', 'Chili lime corn', 'Tex-Mex', 0, 3, 6, 'corn 3 cup; oil 1 tbsp; lime 0.5 each juiced; chili 1 tsp; salt 0.25 tsp', ['Microwave the corn with a spoon of water for 4 minutes, until hot. Drain it.', 'Stir in oil, lime juice, chili powder and salt.']),
+    ('x058', 'Baked sweet potato fries', 'American', 0, 4, 35, 'sweet 2 lb cut in sticks; oil 2 tbsp; smoked 1 tsp; gpow 1 tsp; salt 0.5 tsp', ['Heat the oven to 425 F.', 'Toss everything on a sheet pan and spread it out.', 'Bake 25 to 30 minutes and turn them once.']),
+    ('x059', 'Green salad with seeds', 'American', 0, 2, 5, 'lettuce 4 cup chopped; carrot 1 each grated; cherry 1 cup halved; pump 2 tbsp; oil 1 tbsp; lemon 0.5 each juiced; salt 0.125 tsp', ['Toss everything in a bowl just before you eat.']),
+    ('x073', 'Yogurt mashed potatoes', 'American', 0, 4, 25, 'spud 2 lb diced; greek 0.5 cup; milk 0.25 cup; gpow 0.5 tsp; salt 0.5 tsp', ['Boil the potatoes for 15 minutes, until soft, and drain them.', 'Mash with yogurt, milk, garlic powder and salt.']),
+    ('x074', 'Cheesy rice and peas', 'American', 0, 3, 5, 'pouch 2 cup; peas 1 cup; cheddar 2 oz; gpow 0.5 tsp', ['Microwave the peas with a spoon of water for 2 minutes.', 'Add the rice and microwave 90 seconds more, until it steams.', 'Stir in cheddar and garlic powder until melted.']),
+    ('x075', 'Maple roasted carrots', 'American', 0, 4, 35, 'carrot 10 each cut in sticks; oil 1.5 tbsp; maple 1 tbsp; thyme 1 tsp; salt 0.25 tsp', ['Heat the oven to 425 F.', 'Toss everything on a sheet pan.', 'Roast 25 to 30 minutes, until brown at the edges.']),
+    ('x076', 'Fruit salad with lime', 'American', 0, 4, 10, 'apple 1 each diced; orange 2 each cut in pieces; banana 1 each sliced; straw 2 cup sliced; lime 1 each juiced', ['Toss the fruit with the lime juice.', 'Eat it the same day.']),
+    ('x077', 'Lemon quinoa salad', 'Mediterranean', 0, 4, 20, 'quinoa 1 cup; cuke 0.5 each diced; cherry 1 cup halved; lemon 1 each juiced; oil 2 tbsp; salt 0.5 tsp', ['Rinse the quinoa and cook it in 2 cups of water for 15 minutes. Let it cool.', 'Toss with everything else.']),
+    ('x078', 'Cottage cheese with tomatoes', 'American', 0, 2, 3, 'cottage 1.5 cup; cherry 1 cup halved; oreg 0.5 tsp', ['Spoon the cottage cheese into bowls.', 'Top with tomatoes and oregano.']),
+    ('x079', 'Garlic white beans with spinach', 'Italian', 0, 3, 10, 'white 2 can; spinach 4 cup; garlic 3 clove sliced; oil 1.5 tbsp; lemon 0.5 each juiced; salt 0.25 tsp', ['Warm the garlic in the oil for 1 minute.', 'Add beans and salt for 4 minutes, then the spinach until it wilts.', 'Finish with lemon juice.']),
+    # for people with only a microwave, or no kitchen at all (Dan, December 27, 2026). KIT in src/data/mealtimes.ts says which
+    ('x080', 'Microwave egg and cheese wrap', 'American', 0, 1, 6, 'egg 3 each; cheddar 1 oz; ftort 1 each; salsa 0.25 cup; spinach 1 cup', ['Beat the eggs in a wide mug or bowl that you wiped with a little oil. Stir in the spinach.', 'Microwave 45 seconds and stir. Go on in steps of 20 seconds, until the eggs are firm all through, at 160 F.', 'Fill the tortilla with eggs, cheddar and salsa, and roll it up.']),
+    ('x081', 'Microwave peanut butter banana oats', 'American', 0, 1, 5, 'oats 0.75 cup; milk 1.25 cup; pb 2 tbsp; banana 1 each sliced; cinn 0.5 tsp', ['Stir oats, milk and cinnamon in a deep bowl, so it does not boil over.', 'Microwave 2 minutes, stir, and give it 30 seconds more.', 'Stir in the peanut butter and top with banana.']),
+    ('x082', 'Microwave oats with soy milk and seeds', 'American', 0, 1, 5, 'gfoats 0.75 cup; soymilk 1.25 cup; sunb 1.5 tbsp; berries 0.75 cup; hemp 2 tbsp', ['Stir oats, soy milk and berries in a deep bowl.', 'Microwave 2 to 3 minutes and stir halfway.', 'Top with sunflower butter and hemp hearts.']),
+    ('x083', 'Cereal, yogurt and banana bowl', 'American', 0, 1, 3, 'cereal 1.5 cup; greek 1 cup; milk 0.5 cup; banana 1 each sliced; honey 1 tsp', ['Spoon the yogurt into a bowl and pour the milk over it.', 'Top with cereal, banana and honey.']),
+    ('x084', 'Ready-cooked chicken and bean wrap', 'Tex-Mex', 0, 1, 5, 'ftort 1 each; roti 4 oz pulled; black 0.5 can; avo 0.5 each sliced; salsa 0.25 cup; lettuce 1 cup shredded', ['Fill the tortilla with everything and roll it up. No heat needed.']),
+    ('x085', 'Microwave chicken, rice and broccoli bowl', 'American', 0, 1, 6, 'pouch 1.5 cup; roti 5 oz pulled; broc 1.5 cup; avo 0.33 each sliced; salsa 0.25 cup', ['Microwave the broccoli with a spoon of water for 3 minutes, and drain it.', 'Heat the rice pouch as the pack says. Heat the chicken until it steams, at 165 F.', 'Put it all in a bowl and top with avocado and salsa.']),
+    ('x086', 'No-cook tuna and white bean plate', 'Mediterranean', 0, 2, 5, 'tuna 2 can; white 1 can; cherry 1 cup halved; oil 2 tbsp; lemon 1 each juiced; spinach 2 cup; bread 4 slice', ['Toss tuna, beans, tomatoes, oil and lemon juice.', 'Serve it on the spinach, with the bread.']),
+    ('x087', 'Canned chili on a microwave potato', 'Tex-Mex', 0, 1, 10, 'russet 1 each; cchili 1.25 cup; cheddar 1 oz; spinach 1 cup', ['Prick the potato and microwave it 5 to 7 minutes. Turn it once.', 'Cover the chili and heat it 2 minutes, stir, then 1 minute more, until it steams.', 'Split the potato and top with spinach, chili and cheddar.']),
+    ('x088', 'Frozen burritos with yogurt and salad', 'Tex-Mex', 0, 1, 6, 'fburrito 2 each; greek 0.5 cup; salsa 0.25 cup; lettuce 2 cup shredded', ['Heat the burritos as the pack says, until the middle steams. Let them stand for 2 minutes.', 'Serve with yogurt, salsa and lettuce.']),
+    ('x089', 'Lentil soup with a hummus pita', 'Middle Eastern', 0, 1, 5, 'lsoup 2 cup; pita 1 each; hummus 0.33 cup; carrot 1 each cut in sticks', ['Pick a soup without meat if you eat none. Cover it and microwave it 2 minutes. Stir and give it 1 minute more, until it steams.', 'Eat it with the pita, hummus and carrot.']),
+    ('x090', 'Microwave salmon rice bowl', 'Japanese', 0, 1, 5, 'pouch 1.25 cup; csalmon 1 can; cuke 0.25 each sliced; avo 0.33 each sliced; tamari 1 tbsp; seeds 1 tbsp', ['Heat the rice pouch as the pack says.', 'Flake the salmon over the rice and add cucumber and avocado.', 'Top with tamari and sesame seeds.']),
+    ('x091', 'Turkey, cheese and apple plate', 'American', 0, 1, 5, 'deli 5 oz; cheddar 1 oz; bread 2 slice; apple 1 each sliced; carrot 1 each cut in sticks', ['Put everything on a plate, or pack it in a box. No heat needed.']),
+    ('x092', 'Frozen lasagna with peas', 'Italian', 0, 1, 12, 'lasagna 14 oz; peas 1 cup', ['Heat the lasagna as the pack says, until the middle is 165 F. Let it stand for 2 minutes.', 'Microwave the peas with a spoon of water for 2 minutes and drain them.']),
+    ('x093', 'Microwave quinoa and chickpea bowl', 'Mediterranean', 0, 2, 6, 'qpouch 2 cup; chick 1.25 can; cuke 0.5 each diced; cherry 1 cup halved; avo 1 each diced; lemon 1 each juiced; oil 1 tbsp; hemp 3 tbsp', ['Heat the quinoa pouch as the pack says.', 'Toss it with everything else and split it over two bowls.']),
+    ('x094', 'No-cook black bean and avocado bowl', 'Tex-Mex', 0, 2, 6, 'black 2 can; salsa 0.75 cup; avo 1 each diced; pepper 1 each diced; pump 4 tbsp; lime 1 each juiced; chips 3 oz', ['Rinse the beans and stir them with salsa, pepper and lime juice.', 'Top with avocado and pumpkin seeds. Eat it with the chips.']),
+    ('x095', 'Cottage cheese pita plate', 'Mediterranean', 0, 1, 4, 'cottage 1.25 cup; pita 1.5 each; cherry 1 cup halved; cuke 0.25 each sliced; oil 0.5 tbsp; oreg 0.5 tsp', ['Spoon the cottage cheese on a plate and top it with tomatoes, cucumber, oil and oregano.', 'Eat it with the pita. No heat needed.']),
+    ('x096', 'Microwave sweet potato with chicken', 'American', 0, 1, 10, 'sweet 1.5 each; roti 5 oz pulled; avo 0.5 each sliced; spinach 1 cup; salsa 0.25 cup', ['Prick the sweet potatoes and microwave them 7 to 9 minutes, until soft.', 'Heat the chicken until it steams, at 165 F.', 'Split the sweet potatoes and fill them with everything.']),
+    ('x097', 'Microwave tofu and edamame rice bowl', 'Japanese', 0, 1, 7, 'pouch 1.25 cup; tofu 0.33 block cubed; edamame 0.75 cup; carrot 1 each grated; tamari 1 tbsp; sesoil 1 tsp', ['Microwave the edamame with a spoon of water for 3 minutes, and drain it.', 'Heat the rice pouch as the pack says, and the tofu for 1 minute.', 'Put it all in a bowl with carrot, tamari and sesame oil.']),
+    ('x098', 'Ready-cooked chicken and white bean bowl', 'Italian', 0, 1, 5, 'roti 5 oz pulled; white 0.75 can; cherry 1 cup halved; spinach 1 cup; oil 1 tbsp; lemon 0.5 each juiced', ['Toss everything in a bowl. No heat needed.']),
+    ('x099', 'Store-bought turkey sub with milk and fruit', 'American', 0, 1, 2, 'sub 1 each; milk 1 cup; apple 1 each', ['Buy the sub ready-made. Keep it cold until you eat it.', 'Have the milk and the apple with it.']),
 ]
+SIDES = {'x050', 'x051', 'x052', 'x053', 'x054', 'x055', 'x056', 'x057', 'x058', 'x059', 'x073', 'x074', 'x075', 'x076', 'x077', 'x078', 'x079'}
+MEAT = {'chicken', 'thigh', 'cooked', 'turkey', 'beef', 'steak', 'pork', 'roti', 'deli', 'tuna', 'csalmon', 'cchili', 'lasagna', 'sub'}
 ALL = ['9-13', '14-18', '19-50', '51-65', '65+']
 # id, name, ages, goal, ingredients, note
 SHAKES = [
@@ -133,8 +180,7 @@ def read(text, foods, serves):
         if kind:
             t = starch if kind == 's' else fat
             t[0] += k; t[1] += p
-        if has:
-            contains.add(has)
+        contains.update(has.split())
         q = {'0.33': 1 / 3, '0.67': 2 / 3}.get(qty, float(qty))
         items.append([what + (', ' + ' '.join(how) if how else ''), round(q, 4), unit, round(g, 1)])
     n = lambda a, b: [round((kcal + a * starch[0] + b * fat[0]) / serves), round((protein + a * starch[1] + b * fat[1]) / serves)]
@@ -145,11 +191,14 @@ def more():
     foods, ok, meals, shakes = usda(), {'ok': True, 'swaps': []}, [], []
     for id, name, kitchen, snack, serves, mins, text, steps in MEALS:
         items, contains, (kcal, protein), modes, cost = read(text, foods, serves)
-        plants = int(id[1:]) < 60 and 'cooked' not in text
+        keys = {part.split()[0] for part in text.split(';')}
+        veg, dairy = not keys & MEAT, 'dairy' in contains
+        vegan = veg and not dairy and 'egg' not in contains and 'honey' not in keys
+        side = id in SIDES
         fits = [k for k, yes in (('gain', kcal >= 550 or (snack and kcal >= 280)), ('lean', True), ('cut', protein * 4 >= kcal * .15 and kcal <= (300 if snack else 600))) if yes]
         no = {'ok': False, 'swaps': []}
-        meals.append({'id': id, 'name': name, 'kcal': kcal, 'protein': protein, 'steps': steps, 'contains': contains, 'items': items, 'cuisine': kitchen, 'snack': bool(snack), 'serves': serves, 'mins': mins, 'cost': cost,
-                      'diet': {'dairy': ok, 'veg': ok if plants else no, 'vegan': ok if plants else no}, 'modes': modes, 'fits': fits})
+        meals.append({'id': id, 'name': name, 'kcal': kcal, 'protein': protein, 'steps': steps, 'contains': contains, 'items': items, 'cuisine': kitchen, 'snack': bool(snack), **({'side': True} if side else {}), 'serves': serves, 'mins': mins, 'cost': cost,
+                      'diet': {'dairy': no if dairy else ok, 'veg': ok if veg else no, 'vegan': ok if vegan else no}, **({} if side else {'modes': modes}), 'fits': fits})
     for id, name, kitchen, serves, mins, text, steps in sweet.DESSERTS:
         items, contains, (kcal, protein), _, cost = read(text, foods, serves)
         sugar = sweet.added(text, serves)

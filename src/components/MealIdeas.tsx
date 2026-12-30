@@ -11,7 +11,7 @@ export default function MealIdeas({ p, hide }: { p: Profile; hide: boolean }) {
   const lib = useLibrary(), food = useStore((s) => s.food), nav = useNavigate()
   const { likes, hidden, ideas, prices, money } = food
   const [first] = useState(likes) // a new star does not shuffle the cards while they look
-  const list = useMemo(() => (lib ? mealsOfTheDay(pickMeals(lib.meals, p, { likes: first, hidden, ideas, prices, money }), new Date().getDate()) : []), [lib, p, first, hidden, ideas, prices, money])
+  const list = useMemo(() => (lib ? mealsOfTheDay(pickMeals(lib.meals, p, { likes: first, hidden, ideas, prices, money }).filter((m) => !m.side), new Date().getDate()) : []), [lib, p, first, hidden, ideas, prices, money])
   if (lib && !list.length) return null
   return (
     <div data-help="meals">

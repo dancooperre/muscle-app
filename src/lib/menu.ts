@@ -1,5 +1,5 @@
 import type { Meal } from '../data/library'
-import { ANY_TIME, BREAKFAST } from '../data/mealtimes'
+import { ANY_TIME, BREAKFAST, MICROWAVE, NO_HEAT } from '../data/mealtimes'
 import { ALL_TASTES } from '../data/tastes'
 import { modeOf } from '../data/library'
 import type { DayPlan } from './week'
@@ -27,21 +27,32 @@ export interface MenuPick {
   mine?: true
 }
 export type MenuDay = Record<string, MenuPick>
-export interface Menu { days: Record<string, MenuDay>; /** time to cook by weekday, 0 is Monday */ time: Record<string, Effort>; /** no question about meals on Sundays */ off?: true }
+export interface Menu { days: Record<string, MenuDay>; /** time to cook by weekday, 0 is Monday */ time: Record<string, CookTime>; /** no question about meals on Sundays */ off?: true
+  /** what they can cook with. Nothing here means a full kitchen */ kitchen?: 'micro' | 'none'
+  /** no shopping for the meals of these days: they have food, or someone else buys it */ noShop?: { from: string; to: string } }
+/** Time to cook on a day. `none`: that day nothing goes on the stove. */
+export type CookTime = 'none' | Effort
+export type Kitchen = 'full' | 'micro' | 'none'
+export const KITCHEN: Record<Kitchen, string> = { full: 'Full kitchen', micro: 'Microwave only', none: 'No kitchen' }
 export const EMPTY_MENU: Menu = { days: {}, time: {} }
 export const menuOf = (f: Pick<FoodState, 'menu'>): Menu => f.menu ?? EMPTY_MENU
 
-export const COOK: Record<Effort, { label: string; hint: string }> = { easy: { label: 'Little', hint: 'up to 15 min' }, medium: { label: 'Some', hint: 'up to 35 min' }, hard: { label: 'Lots', hint: 'more than 35 min' } }
-export const timeOn = (m: Menu, date: string): Effort => m.time[weekdayIndex(parseYmd(date))] ?? 'medium'
+export const COOK: Record<CookTime, { label: string; hint: string }> = { none: { label: 'None', hint: 'no cooking' }, easy: { label: 'Little', hint: 'up to 15 min' }, medium: { label: 'Some', hint: 'up to 35 min' }, hard: { label: 'Lots', hint: 'more than 35 min' } }
+export const timeOn = (m: Menu, date: string): CookTime => m.time[weekdayIndex(parseYmd(date))] ?? 'medium'
 type Kind = 'breakfast' | 'snack' | 'main'
 export const kindOf = (slot: string): Kind => (/snack/i.test(slot) ? 'snack' : /breakfast/i.test(slot) ? 'breakfast' : 'main')
 /** Minutes in the kitchen for one meal. The most time goes to dinner. */
-export function capFor(slot: string, t: Effort): number {
-  if (t === 'easy') return 15
+export const kitchenOf = (m: Menu): Kitchen => m.kitchen ?? 'full'
+/** 0 is no heat at all, 1 a microwave, 2 a stove or an oven. */
+export const heatFor = (m: Pick<Meal, 'id'>): 0 | 1 | 2 => (NO_HEAT.has(m.id) ? 0 : MICROWAVE.has(m.id) ? 1 : 2)
+/** The most a meal may need on this day. */
+export const heatOn = (m: Menu, date: string): 0 | 1 | 2 => (m.kitchen === 'none' ? 0 : m.kitchen === 'micro' || timeOn(m, date) === 'none' ? 1 : 2)
+export function capFor(slot: string, t: CookTime): number {
+  if (t === 'easy' || t === 'none') return 15
   if (/dinner|main/i.test(slot)) return t === 'medium' ? 35 : 90
   return t === 'hard' ? 45 : /lunch/i.test(slot) ? 25 : 15
 }
-const fitsKind = (m: Meal, k: Kind): boolean => k === 'breakfast' ? BREAKFAST.has(m.id) : k === 'snack' ? m.snack || !!m.dessert : !m.snack && !m.dessert && (!BREAKFAST.has(m.id) || ANY_TIME.has(m.id))
+const fitsKind = (m: Meal, k: Kind): boolean => k === 'breakfast' ? BREAKFAST.has(m.id) : k === 'snack' ? m.snack || !!m.dessert : !m.snack && !m.dessert && !m.side && (!BREAKFAST.has(m.id) || ANY_TIME.has(m.id))
 
 // ---- "Do you like most foods, or only some?" ------------------------------------------------------------------
 type Eater = Partial<Pick<Profile, 'tastes' | 'foodsLiked'>>
@@ -94,7 +105,7 @@ export function rankFor(c: Choose, pool: readonly Meal[], day: PlanDay, slot: Sl
 }
 /** The meals for one place: right kind and time first, then what takes the least time. */
 export function choicesFor(c: Choose, all: readonly Meal[], day: PlanDay, slot: Slot, around: Record<string, MenuDay>): Meal[] {
-  const eaters = eatersOf(c.food, day.date, slot.id), pool = all.filter((m) => allCan(m, eaters))
+  const eaters = eatersOf(c.food, day.date, slot.id), theirs = all.filter((m) => allCan(m, eaters) && !m.side), most = heatOn(c.menu, day.date), can = theirs.filter((m) => heatFor(m) <= most), pool = can.length ? can : theirs
   const k = kindOf(slot.name), cap = capFor(slot.name, timeOn(c.menu, day.date)), right = pool.filter((m) => fitsKind(m, k)), quick = right.filter((m) => m.mins <= cap)
   // someone who eats only a few foods gets those again, and at any time of the day, before anything they do not like
   const list = quick.length > 2 ? quick : right.length ? [...right].sort((a, b) => a.mins - b.mins).slice(0, Math.max(3, quick.length)) : [...pool].sort((a, b) => a.mins - b.mins).slice(0, 8)
@@ -107,8 +118,8 @@ export function fillMenu(c: Choose): Menu {
   const spare = (day: PlanDay, slot: Slot): MenuPick | undefined => {
     const k = kindOf(slot.name), t = timeOn(c.menu, day.date)
     if (eatersOf(c.food, day.date, slot.id).length) return undefined // a shared dinner is cooked fresh
-    if (k === 'snack' || (k === 'main' && /dinner|main/i.test(slot.name) && t !== 'easy')) return undefined
-    if (k === 'main' && t !== 'easy' && chance(`${day.date}${c.seed ?? 0}`) < 0.5) return undefined
+    if (k === 'snack' || (k === 'main' && /dinner|main/i.test(slot.name) && t !== 'easy' && t !== 'none')) return undefined
+    if (k === 'main' && t !== 'easy' && t !== 'none' && chance(`${day.date}${c.seed ?? 0}`) < 0.5) return undefined
     for (let b = 1; b <= KEEP_DAYS; b++) {
       const from = ymd(addDays(parseYmd(day.date), -b))
       for (const x of Object.values(out[from] ?? {})) {
@@ -252,9 +263,12 @@ export function pieceGrams(meals: readonly Meal[]): Map<string, number> {
   for (const m of meals) for (const [what, qty, unit, grams] of m.items ?? []) if (unit === 'each' && grams / qty >= 1) { const k = what.replace(/,.*$/, '').toLowerCase(); g.set(k, Math.max(g.get(k) ?? 0, grams / qty)) }
   return g
 }
+/** They do not shop for this day. */
+export const skipsShop = (m: Menu, date: string): boolean => !!m.noShop && date >= m.noShop.from && date <= m.noShop.to
+export const ALWAYS = '9999-12-31'
 export function menuNeeds(m: Menu, meals: readonly Meal[], p: Profile, from: string, f: Pick<FoodState, 'family'> = {}): Omit<ShopItem, 'id'>[] {
   const out = new Map<string, Omit<ShopItem, 'id'>>()
-  for (const [date, d] of Object.entries(m.days)) if (date >= from) for (const [slot, x] of Object.entries(d)) {
+  for (const [date, d] of Object.entries(m.days)) if (date >= from && !skipsShop(m, date)) for (const [slot, x] of Object.entries(d)) {
     const raw = x.left ? undefined : meals.find((y) => y.id === x.id), meal = raw && (mealFor(raw, p) ?? raw)
     if (!meal) continue
     for (const i of toShop(meal, toCook(m, date, slot, f) / meal.serves)) {
@@ -272,7 +286,9 @@ export function menuNeeds(m: Menu, meals: readonly Meal[], p: Profile, from: str
 export function syncShopping(f: FoodState, needs: Omit<ShopItem, 'id'>[], fresh = false): FoodState {
   const own = f.shopping.filter((x) => !x.plan), old = f.shopping.filter((x) => x.plan && !(fresh && (x.done || x.gone)))
   const next = needs.flatMap((x): ShopItem[] => {
-    const same = old.filter((y) => y.name.toLowerCase() === x.name.toLowerCase()), have = same.filter((y) => y.done || y.gone), got = have.reduce((a, y) => a + (y.amount ?? 0), 0), open = same.find((y) => !y.done && !y.gone)
+    const same = old.filter((y) => y.name.toLowerCase() === x.name.toLowerCase()), have = same.filter((y) => y.done || y.gone), mine = same.find((y) => y.set && !y.done && !y.gone), got = have.reduce((a, y) => a + (y.amount ?? 0), 0), open = same.find((y) => !y.done && !y.gone)
+    if (f.pantry?.some((y) => y.toLowerCase() === x.name.toLowerCase())) return have // they always have it at home
+    if (mine) return [...have, mine] // they typed how much they want
     if (have.length && (x.amount ?? 0) <= got) return have
     return [...have, { ...x, name: x.name.slice(0, 60), id: open?.id ?? newId(), ...(x.amount ? { amount: x.amount - got } : {}) }]
   })
@@ -299,6 +315,7 @@ export function cleanMenu(v: unknown): Menu | undefined {
       ? [[s, { id: x.id.slice(0, 20), name: x.name.slice(0, 120), kcal: x.kcal as number, protein: x.protein as number, mins: x.mins as number, n: x.n as number, ...(typeof x.left === 'string' && DATE.test(x.left) ? { left: x.left } : {}), ...(x.mine === true ? { mine: true as const } : {}) }]] : []))
     if (Object.keys(day).length) days[date] = day
   }
-  const time = Object.fromEntries(Object.entries(isObj(v.time) ? v.time : {}).filter(([k, t]) => /^[0-6]$/.test(k) && ['easy', 'medium', 'hard'].includes(t as string))) as Menu['time']
-  return { days, time, ...(v.off === true ? { off: true as const } : {}) }
+  const time = Object.fromEntries(Object.entries(isObj(v.time) ? v.time : {}).filter(([k, t]) => /^[0-6]$/.test(k) && ['none', 'easy', 'medium', 'hard'].includes(t as string))) as Menu['time']
+  const no = isObj(v.noShop) ? v.noShop : {}, date = (x: unknown): x is string => typeof x === 'string' && DATE.test(x)
+  return { days, time, ...(v.off === true ? { off: true as const } : {}), ...(v.kitchen === 'micro' || v.kitchen === 'none' ? { kitchen: v.kitchen } : {}), ...(date(no.from) && date(no.to) ? { noShop: { from: no.from, to: no.to } } : {}) }
 }

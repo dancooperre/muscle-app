@@ -57,6 +57,7 @@ const FullPlanPage = lazy(() => import('./pages/FullPlan'))
 const ResultsPage = lazy(() => import('./pages/Results'))
 const SportPage = lazy(() => import('./pages/Sport'))
 const HomeScreen = lazy(() => import('./pages/HomeScreen'))
+const AddOnAsk = lazy(() => import('./components/AddOns'))
 const MenuKeeper = lazy(() => import('./components/MenuKeeper'))
 const GlanceSync = lazy(() => import('./components/GlanceSync'))
 const Holidays = lazy(() => import('./pages/Holidays'))
@@ -147,7 +148,7 @@ function Shell() {
       </Suspense>
       {showTabs && <TabBar />}
       <Toast />
-      <Suspense fallback={null}><ReminderSync /><LinkSync /><GlanceSync /><MenuKeeper /><Tour /><Celebrate /></Suspense>
+      <Suspense fallback={null}><ReminderSync /><LinkSync /><GlanceSync /><MenuKeeper /><AddOnAsk /><Tour /><Celebrate /></Suspense>
     </>
   )
 }

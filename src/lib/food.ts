@@ -17,9 +17,12 @@ import { cleanMoney, type Money, type OwnPrices } from './prices'
 
 /** What someone ate on one day. Ticking meals is the default, logging is optional. */
 export interface Eaten { kcal: number; protein: number; fiber?: number; /** servings of fruit and vegetables */ produce?: number; /** when a meal was ticked */ at?: number; /** what it was, when they logged the meal instead of ticking it */ what?: string }
-export interface FoodEntry extends Eaten { id: string; name: string; kind: 'shake' | 'food' | 'drink' | 'quick' | 'recipe'; at: number; /** which food, and how many grams, so it can be logged again */ food?: string; grams?: number; /** a shake with protein powder in it */ powder?: true | number; /** how many pieces of what, with the numbers for one, so the amount can be changed later */ piece?: { of: string; one: string; n: number; kcal: number; protein: number } }
+export interface FoodEntry extends Eaten { id: string; name: string; kind: 'shake' | 'food' | 'drink' | 'quick' | 'recipe'; at: number; /** which food, and how many grams, so it can be logged again */ food?: string; grams?: number; /** a shake with protein powder in it */ powder?: true | number; /** how many pieces of what, with the numbers for one, so the amount can be changed later */ piece?: { of: string; one: string; n: number; kcal: number; protein: number }
+  /** toppings and what else was in it. Then `base` is the food by itself, and the numbers above are everything together */ adds?: FoodAdd[]; base?: Nums; /** they made it themselves: only what they added counts */ own?: true }
+export interface Nums { kcal: number; protein: number; fiber: number; produce: number }
+export interface FoodAdd extends Nums { name: string; food?: string; grams?: number }
 export interface FoodDay { /** ticked meals, with what each one stood for at the time */ meals: Record<string, Eaten>; log: FoodEntry[] }
-export interface ShopItem { id: string; name: string; amount?: number; unit?: AmountUnit; done?: boolean; /** comes from the meal plan and changes with it */ plan?: true; /** they took it off, so the meal plan does not put it back */ gone?: true }
+export interface ShopItem { id: string; name: string; amount?: number; unit?: AmountUnit; done?: boolean; /** comes from the meal plan and changes with it */ plan?: true; /** they took it off, so the meal plan does not put it back */ gone?: true; /** they changed how much, so the meal plan keeps that */ set?: true }
 /** A shake with a name. `last` holds what they really put in the last times, the newest first. */
 export interface FavShake { id: string; name: string; amounts: Amounts; last?: Amounts[] }
 export interface FoodState {
@@ -52,6 +55,13 @@ export interface FoodState {
   planned: Record<string, FoodEntry[]>
   /** the meal plan of the week */
   menu?: Menu
+  /** ingredients they always have at home: the meal plan never puts them on the list */
+  pantry?: string[]
+  /** the store they order from, and what they bought the last time */
+  store?: string
+  bought?: Omit<ShopItem, 'id' | 'done' | 'plan' | 'gone' | 'set'>[]
+  /** how many times in a row they said that nothing else was on it, by food */
+  plain?: Record<string, number>
   /** what their own store asks, by ingredient */
   prices?: OwnPrices
   /** dollars a week they want to spend on food */
@@ -225,9 +235,15 @@ const cleanPiece = (v: unknown): FoodEntry['piece'] => {
   const of = text(v.of), one = text(v.one, 40), many = n(v.n, 10000), kcal = n(v.kcal, 20000), protein = n(v.protein, 2000)
   return of && one && many && kcal !== undefined && protein !== undefined ? { of, one, n: many, kcal, protein } : undefined
 }
+const cleanNums = (x: Obj): Nums | undefined => { const e = cleanEaten(x); return e && { kcal: e.kcal, protein: e.protein, fiber: e.fiber ?? 0, produce: e.produce ?? 0 } }
+const cleanAdds = (x: Obj): Pick<FoodEntry, 'adds' | 'base' | 'own'> => {
+  const base = isObj(x.base) ? cleanNums(x.base) : undefined
+  if (!base) return {}
+  return { base, adds: rows(x.adds, 40, (a) => { const e = cleanNums(a), name = text(a.name); return e && name ? { ...e, name, ...(text(a.food) ? { food: a.food as string } : {}), ...(n(a.grams, 10000) ? { grams: a.grams as number } : {}) } : undefined }), ...(x.own === true ? { own: true as const } : {}) }
+}
 const cleanEntry = (x: Obj): FoodEntry | undefined => {
   const e = cleanEaten(x), name = text(x.name), id = text(x.id, 40)
-  return e && name && id && KINDS.includes(x.kind as never) ? { ...e, id, name, kind: x.kind as FoodEntry['kind'], at: n(x.at, 1e14) ?? 0, ...(x.powder === true || n(x.powder, 100) ? { powder: x.powder as true | number } : {}), ...(text(x.food) ? { food: x.food as string } : {}), ...(n(x.grams, 10000) ? { grams: x.grams as number } : {}), ...(cleanPiece(x.piece) ? { piece: cleanPiece(x.piece) } : {}) } : undefined
+  return e && name && id && KINDS.includes(x.kind as never) ? { ...e, id, name, kind: x.kind as FoodEntry['kind'], at: n(x.at, 1e14) ?? 0, ...(x.powder === true || n(x.powder, 100) ? { powder: x.powder as true | number } : {}), ...(text(x.food) ? { food: x.food as string } : {}), ...(n(x.grams, 10000) ? { grams: x.grams as number } : {}), ...(cleanPiece(x.piece) ? { piece: cleanPiece(x.piece) } : {}), ...cleanAdds(x) } : undefined
 }
 /** Keep every valid day and drop only what would break the screen. */
 export function cleanFood(v: unknown): FoodState {
@@ -255,8 +271,33 @@ export function cleanFood(v: unknown): FoodState {
     ...(day(v.easyUntil) ? { easyUntil: v.easyUntil as string } : {}), ...(from && exDays && exKcal ? { extra: { from, days: exDays, kcal: exKcal } } : {}), ...(v.tipsOff === true ? { tipsOff: true } : {}),
     ...(menu ? { menu } : {}), ...cleanMoney(v), ...(family ? { family } : {}),
     days, ...(v.hideNumbers === true ? { hideNumbers: true } : {}), ...(sh && Object.keys(sh.amounts).length ? { shake: sh } : {}), ...(dr && Object.keys(dr.amounts).length ? { draft: dr } : {}),
+    ...(Array.isArray(v.pantry) && v.pantry.length ? { pantry: v.pantry.flatMap((x) => text(x, 60) ?? []).slice(-200) } : {}), ...(text(v.store, 20) ? { store: text(v.store, 20) } : {}),
+    ...(Array.isArray(v.bought) && v.bought.length ? { bought: v.bought.filter(isObj).flatMap((x) => { const name = text(x.name, 60); return name ? [{ name, ...(n(x.amount, 1e6) !== undefined && UNITS.includes(x.unit as string) ? { amount: x.amount as number, unit: x.unit as AmountUnit } : {}) }] : [] }).slice(0, 300) } : {}),
+    ...(isObj(v.plain) ? { plain: map(v.plain, (x) => n(x, 99)) } : {}),
     ...(text(v.main, 40) ? { main: text(v.main, 40)! } : {}),
     favs: rows(v.favs, 500, (x) => { const id = text(x.id, 40), name = text(x.name, 40), amounts = cleanAmounts(x.amounts), last = Array.isArray(x.last) ? x.last.map(cleanAmounts).filter((y) => Object.keys(y).length).slice(0, TIMES) : []; return id && name && Object.keys(amounts).length ? { id, name, amounts, ...(last.length ? { last } : {}) } : undefined }),
-    shopping: rows(v.shopping, 300, (x) => { const id = text(x.id, 40), name = text(x.name, 60); return id && name ? { id, name, ...(n(x.amount, 1e6) !== undefined && UNITS.includes(x.unit as string) ? { amount: x.amount as number, unit: x.unit as AmountUnit } : {}), ...(x.done === true ? { done: true } : {}), ...(x.plan === true ? { plan: true as const, ...(x.gone === true ? { gone: true as const } : {}) } : {}) } : undefined }),
+    shopping: rows(v.shopping, 300, (x) => { const id = text(x.id, 40), name = text(x.name, 60); return id && name ? { id, name, ...(n(x.amount, 1e6) !== undefined && UNITS.includes(x.unit as string) ? { amount: x.amount as number, unit: x.unit as AmountUnit } : {}), ...(x.done === true ? { done: true } : {}), ...(x.plan === true ? { plan: true as const, ...(x.gone === true ? { gone: true as const } : {}), ...(x.set === true ? { set: true as const } : {}) } : {}) } : undefined }),
   }
 }
+
+// ---- changing the shopping list ------------------------------------------------------------------------
+const row = (f: FoodState, id: string, g: (x: ShopItem) => ShopItem[]): FoodState => ({ ...f, shopping: f.shopping.flatMap((x) => (x.id === id ? g(x) : [x])) })
+/** Off the list. Something of the meal plan is remembered as gone, so it does not come back. */
+export const takeOff = (f: FoodState, id: string): FoodState => row(f, id, (x) => (x.plan ? [{ ...x, gone: true }] : []))
+/** The list as it was, for Undo. What they changed since then is not touched. */
+export const putBack = (f: FoodState, was: readonly ShopItem[]): FoodState => { const ids = new Set(f.shopping.map((x) => x.id)); return { ...f, shopping: [...f.shopping.map((x) => was.find((y) => y.id === x.id) ?? x), ...was.filter((x) => !ids.has(x.id))].slice(-300) } }
+/** One step more or less: whole pieces and spoons, or a quarter of what is there now. */
+export function stepShop(x: ShopItem, up: boolean): number {
+  const n = x.amount ?? 1, by = !x.unit || !['g', 'ml'].includes(x.unit) ? 1 : n >= 400 ? 100 : n >= 100 ? 50 : 10
+  return Math.max(by, Math.round((up ? n + by : n - by) / by) * by)
+}
+export const setShop = (f: FoodState, id: string, amount: number): FoodState => row(f, id, (x) => [{ ...x, amount, unit: x.unit ?? 'piece', ...(x.plan ? { set: true as const } : {}) }])
+/** "I always have this at home": off the list now, and the meal plan does not ask for it again. */
+export const alwaysHave = (f: FoodState, name: string): FoodState => ({ ...f, pantry: [...(f.pantry ?? []).filter((x) => x.toLowerCase() !== name.toLowerCase()), name.slice(0, 60)].slice(-200), shopping: f.shopping.filter((x) => x.done || x.name.toLowerCase() !== name.toLowerCase()) })
+/** What is in the basket comes off the list, and is kept as "what I bought last time". */
+export function clearBought(f: FoodState): FoodState {
+  const got = f.shopping.filter((x) => x.done && !x.gone).map(({ name, amount, unit }) => ({ name, ...(amount && unit ? { amount, unit } : {}) }))
+  return { ...f, ...(got.length ? { bought: got } : {}), shopping: f.shopping.flatMap((x) => (!x.done ? [x] : x.plan ? [{ ...x, gone: true as const }] : [])) }
+}
+/** The same shopping as last time, without what is on the list already. */
+export const buyAgain = (f: FoodState): FoodState => addShopping(f, (f.bought ?? []).filter((x) => !f.shopping.some((y) => !y.done && !y.gone && y.name.toLowerCase() === x.name.toLowerCase())))

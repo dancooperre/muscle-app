@@ -1,5 +1,6 @@
 import type { Food } from '../data/foods'
 import type { LibShake, Meal } from '../data/library'
+import { together } from './addons'
 import { CALLED, PIECES } from '../data/pieces'
 import type { FoodDay, FoodEntry, FoodState } from './food'
 import { readNumber } from './measure'
@@ -45,17 +46,20 @@ const label = (of: string, n: number, one: string) => `${of.slice(0, 50)}, ${pie
 export const pieceName = (of: string, n: number, one: string, per = 1): string => (per === 1 && n === 1 ? of.slice(0, 80) : label(of, n, one))
 
 // ---- changing what is on the day ----------------------------------------------------------------
-export const pieceOf = (x: FoodEntry): NonNullable<FoodEntry['piece']> => x.piece ?? { of: x.name, one: 'serving', n: 1, kcal: x.kcal, protein: x.protein }
+export const pieceOf = (x: FoodEntry): NonNullable<FoodEntry['piece']> => x.piece ?? { of: x.name, one: 'serving', n: 1, kcal: x.base?.kcal ?? x.kcal, protein: x.base?.protein ?? x.protein }
 /** They logged too much or too little: a new number of pieces, and everything it counts for follows. None left takes it off the day. */
 export function changePieces(f: FoodState, date: string, id: string, n: number): FoodState {
   const d: FoodDay | undefined = f.days[date]
   if (!d) return f
-  const log = d.log.flatMap((x) => {
-    if (x.id !== id) return [x]
+  const log = d.log.flatMap((was) => {
+    if (was.id !== id) return [was]
     if (!(n > 0)) return []
+    // what was on it stays as they said it, only the food itself changes
+    const { adds, base, own, ...bare } = was, x: FoodEntry = base ? { ...bare, ...base } : bare
     const p = pieceOf(x), k = n / p.n, powder = x.powder ? (x.powder === true ? 1 : x.powder) * k : 0
-    return [{ ...x, piece: { ...p, n }, name: x.grams && x.name === p.of ? x.name : pieceName(p.of, n, p.one), kcal: Math.round(p.kcal * n), protein: Math.round(p.protein * n),
-      ...(x.fiber !== undefined ? { fiber: x.fiber * k } : {}), ...(x.produce !== undefined ? { produce: x.produce * k } : {}), ...(x.grams ? { grams: Math.round(x.grams * k * 10) / 10 } : {}), ...(powder ? { powder: powder === 1 ? true as const : powder } : {}) }]
+    const now: FoodEntry = { ...x, piece: { ...p, n }, name: x.grams && x.name === p.of ? x.name : pieceName(p.of, n, p.one), kcal: Math.round(p.kcal * n), protein: Math.round(p.protein * n),
+      ...(x.fiber !== undefined ? { fiber: x.fiber * k } : {}), ...(x.produce !== undefined ? { produce: x.produce * k } : {}), ...(x.grams ? { grams: Math.round(x.grams * k * 10) / 10 } : {}), ...(powder ? { powder: powder === 1 ? true as const : powder } : {}) }
+    return [base ? together({ ...now, adds, base: { kcal: now.kcal, protein: now.protein, fiber: now.fiber ?? 0, produce: now.produce ?? 0 }, ...(own ? { own } : {}) }) : now]
   })
   return { ...f, days: { ...f.days, [date]: { ...d, log } } }
 }

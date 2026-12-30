@@ -636,7 +636,7 @@ test('one yes, and the week goes in Google Calendar without a button', async ({ 
   // the Sunday plan too, once
   await page.goto('/#/checkin')
   await page.getByRole('button', { name: 'Use this plan for next week' }).click()
-  await page.getByRole('button', { name: 'Not this week' }).click() // the meals of that week come next
+  await page.getByRole('button', { name: 'Skip meals this week' }).click() // the meals of that week come next
   await expect(page).toHaveURL(/plan/)
   await expect(quiet).toBeVisible()
   await page.waitForTimeout(500)
@@ -683,7 +683,7 @@ test('free times from the calendar, at the time of day they like, or their own t
   await times.nth(1).fill('20:15')
   await fits(page)
   await page.getByRole('button', { name: 'Use this plan for next week' }).click()
-  await page.getByRole('button', { name: 'Not this week' }).click() // the meals of that week come next
+  await page.getByRole('button', { name: 'Skip meals this week' }).click() // the meals of that week come next
   await expect(page).toHaveURL(/plan/)
   const s = await saved(page), own = Object.values(s.planner.slots as Record<string, { start: string }>).map((x) => x.start)
   expect(own.slice(0, 2)).toEqual([picked, '20:15'])
@@ -912,6 +912,7 @@ test('a snack and a dessert are logged by the piece, and changed or taken off ag
   await page.getByRole('button', { name: 'Add Cottage cheese', exact: true }).click()
   await page.getByRole('button', { name: 'Half a cup' }).click()
   await page.getByRole('button', { name: 'I ate this' }).click()
+  await page.getByRole('button', { name: 'Nothing else' }).click() // what was in it comes next
   const today = page.getByRole('heading', { name: 'Extra food today' }).locator('..')
   await expect(today).toContainText('92 kcal, 12 g protein')
   await today.getByRole('button', { name: 'More Cottage cheese' }).click()
@@ -1421,7 +1422,7 @@ test('the shopping list can be shared, copied and taken to a store', async ({ pa
   await expect(page.getByText('Your list is copied. Paste it anywhere.')).toBeVisible()
   const got = await page.evaluate(() => { const w = window as unknown as { copied: string[]; shared: string[] }; return [w.shared, w.copied] })
   expect(got).toEqual([['Shopping list\n- Milk'], ['Shopping list\n- Milk']])
-  for (const name of ['Walmart', 'Kroger', 'Costco', 'Instacart', 'DoorDash']) await expect(page.getByRole('link', { name })).toHaveAttribute('target', '_blank')
+  for (const name of ['Walmart', 'Kroger', 'Costco', 'Instacart', 'DoorDash', 'Uber Eats']) await expect(page.getByRole('link', { name })).toHaveAttribute('target', '_blank')
   await fits(page)
 })
 
@@ -1636,4 +1637,61 @@ test('quick abs: change a workout, save it under a name, edit it later and run i
   await mine.getByRole('button', { name: 'Delete Garage abs' }).click(); await mine.getByRole('button', { name: 'Yes, delete it' }).click()
   await expect(mine.getByRole('heading', { name: 'Garage abs' })).toHaveCount(0)
   expect((await saved(page)).myAbs).toEqual([])
+})
+
+test('Sunday: say when you can cook, or skip the meals', async ({ page }) => {
+  await open(page, '/ahead?from=check', { profile: { ...person, allergies: [], eats: 'all' } })
+  await page.getByRole('button', { name: 'Microwave', exact: false }).first().click()
+  await expect(page.getByText(/165 F/)).toBeVisible()
+  await fits(page)
+  expect((await saved(page)).food.menu.kitchen).toBe('micro')
+  await page.getByRole('button', { name: 'Skip meals this week' }).click()
+  await expect(page).toHaveURL(/plan/)
+  expect(Object.keys((await saved(page)).food.menu.days)).toHaveLength(0)
+})
+
+test('groceries can be skipped, and the list is easy to change', async ({ page }) => {
+  await open(page, '/ahead', { profile: { ...person, allergies: [], eats: 'all' } })
+  await page.getByRole('button', { name: 'Choose for me' }).click()
+  await page.getByRole('button', { name: 'Skip groceries' }).click()
+  await expect(page.getByRole('heading', { name: 'Groceries skipped for this plan' })).toBeVisible()
+  expect((await saved(page)).food.shopping).toHaveLength(0)
+  await page.getByRole('button', { name: 'Make my shopping list' }).click()
+  await page.getByRole('link', { name: 'Shopping list', exact: true }).first().click()
+  const list = async () => (await saved(page)).food.shopping.filter((x: { gone?: boolean }) => !x.gone).length, n = await list()
+  expect(n).toBeGreaterThan(5)
+  await page.getByRole('button', { name: /^Remove / }).first().click()
+  expect(await list()).toBe(n - 1)
+  await page.getByRole('button', { name: 'Undo' }).click()
+  expect(await list()).toBe(n)
+  await page.getByRole('button', { name: /^Remove / }).first().click()
+  await page.getByRole('button', { name: 'I always have it at home' }).click()
+  await expect(page.getByRole('heading', { name: 'Always at home' })).toBeVisible()
+  await page.getByRole('button', { name: 'Change amounts' }).click()
+  await page.getByRole('button', { name: /^More / }).first().click()
+  await fits(page)
+  expect((await saved(page)).food.shopping.some((x: { set?: boolean }) => x.set)).toBe(true)
+})
+
+test('the meals stand in columns from A to Z', async ({ page }) => {
+  await open(page, '/meals', { profile: { ...person, allergies: [], eats: 'all' } })
+  const all = page.getByRole('region', { name: 'Meals by column' })
+  await expect(all.getByRole('heading', { level: 2 })).toHaveText([/^Breakfast/, /^Lunch/, /^Dinner/, /^Sides/, /^Snacks/, /^Desserts/])
+  await fits(page)
+  await page.getByRole('group', { name: 'What kind' }).getByRole('button', { name: 'Sides' }).click()
+  await expect(all).toHaveCount(0)
+  await expect(page.getByRole('list', { name: 'Sides' }).getByRole('listitem').first()).toBeVisible()
+  await fits(page)
+})
+
+test('a chicken taco asks what was on it, and adds it', async ({ page }) => {
+  await open(page, '/meal', { profile: { ...person, allergies: [], eats: 'all' } })
+  await page.getByRole('textbox').first().fill('chicken taco')
+  await page.getByRole('button', { name: /look|find|next/i }).first().click()
+  const chips = page.getByRole('group', { name: /on|in/ }).filter({ has: page.getByRole('button', { name: 'Salsa' }) }).first()
+  await chips.getByRole('button', { name: 'Salsa' }).click()
+  await expect(page.getByRole('button', { name: 'Scan one' })).toBeVisible()
+  await fits(page)
+  await page.getByRole('button', { name: 'That was all' }).click()
+  await expect(page.getByText(/^On the chicken taco/)).toBeVisible()
 })

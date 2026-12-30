@@ -4,6 +4,7 @@ import { AllergyAsk } from '../components/Allergy'
 import FamilyCard from '../components/FamilyCard'
 import { DishSheet } from '../components/Dish'
 import Icon from '../components/Icon'
+import Groceries from '../components/Groceries'
 import FoodCost from '../components/FoodCost'
 import PickDish from '../components/PickDish'
 import TasteAsk from '../components/TasteAsk'
@@ -12,8 +13,8 @@ import { listed } from '../lib/allergens'
 import { plantsIn } from '../lib/bites'
 import { dayOf, mealNames, unplan, type FoodState, type Meal as Slot } from '../lib/food'
 import { eatersOf } from '../lib/family'
-import { mealFor, type Effort } from '../lib/library'
-import { COOK, clearChosen, eatPick, fillMenu, fitLimit, hasMenu, isBigDay, menuDates, pickOf, portionFor, servingsText, setPick, tidy, timeOn, toCook, type Menu, type MenuPick, type PlanDay } from '../lib/menu'
+import { mealFor } from '../lib/library'
+import { COOK, KITCHEN, kitchenOf, clearChosen, eatPick, fillMenu, fitLimit, hasMenu, isBigDay, menuDates, pickOf, portionFor, servingsText, setPick, tidy, timeOn, toCook, type CookTime, type Kitchen, type Menu, type MenuPick, type PlanDay } from '../lib/menu'
 import { DEFAULT_REMIND, mealTimes } from '../lib/reminders'
 import { isMinor } from '../lib/shakes'
 import { toast } from '../lib/toast'
@@ -43,9 +44,9 @@ function Week({ p, next }: { p: Profile; next: boolean }) {
   const ahead = (d: PlanDay): Slot[] => { const at = mealTimes(d.slots.length, t.wake, t.sleep), names = mealNames(p.meals); return d.date > today ? d.slots : d.slots.filter((s) => !dayOf(food, today).meals[s.id] && at[names.indexOf(s.name)] >= clock) }
   const empties = (m: Menu): Place[] => days.flatMap((d) => ahead(d).filter((s) => !m.days[d.date]?.[s.id]).map((slot) => ({ date: d.date, slot })))
   const fill = (m: Menu, n = seed): Menu => { const c = ask(m, n); return c ? fitLimit(c, fillMenu({ ...c, days: days.map((d) => ({ ...d, slots: ahead(d) })) })) : m }
-  const choose = () => { save(fill(menu), true); setMine(false); setTime(false); toast('Your meals are planned, and your shopping list is ready.'); window.scrollTo({ top: 0 }) }
+  const choose = () => { save(fill(menu), true); setMine(false); setTime(false); toast('Your meals are planned.'); window.scrollTo({ top: 0 }) }
   const other = () => { setUndo(menu); setSeed(seed + 1); save(fill(clearChosen(menu, dates), seed + 1)); toast('Here is another week. What you picked yourself stayed.') }
-  const setCook = (d: string, v: Effort) => setFood((f) => ({ ...f, menu: { ...menu, time: { ...menu.time, [weekdayIndex(parseYmd(d))]: v } } }))
+  const setCook = (d: string, v: CookTime) => setFood((f) => ({ ...f, menu: { ...menu, time: { ...menu.time, [weekdayIndex(parseYmd(d))]: v } } }))
   const pick = (pl: Place, x: MenuPick, serves: number) => {
     const m = setPick(menu, pl.date, pl.slot.id, x, serves), left = empties(m)
     save(m, !planned)
@@ -54,28 +55,41 @@ function Week({ p, next }: { p: Profile; next: boolean }) {
     setPlace(n && { ...n, walk: true })
   }
   const start = () => { setMine(true); setTime(false); setPlace({ ...empties(menu)[0], walk: true }) }
+  const setKitchen = (k: Kitchen) => setFood((f) => { const { kitchen: _, ...rest } = menu; return { ...f, menu: { ...rest, ...(k === 'full' ? {} : { kitchen: k }) } } })
+  const skip = (forGood: boolean) => { if (forGood) setFood((f) => ({ ...f, menu: { ...menu, off: true } })); toast(forGood ? 'We will not ask on Sundays. Your meal plan is on the Eat tab.' : 'No meal plan this week. Your goals for the day still count.'); done() }
   const now = place && menu.days[place.date]?.[place.slot.id], week = ask(), dish = open && lib?.meals.find((m) => m.id === open.x.id), asking = place && week
   const showTime = time || (!planned && !mine), gaps = planned || mine ? empties(menu).length : 0
   const done = () => nav('/plan')
   return (
     <Screen title="Meal plan" kicker={check ? 'Sunday check-in' : undefined} subtitle={planned || mine ? 'Tap a meal for the recipe, or change it.' : next ? 'Want your meals for next week planned too?' : 'Your meals for the rest of this week.'} action={check ? undefined : <LinkButton to="/eat" size="sm" icon="back">Eat</LinkButton>}>
       {!check && <Segmented label="Which week" value={next ? 'next' : 'this'} options={[{ v: 'this', label: 'This week' }, { v: 'next', label: 'Next week' }]} onChange={(v) => nav(v === 'next' ? '/ahead?week=next' : '/ahead', { replace: true })} />}
+      {check && !planned && !mine && (
+        <Card tone="hero" help="skip-meals">
+          <h2 className="text-lg font-bold leading-snug">Rather go with the flow?</h2>
+          <p className="mt-1 text-sm">You do not need a meal plan. Eat what you like and log it as you go.</p>
+          <div className="mt-3 grid gap-2"><Button block variant="secondary" onClick={() => skip(false)}>Skip meals this week</Button><Button size="sm" block variant="ghost" onClick={() => skip(true)}>Don't ask me on Sundays</Button></div>
+        </Card>
+      )}
+      {!check && menu.off && <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-surface2 px-3 text-sm"><p className="min-w-0 flex-1 py-2">We do not ask about meals on Sundays.</p><Button size="sm" variant="ghost" onClick={() => { setFood((f) => { const { off: _, ...rest } = menu; return { ...f, menu: rest } }); toast('We ask again on Sundays.') }}>Ask me again</Button></div>}
       <AllergyAsk p={p} />
       <TasteAsk p={p} />
       <FamilyCard />
 
       {showTime && (
         <Card help="meal-plan">
-          <h2 className="text-lg font-bold leading-snug">Which days do you have more or less time to cook?</h2>
-          <p className="mt-1 text-sm text-muted">Little is up to 15 minutes, some up to 35, and lots is for a bigger dish.</p>
+          <h2 className="text-lg font-bold leading-snug">Which days can you cook, and how much time do you have?</h2>
+          <p className="mt-1 text-sm text-muted">None is a day without cooking: leftovers, no-cook or microwave meals. Little is up to 15 minutes, some up to 35, and lots is for a bigger dish.</p>
           <ul className="mt-2 divide-y divide-line">
             {dates.map((d) => (
               <li key={d} className="flex flex-wrap items-center gap-2 py-2">
                 <span className="min-w-24 flex-1 font-semibold">{dayName(d)}</span>
-                <span role="group" aria-label={`Time to cook on ${dayName(d)}`} className="flex gap-1.5">{(Object.keys(COOK) as Effort[]).map((k) => <Chip key={k} className="px-3!" on={timeOn(menu, d) === k} onClick={() => setCook(d, k)}>{COOK[k].label}</Chip>)}</span>
+                <span role="group" aria-label={`Time to cook on ${dayName(d)}`} className="flex flex-wrap gap-1.5">{(Object.keys(COOK) as CookTime[]).map((k) => <Chip key={k} className="px-3!" on={timeOn(menu, d) === k} onClick={() => setCook(d, k)}>{COOK[k].label}</Chip>)}</span>
               </li>
             ))}
           </ul>
+          <h3 className="mt-3 font-bold" id="kitchen">What can you cook with?</h3>
+          <div role="group" aria-labelledby="kitchen" className="mt-2 flex flex-wrap gap-2">{(Object.keys(KITCHEN) as Kitchen[]).map((k) => <Chip key={k} on={kitchenOf(menu) === k} onClick={() => setKitchen(k)}>{KITCHEN[k]}</Chip>)}</div>
+          {kitchenOf(menu) !== 'full' && <p className="mt-2 text-sm text-muted">{kitchenOf(menu) === 'micro' ? 'You get microwave, ready-made and no-cook meals. Heat food until it steams all through (165 F), stir it halfway, and let it stand for 2 minutes.' : 'You get ready-made and no-cook meals: open, put together, eat. Keep cold food in a fridge or a cooler.'}</p>}
         </Card>
       )}
       {week && <FoodCost p={p} ask={week} save={save} />}
@@ -83,13 +97,12 @@ function Week({ p, next }: { p: Profile; next: boolean }) {
         <div className="grid gap-2">
           <Button size="lg" block disabled={!lib} onClick={choose}>Choose for me</Button>
           <Button size="lg" block variant="secondary" disabled={!lib} onClick={start}>Pick my own meals</Button>
-          {check && <Button block variant="ghost" onClick={done}>Not this week</Button>}
-          {check && <Button size="sm" block variant="ghost" onClick={() => { setFood((f) => ({ ...f, menu: { ...menu, off: true } })); toast('We will not ask on Sundays. Your meal plan is on the Eat tab.'); done() }}>Don't ask me on Sundays</Button>}
         </div>
       )}
       {(planned || mine) && (
         <>
           {gaps > 0 && <Card tone="flat"><p className="text-sm">{gaps} {gaps === 1 ? 'meal is' : 'meals are'} still open.</p><Button size="sm" className="mt-2" onClick={() => { save(fill(menu), !planned); toast('The rest is filled in.') }}>Choose the rest for me</Button></Card>}
+          {planned && <Groceries p={p} dates={dates} />}
           {check && <Button size="lg" block onClick={done}>Done</Button>}
           <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-2">
             {time ? <Button size="sm" onClick={() => { setUndo(menu); save(fill(clearChosen(menu, dates))); setTime(false); toast('Your week fits the new times. What you picked yourself stayed.') }}>Use these times</Button> : <Button size="sm" variant="secondary" onClick={() => setTime(true)}>Change my cooking time</Button>}
@@ -97,7 +110,6 @@ function Week({ p, next }: { p: Profile; next: boolean }) {
             {undo && <Button size="sm" variant="ghost" onClick={() => { save(undo); setUndo(undefined) }}>Undo</Button>}
           </div>
           {days.map((d) => <DayCard key={d.date} food={food} d={d} p={p} menu={menu} hide={hide} slots={d.slots.filter((s) => menu.days[d.date]?.[s.id] || ahead(d).includes(s))} extra={food.planned[d.date] ?? []} onOpen={(slot, x) => setOpen({ date: d.date, slot, x })} onChange={(slot) => setPlace({ date: d.date, slot })} onExtra={(id) => setFood((f) => unplan(f, d.date, id))} />)}
-          <LinkButton to="/shopping" block variant="primary" icon="list">Shopping list</LinkButton>
           <Why>We leave out your allergies, what you do not eat and every meal with an X. Meals with a star come more often. On leg and full body days the big meal has rice, pasta, potatoes, beans or bread, because those days use the most energy. Leftovers are eaten within 3 days, so you cook less and waste less.</Why>
         </>
       )}

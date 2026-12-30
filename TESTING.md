@@ -49,6 +49,9 @@ Do each one with a squat, a dumbbell curl and a push-up, and then a Romanian dea
 | Eat, Log already made shake. Scan a bottle from the store. It shows up as your shake today. | [ ] | [ ] |
 | Move a slider in the shake builder. The calories change. | [ ] | [ ] |
 
+- [ ] Log "chicken taco" and scan the cheese you put on it. The taco shows it and the numbers go up.
+- [ ] On the shopping list, tap your store, then "Find each thing". The store opens with that food.
+
 ## 4. No internet
 
 | Check | iPhone | Android |

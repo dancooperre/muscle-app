@@ -23,6 +23,9 @@ export const USDA: Record<string, number> = {
 }
 /** No public price that we know of: our own estimate from store brands in large US stores, late 2026. */
 export const OURS: Record<string, number> = {
+  // ready to eat, or ready after a few minutes in the microwave
+  'microwave white rice (pouch)': 0.75, 'microwave quinoa (pouch)': 1.3, 'canned pink salmon (drained)': 1.5, 'canned chili with beans': 0.6, 'canned vegetable lentil soup': 0.5, 'frozen lasagna with meat sauce': 0.8,
+  'frozen bean and cheese burritos': 0.75, '6-inch turkey sub from the store': 2.8, 'whole-grain oat cereal': 1.2,
   'flank steak': 2.53, '10-inch flour tortillas': 0.53, '2% cottage cheese': 0.59, '8-inch flour tortillas': 0.55, '93% lean ground turkey': 1.21, 'adobo all-purpose seasoning': 4.98,
   'air-popped popcorn': 1, 'almond butter': 2.2, 'almond flour': 1.6, 'almonds': 1.32, 'avocado oil': 1.6, 'baby bok choy': 0.55, 'baking powder': 1.08, 'barbecue sauce': 0.45,
   'basil pesto': 2.05, 'basmati rice (dry)': 0.38, 'bay leaves': 4.98, 'berbere spice': 11.98, 'boneless skinless chicken thighs': 0.77, 'brewed coffee or cold brew': 0.35,
