@@ -890,7 +890,7 @@ export const EXERCISES: Exercise[] = [
     ['Lie on your side with your legs straight and your top hand behind your head.', 'Lift your legs and bring your top elbow toward your hip.', 'Lower slowly.'],
     ['Lean on your lower arm for balance.', 'Bend your knees to make it easier.']),
   x('side-plank-crunch', 'Side plank crunch', 'core', 'bodyweight', ['core'], { extra: true, avoid: ['shoulder'], sec: ['shoulders'] },
-    ['Hold a side plank and reach your top arm over your head.', 'Bring your top elbow and top knee together.', 'Reach long again.'],
+    ['Hold a side plank with your top hand by your head.', 'Bring your top elbow and top knee together.', 'Open up again.'],
     ['Your hips stay up.', 'Your bottom knee on the floor makes it easier.']),
   x('rolling-ball', 'Rolling like a ball', 'core', 'bodyweight', ['core'], { extra: true, avoid: ['lower back'] },
     ['Sit on something soft, hug your knees and lift your feet.', 'Roll back to your shoulder blades with a round back.', 'Roll up and balance for a second.'],
