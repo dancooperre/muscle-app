@@ -27,7 +27,8 @@ for (const [deg, list] of [
   [35, 'standing-bicycle standing-side-crunch standing-dead-bug standing-knee-press standing-reach-crunch'],
   [12, 'sumo-side-bend'],
   // stretches and recovery moves
-  [20, 'arm-circles torso-twist wrist-circles st-shoulder st-biceps'],
+  [20, 'arm-circles torso-twist wrist-circles st-shoulder'],
+  [-28, 'st-biceps'],
   [150, 'band-pull-apart-free st-triceps'],
   [35, 'hip-circles st-glutes butterfly'],
   [75, 'leg-swings cat-cow st-lats st-quads st-hamstrings st-core childs-pose belly roll-upper-back roll-glutes roll-quads roll-hamstrings roll-calves'],
