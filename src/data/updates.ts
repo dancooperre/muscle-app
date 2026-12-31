@@ -4,6 +4,7 @@
  */
 export interface Update { n: number; name: string; /** YYYY-MM-DD */ date: string; lines: string[] }
 export const UPDATES: Update[] = [
+  { n: 144, name: 'Stretches, Fixed Again', date: '2026-12-31', lines: ['10 animations show the move better, such as the kneeling lat stretch, child\'s pose and the butterfly.', 'Knees and feet stay on the floor, and hands touch the wall, the elbow or the feet they hold.'] },
   { n: 143, name: 'Every Sport Counts', date: '2026-12-31', lines: ['Cheer, dance, gymnastics and over 50 more sports, with every position in every sport.', 'Each has its own tests and drills, and many have safe stretching and wrist care.', 'Picked "Cheer, gymnastics or dance" before? Open Your sport and pick your own.'] },
   { n: 142, name: 'Better Stretch Form', date: '2026-12-31', lines: ['14 stretches and foam rolls have a new, more natural animation.', 'Hands, elbows and shoulders now show just how to do each one.', 'You find them in Recovery, warm-ups and cool-downs.'] },
   { n: 141, name: 'Help With Goals', date: '2026-12-31', lines: ['Is a goal behind? The app offers a short extra workout for it, once in a while.', 'You pick the day or say no. Your normal workouts and rest days stay.', 'It works for goals like pull-ups, a stronger bench press or running a mile.'] },
