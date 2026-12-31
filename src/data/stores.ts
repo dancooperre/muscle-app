@@ -1,8 +1,7 @@
 /**
  * Stores we open from the shopping list. A plain link: we earn nothing. `find` opens the store's own search for one
  * thing on the list, after a tap on it, so that store sees that word and nothing else. Add a line for more.
- * No store lets us fill and pay a cart from here (checked December 2026): Kroger needs a developer account and our
- * server, Instacart a key, and Walmart, DoorDash and Uber Eats have nothing for apps like this one.
+ * No store lets us pay a cart from here (checked December 2026). Kroger lets us fill one (src/lib/kroger.ts), Instacart needs a key, and Walmart, DoorDash and Uber Eats have nothing for apps like this one.
  */
 export interface Store { id: string; name: string; url: string; find?: string }
 export const STORES: Store[] = [

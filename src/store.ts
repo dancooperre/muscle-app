@@ -1,3 +1,4 @@
+import { forgetKroger } from './lib/kroger'
 import type { Book } from './lib/history'
 import type { FormNote } from './lib/form'
 import { create } from 'zustand'
@@ -387,6 +388,7 @@ export const useStore = create<State>()(
       reset: () => {
         set({ ...initial })
         localStorage.removeItem('muscle-app')
+        forgetKroger()
       },
     }),
     {

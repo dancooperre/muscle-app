@@ -1,10 +1,11 @@
 import { readCalendar } from './calendar'
+import { kroger, type KrogerSetup } from './kroger'
 import { newVapid, send, unb64u, type Vapid } from './webpush'
 
 /**
  * Sends reminders to phones that asked for them. It knows a push address, when to send, and words with empty
  * places such as "Hey {name}". It never gets a name, a weight or calories. It also hands on calendar links (calendar.ts)
- * without keeping anything of them.
+ * without keeping anything of them, and does the same for Kroger (kroger.ts).
  */
 interface Statement { bind(...v: unknown[]): Statement; run(): Promise<unknown>; all<T>(): Promise<{ results: T[] }> }
 export interface Env { DB: { prepare(sql: string): Statement }; VAPID_PUBLIC: string; VAPID_PRIVATE: string; VAPID_SUBJECT: string; ALLOW_ORIGIN: string }
@@ -85,7 +86,7 @@ export async function sendDue(env: Env, now = Date.now(), get: typeof fetch = fe
 // ---- how it runs at Cloudflare ----------------------------------------------------------------------------
 interface Sql { exec(q: string, ...v: unknown[]): { toArray(): unknown[] } }
 interface Place { storage: { sql: Sql; get<T>(k: string): Promise<T | undefined>; put(k: string, v: unknown): Promise<void> }; blockConcurrencyWhile<T>(f: () => Promise<T>): Promise<T> }
-interface Setup { REMINDERS: { idFromName(n: string): unknown; get(id: unknown): { fetch(r: Request | string): Promise<Response> } }; ALLOW_ORIGIN: string; VAPID_SUBJECT: string }
+interface Setup extends KrogerSetup { REMINDERS: { idFromName(n: string): unknown; get(id: unknown): { fetch(r: Request | string): Promise<Response> } }; ALLOW_ORIGIN: string; VAPID_SUBJECT: string }
 const TABLE = `CREATE TABLE IF NOT EXISTS phones (id TEXT PRIMARY KEY, endpoint TEXT NOT NULL, p256dh TEXT NOT NULL, auth TEXT NOT NULL, items TEXT NOT NULL, next_at INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS phones_next ON phones (next_at);`
 const database = (sql: Sql): Env['DB'] => ({
@@ -117,6 +118,7 @@ export async function route(req: Request, setup: Setup, get: typeof fetch = fetc
   const { pathname } = new URL(req.url), headers = cors(setup.ALLOW_ORIGIN)
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers })
   if (['/key', '/subscribe', '/unsubscribe'].includes(pathname)) return place(setup).fetch(req)
+  if (pathname.startsWith('/kroger/')) return kroger(req, setup, get, headers)
   if (pathname !== '/calendar' || req.method !== 'POST') return new Response(null, { status: 404, headers })
   if (req.headers.get('Origin') !== setup.ALLOW_ORIGIN) return new Response(null, { status: 403, headers })
   const text = await req.text()
