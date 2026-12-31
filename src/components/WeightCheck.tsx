@@ -6,7 +6,7 @@ import { GOAL_LABEL } from '../lib/nutrition'
 import { inWords } from '../lib/plain'
 import { STAGE_LABEL, isMinor } from '../lib/shakes'
 import { shortDate } from '../lib/timeset'
-import { applyChange, keepPlan, targetsFor, type Tuning } from '../lib/tuning'
+import { applyChange, keepPlan, quietWeeks, targetsFor, type Tuning } from '../lib/tuning'
 import { sundayPath } from '../lib/path'
 import { HARD, planSince, stallFix, type Check, type Choice, type Hard, type Offer } from '../lib/weekcheck'
 import { cardioDays } from '../lib/cardio'
@@ -86,7 +86,7 @@ export default function WeightCheck({ p }: { p: Profile }) {
       {check.doctor && <p className="mt-3 rounded-2xl bg-surface2 p-3 text-sm"><b>Your weight has dropped quickly for 3 weeks.</b> If you did not plan that, or you feel unwell, please talk to a doctor.</p>}
       {done && <p role="status" className="mt-3 rounded-2xl border border-accent/60 bg-accent/10 p-3 text-sm font-semibold">{done}</p>}
       {check.offer && !done && <OfferPanel key={check.offer.kind} offer={check.offer} p={p} tuning={tuning} input={input} date={today} hide={quiet}
-        onKeep={() => { setTuning(keepPlan(tuning, check.offer!.kind, today)); setDone('Okay, your plan stays the same. We will not ask again for 2 weeks.') }}
+        onKeep={() => { setTuning(keepPlan(tuning, check.offer!.kind, today)); setDone(`Okay, your plan stays the same. We will not ask again for ${quietWeeks(check.offer!.kind)} weeks.`) }}
         onTake={(c, pick) => { const o = check.offer!, r = applyChange(p, tuning, c.change, { date: today, kind: o.kind, title: quiet ? inWords(c.label) : c.label, pick, stage: o.stage }); setTuning(r.tuning, r.profile); setDone(Object.keys(c.change).length ? 'Done. Your plan is updated. You can bring the old one back on the Progress tab.' : 'Great. We look at it again in 2 weeks.') }} />}
 
       {waistDue && (

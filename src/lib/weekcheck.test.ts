@@ -221,3 +221,50 @@ describe('records', () => {
     expect(bigLiftTrend({ a: sess(day(-20), 80), b: sess(day(-3), 60, {}, { deload: true }) }, D)).toBeUndefined()
   })
 })
+
+describe('a break after months of gaining', () => {
+  // 0.3% a week, inside the target
+  const gaining = (days: number, pct = 0.3) => daily(days, (ago) => 80 * (1 - (pct / 100) * (ago / 7)))
+  const at = (o: Parameters<typeof input>[0] = {}) => weeklyCheck(input({ weights: gaining(200), programStart: '2025-09-10', week: 28, ...o }))
+  it('asks an adult after 6 months of gaining, not before', () => {
+    expect(at().offer?.kind).toBe('break')
+    expect(at({ weights: gaining(150) }).offer?.kind).not.toBe('break')
+  })
+  it('asks sooner at 10% heavier', () => expect(at({ weights: gaining(170, 0.49) }).offer?.kind).toBe('break'))
+  it('never asks under 18, on another goal, when still too light, or without a real gain', () => {
+    expect(at({ p: { ...P, age: 17 } }).offer?.kind).not.toBe('break')
+    for (const goal of ['cut', 'same'] as const) expect(at({ p: { ...P, goal } }).offer?.kind).not.toBe('break')
+    expect(at({ p: { ...P, heightCm: 215 } }).offer?.kind).not.toBe('break')
+    expect(at({ weights: daily(200, () => 80) }).offer?.kind).toBe('slow')
+  })
+  it('keeps a no for 12 weeks, and the other offers go on after that day', () => {
+    const t = keepPlan(NO_TUNING, 'break', D)
+    expect(t.quiet.break).toBe(day(84))
+    expect(at({ tuning: t }).status).toBe('quiet')
+    expect(at({ tuning: keepPlan(NO_TUNING, 'break', day(-7)) }).status).toBe('ok')
+    expect(at({ tuning: keepPlan(NO_TUNING, 'break', day(-7)), weights: daily(200, (ago) => 80 - Math.max(0, ago - 21) * 0.03) }).offer?.kind).toBe('slow')
+    expect(at({ tuning: keepPlan(NO_TUNING, 'break', day(-84)) }).offer?.kind).toBe('break')
+  })
+  it('a break eats what they burn at the weight of today, then the plan goes on and it counts from new', () => {
+    const p = { ...P, weightKg: 73 }, c = at({ p }).offer!.choices[0]
+    const r = applyChange(p, NO_TUNING, c.change, { date: D, kind: 'break', title: c.label })
+    const q = { ...p, ...r.profile }, now = targetsFor(q, r.tuning, D)
+    expect(q.weightKg).toBeCloseTo(80, 0)
+    expect(now.atMaint).toBe(true)
+    expect(now.kcal).toBe(targetsFor(q, undefined, D).maint)
+    expect(targetsFor(q, r.tuning, day(29)).atMaint).toBe(false)
+    // flat on purpose: not judged right after it, and no new question about a break
+    const flat = { ...gaining(200), ...daily(35, () => 80, day(35)) }
+    expect(weeklyCheck(input({ p: q, tuning: r.tuning, weights: flat, date: day(21) })).status).toBe('maint')
+    expect(weeklyCheck(input({ p: q, tuning: r.tuning, weights: flat, date: day(35) })).status).toBe('early')
+    expect(weeklyCheck(input({ p: q, tuning: r.tuning, weights: { ...gaining(200), ...daily(90, (ago) => 81 - ago * 0.03, day(90)) }, date: day(90) })).offer?.kind).not.toBe('break')
+    // and one tap brings everything back
+    const u = undoChange(r.tuning, D)!
+    expect(u.profile.weightKg).toBe(73)
+    expect(u.tuning.quiet.break).toBe(day(84))
+  })
+  it('can also stay at this weight for good', () => {
+    const c = at().offer!.choices[1]
+    expect(c.change).toMatchObject({ goal: 'same', kcal: 0 })
+  })
+})

@@ -21,6 +21,9 @@ export interface Tuning extends Dials {
 }
 export const NO_TUNING: Tuning = { kcal: 0, steps: 0, cardio: 0, quiet: {}, changes: [] }
 export const QUIET_DAYS = 14
+/** A break from gaining is a bigger question, so a no lasts 12 weeks. */
+export const BREAK_QUIET_DAYS = 84
+export const quietWeeks = (kind: string): number => (kind === 'break' ? BREAK_QUIET_DAYS : QUIET_DAYS) / 7
 export const MAX_TUNE = 600
 
 type Body = Pick<Profile, 'sex' | 'age' | 'heightCm' | 'weightKg' | 'goal' | 'daysPerWeek' | 'level'> & Partial<Profile>
@@ -62,9 +65,9 @@ export function applyChange(p: Body, t: Tuning, c: Change, o: { date: string; ki
     },
   }
 }
-const later = (date: string) => ymd(addDays(parseYmd(date), QUIET_DAYS))
-/** "Keep my plan": nothing changes, and the same offer stays away for 2 weeks. */
-export const keepPlan = (t: Tuning, kind: string, date: string): Tuning => ({ ...t, quiet: { ...t.quiet, [kind]: later(date) } })
+const later = (date: string, kind: string) => ymd(addDays(parseYmd(date), quietWeeks(kind) * 7))
+/** "Keep my plan": nothing changes, and the same offer stays away for 2 weeks (a break from gaining for 12). */
+export const keepPlan = (t: Tuning, kind: string, date: string): Tuning => ({ ...t, quiet: { ...t.quiet, [kind]: later(date, kind) } })
 /** Bring the plan from before the last change back, and do not offer that change again for 2 weeks. */
 export function undoChange(t: Tuning, date: string): Patch | undefined {
   const last = t.changes[t.changes.length - 1]

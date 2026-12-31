@@ -92,7 +92,9 @@ function live(w: Who) {
     if (d.getDay() === 0) {
       const input = { p: s().profile as Profile, tuning: s().tuning, weights: s().weights, waists: s().waists, lifts: bigLiftTrend(s().sessions, date), programStart: s().programStart, week: programWeek(s().programStart ?? weekKey(d), weekKey(d)), date }, c = weeklyCheck(input)
       expect(Number.isNaN(c.trend.change)).toBe(false)
-      if (c.offer?.choices.length && !c.offer.ask) { taken++; const r = applyChange(input.p, input.tuning, c.offer.choices[0].change, { date, kind: c.offer.kind, title: c.offer.choices[0].label, stage: c.offer.stage }); s().setTuning(r.tuning, r.profile) }
+      // a break from gaining that came up in the last weeks waits for an answer, so the test version shows the question
+      const wait = c.offer?.kind === 'break' && date > ymd(addDays(parseYmd(TODAY), -40))
+      if (c.offer?.choices.length && !c.offer.ask && !wait) { taken++; const r = applyChange(input.p, input.tuning, c.offer.choices[0].change, { date, kind: c.offer.kind, title: c.offer.choices[0].label, stage: c.offer.stage }); s().setTuning(r.tuning, r.profile) }
     }
   }
   at(parseYmd(TODAY), 12); s().slim()
