@@ -62,7 +62,7 @@ export function Inbox({ children }: { children: ReactNode[] }) {
 export function PartBar({ parts, now, onPick }: { parts: readonly Part[]; now: string; onPick: (id: string) => void }) {
   return (
     <div role="group" aria-label="Parts of this page" className="grid grid-cols-4 gap-2">{parts.map((x) => (
-      <button key={x.id} type="button" aria-pressed={x.id === now} onClick={() => onPick(x.id)} className={cx('flex min-h-16 min-w-0 flex-col items-center justify-center gap-1 rounded-2xl border px-1 py-2 text-sm font-semibold active:scale-[.97]', x.id === now ? 'border-accent bg-accent/15 text-accent' : 'border-line bg-surface')}>
+      <button key={x.id} type="button" aria-pressed={x.id === now} onClick={() => onPick(x.id)} className={cx('flex min-h-16 min-w-0 flex-col items-center justify-center gap-1 rounded-2xl border px-0.5 py-2 text-xs font-semibold min-[23rem]:text-sm active:scale-[.97]', x.id === now ? 'border-accent bg-accent/15 text-accent' : 'border-line bg-surface')}>
         <Icon name={x.icon} size={20} /><span className="max-w-full break-words">{x.label}</span>
       </button>
     ))}</div>

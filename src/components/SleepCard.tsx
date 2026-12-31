@@ -3,6 +3,8 @@ import { clock, minsOf } from '../lib/dayline'
 import { isBadDay, type DayCheck } from '../lib/daycheck'
 import { DEFAULT_REMIND } from '../lib/reminders'
 import { bedtimeFor, hhmm, hoursText, needFor, needText, sleepWeek, tipFor, realTimes } from '../lib/sleep'
+import { SIMPLE } from '../lib/simple'
+import { averageIn, periodAt } from '../lib/spans'
 import { shortDate } from '../lib/timeset'
 import { toast } from '../lib/toast'
 import type { Profile } from '../lib/types'
@@ -17,7 +19,8 @@ const TOP = 12 // hours at the top of the chart
 /** The last 7 nights, and when to go to bed. */
 export default function SleepCard({ p }: { p: Profile }) {
   const { checks, setCheck, planner, setPlanner, sessions, dropDraft } = useStore()
-  const today = ymd(new Date()), week = sleepWeek(checks, today, p.age), need = needFor(p.age).min
+  const today = ymd(new Date()), week = sleepWeek(checks, SIMPLE ? periodAt('week', today, today).to : today, p.age), need = needFor(p.age).min
+  const slept = Object.fromEntries(Object.entries(checks).flatMap(([d, c]) => (c.hours === undefined ? [] : [[d, c.hours]]))), first = Object.keys(slept).sort()[0]
   const [day, setDay] = useState<string>()
   const times = { ...DEFAULT_REMIND, ...planner.times }, bed = bedtimeFor(times.wake, p.age)
   const setTime = (t: Partial<typeof times>) => setPlanner((x) => ({ times: { ...x.times, ...t } }))
@@ -37,7 +40,7 @@ export default function SleepCard({ p }: { p: Profile }) {
         <ul className="grid h-full grid-cols-7 gap-1.5">
           {week.nights.map((x) => (
             <li key={x.date} className="h-full">
-              <button aria-pressed={day === x.date} aria-label={`${shortDate(x.date)}: ${x.hours === undefined ? 'not filled in' : hoursText(x.hours)}`} onClick={() => setDay(day === x.date ? undefined : x.date)} className="flex h-full w-full flex-col justify-end">
+              <button disabled={x.date > today} aria-pressed={day === x.date} aria-label={`${shortDate(x.date)}: ${x.hours === undefined ? 'not filled in' : hoursText(x.hours)}`} onClick={() => setDay(day === x.date ? undefined : x.date)} className="flex h-full w-full flex-col justify-end">
                 <span aria-hidden className={`relative block w-full rounded-t-md ${x.hours === undefined ? 'border border-dashed border-line' : x.hours >= need ? 'bg-accent' : 'bg-muted'} ${day === x.date ? 'ring-2 ring-text' : ''}`} style={{ height: `${Math.max(4, (Math.min(TOP, x.hours ?? 0) / TOP) * 100)}%` }} />
               </button>
             </li>
@@ -45,6 +48,7 @@ export default function SleepCard({ p }: { p: Profile }) {
         </ul>
       </div>
       <div aria-hidden className="mt-1 grid grid-cols-7 gap-1.5 text-center text-xs text-muted">{week.nights.map((x) => <span key={x.date}>{parseYmd(x.date).toLocaleDateString('en-US', { weekday: 'narrow' })}<span className="block font-semibold text-text">{x.hours ?? '·'}</span></span>)}</div>
+      {SIMPLE && first && <dl className="mt-3 grid grid-cols-3 gap-1.5 text-center">{(['month', 'year', 'total'] as const).map((k) => { const x = periodAt(k, today, first), v = averageIn(slept, x); return <div key={k} className="rounded-2xl bg-surface2 px-1 py-2"><dt className="text-xs font-semibold text-muted">{x.label}</dt><dd className="text-lg font-extrabold tabular-nums">{v === undefined ? '–' : Math.round(v * 10) / 10}</dd><dd className="text-xs text-muted">hours a night</dd></div> })}</dl>}
       <p className="mt-2 text-xs text-muted">The dashed line is {need} hours. {day ? '' : 'Tap a day to fill it in or fix it.'}</p>
       {day && <div className="mt-3 rounded-2xl bg-surface2 p-3"><p className="font-semibold">The night before {shortDate(day)}</p><NightTimes date={day} c={checks[day]} onChange={save} /><p id="sleep-day" className="mt-3 text-sm font-semibold">Hours slept</p><HoursPicker labelledBy="sleep-day" value={checks[day]?.hours} onChange={(hours) => save({ ...checks[day], hours })} />{checks[day]?.hours !== undefined && <Button size="sm" block className="mt-3" onClick={() => { setDay(undefined); toast('Night saved.') }}>Done</Button>}</div>}
 

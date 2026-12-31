@@ -35,13 +35,34 @@ const pics = `<script>
 const seed = `<script>
 // A made-up person, four weeks in. Only on the first visit, so what is tapped in the test stays.
 (function () { try {
-  if (localStorage.getItem('muscle-app')) return
   var day = function (n) { var d = new Date(); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') }
   // the day of the first visit is always a workout day, so the start button is there to try
   var now = (new Date().getDay() + 6) % 7, days = [now, (now + 2) % 7, (now + 3) % 7, (now + 5) % 7].sort()
   var monday = -((new Date().getDay() + 6) % 7), weights = {}
   for (var i = 1; i < 22; i++) weights[day(-i)] = Math.round((81 - i * 0.03) * 100) / 100
-  localStorage.setItem('muscle-app', JSON.stringify({ version: 7, state: { done: true, units: 'imperial', unitsSet: true, step: 0, programStart: day(monday - 21), strength: {}, health: { at: day(-21), see: false }, weights: weights,
+  // the older numbers, so the month, the year and the total have something to show
+  for (i = 24; i < 420; i += 3) weights[day(-i)] = Math.round((80.4 - (i - 21) * 0.011 + Math.sin(i) * 0.25) * 100) / 100
+  var typed = [], waists = {}, arm = {}, chest = {}
+  for (i = 0; i < 13; i++) { typed.push({ id: 'b' + i, date: day(-5 - i * 30), exId: 'bench-press', kg: Math.round((95 - i * 1.6) * 10) / 10, reps: 1 }, { id: 's' + i, date: day(-8 - i * 30), exId: 'back-squat', kg: Math.round((125 - i * 2.4) * 10) / 10, reps: 1 }); waists[day(-6 - i * 30)] = 84 - i * 0.1; arm[day(-6 - i * 30)] = 38 - i * 0.2; chest[day(-6 - i * 30)] = 104 - i * 0.4 }
+  var checks = {}, seen = ['best', 'bests:10', 'bests:25']
+  for (i = 1; i < 60; i++) checks[day(-i)] = { sleep: 'okay', sore: 'none', hours: 6.5 + (i % 4) / 2 }
+  // someone who opened an older test version keeps what they did there, and only gets the older numbers added
+  var had = localStorage.getItem('muscle-app')
+  if (had) {
+    if (localStorage.getItem('muscle-test') === '2') return
+    try {
+      var old = JSON.parse(had), st = old.state
+      if (st.done) {
+        st.weights = Object.assign({}, weights, st.weights); st.waists = Object.assign({}, waists, st.waists); st.checks = Object.assign({}, checks, st.checks)
+        st.measures = Object.assign({ arm: arm, chest: chest }, st.measures); st.typedMax = typed.concat(st.typedMax || []); st.badgesSeen = seen.concat(st.badgesSeen || [])
+        localStorage.setItem('muscle-app', JSON.stringify(old))
+      }
+      localStorage.setItem('muscle-test', '2')
+    } catch (e) { /* keep it as it is */ }
+    return
+  }
+  localStorage.setItem('muscle-test', '2')
+  localStorage.setItem('muscle-app', JSON.stringify({ version: 7, state: { done: true, units: 'imperial', unitsSet: true, step: 0, programStart: day(monday - 21), strength: {}, health: { at: day(-21), see: false }, weights: weights, badgesSeen: seen, typedMax: typed, waists: waists, measures: { arm: arm, chest: chest }, checks: checks,
     help: { asked: 'no', tips: ['gym', 'circuit', 'partners', 'import', 'shake'], seen: 999 },
     profile: { name: 'Sam', sex: 'male', age: 30, heightCm: 180, weightKg: 80, goal: 'lean', level: 'intermediate', focus: 'both', daysPerWeek: 4, availableDays: days, sessionMins: 60, warmMins: 10, workMins: 45, coolMins: 5, checkTimes: false, activeNow: false, activities: [],
       equipment: ['barbell', 'dumbbells', 'cables', 'pullup'], gear: ['barbell', 'dumbbells', 'flat-bench', 'rack', 'safety-bars', 'cables', 'pullup'], platesKg: [2.268, 4.536, 11.34, 20.412], dumbbellsKg: [4.536, 9.072, 13.608, 18.144, 22.68], kettlebellsKg: [], injuries: [], appetite: 'normal', meals: 3,
@@ -51,6 +72,6 @@ const seed = `<script>
 const file = path.join(out, 'index.html')
 let html = fs.readFileSync(file, 'utf8')
   .replace(/\s*<link rel="(apple-touch-startup-image|manifest)"[^>]*>/g, '')
-  .replace(/<title>.*?<\/title>/, '<title>Muscle simple layout test</title>\n    <meta name="claude:search" content="Test version of a workout and eating app with a simpler layout. People tap through the Plan and Workout tabs of a made-up person, start a workout, open the rings and use one plus button to add food, a workout, weight or sleep. Dark phone app with six tabs at the bottom.">')
+  .replace(/<title>.*?<\/title>/, '<title>Muscle simple layout test</title>\n    <meta name="claude:search" content="Test version of a workout and eating app with a simpler layout. People tap through the Plan and Workout tabs of a made-up person, start a workout, open the rings and use one plus button to add food, a workout, weight or sleep. Dark phone app with five tabs at the bottom.">')
   .replace('<script>', () => seed + '\n    ' + pics + '\n    <script>').replace(/^<!doctype html>/i, '<!DOCTYPE html>')
 fs.writeFileSync(file, html)

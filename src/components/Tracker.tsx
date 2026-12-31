@@ -1,3 +1,5 @@
+import { SIMPLE } from '../lib/simple'
+import { weekGain } from './WeightCheck'
 import type { ReactNode } from 'react'
 import { eaten } from '../lib/food'
 import { AbsButton } from './AbsButton'
@@ -42,7 +44,7 @@ export default function Tracker({ p, days, onOpen }: { p: Profile; days: DayPlan
   const lifts = days.filter((d) => d.focus !== 'Rest'), trained = weekCount(s, days[0].date)
   const ticked = eat.meals.filter((m) => eat.day.meals[m.id]).length
   const had = eaten(eat.day), wDays = Object.keys(weights).filter((d) => d <= today).sort(), last = wDays[wDays.length - 1]
-  const change = weekTrend(weights, today).change, late = !last || last <= ymd(addDays(parseYmd(today), -7))
+  const change = SIMPLE ? weekGain(weights, today) : weekTrend(weights, today).change, late = !last || last <= ymd(addDays(parseYmd(today), -7))
   const due = isComplete(p) && maxDue({ start: badges.source.planner.since ?? s.programStart, maxes: s.maxes, typed: s.typedMax, quiet: planner.asked.max6, today })
   const quiet = () => setPlanner((x) => ({ asked: { ...x.asked, max6: today } }))
   const rings: ReactNode[] = [
