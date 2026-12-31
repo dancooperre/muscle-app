@@ -159,8 +159,10 @@ test('the next set works from the lock screen', async ({ page, context }, info) 
   await tap(first.id, 'done')
   await expect.poll(async () => (await cards())[0].body).toMatch(/^Logged /)
   await tap(first.id, 'done') // the old card again: nothing happens
-  await tap((await cards())[0].id, 'done')
-  await expect.poll(async () => (await cards())[0].id).not.toBe(first.id)
+  const second = (await cards())[0]
+  expect(second.id).not.toBe(first.id)
+  await tap(second.id, 'done')
+  await expect.poll(async () => (await cards())[0].id).not.toBe(second.id) // wait for this tap too, or the app opens before it is written down
   expect(await sets()).toHaveLength(0) // the app is still asleep
   await see('visible')
   await expect.poll(async () => (await sets()).length).toBe(2)

@@ -31,9 +31,10 @@ export default function DataCard({ importOnly }: { importOnly?: boolean }) {
   }
   const apply = async () => {
     if (!pending) return
-    localStorage.setItem(KEY, pending.json)
+    try { localStorage.setItem(KEY, pending.json) } catch { return setMsg('This backup does not fit on this phone. Your phone keeps what it had.') }
     if (pending.theme) localStorage.setItem('muscle-theme', pending.theme)
     await persist.rehydrate()
+    useStore.getState().slim()
     setPending(undefined)
     setMsg('Backup restored.')
   }

@@ -3,6 +3,8 @@ import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-route
 import AbsEditor, { PacePick } from '../components/AbsEditor'
 import AbsRunner from '../components/AbsRunner'
 import HealthCheck, { HealthWait } from '../components/HealthCheck'
+import { Fold } from '../components/Simple'
+import { SIMPLE } from '../lib/simple'
 import { Sheet } from '../components/food'
 import { Button, Card, Chip, LinkButton, Screen, Segmented, Why } from '../components/ui'
 import { ABS_SOURCES, LEVEL_NAME, type AbsHard, type AbsWorkout } from '../data/abs'
@@ -41,7 +43,7 @@ function usePicks(p: Profile, hard: AbsHard, body: Parameters<typeof absPicks>[4
 function Workouts({ p }: { p: Profile }) {
   const { abs: run, setAbs, endAbs, logs, prefs, setPrefs, health, myAbs, setMyAbs, absDraft: draft, setAbsDraft } = useStore()
   const nav = useNavigate(), [q, setQ] = useSearchParams(), editing = q.has('edit'), go = !!(useLocation().state as { go?: boolean } | null)?.go
-  const [ask, setAsk] = useState<() => void>(), [mins, setDone] = useState<number>(), [all, setAll] = useState(false)
+  const [ask, setAsk] = useState<() => void>(), [mins, setDone] = useState<number>(), [all, setAll] = useState(false), [shown, setShown] = useState<string>()
   const [more, setMore] = useState(false), [sure, setSure] = useState<string>(), [wait, setWait] = useState<AbsDraft>()
   const body = { equipment: p.equipment ?? [], gear: p.gear, injuries: p.injuries ?? [] }
   const hard = absLevel(p, prefs.abs?.pace), count = prefs.abs?.count
@@ -92,6 +94,18 @@ function Workouts({ p }: { p: Profile }) {
   const pace = <PacePick value={hard} options={paces(p)} onChange={(v) => setPrefs({ abs: { ...prefs.abs, pace: v } })} />
   const check = ask && <HealthCheck minor={p.age < 18} onOk={ask} onClose={() => setAsk(undefined)} />
   if (editing) return draft ? <>{check}<AbsEditor d={draft} p={p} hard={hard} body={body} pace={pace} onStart={go3} onLeave={() => nav('/abs', { replace: true })} /></> : <Navigate to="/abs" replace />
+  const absCard = (w: AbsWorkout) => (
+            <Card key={w.id}>
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0"><h4 className="font-bold">{w.name}</h4>{works(w)}<p className="mt-1 text-sm text-muted">{w.why}</p></div>
+                <Button size="sm" className="shrink-0" aria-label={`Start ${w.name}`} onClick={() => start(w)}>Start</Button>
+              </div>
+              <Moves {...inIt(w)} />
+              {w.hard > hard && <p className="mt-2 text-sm text-muted">This one is for a harder level, so some moves are easier ones for you.</p>}
+              {w.from.length > 0 && <p className="mt-2 text-sm text-muted">Moves from {w.from.map((s, i) => <span key={s}>{i > 0 && (i === w.from.length - 1 ? ' and ' : ', ')}<Link id={s} /></span>)}.</p>}
+              <Button size="sm" variant="secondary" icon="swap" className="mt-3" aria-label={`Change ${w.name}`} onClick={() => change(w)}>Change the moves</Button>
+            </Card>
+  )
   return (
     <Screen title="Quick abs workout options" subtitle="No equipment, any time" action={<LinkButton to="/workout" size="sm" icon="back">Workout</LinkButton>}>
       {run && <AbsRunner run={run} onEnd={end} />}
@@ -176,21 +190,15 @@ function Workouts({ p }: { p: Profile }) {
       {!found && <p className="text-sm">Nothing fits all of these together. Take one off, or tap Show all.</p>}
       {(sort === 'short' || sort === 'long') && count && <p className="text-sm text-muted">You picked {count} moves a round, so they are all shorter. Pick All under How long and how hard for the full ones.</p>}
       {!f.part && <p className="text-sm text-muted">Every ab workout works your whole middle. The body part says where you feel it most.</p>}
-      {groups.map((g) => (
+      {SIMPLE ? groups.map((g) => <Fold key={g.id} keep={`abs-${g.id}`} title={g.name} note={`${g.list.length} ${g.list.length === 1 ? 'workout' : 'workouts'}. ${g.hint}`}><ul className="space-y-2">{g.list.map((w) => (
+        <li key={w.id}>{shown === w.id ? absCard(w) : <div className="flex items-center gap-2 rounded-2xl border border-line bg-surface pr-3">
+          <button type="button" aria-expanded={false} onClick={() => setShown(w.id)} className="min-h-14 min-w-0 flex-1 py-2 pl-4 text-left"><span className="block font-semibold">{w.name}</span><span className="block text-sm text-muted">{partsText(movesOf(w, hard, body), mainPart(w))}</span></button>
+          <Button size="sm" className="shrink-0" aria-label={`Start ${w.name}`} onClick={() => start(w)}>Start</Button>
+        </div>}</li>
+      ))}</ul></Fold>) : groups.map((g) => (
         <section key={g.id} aria-label={g.name} className="space-y-3">
           <div className="pt-2"><h3 className="text-base font-extrabold text-accent">{g.name}</h3><p className="text-sm text-muted">{g.hint}</p></div>
-          {g.list.map((w) => (
-            <Card key={w.id}>
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0"><h4 className="font-bold">{w.name}</h4>{works(w)}<p className="mt-1 text-sm text-muted">{w.why}</p></div>
-                <Button size="sm" className="shrink-0" aria-label={`Start ${w.name}`} onClick={() => start(w)}>Start</Button>
-              </div>
-              <Moves {...inIt(w)} />
-              {w.hard > hard && <p className="mt-2 text-sm text-muted">This one is for a harder level, so some moves are easier ones for you.</p>}
-              {w.from.length > 0 && <p className="mt-2 text-sm text-muted">Moves from {w.from.map((s, i) => <span key={s}>{i > 0 && (i === w.from.length - 1 ? ' and ' : ', ')}<Link id={s} /></span>)}.</p>}
-              <Button size="sm" variant="secondary" icon="swap" className="mt-3" aria-label={`Change ${w.name}`} onClick={() => change(w)}>Change the moves</Button>
-            </Card>
-          ))}
+          {g.list.map(absCard)}
         </section>
       ))}
       </section>

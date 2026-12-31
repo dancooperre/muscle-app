@@ -6,6 +6,12 @@ const loadable = barbellLoadable([1.25, 2.5, 5, 10, 20], 20)
 const base: NextArgs = { prev: { kg: 60, reps: 6 }, sets: [], rating: 'ideal', range: [6, 10], region: 'upper', loadable }
 const sets = (kg: number, ...reps: number[]) => reps.map((r) => ({ kg, reps: r }))
 
+it('a new lifter gets more reps before extra weight on a bodyweight move', () => {
+  const a = { prev: { kg: 0, reps: 9 }, rating: 'easy' as const, range: [8, 12] as [number, number], region: 'upper' as const, loadable: [0, 2.5, 5], everySession: true }
+  expect(nextTarget({ ...a, sets: [{ kg: 0, reps: 9 }] })).toMatchObject({ change: 'reps', target: { kg: 0, reps: 10 } })
+  expect(nextTarget({ ...a, prev: { kg: 0, reps: 12 }, sets: [{ kg: 0, reps: 12 }] }).target.offer).toEqual({ kg: 2.5, reps: 8 })
+})
+
 describe('progression', () => {
   it('Easy at the top of the range offers more weight (upper +2.5 kg, reps from the bottom) and keeps the weight until they say yes', () => {
     const r = nextTarget({ ...base, prev: { kg: 60, reps: 9 }, sets: sets(60, 10, 10, 10), rating: 'easy' })

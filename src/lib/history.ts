@@ -21,7 +21,7 @@ export interface Entry { /** where to open it: a session key, or "log:" and the 
 export function entries(s: Done): Entry[] {
   const mains = new Set(Object.values(s.sessions).filter((x) => x.finishedAt && (x.no ?? 1) === 1).map((x) => x.date))
   return [
-    ...Object.values(s.sessions).filter((x) => isStarted(x) && (x.finishedAt || hasSets(x))).map((x): Entry => ({ key: keyOf(x), date: x.date, no: x.no ?? 1, session: x, counts: !!x.finishedAt })),
+    ...Object.values(s.sessions).filter((x) => isStarted(x) && (x.finishedAt || hasSets(x))).map((x): Entry => ({ key: keyOf(x), date: x.date, no: x.no ?? 1, session: x, counts: !!x.finishedAt && hasSets(x) })),
     // a lift that stands for the planned workout is not counted next to that same workout
     ...s.logs.filter((l) => l.activity || l.lift).map((l, i): Entry => ({ key: `log:${l.id}`, date: l.date, no: 10 + i, log: l, counts: isWorkoutLog(l) && !(l.lift?.counts && mains.has(l.date)) })),
   ].sort((a, b) => (a.date !== b.date ? (a.date < b.date ? 1 : -1) : b.no - a.no))

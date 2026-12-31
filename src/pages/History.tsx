@@ -1,4 +1,4 @@
-import { Empty } from '../components/Simple'
+import { Empty, Fold } from '../components/Simple'
 import { hasBack, SIMPLE } from '../lib/simple'
 import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
@@ -35,22 +35,26 @@ export default function History() {
   const today = ymd(new Date()), week = weekKey(new Date()), last = ymd(addDays(parseYmd(week), -7))
   const weeks = [...new Set(all.map((e) => weekKey(parseYmd(e.date))))]
   const title = (w: string) => (w === week ? 'This week' : w === last ? 'Last week' : `Week of ${shortDate(w)}`)
-  return (
-    <Screen title="My workouts" subtitle="Tap one to change it" action={<LinkButton to="/progress" size="sm" icon="back">Progress</LinkButton>}>
-      <Card tone="hero"><p className="text-lg font-extrabold">{many(weekCount({ sessions, logs }, week), 'workout')} this week</p><p className="mt-1 text-sm text-muted">Planned, extra and logged workouts all count.</p>
-        {!adding && <Button block icon="plus" className="mt-3" onClick={() => setAdding(true)}>Log a workout I did</Button>}</Card>
-      {adding && <ActivityLogCard lifting onSaved={() => setAdding(false)} />}
-      {weeks.map((w) => (
+  // long ago is one line a month, so nobody scrolls through years
+  const months = [...new Set(weeks.filter((w) => w < last).map((w) => w.slice(0, 7)))]
+  const weekPart = (w: string) => (
         <section key={w} aria-label={title(w)}>
           <SectionTitle>{title(w)}{w !== week && `, ${many(weekCount({ sessions, logs }, w), 'workout')}`}</SectionTitle>
           <Card className="py-2!"><ul className="divide-y divide-line">{all.filter((e) => weekKey(parseYmd(e.date)) === w).map((e) => (
             <li key={e.key}><button className="flex min-h-16 w-full items-center gap-3 py-2 text-left" onClick={() => setParams({ w: e.key })}>
               <span className="min-w-0 flex-1"><span className="block break-words font-semibold">{nameOf(e)}</span><span className="block text-sm text-muted">{e.date === today ? 'Today' : shortDate(e.date)}, {aboutOf(e)}</span></span>
-              {!e.counts && <Badge>{e.session ? 'Not finished' : 'A note'}</Badge>}<Icon name="edit" size={18} className="shrink-0 text-accent" />
+              {!e.counts && <Badge>{e.session ? (e.session.finishedAt ? 'Nothing logged' : 'Not finished') : 'A note'}</Badge>}<Icon name="edit" size={18} className="shrink-0 text-accent" />
             </button></li>
           ))}</ul></Card>
         </section>
-      ))}
+  )
+  return (
+    <Screen title="My workouts" subtitle="Tap one to change it" action={<LinkButton to="/progress" size="sm" icon="back">Progress</LinkButton>}>
+      <Card tone="hero"><p className="text-lg font-extrabold">{many(weekCount({ sessions, logs }, week), 'workout')} this week</p><p className="mt-1 text-sm text-muted">Planned, extra and logged workouts all count.</p>
+        {!adding && <Button block icon="plus" className="mt-3" onClick={() => setAdding(true)}>Log a workout I did</Button>}</Card>
+      {adding && <ActivityLogCard lifting onSaved={() => setAdding(false)} />}
+      {(SIMPLE ? weeks.filter((w) => w >= last) : weeks).map(weekPart)}
+      {SIMPLE && months.map((m) => { const list = weeks.filter((w) => w < last && w.startsWith(m)); return <Fold key={m} keep={`history-${m}`} title={parseYmd(`${m}-01`).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })} note={many(list.reduce((n, w) => n + weekCount({ sessions, logs }, w), 0), 'workout')}>{list.map(weekPart)}</Fold> })}
       {!all.length && SIMPLE && <Empty icon="list" text="Your workouts show up here when you finish or log one."><LinkButton to="/workout">Go to my workout</LinkButton></Empty>}
       {!all.length && !SIMPLE && <Card><p className="text-sm">Nothing here yet. Your workouts show up when you finish one, or log one you did.</p></Card>}
     </Screen>

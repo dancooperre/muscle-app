@@ -48,7 +48,8 @@ export function nextTarget(a: NextArgs): NextResult {
   const hitTop = judged.every((s) => s.reps >= top)
   const hitTarget = judged.every((s) => s.reps >= a.prev.reps)
 
-  if (hitTop || (a.everySession && hitTarget)) {
+  // without extra weight, more reps come first: a new lifter does not put on a backpack after 9 push-ups
+  if (hitTop || (a.everySession && hitTarget && used > 0)) {
     const kg = bumpWeight(used, a.region, a.loadable)
     if (kg > used + 1e-6) {
       return {

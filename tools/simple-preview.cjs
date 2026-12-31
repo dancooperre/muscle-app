@@ -35,6 +35,7 @@ const pics = `<script>
 const seed = `<script>
 // A made-up person, four weeks in. Only on the first visit, so what is tapped in the test stays.
 (function () { try {
+  if (localStorage.getItem('muscle-test') === 'new') return // the test bar asked for someone new
   var day = function (n) { var d = new Date(); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') }
   // the day of the first visit is always a workout day, so the start button is there to try
   var now = (new Date().getDay() + 6) % 7, days = [now, (now + 2) % 7, (now + 3) % 7, (now + 5) % 7].sort()
@@ -75,3 +76,9 @@ let html = fs.readFileSync(file, 'utf8')
   .replace(/<title>.*?<\/title>/, '<title>Muscle simple layout test</title>\n    <meta name="claude:search" content="Test version of a workout and eating app with a simpler layout. People tap through the Plan and Workout tabs of a made-up person, start a workout, open the rings and use one plus button to add food, a workout, weight or sleep. Dark phone app with five tabs at the bottom.">')
   .replace('<script>', () => seed + '\n    ' + pics + '\n    <script>').replace(/^<!doctype html>/i, '<!DOCTYPE html>')
 fs.writeFileSync(file, html)
+// the made-up people of src/lib/people.test.ts (PEOPLE_OUT=people.json), one file each
+if (process.env.PEOPLE) {
+  const { today, people } = JSON.parse(fs.readFileSync(process.env.PEOPLE, 'utf8'))
+  fs.mkdirSync(path.join(out, 'people'), { recursive: true })
+  for (const x of people) fs.writeFileSync(path.join(out, 'people', x.id + '.json'), JSON.stringify({ today, state: x.state }))
+}

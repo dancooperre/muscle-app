@@ -1,5 +1,6 @@
 import { Suspense, lazy, useEffect } from 'react'
 import Toast from './components/Toast'
+import RoomCard from './components/RoomCard'
 import { SIMPLE } from './lib/simple'
 import { HashRouter, MemoryRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import ErrorBoundary from './components/ErrorBoundary'
@@ -57,6 +58,7 @@ const Plans = lazy(() => import('./pages/Plans'))
 const FullPlanPage = lazy(() => import('./pages/FullPlan'))
 const ResultsPage = lazy(() => import('./pages/Results'))
 const SportPage = lazy(() => import('./pages/Sport'))
+const TestPeople = lazy(() => import('./components/TestPeople'))
 const HomeScreen = lazy(() => import('./pages/HomeScreen'))
 const AddOnAsk = lazy(() => import('./components/AddOns'))
 const MenuKeeper = lazy(() => import('./components/MenuKeeper'))
@@ -72,7 +74,7 @@ function Shell() {
   useEffect(() => { window.scrollTo(0, 0) }, [pathname]) // a new page starts at the top
   useEffect(() => {
     const look = () => { if (document.visibilityState === 'visible') useStore.getState().refreshAge() }
-    look()
+    look(); useStore.getState().slim()
     document.addEventListener('visibilitychange', look)
     return () => document.removeEventListener('visibilitychange', look)
   }, [])
@@ -90,6 +92,7 @@ function Shell() {
   return (
     <>
       {pathname !== '/quiz' && <Festive pile={showTabs} />}
+      <RoomCard />
       {pathname !== '/quiz' && <><UpdateBanner /><FixedCard /></>}
       <Suspense fallback={null}>
       <Routes>
@@ -156,6 +159,6 @@ function Shell() {
 
 export default function App() {
   // the test version runs inside another page, which does not pass addresses on
-  if (SIMPLE) return <ErrorBoundary><MemoryRouter><p className="bg-surface2 px-4 py-1 text-center text-sm text-muted" style={{ paddingTop: 'max(.25rem, env(safe-area-inset-top))' }}>Test version with a made-up person</p><Shell /></MemoryRouter></ErrorBoundary>
+  if (SIMPLE) return <ErrorBoundary><MemoryRouter initialEntries={[location.hash.slice(1) || '/']}><Suspense fallback={null}><TestPeople /></Suspense><Shell /></MemoryRouter></ErrorBoundary>
   return <ErrorBoundary><HashRouter><Shell /></HashRouter></ErrorBoundary>
 }
