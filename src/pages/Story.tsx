@@ -20,6 +20,7 @@ export default function Story() {
         <StoryLines from={start} to={b.today} />
         <p className="mt-3 text-sm"><b>{b.list.length}</b> {b.list.length === 1 ? 'badge' : 'badges'} earned</p>
       </Card>
+      <LinkButton to="/year" block icon="calendar">Your year in review</LinkButton>
       {big.length > 0 && <div>
         <SectionTitle>Your big moments</SectionTitle>
         <ul className="space-y-3">{big.map((x, k) => (

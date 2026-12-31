@@ -43,7 +43,7 @@ test('a new person finishes the quiz and keeps their answers', async ({ page }) 
   await expect(page.getByText('ages 13 and up')).toBeVisible() // too young: no way on, and nothing saved
   await page.getByLabel('Year').fill('1998')
   const next = page.getByRole('button', { name: /^(Next|Continue|See my plan|Finish|Done)/ })
-  for (let i = 0; i < 14 && !page.url().includes('/plan'); i++) {
+  for (let i = 0; i < 14 && !page.url().includes('/goals'); i++) {
     await fits(page)
     // answer whatever is still open on this screen with its first choice
     for (const group of await page.getByRole('group').all()) {
@@ -59,6 +59,13 @@ test('a new person finishes the quiz and keeps their answers', async ({ page }) 
     await next.first().click()
     await page.waitForTimeout(150)
   }
+  // the last step: a goal for the year
+  await expect(page.getByRole('heading', { name: 'What do you want to reach?' })).toBeVisible()
+  await fits(page)
+  await page.getByRole('button', { name: /^In my own words/ }).click()
+  await page.getByRole('button', { name: 'Try a new sport' }).click()
+  await page.getByRole('button', { name: 'Save this goal' }).click()
+  await page.getByRole('button', { name: 'Go to my plan' }).click()
   await expect(page).toHaveURL(/\/plan/)
   await expect(page.getByText('Hey Sam')).toBeVisible()
   await page.reload()
@@ -1863,5 +1870,54 @@ test('recovery: what feels off changes the ideas, and pain means rest and an adu
   await off.getByRole('button', { name: 'Something hurts' }).click()
   await expect(page.getByText(/Tell a parent, your coach or another adult/)).toBeVisible()
   await expect(page.getByRole('button', { name: /^Start/ })).toHaveCount(0)
+  await fits(page)
+})
+
+// two workouts a week from October on, and goals from the summer
+const yearState = () => {
+  const sessions = Object.fromEntries(Array.from({ length: 24 }, (_, k) => { const d = new Date(2026, 9, 5 + Math.floor(k / 2) * 7 + (k % 2) * 3), date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; return [date, { ...finished.sessions['2026-12-21'], date }] }))
+  const g = { made: '2026-10-01', due: '2026-12-31' }
+  return { sessions, badgesSeen: ['workouts:1', 'workouts:10', 'time:1', 'best', 'weeks:4', 'weeks:12'], prefs: { streaks: false }, goals: [{ ...g, id: 'a', kind: 'workouts', n: 20 }, { ...g, id: 'b', kind: 'workouts', n: 100 }, { ...g, id: 'c', kind: 'own', text: 'Run a mile without stopping', far: 1 }, { ...g, id: 'd', kind: 'weight', kg: 85, from: 80 }] }
+}
+
+test('new year: looks back at the goals of last year, then sets new ones', async ({ page }) => {
+  await open(page, '/plan', yearState(), new Date('2027-01-04T09:00:00'))
+  await page.getByRole('link', { name: 'See my 2026' }).click()
+  await expect(page.getByRole('heading', { name: 'Your 2026 in review' })).toBeVisible()
+  const card = (name: string) => page.locator('section', { has: page.getByRole('heading', { name }) })
+  await expect(card('Goals you reached').getByText('Do 20 workouts')).toBeVisible()
+  const going = card('Goals you are getting to')
+  await expect(going.getByText('24 of 100 workouts')).toBeVisible()
+  await fits(page)
+  await going.getByRole('button', { name: 'I did it' }).click() // it counts for the year they look back on
+  await expect(card('Goals you reached').getByText('Reached on Dec 31')).toBeVisible()
+  await going.getByRole('button', { name: /^Let go: Weigh/ }).click()
+  await page.getByRole('button', { name: 'Set my goals for 2027' }).click()
+  await page.getByRole('button', { name: /^Do a number of workouts/ }).click()
+  await page.getByLabel('Or type your own number').fill('400')
+  await expect(page.getByText(/Rest days make you stronger too/)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Save this goal' })).toBeDisabled()
+  await page.getByLabel('Or type your own number').fill('120')
+  await fits(page)
+  await page.getByRole('button', { name: 'Save this goal' }).click()
+  await expect(page.getByText('Do 120 workouts')).toBeVisible()
+  await fits(page)
+  const s = await saved(page)
+  expect(s.goals.map((g: { due: string }) => g.due)).toEqual(['2026-12-31', '2027-12-31', '2026-12-31', '2026-12-31', '2027-12-31'])
+  await page.goto('/#/plan')
+  await expect(page.getByText('24 of 100 workouts')).toBeVisible()
+  await expect(page.getByText('Your 2026 in review')).toHaveCount(0)
+})
+
+test('goals under 18: no body weight, and no weight on the bar', async ({ page }) => {
+  await open(page, '/year?y=2026', { ...yearState(), profile: { ...person, age: 15 } }, new Date('2027-01-04T09:00:00'))
+  await expect(page.getByText('24 of 100 workouts')).toBeVisible()
+  await expect(page.getByText(/^Weigh /)).toHaveCount(0)
+  await page.goto('/#/goals?new=1')
+  await expect(page.getByRole('button', { name: /^Get stronger on an exercise/ })).toBeVisible()
+  for (const name of [/^Lift a certain weight/, /^Reach a body weight/]) await expect(page.getByRole('button', { name })).toHaveCount(0)
+  await page.getByRole('button', { name: /^In my own words/ }).click()
+  await page.getByLabel('Your goal').fill('Lose 20 pounds')
+  await expect(page.getByText(/talk with a parent or your doctor/)).toBeVisible()
   await fits(page)
 })

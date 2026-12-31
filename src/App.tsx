@@ -15,6 +15,8 @@ const Tour = lazy(() => import('./components/Tour'))
 const Celebrate = lazy(() => import('./components/Celebrate'))
 const MyWorkouts = lazy(() => import('./pages/MyWorkouts'))
 const Buy = lazy(() => import('./pages/Buy'))
+const Goals = lazy(() => import('./pages/Goals'))
+const Year = lazy(() => import('./pages/Year'))
 const Vest = lazy(() => import('./pages/Vest'))
 const History = lazy(() => import('./pages/History'))
 const Sleep = lazy(() => import('./pages/Sleep'))
@@ -123,6 +125,8 @@ function Shell() {
         <Route path="/abs" element={<Abs />} />
         <Route path="/recovery" element={<Recovery />} />
         <Route path="/buy" element={<Buy />} />
+        <Route path="/goals" element={<Goals />} />
+        <Route path="/year" element={<Year />} />
         <Route path="/vest" element={<Vest />} />
         <Route path="/exercises" element={<Exercises />} />
         <Route path="/exercises/:id" element={<Exercises />} />

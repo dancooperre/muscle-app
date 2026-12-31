@@ -10,14 +10,14 @@ import { Button, cx } from './ui'
 /** The welcome question, the walkthrough and "Show me" from the Help page. They only point at things: nothing is logged, changed or asked for. */
 export default function Tour() {
   const { help, setHelp, profile, done, sessions } = useStore()
-  const { pathname, state, key } = useLocation()
+  const { pathname, search, state, key } = useLocation()
   const nav = useNavigate()
   const show = (state as { show?: Stop } | null)?.show
   const [closed, setClosed] = useState('')
   const ready = done && isComplete(profile)
   // never on top of a running workout, or in the middle of the quiz
   const training = Object.values(sessions).some((x) => x.gymOn && x.date === ymd(new Date())) && pathname === '/workout'
-  if (training || pathname === '/quiz') return null
+  if (training || pathname === '/quiz' || (pathname === '/goals' && search.includes('first='))) return null // the last step of getting started
   if (show && closed !== key) return <Spot stop={show} onClose={() => setClosed(key)} buttons={<Button size="sm" onClick={() => setClosed(key)}>Got it</Button>} />
   if (!help.asked) return <Welcome onDone={(yes) => { setHelp(yes ? { asked: 'yes', at: 0 } : { asked: 'no' }); if (yes && !ready) nav('/quiz') }} />
   if (help.at === undefined || !ready || pathname === '/') return null

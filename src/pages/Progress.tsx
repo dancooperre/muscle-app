@@ -5,6 +5,7 @@ import type { TypedMax } from '../lib/typedmax'
 import BodyInput from '../components/BodyInput'
 import { saveBackupFile } from '../lib/savebackup'
 import { Medal, TrackBar, useBadges } from '../components/badges'
+import { GoalsList } from '../components/Goals'
 import SleepCard from '../components/SleepCard'
 import MeasureHow from '../components/MeasureHow'
 import TrendChart from '../components/TrendChart'
@@ -84,6 +85,8 @@ function Mine({ p }: { p: Profile }) {
           {badges.list.length > 0 && <ul aria-label="Newest badges" className="mt-4 flex flex-wrap items-center gap-2">{[...badges.list].reverse().slice(0, 5).map((x) => <li key={x.id}><Medal badge={x} /><span className="sr-only">{x.name}</span></li>)}</ul>}
         </Card>
       )}
+
+      <GoalsList />
 
       {p.goal === 'same' && (
         <Card>

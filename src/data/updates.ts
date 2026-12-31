@@ -4,6 +4,7 @@
  */
 export interface Update { n: number; name: string; /** YYYY-MM-DD */ date: string; lines: string[] }
 export const UPDATES: Update[] = [
+  { n: 138, name: 'Goals and Your Year', date: '2026-12-31', lines: ['Set your own goals for the year on Plan. The app keeps track of how far you are.', 'Each January, look back: goals you reached, goals you are getting to, and your badges.', 'Then pick new goals. What you did not reach yet just goes on.'] },
   { n: 137, name: 'Recovery Days', date: '2026-12-31', lines: ['Rest day, or feeling off? Tap Recovery and stretching on Plan or Workout.', 'Say what feels off, or get ideas from what you trained in the last 3 days.', 'Pick from stretches, easy moves, foam rolling, breathing and walks, with a timer.'] },
   { n: 136, name: 'Log Your Abs', date: '2026-12-30', lines: ['Log a workout or sport now has Abs, for ab work you already did.', 'Not done yet? The same place takes you to the ab workouts.'] },
   { n: 135, name: 'Built for Kickers', date: '2026-12-30', lines: ['Football kickers and punters now get a real kicking plan, with a limit for each day.', 'It has lower limits under 18, and leg swings and stretches for your hips.', 'Say yes to workouts for your sport, and leg exercises get an extra set.'] },

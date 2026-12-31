@@ -5,6 +5,7 @@ import BirthdayCard from '../components/BirthdayCard'
 import { TodayBanner } from '../components/DayBanner'
 import HolidayCard from '../components/HolidayCard'
 import RestAsk from '../components/RestAsk'
+import { GoalsCard, GoalsList } from '../components/Goals'
 import SeasonCard from '../components/SeasonCard'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { shownParts, type PartId } from '../lib/look'
@@ -223,6 +224,7 @@ export default function Plan() {
           </div>
         </div>
       </Card>
+      <GoalsList />
     </>),
     week: (<>
       <Card help="strip">
@@ -286,6 +288,7 @@ export default function Plan() {
       <HomeAsk />
       <HolidayCard p={p} date={todayKey} />
       <TodayBanner date={todayKey} />
+      <GoalsCard />
       <SeasonCard />
       {/* what they put first comes first, then anything that needs an answer */}
       {part(first)}

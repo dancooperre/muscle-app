@@ -1,6 +1,7 @@
 import { cleanSore } from './sore'
 import { cleanFeels, cleanRecoveryRun } from './recovery'
 import { cleanVest } from './vest'
+import { cleanGoals } from './mygoals'
 import { cleanSaved } from './myworkouts'
 import { ALL_TASTES } from '../data/tastes'
 import { cleanTrainTimes } from './traintimes'
@@ -225,6 +226,7 @@ export function sanitizeState(raw: unknown): Obj {
   if ('typedMax' in raw) s.typedMax = cleanTyped(raw.typedMax)
   if ('checks' in raw) s.checks = cleanChecks(raw.checks)
   if ('measures' in raw) s.measures = cleanMeasures(raw.measures)
+  if ('goals' in raw) s.goals = cleanGoals(raw.goals)
   if ('vest' in raw) { const v = cleanVest(raw.vest); if (v) s.vest = v; else delete s.vest }
   if ('abs' in raw) { const a = cleanAbs(raw.abs); if (a) s.abs = a; else delete s.abs }
   if ('recovery' in raw) { const r = cleanRecoveryRun(raw.recovery); if (r) s.recovery = r; else delete s.recovery }

@@ -76,7 +76,7 @@ export default function Quiz() {
     }
     if (last) {
       finish()
-      nav(done ? '/answers' : '/plan')
+      nav(done ? '/answers' : '/goals?first=1')
     } else setStep(idx + 1)
   }
   const back = () => (editing || idx === 0 ? nav(home) : setStep(idx - 1))
