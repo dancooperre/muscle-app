@@ -1822,9 +1822,9 @@ test('a chicken taco asks what was on it, and adds it', async ({ page }) => {
   await expect(page.getByText(/^On the chicken taco/)).toBeVisible()
 })
 
-const DAY_OFF = new Date('2026-12-23T10:00:00') // a Wednesday off on a 4 day plan
+const DAY_OFF = new Date('2026-12-16T10:00:00') // a Wednesday off on a 4 day plan, without falling snow, which is slow with a test clock
 test('recovery: ideas from the last workout, a timer, and it is in the log', async ({ page }) => {
-  await open(page, '/plan', { sessions: { '2026-12-22': { ...finished.sessions['2026-12-21'], date: '2026-12-22' } }, badgesSeen: ['workouts-1'] }, DAY_OFF)
+  await open(page, '/plan', { sessions: { '2026-12-15': { ...finished.sessions['2026-12-21'], date: '2026-12-15' } }, badgesSeen: ['workouts-1'] }, DAY_OFF)
   await page.getByRole('button', { name: 'Keep going' }).click() // the badge for their first workout
   await page.getByRole('link', { name: 'Recovery and stretching' }).click()
   const rec = page.getByRole('region', { name: 'Recommended for you' })
