@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store'
 import { addDays, parseYmd, ymd } from '../lib/week'
 
@@ -13,16 +14,17 @@ export function shiftDates(json: string, from: string, today: string): string {
 }
 export default function TestPeople() {
   const [who, setWho] = useState(() => localStorage.getItem('muscle-who') ?? ''), [busy, setBusy] = useState(false), [bad, setBad] = useState(false)
+  const nav = useNavigate()
   const go = async (id: string) => {
     setBusy(true); setBad(false)
     try {
       let next = ''
       if (id !== 'new') { const r = await fetch(`./people/${id}.json`); if (!r.ok) throw new Error('missing'); const x = await r.json() as { today: string; state: unknown }; next = shiftDates(JSON.stringify({ version: 7, state: x.state }), x.today, ymd(new Date())) }
-      useStore.persist.setOptions({ storage: { getItem: () => null, setItem: () => {}, removeItem: () => {} } }) // the page that is leaving must not write the last person back
-      localStorage.removeItem('muscle-app')
-      if (next) localStorage.setItem('muscle-app', next)
+      // no reload: the page this runs in may not allow one
+      nav('/credits', { replace: true }); useStore.getState().reset()
+      if (next) { localStorage.setItem('muscle-app', next); await useStore.persist.rehydrate(); useStore.getState().refreshAge(); useStore.getState().slim() }
       localStorage.setItem('muscle-test', id === 'new' ? 'new' : '2'); localStorage.setItem('muscle-who', id); setWho(id)
-      location.reload()
+      nav(next ? '/plan' : '/'); setBusy(false)
     } catch { setBusy(false); setBad(true) }
   }
   return (
