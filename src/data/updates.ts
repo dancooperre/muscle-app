@@ -4,6 +4,7 @@
  */
 export interface Update { n: number; name: string; /** YYYY-MM-DD */ date: string; lines: string[] }
 export const UPDATES: Update[] = [
+  { n: 140, name: 'See Every Stretch', date: '2026-12-31', lines: ['All 27 stretches, easy moves and foam rolls now have an animation.', 'Want to see a real person do it? Tap "Bigger, or a real video".', 'You find them in Recovery, warm-ups, cool-downs and Are you sore?'] },
   { n: 139, name: 'Ab Moves in Motion', date: '2026-12-31', lines: ['Every quick ab move now has its own animation, so you can see how it goes.', 'It plays on a loop during your ab workout, with the muscles that work in color.'] },
   { n: 138, name: 'Goals and Your Year', date: '2026-12-31', lines: ['Set your own goals for the year on Plan. The app keeps track of how far you are.', 'Each January, look back: goals you reached, goals you are getting to, and your badges.', 'Then pick new goals. What you did not reach yet just goes on.'] },
   { n: 137, name: 'Recovery Days', date: '2026-12-31', lines: ['Rest day, or feeling off? Tap Recovery and stretching on Plan or Workout.', 'Say what feels off, or get ideas from what you trained in the last 3 days.', 'Pick from stretches, easy moves, foam rolling, breathing and walks, with a timer.'] },

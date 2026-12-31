@@ -1,3 +1,5 @@
+import { MOBILITY, STRETCHES } from './warmups'
+
 /**
  * What shows how to do each exercise. A clip (our own 3D figure) always wins over a YouTube video.
  * Clips are recorded with tools/demo-clips.cjs and listed in DEMO_CREDITS.md.
@@ -11,7 +13,7 @@ export type Demo =
   | { type: 'search' }
 
 /** Change this when clips are recorded again, so phones fetch the new ones. */
-export const CLIP_VERSION = '60'
+export const CLIP_VERSION = '61'
 export const CLIP_SOURCE = 'Our own animation, with the figure "Male Mesh - Bodybuilder" by minglanders1'
 export const CLIP_LICENSE = 'CC BY 4.0'
 
@@ -247,6 +249,34 @@ export const CLIPS: Record<string, { file: string; angle: 'front' | 'side' }> = 
   'reverse-plank-lift': { file: 'reverse-plank-lift', angle: 'side' },
   'superman-rock': { file: 'superman-rock', angle: 'side' },
   'leg-raise': { file: 'leg-raise', angle: 'side' },
+  // stretches and recovery moves
+  'arm-circles': { file: 'arm-circles', angle: 'front' },
+  'band-pull-apart-free': { file: 'band-pull-apart-free', angle: 'front' },
+  'torso-twist': { file: 'torso-twist', angle: 'front' },
+  'leg-swings': { file: 'leg-swings', angle: 'side' },
+  'hip-circles': { file: 'hip-circles', angle: 'front' },
+  'cat-cow': { file: 'cat-cow', angle: 'side' },
+  'ankle-rocks': { file: 'ankle-rocks', angle: 'side' },
+  'wrist-circles': { file: 'wrist-circles', angle: 'front' },
+  'st-chest': { file: 'st-chest', angle: 'front' },
+  'st-lats': { file: 'st-lats', angle: 'side' },
+  'st-shoulder': { file: 'st-shoulder', angle: 'front' },
+  'st-triceps': { file: 'st-triceps', angle: 'front' },
+  'st-biceps': { file: 'st-biceps', angle: 'front' },
+  'st-quads': { file: 'st-quads', angle: 'side' },
+  'st-hamstrings': { file: 'st-hamstrings', angle: 'side' },
+  'st-glutes': { file: 'st-glutes', angle: 'front' },
+  'st-calves': { file: 'st-calves', angle: 'side' },
+  'st-core': { file: 'st-core', angle: 'side' },
+  'childs-pose': { file: 'childs-pose', angle: 'side' },
+  'hip-flexor': { file: 'hip-flexor', angle: 'side' },
+  'butterfly': { file: 'butterfly', angle: 'front' },
+  'belly': { file: 'belly', angle: 'side' },
+  'roll:upper-back': { file: 'roll-upper-back', angle: 'side' },
+  'roll:glutes': { file: 'roll-glutes', angle: 'side' },
+  'roll:quads': { file: 'roll-quads', angle: 'side' },
+  'roll:hamstrings': { file: 'roll-hamstrings', angle: 'side' },
+  'roll:calves': { file: 'roll-calves', angle: 'side' },
 }
 
 /**
@@ -363,9 +393,37 @@ const VIDEOS: Record<string, [videoId: string, channel: string, start?: number, 
   'knee-plank': ['2gFndzMMQpw', 'OPEX Fitness'],
   'reverse-plank': ['_oFQ3G5iwtc', 'OPEX Fitness'],
   superman: ['W8vlZfmxOpM', 'OPEX Fitness'],
+  // stretches and recovery moves: picked by title and channel, all of them allow embedding, not watched yet
+  'arm-circles': ['4TJv9YmECjc', 'Leap Fitness'],
+  'band-pull-apart-free': ['u_7VgcoVbpQ', 'Arthritis Foundation'],
+  'torso-twist': ['QQMri8bsjy8', 'Sears'],
+  'leg-swings': ['0XvKtEZ4i38', 'Live Lean TV Daily Exercises'],
+  'hip-circles': ['8vDGZlWPa4I', 'Leap Fitness'],
+  'cat-cow': ['1Y0YjXS9sKI', 'Hinge Health'],
+  'ankle-rocks': ['NqgwyM9hXMI', 'Victoria Park Osteopaths'],
+  'wrist-circles': ['wRSk1_C6yOM', 'Rehab My Patient'],
+  'st-chest': ['B9uY01NoqBg', 'Baptist Health'],
+  'st-lats': ['yMPkUqZX1fI', 'Move with Marcia'],
+  'st-shoulder': ['uNmWSg705JA', 'BluePhoenix Fitness'],
+  'st-triceps': ['o71LMT6ah48', 'Blind Athletes Exercise'],
+  'st-biceps': ['aCc029Q7OQw', 'BENEFITS Personal Training'],
+  'st-quads': ['SpuMWv97SvE', 'Blind Athletes Exercise'],
+  'st-hamstrings': ['J8-B53uJBXA', 'Peak Functional'],
+  'st-glutes': ['w-ktVNGHTuo', 'Body Within, Inc'],
+  'st-calves': ['YTYQo4WvJHA', 'Travis Tarrant'],
+  'st-core': ['JDcdhTuycOI', 'FitnessBlender'],
+  'childs-pose': ['YTw2-u-uxRs', 'Blind Athletes Exercise'],
+  'hip-flexor': ['MVNiNwU9sbg', 'Third Space London'],
+  'butterfly': ['4xweyzS7Rno', 'Arthritis Foundation'],
+  'belly': ['6YB0pv3iv0g', 'Rehab My Patient'],
+  'roll:upper-back': ['C46yWn12JZY', 'Movement As Medicine'],
+  'roll:glutes': ['7ucb6NRPXso', 'Perfect Balance Clinic'],
+  'roll:quads': ['asgAWqwC67c', 'Movement As Medicine'],
+  'roll:hamstrings': ['6NxiLQ5FpeI', "Runner's World"],
+  'roll:calves': ['_gHnz4GpRYI', 'Your House Fitness'],
 }
 
-/** Cardio blocks and warm-ups, by the name shown to the person. */
+/** Cardio blocks, warm-ups and stretches, by the name shown to the person. */
 const CARDIO: Record<string, string> = {
   'Exercise bike': 'bike', 'Easy bike': 'bike', 'Slow bike': 'bike',
   'Rowing machine': 'rower', 'Easy rowing machine': 'rower',
@@ -389,5 +447,8 @@ export const watchUrl = (v: Pick<Video, 'videoId'>) => `https://www.youtube.com/
 export function demoFor(id: string): Demo {
   return clipFor(id) ?? videoFor(id) ?? { type: 'search' }
 }
+for (const m of [...MOBILITY, ...STRETCHES]) CARDIO[m.name] = m.id
 export const cardioClip = (name: string) => (CARDIO[name] ? clipFor(CARDIO[name]) : undefined)
+/** The real video that goes with a warm-up, cardio block or stretch. */
+export const cardioVideo = (name: string) => (CARDIO[name] ? videoFor(CARDIO[name]) : undefined)
 export const searchUrl = (name: string) => `https://www.youtube.com/results?search_query=${encodeURIComponent(`how to ${name}`)}`

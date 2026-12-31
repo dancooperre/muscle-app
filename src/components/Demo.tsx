@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { embedUrl, searchUrl, videoFor, watchUrl, type Demo as DemoInfo } from '../data/demos'
+import { clipFor, embedUrl, searchUrl, videoFor, watchUrl, type Demo as DemoInfo, type Video } from '../data/demos'
 import type { Exercise } from '../data/exercises'
 import { Sheet } from './food'
 import Icon from './Icon'
@@ -71,13 +71,14 @@ function HowTo({ demo, name }: { demo: Exclude<DemoInfo, { type: 'clip' }>; name
 }
 
 /** Our animation or a real person: they choose. The animation comes first, because it is short and works offline. */
-function Pick({ ex, clip, name, className }: { ex?: Exercise; clip: Clip; name: string; className?: string }) {
+function Pick({ ex, video, clip, name, className }: { ex?: Exercise; video?: Video; clip: Clip; name: string; className?: string }) {
   const [real, setReal] = useState(false)
-  if (!ex || ex.custom) return <DemoClip clip={clip} name={name} className={className} />
+  const film = ex ? !ex.custom && (videoFor(ex.id) ?? { type: 'search' as const }) : video
+  if (!film) return <DemoClip clip={clip} name={name} className={className} />
   return (
     <div className="space-y-2">
       <Segmented label="Kind of demo" value={real ? 'real' : 'clip'} onChange={(v) => setReal(v === 'real')} options={[{ v: 'clip', label: 'Animation' }, { v: 'real', label: 'Real video' }]} />
-      {real ? <HowTo demo={videoFor(ex.id) ?? { type: 'search' }} name={name} /> : <DemoClip clip={clip} name={name} className={className} />}
+      {real ? <HowTo demo={film} name={name} /> : <DemoClip clip={clip} name={name} className={className} />}
     </div>
   )
 }
@@ -94,18 +95,21 @@ const Cues = ({ cues, big }: { cues: string[]; big?: boolean }) => (
   <ul className={cx('space-y-1', big ? 'text-lg' : 'text-sm')}>{cues.map((c) => <li key={c} className="flex gap-2"><span aria-hidden className="text-accent">•</span><span>{c}</span></li>)}</ul>
 )
 
-/** The demo with its short cues. `compact` is the gym mode version: a small clip beside the cues, with a button to see it big. */
-export default function Demo({ ex, name: given, clip: other, cues: own, compact, className }: { ex?: Exercise; name?: string; clip?: Clip; cues?: string[]; compact?: boolean; className?: string }) {
+/** The demo with its short cues. `video` is the real one for a move that is not an exercise, such as a stretch. `compact` is the gym mode version: a small clip beside the cues, with a button to see it big. */
+export default function Demo({ ex, name: given, clip: other, video, cues: own, compact, className }: { ex?: Exercise; name?: string; clip?: Clip; video?: Video; cues?: string[]; compact?: boolean; className?: string }) {
   const [big, setBig] = useState(false)
   const demo = ex?.demo ?? other, name = ex?.name ?? given ?? '', cues = own ?? ex?.cues ?? []
   if (!demo) return null
   if (demo.type !== 'clip') return <div className={cx('space-y-2', className)}><Cues cues={cues} big={compact} /><HowTo demo={demo} name={name} /></div>
-  if (!compact) return <div className={cx('space-y-2', className)}><Pick ex={ex} clip={demo} name={name} className="w-full" /><Cues cues={cues} /><FormLink ex={ex} /></div>
+  if (!compact) return <div className={cx('space-y-2', className)}><Pick ex={ex} video={video} clip={demo} name={name} className="w-full" /><Cues cues={cues} /><FormLink ex={ex} /></div>
   return (
     <div className={cx('flex items-center gap-3', className)}>
       <DemoClip key={demo.src} clip={demo} name={name} className="w-32 shrink-0" />
-      <div className="min-w-0 flex-1"><Cues cues={cues} big /><Button size="sm" variant="ghost" className="mt-1" onClick={() => setBig(true)}>See it bigger</Button></div>
-      {big && <Sheet title={name} onClose={() => setBig(false)}><Pick ex={ex} clip={demo} name={name} className="w-full" /><Cues cues={ex?.cues ?? cues} big /><FormLink ex={ex} /></Sheet>}
+      <div className="min-w-0 flex-1"><Cues cues={cues} big /><Button size="sm" variant="ghost" className="mt-1" onClick={() => setBig(true)}>{video ? 'Bigger, or a real video' : 'See it bigger'}</Button></div>
+      {big && <Sheet title={name} onClose={() => setBig(false)}><Pick ex={ex} video={video} clip={demo} name={name} className="w-full" /><Cues cues={ex?.cues ?? cues} big /><FormLink ex={ex} /></Sheet>}
     </div>
   )
 }
+
+/** A stretch, easy move or foam roll: our animation, with a real video one tap away. */
+export const MoveDemo = ({ id, name, className }: { id: string; name: string; className?: string }) => <Demo clip={clipFor(id)} video={videoFor(id)} name={name} compact className={className} />

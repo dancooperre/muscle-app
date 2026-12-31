@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { Navigate, useSearchParams } from 'react-router-dom'
+import { MoveDemo } from '../components/Demo'
 import HealthCheck, { HealthWait } from '../components/HealthCheck'
 import Runner, { type Showing } from '../components/Runner'
 import { Button, Card, Chip, LinkButton, Screen, Why } from '../components/ui'
@@ -25,7 +26,7 @@ export default function Recovery() {
 
 const HOW: Record<MoveKind, string> = { stretch: 'Hold still and breathe', move: 'Slow and easy', roll: 'Roll slowly', breathe: 'Slow breaths' }
 const get = () => useStore.getState().recovery, set = (r: AbsRun) => useStore.getState().setRecovery(r)
-const show = (s: AbsStep): Showing => { const m = RECOVERY_MOVES[s.id]; return { name: m.name, side: recoverySide(s), how: HOW[m.kind], steps: m.steps, body: null } }
+const show = (s: AbsStep): Showing => { const m = RECOVERY_MOVES[s.id]; return { name: m.name, side: recoverySide(s), how: HOW[m.kind], steps: m.steps, body: <MoveDemo key={s.id} id={s.id} name={m.name} /> } }
 
 /** Recommended first, then all of them, like Quick abs. What feels off comes first, and without an answer what they trained lately. */
 function Options({ p }: { p: Profile }) {
@@ -152,7 +153,7 @@ function Moves({ o, me }: { o: RecoveryOption; me: Person }) {
   return (
     <>
       <Button block size="sm" variant="ghost" className="mt-1" icon={open ? 'up' : 'down'} aria-expanded={open} aria-label={`See the moves of ${o.name}`} onClick={() => setOpen(!open)}>{ids.length === 1 ? 'See how' : `See the ${ids.length} moves`}</Button>
-      {open && <ul className="mt-1 space-y-3">{ids.map((id) => <li key={id} className="rounded-2xl bg-surface2 p-3 text-sm"><p className="font-semibold">{RECOVERY_MOVES[id].name}{RECOVERY_MOVES[id].sides && <span className="font-normal text-muted"> · both sides</span>}</p><ol className="mt-1 list-decimal space-y-1 pl-5 text-muted">{RECOVERY_MOVES[id].steps.map((x) => <li key={x}>{x}</li>)}</ol></li>)}</ul>}
+      {open && <ul className="mt-1 space-y-3">{ids.map((id) => <li key={id} className="rounded-2xl bg-surface2 p-3 text-sm"><p className="font-semibold">{RECOVERY_MOVES[id].name}{RECOVERY_MOVES[id].sides && <span className="font-normal text-muted"> · both sides</span>}</p><MoveDemo id={id} name={RECOVERY_MOVES[id].name} className="mt-2" /><ol className="mt-2 list-decimal space-y-1 pl-5 text-muted">{RECOVERY_MOVES[id].steps.map((x) => <li key={x}>{x}</li>)}</ol></li>)}</ul>}
     </>
   )
 }

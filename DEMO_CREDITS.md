@@ -245,6 +245,33 @@ Each one is an `.mp4`, a `.webm` and a `.webp` still, all recorded with `tools/d
 | reverse-plank-lift | Our own animation, player v60 | CC BY 4.0, credit above |
 | superman-rock | Our own animation, player v60 | CC BY 4.0, credit above |
 | leg-raise | Our own animation, player v60 | CC BY 4.0, credit above |
+| arm-circles | Our own animation, player v61 | CC BY 4.0, credit above |
+| band-pull-apart-free | Our own animation, player v61 | CC BY 4.0, credit above |
+| torso-twist | Our own animation, player v61 | CC BY 4.0, credit above |
+| leg-swings | Our own animation, player v61 | CC BY 4.0, credit above |
+| hip-circles | Our own animation, player v61 | CC BY 4.0, credit above |
+| cat-cow | Our own animation, player v61 | CC BY 4.0, credit above |
+| ankle-rocks | Our own animation, player v61 | CC BY 4.0, credit above |
+| wrist-circles | Our own animation, player v61 | CC BY 4.0, credit above |
+| st-chest | Our own animation, player v61 | CC BY 4.0, credit above |
+| st-lats | Our own animation, player v61 | CC BY 4.0, credit above |
+| st-shoulder | Our own animation, player v61 | CC BY 4.0, credit above |
+| st-triceps | Our own animation, player v61 | CC BY 4.0, credit above |
+| st-biceps | Our own animation, player v61 | CC BY 4.0, credit above |
+| st-quads | Our own animation, player v61 | CC BY 4.0, credit above |
+| st-hamstrings | Our own animation, player v61 | CC BY 4.0, credit above |
+| st-glutes | Our own animation, player v61 | CC BY 4.0, credit above |
+| st-calves | Our own animation, player v61 | CC BY 4.0, credit above |
+| st-core | Our own animation, player v61 | CC BY 4.0, credit above |
+| childs-pose | Our own animation, player v61 | CC BY 4.0, credit above |
+| hip-flexor | Our own animation, player v61 | CC BY 4.0, credit above |
+| butterfly | Our own animation, player v61 | CC BY 4.0, credit above |
+| belly | Our own animation, player v61 | CC BY 4.0, credit above |
+| roll-upper-back | Our own animation, player v61 | CC BY 4.0, credit above |
+| roll-glutes | Our own animation, player v61 | CC BY 4.0, credit above |
+| roll-quads | Our own animation, player v61 | CC BY 4.0, credit above |
+| roll-hamstrings | Our own animation, player v61 | CC BY 4.0, credit above |
+| roll-calves | Our own animation, player v61 | CC BY 4.0, credit above |
 
 ## YouTube videos
 

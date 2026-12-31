@@ -25,7 +25,7 @@ import { sessionStats, type SessionLog } from '../lib/session'
 import { targetAfter } from '../lib/fix'
 import PlateLine from './PlateLine'
 import Demo from './Demo'
-import { cardioClip } from '../data/demos'
+import { cardioClip, cardioVideo } from '../data/demos'
 import FixWorkout from './FixWorkout'
 import SoreCard from './SoreCard'
 import TestPrompt from './TestPrompt'
@@ -497,7 +497,7 @@ function StepScreen({ step, session, steps, layout, units, loadable, resting, ti
       {speed && <p className="text-lg font-semibold">{speed}</p>}
       {note && <p className="rounded-2xl bg-surface2 p-3 text-base"><span className="font-semibold">Your note: </span>{note}</p>}
 
-      {(ex ? !!ex.demo : !!cardioClip(step.name)) ? <Demo ex={ex} name={step.name} clip={cardioClip(step.name)} cues={step.cues.slice(0, 2)} compact /> : step.cues.length > 0 && (
+      {(ex ? !!ex.demo : !!cardioClip(step.name)) ? <Demo ex={ex} name={step.name} clip={cardioClip(step.name)} video={cardioVideo(step.name)} cues={step.cues.slice(0, 2)} compact /> : step.cues.length > 0 && (
         <ul className="space-y-1 text-lg">
           {step.cues.slice(0, 2).map((c) => <li key={c} className="flex gap-2"><span aria-hidden className="text-accent">•</span><span>{c}</span></li>)}
         </ul>

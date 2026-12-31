@@ -17,7 +17,7 @@ const SIDE = /squat|deadlift|good-morning|rack-pull|row$|barbell-row|bench-press
 /** Angles where the working muscle would be hidden otherwise. */
 const VIEW = { 'mountain-climber': 80, 'wide-push-up': 35, 't-bar-row': 130, 'pendlay-row': 140, 'underhand-barbell-row': 135, 'wide-grip-cable-row': 140, 'stiff-leg-deadlift': 130, 'step-up': -40, 'clean-and-jerk': -35, 'concentration-curl': 8, 'dead-bug': -90, 'reverse-pec-deck': 160, 'incline-push-up': 50, 'band-pull-apart': -150, ...JSON.parse(process.env.VIEW || '{}') }
 
-/** The quick ab moves, by angle. The camera is a bit closer for these (`abm` in the player). */
+/** The quick ab moves and the stretches, by angle. The camera is a bit closer for these (`abm` in the player). */
 for (const [deg, list] of [
   [72, 'knee-plank high-plank bird-dog superman plank-leg-lift dolphin-push-up bear-hold bear-rock bear-shoulder-tap walkout plank-up-down spider-plank plank-arm-leg swimmers superman-rock'],
   [95, 'heel-tap knee-press-hold curl-up lean-back-hold toe-touch-crunch reverse-plank hollow-hold single-leg-v-up flutter-kick hollow-rock v-up knee-in-crunch lying-march marching-bridge one-leg-bridge single-leg-stretch double-leg-stretch scissor-stretch straight-leg-lower rolling-ball tuck-up v-sit bridge-walkout far-one-leg-bridge reverse-plank-lift leg-raise'],
@@ -26,6 +26,14 @@ for (const [deg, list] of [
   [115, 'x-up windshield-wiper'],
   [35, 'standing-bicycle standing-side-crunch standing-dead-bug standing-knee-press standing-reach-crunch'],
   [12, 'sumo-side-bend'],
+  // stretches and recovery moves
+  [20, 'arm-circles torso-twist wrist-circles st-shoulder st-biceps'],
+  [150, 'band-pull-apart-free st-triceps'],
+  [35, 'hip-circles st-glutes butterfly'],
+  [75, 'leg-swings cat-cow st-lats st-quads st-hamstrings st-core childs-pose belly roll-upper-back roll-glutes roll-quads roll-hamstrings roll-calves'],
+  [100, 'ankle-rocks st-calves'],
+  [-32, 'st-chest'],
+  [-70, 'hip-flexor'],
 ]) for (const id of list.split(' ')) VIEW[id] ??= deg
 
 /** Moves that walk or push on through the scene: one repetition, and the camera goes along at the same even pace, so it loops. `wide` is the width of the picture in meters, `high` and `ahead` move its middle up and forward. */
