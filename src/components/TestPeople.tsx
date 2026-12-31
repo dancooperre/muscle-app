@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useStore } from '../store'
 import { addDays, parseYmd, ymd } from '../lib/week'
 
 /** Only in the test version: the bar at the top picks which made-up person is on the phone. Their files come from src/lib/people.test.ts. */
@@ -17,6 +18,7 @@ export default function TestPeople() {
     try {
       let next = ''
       if (id !== 'new') { const r = await fetch(`./people/${id}.json`); if (!r.ok) throw new Error('missing'); const x = await r.json() as { today: string; state: unknown }; next = shiftDates(JSON.stringify({ version: 7, state: x.state }), x.today, ymd(new Date())) }
+      useStore.persist.setOptions({ storage: { getItem: () => null, setItem: () => {}, removeItem: () => {} } }) // the page that is leaving must not write the last person back
       localStorage.removeItem('muscle-app')
       if (next) localStorage.setItem('muscle-app', next)
       localStorage.setItem('muscle-test', id === 'new' ? 'new' : '2'); localStorage.setItem('muscle-who', id); setWho(id)

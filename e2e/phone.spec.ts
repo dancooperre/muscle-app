@@ -141,6 +141,7 @@ test('the next set works from the lock screen', async ({ page, context }, info) 
   const see = (state: string) => page.evaluate((v) => { Object.defineProperty(document, 'visibilityState', { value: v, configurable: true }); document.dispatchEvent(new Event('visibilitychange')) }, state)
   const cards = () => page.evaluate(async () => (await (await navigator.serviceWorker.ready).getNotifications({ tag: 'set' })).map((n) => ({ title: n.title, body: n.body, id: (n.data as { id: string }).id, buttons: (n as unknown as { actions: { title: string }[] }).actions.map((a) => a.title) })))
   const sets = async () => ((await saved(page)).sessions['2026-12-21'].exercises as { sets: { kg: number }[] }[]).flatMap((e) => e.sets)
+  await page.waitForTimeout(400) // the app gets hold of its service worker a moment after it is ready
   await see('hidden')
   await expect.poll(async () => (await cards()).length).toBe(1)
   // the buttons themselves are drawn by the phone, so the tap is given to the service worker
@@ -157,10 +158,10 @@ test('the next set works from the lock screen', async ({ page, context }, info) 
   await tap(first.id, 'up')
   await expect.poll(async () => (await cards())[0].body).not.toBe(first.body)
   await tap(first.id, 'done')
-  await expect.poll(async () => (await cards())[0].body).toMatch(/^Logged /)
+  await expect.poll(async () => (await cards())[0].id).not.toBe(first.id) // the text can say "Logged" from the light set before
+  expect((await cards())[0].body).toMatch(/^Logged /)
   await tap(first.id, 'done') // the old card again: nothing happens
   const second = (await cards())[0]
-  expect(second.id).not.toBe(first.id)
   await tap(second.id, 'done')
   await expect.poll(async () => (await cards())[0].id).not.toBe(second.id) // wait for this tap too, or the app opens before it is written down
   expect(await sets()).toHaveLength(0) // the app is still asleep
