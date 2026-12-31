@@ -17,15 +17,15 @@ export const tapSore = (now: Sore | undefined, id: SoreId): Sore | undefined => 
   return next.length ? cleanSore(next) : undefined
 }
 
-export interface Relief { kind: 'Stretch' | 'Move' | 'Foam roller'; name?: string; how: string }
+export interface Relief { /** its animation and video, see demos.ts */ id: string; kind: 'Stretch' | 'Move' | 'Foam roller'; name?: string; how: string }
 /** Easy things to do for one spot, without what an injury from their answers rules out. It can be empty. */
 export function reliefFor(id: SoreId, injuries: readonly string[] = []): Relief[] {
   const spot = SORE_SPOTS.find((x) => x.id === id)!
   const ok = (key: string) => !SORE_AVOID[key]?.some((x: Injury) => injuries.includes(x))
-  const pick = (kind: 'Stretch' | 'Move', list: typeof STRETCHES, ids: string[]): Relief[] => list.filter((m) => ids.includes(m.id) && ok(m.id)).map((m) => ({ kind, name: m.name, how: `${m.cues.join('. ')}.` }))
+  const pick = (kind: 'Stretch' | 'Move', list: typeof STRETCHES, ids: string[]): Relief[] => list.filter((m) => ids.includes(m.id) && ok(m.id)).map((m) => ({ id: m.id, kind, name: m.name, how: `${m.cues.join('. ')}.` }))
   return [
     ...pick('Move', MOBILITY, spot.move), ...pick('Stretch', STRETCHES, spot.stretch),
-    ...(spot.roll && ok(`roll:${id}`) ? [{ kind: 'Foam roller' as const, how: spot.roll }] : []),
+    ...(spot.roll && ok(`roll:${id}`) ? [{ id: `roll:${id}`, kind: 'Foam roller' as const, how: spot.roll }] : []),
   ]
 }
 

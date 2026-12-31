@@ -1,3 +1,5 @@
+import { MOBILITY, STRETCHES } from './warmups'
+
 /**
  * What shows how to do each exercise. A clip (our own 3D figure) always wins over a YouTube video.
  * Clips are recorded with tools/demo-clips.cjs and listed in DEMO_CREDITS.md.
@@ -11,7 +13,7 @@ export type Demo =
   | { type: 'search' }
 
 /** Change this when clips are recorded again, so phones fetch the new ones. */
-export const CLIP_VERSION = '56'
+export const CLIP_VERSION = '61'
 export const CLIP_SOURCE = 'Our own animation, with the figure "Male Mesh - Bodybuilder" by minglanders1'
 export const CLIP_LICENSE = 'CC BY 4.0'
 
@@ -186,6 +188,95 @@ export const CLIPS: Record<string, { file: string; angle: 'front' | 'side' }> = 
   'mountain-climber': { file: 'mountain-climber', angle: 'side' },
   'sissy-squat': { file: 'sissy-squat', angle: 'side' },
   'sled-push': { file: 'sled-push', angle: 'side' },
+  // the quick ab moves
+  'knee-plank': { file: 'knee-plank', angle: 'side' },
+  'high-plank': { file: 'high-plank', angle: 'side' },
+  'heel-tap': { file: 'heel-tap', angle: 'side' },
+  'knee-press-hold': { file: 'knee-press-hold', angle: 'side' },
+  'bird-dog': { file: 'bird-dog', angle: 'side' },
+  superman: { file: 'superman', angle: 'side' },
+  'curl-up': { file: 'curl-up', angle: 'side' },
+  'side-crunch': { file: 'side-crunch', angle: 'side' },
+  'lean-back-hold': { file: 'lean-back-hold', angle: 'side' },
+  'toe-touch-crunch': { file: 'toe-touch-crunch', angle: 'side' },
+  'plank-shoulder-tap': { file: 'plank-shoulder-tap', angle: 'side' },
+  'plank-leg-lift': { file: 'plank-leg-lift', angle: 'side' },
+  'dolphin-push-up': { file: 'dolphin-push-up', angle: 'side' },
+  'reverse-plank': { file: 'reverse-plank', angle: 'side' },
+  'hollow-hold': { file: 'hollow-hold', angle: 'side' },
+  'single-leg-v-up': { file: 'single-leg-v-up', angle: 'side' },
+  'flutter-kick': { file: 'flutter-kick', angle: 'side' },
+  'plank-jack': { file: 'plank-jack', angle: 'side' },
+  'hollow-rock': { file: 'hollow-rock', angle: 'side' },
+  'v-up': { file: 'v-up', angle: 'side' },
+  'knee-in-crunch': { file: 'knee-in-crunch', angle: 'side' },
+  'x-up': { file: 'x-up', angle: 'side' },
+  'windshield-wiper': { file: 'windshield-wiper', angle: 'side' },
+  'standing-bicycle': { file: 'standing-bicycle', angle: 'front' },
+  'standing-side-crunch': { file: 'standing-side-crunch', angle: 'front' },
+  'standing-dead-bug': { file: 'standing-dead-bug', angle: 'front' },
+  'standing-knee-press': { file: 'standing-knee-press', angle: 'front' },
+  'standing-reach-crunch': { file: 'standing-reach-crunch', angle: 'front' },
+  'sumo-side-bend': { file: 'sumo-side-bend', angle: 'front' },
+  'lying-march': { file: 'lying-march', angle: 'side' },
+  'marching-bridge': { file: 'marching-bridge', angle: 'side' },
+  'one-leg-bridge': { file: 'one-leg-bridge', angle: 'side' },
+  'bear-hold': { file: 'bear-hold', angle: 'side' },
+  'bear-rock': { file: 'bear-rock', angle: 'side' },
+  'bear-shoulder-tap': { file: 'bear-shoulder-tap', angle: 'side' },
+  'single-leg-stretch': { file: 'single-leg-stretch', angle: 'side' },
+  'double-leg-stretch': { file: 'double-leg-stretch', angle: 'side' },
+  'scissor-stretch': { file: 'scissor-stretch', angle: 'side' },
+  'straight-leg-lower': { file: 'straight-leg-lower', angle: 'side' },
+  'plank-step': { file: 'plank-step', angle: 'side' },
+  'plank-hip-dip': { file: 'plank-hip-dip', angle: 'side' },
+  'side-plank-dip': { file: 'side-plank-dip', angle: 'side' },
+  'plank-walk': { file: 'plank-walk', angle: 'side' },
+  walkout: { file: 'walkout', angle: 'side' },
+  'plank-up-down': { file: 'plank-up-down', angle: 'side' },
+  'spider-plank': { file: 'spider-plank', angle: 'side' },
+  'cross-climber': { file: 'cross-climber', angle: 'side' },
+  'plank-arm-leg': { file: 'plank-arm-leg', angle: 'side' },
+  't-plank': { file: 't-plank', angle: 'side' },
+  'side-v-up': { file: 'side-v-up', angle: 'side' },
+  'side-plank-crunch': { file: 'side-plank-crunch', angle: 'side' },
+  'rolling-ball': { file: 'rolling-ball', angle: 'side' },
+  'tuck-up': { file: 'tuck-up', angle: 'side' },
+  'v-sit': { file: 'v-sit', angle: 'side' },
+  'bridge-walkout': { file: 'bridge-walkout', angle: 'side' },
+  swimmers: { file: 'swimmers', angle: 'side' },
+  'far-one-leg-bridge': { file: 'far-one-leg-bridge', angle: 'side' },
+  'reverse-plank-lift': { file: 'reverse-plank-lift', angle: 'side' },
+  'superman-rock': { file: 'superman-rock', angle: 'side' },
+  'leg-raise': { file: 'leg-raise', angle: 'side' },
+  // stretches and recovery moves
+  'arm-circles': { file: 'arm-circles', angle: 'front' },
+  'band-pull-apart-free': { file: 'band-pull-apart-free', angle: 'front' },
+  'torso-twist': { file: 'torso-twist', angle: 'front' },
+  'leg-swings': { file: 'leg-swings', angle: 'side' },
+  'hip-circles': { file: 'hip-circles', angle: 'front' },
+  'cat-cow': { file: 'cat-cow', angle: 'side' },
+  'ankle-rocks': { file: 'ankle-rocks', angle: 'side' },
+  'wrist-circles': { file: 'wrist-circles', angle: 'front' },
+  'st-chest': { file: 'st-chest', angle: 'front' },
+  'st-lats': { file: 'st-lats', angle: 'side' },
+  'st-shoulder': { file: 'st-shoulder', angle: 'front' },
+  'st-triceps': { file: 'st-triceps', angle: 'front' },
+  'st-biceps': { file: 'st-biceps', angle: 'front' },
+  'st-quads': { file: 'st-quads', angle: 'side' },
+  'st-hamstrings': { file: 'st-hamstrings', angle: 'side' },
+  'st-glutes': { file: 'st-glutes', angle: 'front' },
+  'st-calves': { file: 'st-calves', angle: 'side' },
+  'st-core': { file: 'st-core', angle: 'side' },
+  'childs-pose': { file: 'childs-pose', angle: 'side' },
+  'hip-flexor': { file: 'hip-flexor', angle: 'side' },
+  'butterfly': { file: 'butterfly', angle: 'front' },
+  'belly': { file: 'belly', angle: 'side' },
+  'roll:upper-back': { file: 'roll-upper-back', angle: 'side' },
+  'roll:glutes': { file: 'roll-glutes', angle: 'side' },
+  'roll:quads': { file: 'roll-quads', angle: 'side' },
+  'roll:hamstrings': { file: 'roll-hamstrings', angle: 'side' },
+  'roll:calves': { file: 'roll-calves', angle: 'side' },
 }
 
 /**
@@ -302,9 +393,37 @@ const VIDEOS: Record<string, [videoId: string, channel: string, start?: number, 
   'knee-plank': ['2gFndzMMQpw', 'OPEX Fitness'],
   'reverse-plank': ['_oFQ3G5iwtc', 'OPEX Fitness'],
   superman: ['W8vlZfmxOpM', 'OPEX Fitness'],
+  // stretches and recovery moves: picked by title and channel, all of them allow embedding, not watched yet
+  'arm-circles': ['4TJv9YmECjc', 'Leap Fitness'],
+  'band-pull-apart-free': ['u_7VgcoVbpQ', 'Arthritis Foundation'],
+  'torso-twist': ['QQMri8bsjy8', 'Sears'],
+  'leg-swings': ['0XvKtEZ4i38', 'Live Lean TV Daily Exercises'],
+  'hip-circles': ['8vDGZlWPa4I', 'Leap Fitness'],
+  'cat-cow': ['1Y0YjXS9sKI', 'Hinge Health'],
+  'ankle-rocks': ['NqgwyM9hXMI', 'Victoria Park Osteopaths'],
+  'wrist-circles': ['wRSk1_C6yOM', 'Rehab My Patient'],
+  'st-chest': ['B9uY01NoqBg', 'Baptist Health'],
+  'st-lats': ['yMPkUqZX1fI', 'Move with Marcia'],
+  'st-shoulder': ['uNmWSg705JA', 'BluePhoenix Fitness'],
+  'st-triceps': ['o71LMT6ah48', 'Blind Athletes Exercise'],
+  'st-biceps': ['aCc029Q7OQw', 'BENEFITS Personal Training'],
+  'st-quads': ['SpuMWv97SvE', 'Blind Athletes Exercise'],
+  'st-hamstrings': ['J8-B53uJBXA', 'Peak Functional'],
+  'st-glutes': ['w-ktVNGHTuo', 'Body Within, Inc'],
+  'st-calves': ['YTYQo4WvJHA', 'Travis Tarrant'],
+  'st-core': ['JDcdhTuycOI', 'FitnessBlender'],
+  'childs-pose': ['YTw2-u-uxRs', 'Blind Athletes Exercise'],
+  'hip-flexor': ['MVNiNwU9sbg', 'Third Space London'],
+  'butterfly': ['4xweyzS7Rno', 'Arthritis Foundation'],
+  'belly': ['6YB0pv3iv0g', 'Rehab My Patient'],
+  'roll:upper-back': ['C46yWn12JZY', 'Movement As Medicine'],
+  'roll:glutes': ['7ucb6NRPXso', 'Perfect Balance Clinic'],
+  'roll:quads': ['asgAWqwC67c', 'Movement As Medicine'],
+  'roll:hamstrings': ['6NxiLQ5FpeI', "Runner's World"],
+  'roll:calves': ['_gHnz4GpRYI', 'Your House Fitness'],
 }
 
-/** Cardio blocks and warm-ups, by the name shown to the person. */
+/** Cardio blocks, warm-ups and stretches, by the name shown to the person. */
 const CARDIO: Record<string, string> = {
   'Exercise bike': 'bike', 'Easy bike': 'bike', 'Slow bike': 'bike',
   'Rowing machine': 'rower', 'Easy rowing machine': 'rower',
@@ -328,5 +447,8 @@ export const watchUrl = (v: Pick<Video, 'videoId'>) => `https://www.youtube.com/
 export function demoFor(id: string): Demo {
   return clipFor(id) ?? videoFor(id) ?? { type: 'search' }
 }
+for (const m of [...MOBILITY, ...STRETCHES]) CARDIO[m.name] = m.id
 export const cardioClip = (name: string) => (CARDIO[name] ? clipFor(CARDIO[name]) : undefined)
+/** The real video that goes with a warm-up, cardio block or stretch. */
+export const cardioVideo = (name: string) => (CARDIO[name] ? videoFor(CARDIO[name]) : undefined)
 export const searchUrl = (name: string) => `https://www.youtube.com/results?search_query=${encodeURIComponent(`how to ${name}`)}`

@@ -1,6 +1,7 @@
 import { SORE_SPOTS } from '../data/sore'
 import { reliefFor, soreUrgent, soreWarning, tapSore, type Sore } from '../lib/sore'
 import { useStore } from '../store'
+import { MoveDemo } from './Demo'
 import { Card, Chip, LinkButton, Why } from './ui'
 
 /** The one question after a workout: "Are you sore?" Tap the spots, and easy things to do for them show right below. Always optional. */
@@ -23,7 +24,7 @@ export default function SoreCard({ sore, onChange }: { sore: Sore | undefined; o
             <section key={x.id} aria-label={x.label} className="mt-3 rounded-2xl bg-surface2 p-3">
               <h3 className="font-semibold">{x.label}</h3>
               {x.todo.length > 0
-                ? <ul className="mt-1 space-y-2 text-sm">{x.todo.map((r) => <li key={r.kind + (r.name ?? '')}><b>{r.kind === 'Foam roller' ? 'Foam roller, if you have one' : `${r.kind}: ${r.name}`}</b><span className="block text-muted">{r.how}</span></li>)}</ul>
+                ? <ul className="mt-1 space-y-2 text-sm">{x.todo.map((r) => <li key={r.kind + (r.name ?? '')}><b>{r.kind === 'Foam roller' ? 'Foam roller, if you have one' : `${r.kind}: ${r.name}`}</b><span className="block text-muted">{r.how}</span><MoveDemo id={r.id} name={r.name ?? `Foam roll: ${x.label.toLowerCase()}`} className="mt-2" /></li>)}</ul>
                 : <p className="mt-1 text-sm text-muted">Because of the sore spots in your answers, just rest it and take an easy walk.</p>}
             </section>
           ))}
