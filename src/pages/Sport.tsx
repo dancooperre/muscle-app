@@ -5,6 +5,7 @@ import LeadCard from '../components/LeadCard'
 import SeasonExtras from '../components/SeasonExtras'
 import { NEED_CARD, PHASE, WHY, extrasFor, phaseOf, seasonDue } from '../lib/season'
 import { SeasonAsk } from '../components/SeasonCard'
+import { eatEnough } from '../lib/bodycare'
 import { newId } from '../lib/food'
 import { ymd } from '../lib/week'
 import { toast } from '../lib/toast'
@@ -29,7 +30,7 @@ export default function SportPage() {
   if (!pick || !x || change) {
     const next = pickOf(draft, pick?.on ?? false)
     return (
-      <Screen kicker="Your sport" title="What do you play?" subtitle="Every position needs something else." action={back}>
+      <Screen kicker="Your sport" title="What sport do you do?" subtitle="Every position needs something else." action={back}>
         <Card help="sport"><SportFields value={draft} onChange={setDraft} /></Card>
         <Button block size="lg" disabled={!next} onClick={() => { if (next) { setAnswer('sport', next); setChange(false); scrollTo(0, 0) } }}>Show me what I need</Button>
         {change && <Button block variant="ghost" onClick={() => setChange(false)}>Keep what I have</Button>}
@@ -39,6 +40,10 @@ export default function SportPage() {
   const text = sportText(pick)!, today = ymd(new Date()), phase = phaseOf(pick, today), told = new Set<string>(phase ? extrasFor(p, phase, { units }).map((x) => x.id) : [])
   return (
     <Screen kicker="Your sport" title={text} subtitle={x.pos.job} action={back}>
+      {x.sport.old && (
+        <Card tone="hero"><h2 className="font-bold">Pick your own sport now</h2><p className="mt-1 text-sm">Each of these has its own plan and its own positions now. What you have keeps working until you change it.</p>
+          <Button size="sm" className="mt-3" onClick={() => { setDraft({}); setChange(true) }}>Pick my sport</Button></Card>
+      )}
       <Card help="sport" tone={pick.on ? 'default' : 'hero'}>
         {customPlan ? (
           <p className="text-sm">You use your own plan, so your workouts stay the way you made them. The tips below still help.</p>
@@ -135,6 +140,9 @@ function FirstUp({ p, pick }: { p: Profile; pick: SportPick }) {
 function Size({ p }: { p: Profile }) {
   const units = useStore((s) => s.units), hide = useStore((s) => s.food.hideNumbers)
   const x = positionOf(p.sport), s = sizeUp(p), gains = p.goal === 'hard' || p.goal === 'max' || p.goal === 'lean'
+  if (x?.sport.looks) return (
+    <Card><h2 className="font-bold">What about my size?</h2><p className="mt-1 text-sm text-muted">Bodies of every size do this, so we show no weight to reach. Nobody has to get smaller for a stunt, a line or a costume. {eatEnough(p)}</p></Card>
+  )
   if (p.age < 18) return (
     <Card><h2 className="font-bold">What about my size?</h2><p className="mt-1 text-sm text-muted">You are still growing, and players your age come in every size. So we show no weight to reach. Eat enough, sleep, get stronger and keep playing. Nobody should ask you to lose or gain weight fast for a team.</p></Card>
   )

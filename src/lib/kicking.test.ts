@@ -12,10 +12,10 @@ const p = { sex: 'male', age: 25, weightKg: 80, heightCm: 180, level: 'intermedi
 const PHASES: Phase[] = ['off', 'pre', 'in']
 
 describe('kickers and punters', () => {
-  it('every kicking position gets kicking and flexibility, and no other position does', () => {
+  it('every kicking position gets kicking and flexibility, and no other position gets kicking', () => {
     for (const s of SPORTS) for (const x of s.positions) for (const phase of PHASES) {
       const ids = extrasFor({ ...p, sport: { id: s.id, pos: x.id, on: false } }, phase, { units: 'imperial' }).map((e) => e.id)
-      expect(ids.includes('kick'), `${s.id} ${x.id}`).toBe(!!x.kicks); expect(ids.includes('flex')).toBe(!!x.kicks)
+      expect(ids.includes('kick'), `${s.id} ${x.id}`).toBe(!!x.kicks); expect(ids.includes('flex')).toBe(!!(x.kicks || x.bends))
     }
     expect(knownAs('Punter')!.id).toBe('football'); expect(knownAs('kicker')!.id).toBe('football')
   })

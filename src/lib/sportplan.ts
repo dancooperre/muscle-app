@@ -15,12 +15,14 @@ export function positionOf(pick?: Pick<SportPick, 'id' | 'pos'> | null): { sport
   const sport = sportOf(pick?.id), pos = sport?.positions.find((x) => x.id === pick?.pos)
   return sport && pos ? { sport, pos } : undefined
 }
+/** The first letter small, but not in BMX, MMA or a name of a style. */
+const small = (s: string) => (/^([A-Z]{2}|CrossFit|Greco|Irish|Latin|Olympic|Nordic|Muay)/.test(s) ? s : `${s.charAt(0).toLowerCase()}${s.slice(1)}`)
 /** "Football, linebacker" */
 export function sportText(pick?: SportPick | null): string | undefined {
   const x = positionOf(pick)
   if (!x) return undefined
   const name = x.sport.id === 'other' && pick?.name ? pick.name : x.sport.label
-  return x.sport.positions.length > 1 ? `${name}, ${x.pos.label.charAt(0).toLowerCase()}${x.pos.label.slice(1)}` : name
+  return x.sport.positions.length > 1 ? `${name}, ${small(x.pos.label)}` : name
 }
 /** The smaller exercises that carry over to running fast. */
 const FAST: Pattern[] = ['legCurl', 'glute', 'lunge', 'calf']
@@ -39,7 +41,19 @@ export function sportFocus(p: P): BodyFocus | undefined {
 /** The sport in our list that goes by the name they typed. */
 export function knownAs(name: string | undefined): Sport | undefined {
   const s = name?.trim().toLowerCase() ?? ''
-  return s.length < 3 ? undefined : SPORTS.find((x) => x.id !== 'other' && (x.label.toLowerCase() === s || x.id === s || x.also?.includes(s)))
+  return s.length < 3 ? undefined : SPORTS.find((x) => x.id !== 'other' && !x.old && (x.label.toLowerCase() === s || x.id === s || x.also?.includes(s)))
+}
+
+/** What the picker shows for what they type: the sports by name first, then by a word for them, then by a position ("point guard"). */
+export function findSports(text: string): { sport: Sport; /** the position or word that matched, when it is not the name */ by?: string; pos?: string }[] {
+  const flat = (w: string) => w.toLowerCase().replace(/[(),/]/g, ' ').replace(/\s+/g, ' ').trim(), s = flat(text)
+  if (!s) return []
+  const starts = (w: string) => ` ${flat(w)}`.includes(` ${s}`), list = SPORTS.filter((x) => !x.old && x.id !== 'other')
+  const name = list.filter((x) => starts(x.label)).map((sport) => ({ sport }))
+  const word = list.flatMap((sport) => { const by = sport.also?.find(starts); return by ? [{ sport, by }] : [] })
+  const pos = s.length < 3 ? [] : list.flatMap((sport) => { const p = sport.positions.find((x) => !x.old && starts(x.label)); return p ? [{ sport, by: p.label, pos: p.id }] : [] })
+  const seen = new Set<string>()
+  return [...name, ...word, ...pos].filter((x) => !seen.has(x.sport.id) && !!seen.add(x.sport.id))
 }
 
 const isDay = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v))

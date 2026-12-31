@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { EXERCISES } from './exercises'
-import { AREAS, NEEDS, SPORTS } from './sports'
+import { AREAS, NEEDS, SPORTS, SPORT_GROUPS } from './sports'
 
 describe('sports', () => {
   it('every sport and position is complete', () => {
@@ -22,5 +22,21 @@ describe('sports', () => {
         if (s.classes) expect(p.common).toBeUndefined()
       }
     }
+  })
+  it('has a place in the list for every sport, never by boys or girls, and at least one position to pick', () => {
+    for (const s of SPORTS) {
+      expect(SPORT_GROUPS, s.id).toHaveProperty(s.group)
+      if (!s.old) expect(s.positions.some((x) => !x.old), s.id).toBe(true)
+      const now = s.positions.filter((x) => !x.old && s.id !== 'other'); expect([0, now.length], `${s.id}: all positions have a heading or none`).toContain(now.filter((x) => x.group).length)
+    }
+    for (const w of [...Object.values(SPORT_GROUPS), ...SPORTS.map((s) => s.label), ...SPORTS.flatMap((s) => s.positions.flatMap((x) => [x.label, x.job]))]) expect(w).not.toMatch(/\b(boys?|girls?|m[ae]n|wom[ae]n|ladies|male|female)\b/i)
+  })
+  it('no word belongs to two sports, and what people type finds the right one', () => {
+    const words = SPORTS.filter((s) => !s.old).flatMap((s) => [...new Set([s.label.toLowerCase(), ...(s.also ?? [])])])
+    expect(words.filter((w, i) => words.indexOf(w) !== i)).toEqual([])
+    for (const w of words) expect(w).toBe(w.toLowerCase())
+  })
+  it('a position that is like another one points at a real one', () => {
+    for (const s of SPORTS) for (const x of s.positions) if (x.like) expect(['db', 'dl', 'lb', 'ol', 'te', 'k'].includes(x.like) || s.positions.some((y) => y.id === x.like), `${s.id} ${x.id}`).toBe(true)
   })
 })
