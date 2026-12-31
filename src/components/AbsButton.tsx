@@ -22,3 +22,14 @@ export function AbsCard() {
     </Card>
   )
 }
+
+/** Next to it: rest days and days that feel off (Dan, December 30, 2026). */
+export function RecoveryCard() {
+  const left = useStore((s) => !!s.recovery)
+  return (
+    <Card help="recovery">
+      <LinkButton to="/recovery" block icon="moon">{left ? 'Go on with recovery' : 'Recovery and stretching'}</LinkButton>
+      <p className="mt-2 text-sm text-muted">For a rest day, or when something feels off. Picked from what you trained lately.</p>
+    </Card>
+  )
+}

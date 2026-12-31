@@ -1,4 +1,5 @@
 import { isAbs } from './abs'
+import { isRecovery } from './recovery'
 import { holidayOff, type HolidayPrefs } from './holidays'
 import { entries, type Entry } from './history'
 import type { DayCheck } from './daycheck'
@@ -27,7 +28,7 @@ const typedOn = (e: Entry) => dayAt(e.session ? e.session.startedAt : parseInt(e
 const checkedOn = (d: string, c: DayCheck) => (c.on && Object.keys(c).length > 1 ? c.on : c.sleep || c.sore ? d : undefined)
 export function activeDays(s: StreakSource): Set<string> {
   const out = new Set(entries(s).filter((e) => e.counts).map(typedOn))
-  for (const l of s.logs) if (isAbs(l)) out.add(typedOn({ key: '', date: l.date, no: 0, log: l, counts: false }))
+  for (const l of s.logs) if (isAbs(l) || isRecovery(l)) out.add(typedOn({ key: '', date: l.date, no: 0, log: l, counts: false }))
   for (const [d, x] of Object.entries(s.food.days)) for (const e of [...Object.values(x.meals), ...x.log]) out.add(dayAt(e.at, d))
   for (const [d, c] of Object.entries(s.checks)) { const on = checkedOn(d, c); if (on) out.add(on) }
   // weigh-ins from before `weighOn` keep the day they are for, but the weight from the first questions never counts

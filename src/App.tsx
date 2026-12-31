@@ -46,6 +46,7 @@ const Family = lazy(() => import('./pages/Family'))
 const Ahead = lazy(() => import('./pages/Ahead'))
 const Credits = lazy(() => import('./pages/Credits'))
 const Abs = lazy(() => import('./pages/Abs'))
+const Recovery = lazy(() => import('./pages/Recovery'))
 const Exercises = lazy(() => import('./pages/Exercises'))
 const FormCheck = lazy(() => import('./pages/FormCheck'))
 const Code = lazy(() => import('./pages/Code'))
@@ -120,6 +121,7 @@ function Shell() {
         <Route path="/ahead" element={<Ahead />} />
         <Route path="/credits" element={<Credits />} />
         <Route path="/abs" element={<Abs />} />
+        <Route path="/recovery" element={<Recovery />} />
         <Route path="/buy" element={<Buy />} />
         <Route path="/vest" element={<Vest />} />
         <Route path="/exercises" element={<Exercises />} />

@@ -19,6 +19,7 @@ Everything in CLAUDE.md, steps 1 to 9, is built and live. December 25, 2026, upd
 12. Choices to look at: when times say speed, stamina or muscle first (`adviceOf`), what each one changes, and which groups we compare with (`usualFor`). A coach should read the sprint and stamina workouts in src/data/drills.ts.
 13. **Filling a cart** (December 2026): Kroger can add food to a customer's cart, but needs a free Kroger developer account and our own server. Instacart needs a key from their developer dashboard, not tried yet. Walmart, DoorDash and Uber Eats have nothing for apps like this one. Paying always happens at the store.
 14. Choices to look at: which meals stand under Lunch and Dinner (src/data/mealtimes.ts), and which toppings we offer for each food (src/data/addons.ts).
+15. Recovery and stretching (src/data/recovery.ts): a doctor should read the wording and which moves an injury rules out. The moves have written steps only, no animations yet.
 
 ## Needs a person or a real phone
 

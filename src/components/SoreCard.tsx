@@ -1,7 +1,7 @@
 import { SORE_SPOTS } from '../data/sore'
 import { reliefFor, soreUrgent, soreWarning, tapSore, type Sore } from '../lib/sore'
 import { useStore } from '../store'
-import { Card, Chip, Why } from './ui'
+import { Card, Chip, LinkButton, Why } from './ui'
 
 /** The one question after a workout: "Are you sore?" Tap the spots, and easy things to do for them show right below. Always optional. */
 export default function SoreCard({ sore, onChange }: { sore: Sore | undefined; onChange: (s: Sore | undefined) => void }) {
@@ -27,6 +27,7 @@ export default function SoreCard({ sore, onChange }: { sore: Sore | undefined; o
                 : <p className="mt-1 text-sm text-muted">Because of the sore spots in your answers, just rest it and take an easy walk.</p>}
             </section>
           ))}
+          <LinkButton to="/recovery" size="sm" block className="mt-3">All recovery ideas, with a timer</LinkButton>
           <p className="mt-3 text-sm">An easy walk is good for any sore spot. Rest it until it feels better.</p>
           <div className="mt-3 rounded-2xl border border-line p-3 text-sm"><p className="font-semibold">{soreWarning(age)}</p><p className="mt-1">{soreUrgent(age)}</p></div>
           <Why>Sore muscles are normal after new or hard work, and mostly get better by themselves in a few days. In studies a foam roller eased soreness a little. Stretching hardly changed it, but it can feel good and keeps you moving. Your answer does not change your plan.</Why>
