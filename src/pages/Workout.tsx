@@ -36,6 +36,10 @@ import { customDayFor, mergeDays, toSession, uid } from '../lib/plandraft'
 import { dayTitle } from '../lib/plan'
 import { cardioSession } from '../lib/cardio'
 import AnotherWorkout from '../components/AnotherWorkout'
+import { BoostToday } from '../components/GoalHelp'
+import { useGoals } from '../components/Goals'
+import { bestReps, boostOn, helpFor, helpWorkout, lightOn } from '../lib/goalhelp'
+import { goalName } from '../lib/mygoals'
 import { ORDINAL, another, dayCap, extrasOn, sessionKey } from '../lib/another'
 import { EndSheet, MoreSheet } from '../components/MidWorkout'
 import AddSheet from '../components/AddSheet'
@@ -74,7 +78,7 @@ import { leaveCrew, partnerWeights, savedKg } from '../lib/crew'
 import { fmtWeight } from '../lib/units'
 
 export default function Workout() {
-  const s = useStore()
+  const s = useStore(), { list: goals, source: goalSource } = useGoals()
   const { profile, units, sessions, progress, swaps, moves, logs, putSession, updateSession, dropDraft, setProgress, setSwap, moveWorkout, undoMove, ensureStart, prefs, setPrefs, timeOverride, customPlan, gearAsked, markGearAsked, setAnswer, setGear, maxes, setMax, pushes, setPush, setsPref, setSetsPref, strength, setStrength, partners, savePartners, checks, myWorkouts, setMyWorkouts } = s
   const today = useMemo(() => new Date(), [])
   const todayStr = ymd(today)
@@ -116,7 +120,7 @@ export default function Workout() {
   const picked = pickedDay ?? (off?.focus === 'Rest' && (off.holiday || !going) ? todayStr : undefined)
   const showDay = (d: string | undefined) => { setPicked(d); setNo(undefined) }
   const strip = (selected: string) => (
-    <div data-help="week"><WeekStrip days={wk.days} selected={selected} today={todayStr} done={(d) => did.has(d.date)} onPick={(d) => showDay(d.date)} /></div>
+    <div data-help="week"><WeekStrip days={wk.days} selected={selected} today={todayStr} done={(d) => did.has(d.date)} extra={(d) => !!boostOn(s.planner, goals, d.date)} onPick={(d) => showDay(d.date)} /></div>
   )
   const extras = extrasOn(sessions, picked ?? todayStr), no = pickedNo ?? extras.find((x) => isStarted(x) && !x.finishedAt)?.no ?? 1, extra = no > 1
   const rest = picked ? wk.days.find((d) => d.date === picked && d.focus === 'Rest') : undefined
@@ -128,6 +132,7 @@ export default function Workout() {
         {rest.date === todayStr ? <HolidayCard p={p} date={todayStr} /> : null}
         <SeasonCard />
         {strip(rest.date)}
+        {rest.date === todayStr && <BoostToday p={p} onGo={() => setNo(2)} />}
         {rest.date === todayStr && <><RecoveryCard /><AbsCard /></>}
         <Card>
           <p className="font-semibold">{cardio ? `${cardio.mins} min: ${cardio.options.join(', ')}` : 'No workout planned'}</p>
@@ -215,7 +220,10 @@ export default function Workout() {
   const todays = [sessions[date], ...extrasOn(sessions, date)].filter((x): x is SessionLog => isStarted(x) && (x.no ?? 1) !== no)
   const nextNo = Math.max(1, ...extrasOn(sessions, date).filter(isStarted).map((x) => x.no)) + 1
   const around = (n: number) => { const d = wk.days.find((x) => x.date === ymd(addDays(parseYmd(date), n))); return d ? groupsOfDay(d) : [] }
-  const more = extra && !stored ? another({
+  // an extra workout they added for a goal that is behind
+  const forGoal = extra && !stored && no === 2 ? boostOn(s.planner, goals, date) : undefined, help = forGoal && helpFor(forGoal, p.injuries)
+  const helped = forGoal && help?.kind === 'lift' ? helpWorkout(help.exId, { gp, loadout, progress, light: lightOn(s, p, help, date), best: bestReps(forGoal, goalSource, todayStr) }) : undefined
+  const more = helped ? { ...helped, muscles: [`For your goal: ${goalName(forGoal!, units)}`] } : extra && !stored ? another({
     gp, loadout, progress, deload, no, done: todays.flatMap((x) => x.exercises.filter((e) => e.sets.length).map((e) => e.exId)),
     groups: logs.filter((l) => l.date === date && l.lift).flatMap((l) => l.lift!.groups), yesterday: around(-1), tomorrow: around(1),
   }) : undefined
@@ -428,6 +436,7 @@ export default function Workout() {
           onAdd={(ids) => { updateSession(skey, (x) => { const l = layoutOf(x, lctx); return extend(x, l, addMoves(x, l, ids, moreCtx)) }); toast(ids.length === 1 ? 'Added 1 exercise.' : `Added ${ids.length} exercises.`) }} />
       )}
       {strip(date)}
+      {date === todayStr && !extra && (!session || !!session.finishedAt) && <BoostToday p={p} onGo={session?.finishedAt || dayPlan.doneBy ? () => { setNo(2); window.scrollTo(0, 0) } : undefined} />}
       {date === todayStr && !making && (!session || !!session.finishedAt) && <><AbsCard /><RecoveryCard /></>}
       {(extra || extras.length > 0) && <Segmented label="Workout of the day" value={String(no)} onChange={(v) => setNo(Number(v))} options={[
         ...(dayPlan.focus !== 'Rest' ? [{ v: '1', label: dayTitle(dayPlan) }] : []), ...[...new Set([...extras.map((x) => x.no), ...(extra ? [no] : [])])].sort().map((n) => ({ v: String(n), label: nameNo(n) }))]} />}

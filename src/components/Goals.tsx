@@ -8,8 +8,9 @@ import { toast } from '../lib/toast'
 import { weekAvg } from '../lib/trend'
 import { fmtWeight, readWeight, weightUnit } from '../lib/units'
 import { ymd } from '../lib/week'
-import { useStore } from '../store'
+import { isComplete, useStore } from '../store'
 import Confetti from './Confetti'
+import { GoalHelpCard } from './GoalHelp'
 import Icon, { type IconName } from './Icon'
 import { Button, Card, Chip, Field, LinkButton, ProgressBar, Why, inputCls } from './ui'
 
@@ -139,7 +140,7 @@ export function AddGoal({ onSaved, onClose }: { onSaved: () => void; onClose?: (
 
 /** On the Plan tab: the look back in January, a goal they just reached, or the first question. One at a time. */
 export function GoalsCard() {
-  const { planner, setPlanner, units, goals } = useStore(), { source, today, list, done } = useGoals()
+  const { planner, setPlanner, units, goals, profile } = useStore(), { source, today, list, done } = useGoals()
   const ask = (k: string) => setPlanner((x) => ({ asked: { ...x.asked, [k]: today } }))
   const year = reviewDue(list, source, planner.asked, today), fresh = done.filter((x) => !x.goal.seen && !x.goal.gone)
   if (year) return (
@@ -162,7 +163,7 @@ export function GoalsCard() {
       </div>
     </Card>
   )
-  if (goals.length || planner.asked.goals || Object.keys(planner.asked).some((k) => k.startsWith('review:'))) return null
+  if (goals.length || planner.asked.goals || Object.keys(planner.asked).some((k) => k.startsWith('review:'))) return isComplete(profile) ? <GoalHelpCard p={profile} /> : null
   return (
     <Card tone="hero">
       <h2 className="font-bold">What do you want to reach in {goalYear(today)}?</h2>
@@ -185,4 +186,4 @@ export function GoalsList() {
     </Card>
   )
 }
-export const WhyGoals = () => <Why label="How do goals work?">We work out from your workouts how far you are, so you only tick the ones in your own words. A goal never changes your plan. Not there by the end of the year? Then it goes on into the next one, or you let it go.</Why>
+export const WhyGoals = () => <Why label="How do goals work?">We work out from your workouts how far you are, so you only tick the ones in your own words. A goal never changes your plan by itself. When one is behind, we may offer an extra workout now and then, and you decide. Not there by the end of the year? Then it goes on into the next one, or you let it go.</Why>

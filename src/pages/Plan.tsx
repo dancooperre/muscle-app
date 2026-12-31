@@ -5,7 +5,9 @@ import BirthdayCard from '../components/BirthdayCard'
 import { TodayBanner } from '../components/DayBanner'
 import HolidayCard from '../components/HolidayCard'
 import RestAsk from '../components/RestAsk'
-import { GoalsCard, GoalsList } from '../components/Goals'
+import { GoalsCard, GoalsList, useGoals } from '../components/Goals'
+import { boostOn } from '../lib/goalhelp'
+import { goalName } from '../lib/mygoals'
 import SeasonCard from '../components/SeasonCard'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { shownParts, type PartId } from '../lib/look'
@@ -60,7 +62,7 @@ export default function Plan() {
   const units = useStore((s) => s.units)
   const logs = useStore((s) => s.logs)
   const weeks = useStore((s) => s.weeks)
-  const store = useStore()
+  const store = useStore(), { list: goals } = useGoals()
   const programStart = useStore((s) => s.programStart)
   const customPlan = useStore((s) => s.customPlan)
   const ensureStart = useStore((s) => s.ensureStart)
@@ -229,7 +231,7 @@ export default function Plan() {
     week: (<>
       <Card help="strip">
         <Segmented label="Week" value={which} onChange={(w) => { setWhich(w); setSel(undefined) }} options={[{ v: 'this', label: 'This week' }, { v: 'next', label: 'Next week' }]} />
-        <div className="mt-4"><WeekStrip days={days} selected={shown?.date} today={ymd(today)} done={(d) => did.has(d.date)} onPick={(d) => setSel(d.day)} /></div>
+        <div className="mt-4"><WeekStrip days={days} selected={shown?.date} today={ymd(today)} done={(d) => did.has(d.date)} extra={(d) => !!boostOn(store.planner, goals, d.date)} onPick={(d) => setSel(d.day)} /></div>
         {shown && (
           <div className="rise mt-3 rounded-2xl bg-surface2 p-3" aria-live="polite">
             <p className="flex items-baseline justify-between"><span className="font-bold">{shown.name}</span><span className={cx('font-semibold', shown.focus === 'Rest' && !shown.cardio ? 'text-muted' : 'text-accent')}>{shown.focus === 'Rest' && shown.cardio ? 'Cardio' : dayTitle(shown)}{shown.light ? ' (light)' : ''}</span></p>
@@ -238,6 +240,7 @@ export default function Plan() {
               {cardioOf(shown) ? `${cardioOf(shown)!.title}, ${cardioOf(shown)!.mins} min: ${cardioOf(shown)!.options.join(', ')}. ` : ''}
               {cut && shown.steps ? `${shown.steps.toLocaleString()} steps. ` : ''}
               {shown.focus !== 'Rest' && isDouble(store.planner, p, shown.date) ? 'Plus a second workout for other muscles. ' : ''}
+              {boostOn(store.planner, goals, shown.date) ? `Plus an extra for your goal: ${goalName(boostOn(store.planner, goals, shown.date)!, units)}. ` : ''}
               {shown.busy ? `Plus your ${mine || 'activity'}. ` : ''}
               {shown.movedFrom !== undefined ? `Moved from ${days[shown.movedFrom].name}. ` : ''}
               {shown.movedTo !== undefined ? `Moved to ${days[shown.movedTo].name}. ` : ''}

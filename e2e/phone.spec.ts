@@ -1921,3 +1921,35 @@ test('goals under 18: no body weight, and no weight on the bar', async ({ page }
   await expect(page.getByText(/talk with a parent or your doctor/)).toBeVisible()
   await fits(page)
 })
+
+// pull-ups are a goal, and their workouts have none in them
+const behind = () => {
+  const y = yearState(), g = { made: '2026-10-01', due: '2027-12-31' }
+  const sessions = { ...y.sessions, ...Object.fromEntries(['2026-12-28', '2026-12-31'].map((date) => [date, { ...finished.sessions['2026-12-21'], date }])) }
+  return { ...y, sessions, programStart: '2026-12-14', planner: { times: {}, slots: {}, asked: { 'review:2026': '2027-01-04', goals: '2026-10-01' }, since: '2026-10-01' }, goals: [{ ...g, id: 'pull', kind: 'reps', n: 12, exId: 'pull-up', from: 5 }] }
+}
+test('a goal that is behind: offers an extra workout, on a day they pick', async ({ page }) => {
+  await open(page, '/plan', behind(), new Date('2027-01-04T09:00:00'))
+  const card = page.locator('section', { hasText: 'Help with a goal' })
+  await expect(card.getByText('had no pull-up in them')).toBeVisible()
+  await fits(page)
+  const day = card.getByRole('group', { name: 'Which day?' }).getByRole('button').last(), name = (await day.textContent())!
+  await day.click()
+  await card.getByRole('button', { name: 'Add it to my week' }).click()
+  await expect(page.getByText('+ Extra')).toHaveCount(1)
+  await expect(card).toHaveCount(0)
+  const date = Object.keys((await saved(page)).planner.boosts)[0]
+  await page.goto('/#/goals')
+  await expect(page.getByText(`Extra planned: ${name}`)).toBeVisible()
+  await fits(page)
+  // on that day
+  await page.clock.setFixedTime(new Date(`${date}T09:00:00`))
+  await page.goto('/#/workout'); await page.reload()
+  await expect(page.getByText('Extra for your goal')).toBeVisible()
+  await fits(page)
+})
+test('a goal that is behind, under 14: no extra lifting', async ({ page }) => {
+  await open(page, '/goals', { ...behind(), profile: { ...person, age: 12 } }, new Date('2027-01-04T09:00:00'))
+  await expect(page.getByText('12 clean reps of Pull-up')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Help me get there' })).toHaveCount(0)
+})

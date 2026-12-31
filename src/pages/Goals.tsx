@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { AddGoal, GoalRow, WhyGoals, bringBack, letGo, useGoals } from '../components/Goals'
+import { GoalHelpLine } from '../components/GoalHelp'
 import { Button, Card, LinkButton, Screen, SectionTitle } from '../components/ui'
 import { goalName, goalYear, reviewYears, yearOf } from '../lib/mygoals'
 import { ymd } from '../lib/week'
@@ -21,6 +22,7 @@ export default function Goals() {
         <h2 className="font-bold">Working on it</h2>
         <ul className="divide-y divide-line">{open.map((x) => (
           <GoalRow key={x.goal.id} x={x} on={today}>
+            {!first && <GoalHelpLine g={x.goal} p={profile} />}
             <div className="mt-1 flex flex-wrap items-center justify-between gap-2"><span className="text-xs text-muted">{x.goal.due < today ? `Set in ${yearOf(x.goal.made)}, still going` : `Until the end of ${yearOf(x.goal.due)}`}</span><Button size="sm" variant="ghost" aria-label={`Let go: ${goalName(x.goal, units)}`} onClick={() => letGo(x.goal)}>Let it go</Button></div>
           </GoalRow>
         ))}</ul>

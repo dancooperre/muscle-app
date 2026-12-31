@@ -25,6 +25,8 @@ export interface PlannerState {
   since?: string
   /** weekdays (0 = Monday) with a second workout they asked for */
   doubles?: number[]
+  /** extra workouts for a goal: the day, and the id of the goal (goalhelp.ts) */
+  boosts?: Record<string, string>
   /** they allowed notifications on this phone */
   push?: boolean
   /** put the workouts in their calendar every time they save the week */
@@ -160,9 +162,11 @@ export function cleanPlanner(raw: unknown): PlannerState {
     const x = obj(v)
     return isDate(d) && isTime(x.start) ? [[d, { start: x.start, ...(typeof x.mins === 'number' && x.mins >= 15 && x.mins <= 240 ? { mins: x.mins } : {}), ...(typeof x.eventId === 'string' ? { eventId: x.eventId.slice(0, 200) } : {}), ...(typeof x.synced === 'string' ? { synced: x.synced.slice(0, 300) } : {}), ...(x.usual === true ? { usual: true as const } : {}) }]] : []
   }))
+  const boosts = Object.fromEntries(Object.entries(obj(r.boosts)).filter((x): x is [string, string] => isDate(x[0]) && typeof x[1] === 'string').sort(([a], [b]) => (a < b ? -1 : 1)).slice(-60).map(([d, id]) => [d, id.slice(0, 40)]))
   return {
     times, slots, asked: cleanAsked(r.asked),
     ...(Array.isArray(r.doubles) ? { doubles: [0, 1, 2, 3, 4, 5, 6].filter((d) => (r.doubles as unknown[]).includes(d)) } : {}),
+    ...(Object.keys(boosts).length ? { boosts } : {}),
     ...(isDate(r.since) ? { since: r.since } : {}), ...(r.push === true ? { push: true } : {}), ...(r.autoCal === true ? { autoCal: true } : {}),
     ...(starts.length ? { starts } : {}), ...(Object.keys(nights).length ? { nights } : {}), ...(holidays ? { holidays } : {}),
     ...(typeof r.gcal === 'string' && r.gcal ? { gcal: r.gcal.slice(0, 300) } : {}), ...(mine.length ? { mine } : {}), ...(file ? { file } : {}), ...(links.length ? { links } : {}), ...(hideDays.length ? { hideDays } : {}), ...(gx ? { gx } : {}),
