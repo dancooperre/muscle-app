@@ -2008,7 +2008,8 @@ test('a Kroger cart: hidden at first, then sign in, pick a store, check the list
   const sent: { path: string; body: any }[] = [], food = (n: number, name: string, more = {}) => ({ upc: String(n).padStart(13, '0'), name, size: '1 gal', price: 3.49, ...more })
   await page.route('https://muscle-app.dancooperre.workers.dev/kroger/**', async (r) => {
     const u = new URL(r.request().url()), path = u.pathname.slice(7), headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type' }
-    if (path === '/start') return r.fulfill({ status: 302, headers: { Location: `${baseURL}/#/kroger?state=${u.searchParams.get('state')}&key=locked` } })
+    // a page that goes on by itself: WebKit can not be given a made-up redirect
+    if (path === '/start') return r.fulfill({ contentType: 'text/html', body: `<script>location.replace(${JSON.stringify(`${baseURL}/#/kroger?state=${u.searchParams.get('state')}&key=locked`)})</script>` })
     if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers })
     const body = r.request().postDataJSON(); sent.push({ path, body })
     return r.fulfill({ headers, json: path === '/stores' ? { stores: [{ id: '01400943', name: 'Kroger Test Street', address: '1 Test Street, Testville, OH' }] }
