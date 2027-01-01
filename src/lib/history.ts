@@ -18,10 +18,11 @@ const hasSets = (s: SessionLog) => s.exercises.some((e) => e.sets.length > 0)
 type Done = { sessions: Record<string, SessionLog>; logs: readonly ActivityLog[] }
 export interface Entry { /** where to open it: a session key, or "log:" and the id */ key: string; date: string; no: number; session?: SessionLog; log?: ActivityLog; /** it counts as a workout */ counts: boolean }
 /** Everything they did, newest first. A workout with sets that was never finished is here too, so it can still be counted. */
+/** A finished workout counts, unless every set in it was skipped. A day with only cardio or stretches has no sets to log. */
 export function entries(s: Done): Entry[] {
   const mains = new Set(Object.values(s.sessions).filter((x) => x.finishedAt && (x.no ?? 1) === 1).map((x) => x.date))
   return [
-    ...Object.values(s.sessions).filter((x) => isStarted(x) && (x.finishedAt || hasSets(x))).map((x): Entry => ({ key: keyOf(x), date: x.date, no: x.no ?? 1, session: x, counts: !!x.finishedAt && hasSets(x) })),
+    ...Object.values(s.sessions).filter((x) => isStarted(x) && (x.finishedAt || hasSets(x))).map((x): Entry => ({ key: keyOf(x), date: x.date, no: x.no ?? 1, session: x, counts: !!x.finishedAt && (hasSets(x) || !x.exercises.length) })),
     // a lift that stands for the planned workout is not counted next to that same workout
     ...s.logs.filter((l) => l.activity || l.lift).map((l, i): Entry => ({ key: `log:${l.id}`, date: l.date, no: 10 + i, log: l, counts: isWorkoutLog(l) && !(l.lift?.counts && mains.has(l.date)) })),
   ].sort((a, b) => (a.date !== b.date ? (a.date < b.date ? 1 : -1) : b.no - a.no))
