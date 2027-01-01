@@ -284,10 +284,10 @@ export default function StartScreen({ session, layout, prefs, units, coach, me, 
                   {alt && <Button size="sm" variant="ghost" icon="swap" className="mt-1" onClick={() => takeSwap(i, alt)}>Use {getExercise(alt).name} instead</Button>}
                   {offer && !e.push && (
                     <div className="mt-2 rounded-xl border border-accent/60 bg-accent/10 p-2 text-sm" role="group" aria-label={`Push week for ${ex.name}`}>
-                      <p className="font-semibold">Push week: try {fmtWeight(offer.kg, units)}? You hit every rep at {fmtWeight(e.target.kg, units)}.</p>
+                      <p className="font-semibold">{e.target.kg > 0 ? <>Push week: try {fmtWeight(offer.kg, units)}? You hit every rep at {fmtWeight(e.target.kg, units)}.</> : <>Want to add {fmtWeight(offer.kg, units)}? You did them all without extra weight. A plate or a backpack works.</>}</p>
                       <div className="mt-2 flex flex-wrap gap-2">
                         <Button size="sm" onClick={() => setEx(i, (x) => acceptPush(x, offer, list))}>Let's go</Button>
-                        <Button size="sm" variant="secondary" onClick={() => onStay(e.exId)}>Stay at {showWeight(e.target.kg, units)}</Button>
+                        <Button size="sm" variant="secondary" onClick={() => onStay(e.exId)}>{e.target.kg > 0 ? `Stay at ${showWeight(e.target.kg, units)}` : 'No extra weight'}</Button>
                       </div>
                     </div>
                   )}

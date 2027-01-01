@@ -1,5 +1,6 @@
 import { Suspense, lazy, useEffect } from 'react'
 import Toast from './components/Toast'
+import RoomCard from './components/RoomCard'
 import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import ErrorBoundary from './components/ErrorBoundary'
 import TabBar from './components/TabBar'
@@ -75,7 +76,7 @@ function Shell() {
   useEffect(() => { window.scrollTo(0, 0) }, [pathname]) // a new page starts at the top
   useEffect(() => {
     const look = () => { if (document.visibilityState === 'visible') useStore.getState().refreshAge() }
-    look()
+    look(); useStore.getState().slim()
     document.addEventListener('visibilitychange', look)
     return () => document.removeEventListener('visibilitychange', look)
   }, [])
@@ -93,6 +94,7 @@ function Shell() {
   return (
     <>
       {pathname !== '/quiz' && <Festive pile={showTabs} />}
+      <RoomCard />
       {pathname !== '/quiz' && <><UpdateBanner /><FixedCard /></>}
       <Suspense fallback={null}>
       <Routes>

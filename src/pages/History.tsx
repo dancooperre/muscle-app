@@ -44,7 +44,7 @@ export default function History() {
           <Card className="py-2!"><ul className="divide-y divide-line">{all.filter((e) => weekKey(parseYmd(e.date)) === w).map((e) => (
             <li key={e.key}><button className="flex min-h-16 w-full items-center gap-3 py-2 text-left" onClick={() => setParams({ w: e.key })}>
               <span className="min-w-0 flex-1"><span className="block break-words font-semibold">{nameOf(e)}</span><span className="block text-sm text-muted">{e.date === today ? 'Today' : shortDate(e.date)}, {aboutOf(e)}</span></span>
-              {!e.counts && <Badge>{e.session ? 'Not finished' : 'A note'}</Badge>}<Icon name="edit" size={18} className="shrink-0 text-accent" />
+              {!e.counts && <Badge>{e.session ? (e.session.finishedAt ? 'Nothing logged' : 'Not finished') : 'A note'}</Badge>}<Icon name="edit" size={18} className="shrink-0 text-accent" />
             </button></li>
           ))}</ul></Card>
         </section>

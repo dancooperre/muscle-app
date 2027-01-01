@@ -2,7 +2,8 @@ import { forgetKroger } from './lib/kroger'
 import type { Book } from './lib/history'
 import type { FormNote } from './lib/form'
 import { create } from 'zustand'
-import { persist } from 'zustand/middleware'
+import { createJSONStorage, persist } from 'zustand/middleware'
+import { phoneStorage, slimOld } from './lib/slim'
 import type { Profile, Units } from './lib/types'
 import type { ConnectionResult, Target } from './lib/connect'
 import { SETTLE_DAYS } from './lib/levelup'
@@ -157,6 +158,8 @@ export interface State {
   grown?: StepUp
   setBirth: (birth: string) => void
   /** the birthday may have been since the app was last open */
+  /** old workouts drop what only mattered on the day (lib/slim.ts) */
+  slim: () => void
   refreshAge: () => void
   clearGrown: () => void
   setHelp: (h: Partial<HelpState>) => void
@@ -298,6 +301,7 @@ export const useStore = create<State>()(
         const p = atAge(s.profile, ymd(new Date())), up = p.age === undefined ? undefined : crossed(s.profile.age, p.age)
         return p.age === s.profile.age ? s : { ...changed(s, p), ...(up ? { grown: up } : {}) }
       }),
+      slim: () => set((s) => { const sessions = slimOld(s.sessions, ymd(new Date())); return sessions === s.sessions ? s : { sessions } }),
       setNotes: (f) => set((s) => ({ notes: f(s.notes) })),
       setPath: (path) => set({ path }),
       setHealth: (health) => set({ health }),
@@ -394,6 +398,7 @@ export const useStore = create<State>()(
     {
       name: 'muscle-app',
       version: 7,
+      storage: createJSONStorage(() => phoneStorage(window.localStorage)),
       // keeps every saved answer when the app is updated (see lib/migrate.ts)
       migrate: (old, version) => migrateState(old, version) as unknown as State,
       // damaged saved data must never crash the app: keep what is valid, drop the rest

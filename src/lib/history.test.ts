@@ -84,3 +84,8 @@ describe('putting a mistake right', () => {
     expect(saveLog(b, 'a', undefined).logs).toEqual([])
   })
 })
+
+it('a workout where every set was skipped does not count', () => {
+  const empty = { date: '2026-12-21', focus: 'Push', deload: false, startedAt: 1, finishedAt: 2, exercises: [] }
+  expect(weekCount({ sessions: { '2026-12-21': empty }, logs: [] } as never, '2026-12-21')).toBe(0)
+})

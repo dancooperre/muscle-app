@@ -19,6 +19,7 @@ Full approved overview: https://claude.ai/artifact/7jGz7BwcpYPxbt8KNTUwnW
 - Mobile first: design for a 390 px wide screen, bottom tab bar, tap targets at least 44 px.
 - Dark theme: near-black background, one bright accent colour.
 - Save to localStorage after every change. Never lose user data.
+- Room on the phone (January 1, 2027): a browser keeps about 5 MB for the app, and a hard trainer filled that in 2 years. src/lib/slim.ts takes the block order and the notes off finished workouts older than 8 weeks, when the app opens. Every exercise, set, weight, target and rating stays. When saving fails, src/components/RoomCard.tsx says so and offers a backup. Anything new that is saved for each day must stay small.
 - "Update app" (Settings, and the "New version available" banner; src/lib/update.ts) swaps the app's files for the newest ones and never touches saved data. "Erase all my data" is separate and asks twice. A phone with no data can import a backup from the Home page.
 - Named updates: every update people will notice gets a number and a short name, such as "Update 8: Bigger Bulk". Add it at the top of src/data/updates.ts with 2 or 3 plain lines. The newest one shows once as a "What's new" card, and Settings, App updates keeps the full list.
 - Put all fitness maths in src/lib/ as plain functions with Vitest tests.

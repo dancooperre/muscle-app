@@ -183,7 +183,7 @@ export const TOPICS: Topic[] = [
   set('times', 'Workout times', 'Minutes for each part, and the times of day you like to train. Pick how long a change lasts.', 'duration shorter longer busy'),
   set('gym', 'Voice and beeps', 'The voice says what is next, and beeps end your rest. Both work only while the app is open.', 'sound music mute'),
   set('checks', 'Check-in and badges', 'Switch the daily sleep question and your badges on or off.'),
-  set('data', 'Export and Import', 'Export saves everything in one file. Import puts it back, for example on a new phone.', 'backup transfer restore save'),
+  set('data', 'Export and Import', 'Export saves everything in one file. Import puts it back, for example on a new phone. If your phone is full, the app tells you and offers a backup.', 'backup transfer restore save'),
   set('updates', 'Update app', 'Loads the newest version and lists what changed in each update. It never touches what you saved.', 'version new features whats new changes history'),
   set('training', 'Goal, level and equipment', 'Change any of these and your plan follows right away.', 'bulk lean gym home'),
   set('training', 'Edit all my answers', 'Every quiz answer in one list. Tap one to change it.', 'quiz sore injury'),
