@@ -2,11 +2,13 @@ import { useEffect, useMemo, useState } from 'react'
 import { addShopping, type FoodState, type ShopItem } from '../lib/food'
 import { against, cents, chosen, eatersFor, keepPick, krogerOn, lineCost, lineFor, seeProducts, walk, whereText, wordFor, type Line, type Product, type Shop } from '../lib/kroger'
 import { setHome } from '../lib/homestore'
+import { mapLink, siteLink, storeNamed } from '../lib/findstore'
 import { STORES } from '../data/stores'
 import { toast } from '../lib/toast'
 import { useStore } from '../store'
 import { Sheet } from './food'
 import { KrogerSearch, PickStore, Products, useProducts } from './KrogerBits'
+import StoreFinder from './StoreFinder'
 import Icon from './Icon'
 import { Button, Card, Chip, cx } from './ui'
 
@@ -36,15 +38,20 @@ export function useKrogerPrices(buy: ShopItem[], gramsOne: (x: ShopItem) => numb
   }
 }
 
+const DELIVERY = new Set(['instacart', 'doordash', 'ubereats'])
+const Out = ({ href, children }: { href: string; children: string }) => <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1.5 rounded-2xl border border-line bg-surface2 px-4 text-sm font-semibold">{children}<Icon name="chevron" size={16} /></a>
+
 /** Where they shop, and what the list costs there. */
 export function KrogerTotal({ live }: { live?: Live }) {
-  const { food, setFood } = useStore(), [open, setOpen] = useState<'' | 'home' | 'pick' | 'walk'>(''), k = food.kroger, home = food.store ?? (k?.store ? 'kroger' : undefined), name = STORES.find((s) => s.id === home)?.name
+  const { food, setFood } = useStore(), [open, setOpen] = useState<'' | 'home' | 'pick' | 'walk'>(''), k = food.kroger, home = food.store ?? (k?.store ? 'kroger' : undefined), mine = storeNamed(home), name = mine?.name, [typing, setTyping] = useState(false)
   if (!krogerOn()) return null
   const loud = (f: FoodState): FoodState => { const { quiet: _, ...rest } = f.kroger ?? {}; return { ...f, kroger: rest } }
-  const choose = (id: string) => { setFood((f) => (id === 'kroger' ? loud(setHome(f, id)) : setHome(f, id))); setOpen(id === 'kroger' && !k?.store ? 'pick' : '') }
+  // a store of the family they typed can be another one than the Kroger we know, so that asks which one
+  const choose = (id: string, ask = false) => { setFood((f) => (id === 'kroger' ? loud(setHome(f, id)) : setHome(f, id))); setTyping(false); setOpen(id === 'kroger' && (ask || !k?.store) ? 'pick' : '') }
   const ask = <>
     <p className="text-sm text-muted">Your prices follow this store. You can change it any time.</p>
-    <div role="group" aria-label="Stores" className="mt-3 flex flex-wrap gap-2">{[...STORES].sort((a, b) => Number(b.id === 'kroger') - Number(a.id === 'kroger')).map((s) => <Chip key={s.id} on={s.id === home} onClick={() => choose(s.id)}>{s.id === 'kroger' ? 'Kroger (recommended)' : s.name}</Chip>)}<Chip on={home === 'other'} onClick={() => choose('other')}>Another store</Chip></div>
+    <div role="group" aria-label="Stores" className="mt-3 flex flex-wrap gap-2">{[...STORES].sort((a, b) => Number(b.id === 'kroger') - Number(a.id === 'kroger')).map((s) => <Chip key={s.id} on={s.id === home} onClick={() => choose(s.id)}>{s.id === 'kroger' ? 'Kroger (recommended)' : s.name}</Chip>)}{mine && !STORES.includes(mine as never) && <Chip on onClick={() => choose(mine.id)}>{mine.name}</Chip>}<Chip on={typing} onClick={() => setTyping(!typing)}>Another store</Chip></div>
+    {typing && <StoreFinder onPick={(f) => choose(f.kind === 'kroger' ? 'kroger' : f.id, true)} />}
     <p className="mt-3 text-sm text-muted">Kroger shares its prices and aisles with apps, so those show by themselves. That also counts for Ralphs, Fred Meyer, King Soopers, Smith's and the rest of the family. For other stores you see our estimates, and you can type their prices.</p>
   </>
   if (open === 'pick') return <Sheet title="Which Kroger?" onClose={() => setOpen('')}><PickStore now={k?.store} onPick={(store) => { setFood((f) => ({ ...loud(f), kroger: { ...loud(f).kroger, store } })); setOpen('') }} /></Sheet>
@@ -52,7 +59,7 @@ export function KrogerTotal({ live }: { live?: Live }) {
   if (open === 'walk' && live) return <Walk live={live} onClose={() => setOpen('')} />
   if (!home) return <Card><h2 className="text-lg font-bold leading-snug">Where do you shop most?</h2>{ask}</Card>
   const change = <Button size="sm" variant="ghost" onClick={() => setOpen('home')}>Shop somewhere else</Button>
-  if (home !== 'kroger') return <Card tone="flat"><p className="font-bold">Your store: {name ?? 'another store'}</p><p className="mt-1 text-sm text-muted">{name ?? 'This store'} does not share its prices with us, so you see estimates. Tap a price to type what it costs there, and we keep it for this store. For the aisle, look in the store's own app.</p><div className="mt-2">{change}</div></Card>
+  if (home !== 'kroger') return <Card tone="flat"><p className="font-bold">Your store: {name ?? 'another store'}</p><p className="mt-1 text-sm text-muted">{name ?? 'This store'} does not share its prices with us, so you see estimates. Tap a price to type what it costs there, and we keep it for this store. For the aisle, look in the store's own app.</p><div className="mt-2 flex flex-wrap gap-2">{name && <><Out href={mine?.url ?? siteLink(name)}>{mine?.url ? `Open ${name}` : 'Look for its website'}</Out>{!DELIVERY.has(home) && <Out href={mapLink(name)}>Find it near me</Out>}</>}{change}</div></Card>
   if (!live) return <Card tone="flat"><p className="font-bold">See the real prices at your Kroger</p><p className="mt-1 text-sm text-muted">Prices are different in every store, so pick yours. Only the names of the foods and your store are sent.</p><div className="mt-2 flex flex-wrap gap-2"><Button size="sm" variant="secondary" onClick={() => (k?.store ? setFood(loud) : setOpen('pick'))}>{k?.store ? 'Show Kroger prices' : 'Find my store'}</Button>{change}</div></Card>
   const costs = live.lines.flatMap((l) => lineCost(l) ?? []), none = live.lines.length - costs.length
   return (

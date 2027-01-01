@@ -278,7 +278,7 @@ export function cleanFood(v: unknown): FoodState {
     ...(day(v.easyUntil) ? { easyUntil: v.easyUntil as string } : {}), ...(from && exDays && exKcal ? { extra: { from, days: exDays, kcal: exKcal } } : {}), ...(v.tipsOff === true ? { tipsOff: true } : {}),
     ...(menu ? { menu } : {}), ...cleanMoney(v), ...(isObj(v.pricesBy) ? { pricesBy: map(v.pricesBy, (x) => cleanMoney({ prices: x }).prices) } : {}), ...(family ? { family } : {}),
     days, ...(v.hideNumbers === true ? { hideNumbers: true } : {}), ...(sh && Object.keys(sh.amounts).length ? { shake: sh } : {}), ...(dr && Object.keys(dr.amounts).length ? { draft: dr } : {}),
-    ...(Array.isArray(v.pantry) && v.pantry.length ? { pantry: v.pantry.flatMap((x) => text(x, 60) ?? []).slice(-200) } : {}), ...(text(v.store, 20) ? { store: text(v.store, 20) } : {}), ...(cleanKroger(v.kroger) ? { kroger: cleanKroger(v.kroger) } : {}),
+    ...(Array.isArray(v.pantry) && v.pantry.length ? { pantry: v.pantry.flatMap((x) => text(x, 60) ?? []).slice(-200) } : {}), ...(text(v.store, 43) ? { store: text(v.store, 43) } : {}), ...(cleanKroger(v.kroger) ? { kroger: cleanKroger(v.kroger) } : {}),
     ...(Array.isArray(v.bought) && v.bought.length ? { bought: v.bought.filter(isObj).flatMap((x) => { const name = text(x.name, 60); return name ? [{ name, ...(n(x.amount, 1e6) !== undefined && UNITS.includes(x.unit as string) ? { amount: x.amount as number, unit: x.unit as AmountUnit } : {}) }] : [] }).slice(0, 300) } : {}),
     ...(isObj(v.plain) ? { plain: map(v.plain, (x) => n(x, 99)) } : {}),
     ...(text(v.main, 40) ? { main: text(v.main, 40)! } : {}),
