@@ -1265,6 +1265,20 @@ test('at 14, Google Calendar and reminders can be switched on', async ({ page })
   await expect(page.getByRole('button', { name: 'Test reminder' })).toBeVisible()
 })
 
+test('the calendar is one tap from every tab, and leads back to it', async ({ page }) => {
+  await open(page, '/plan', {})
+  for (const [path, name] of [['/plan', 'Plan'], ['/workout', 'Workout'], ['/exercises', 'Exercises'], ['/eat', 'Eat'], ['/progress', 'Progress'], ['/more', 'More']]) {
+    await page.goto(`/#${path}`)
+    const go = page.locator('header').getByRole('link', { name: 'My calendar' })
+    await expect(go).toBeInViewport()
+    await fits(page)
+    await go.click()
+    await expect(page.getByRole('heading', { name: 'My calendar' })).toBeVisible()
+    await page.locator('header').getByRole('link', { name, exact: true }).click()
+    await expect(page).toHaveURL(new RegExp(`#${path}$`))
+  }
+})
+
 test('the calendar: an imported file, a typed event, holidays and the plan together', async ({ page }) => {
   await open(page, '/calendar', { profile: { ...person, calendar: 'apple' } })
   await expect(page.getByRole('heading', { name: 'My calendar' })).toBeVisible()

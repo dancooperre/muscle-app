@@ -1,5 +1,6 @@
 import { useState, type ButtonHTMLAttributes, type ReactNode } from 'react'
-import { Link, type LinkProps } from 'react-router-dom'
+import { Link, useLocation, type LinkProps } from 'react-router-dom'
+import { TABS } from '../data/tabs'
 import Logo from './Logo'
 import Icon, { type IconName } from './Icon'
 
@@ -31,20 +32,31 @@ export function IconButton({ icon, label, className, ...rest }: ButtonHTMLAttrib
 }
 
 // ---------- layout ----------
+/** One tap to the calendar, in the same corner of every tab. The calendar's own button leads back to that tab. */
+const CalendarButton = ({ from }: { from: string }) => (
+  <Link to="/calendar" state={{ from }} aria-label="My calendar" data-help="calbutton" className="flex min-h-12 min-w-14 shrink-0 flex-col items-center justify-center gap-0.5 rounded-2xl border border-line bg-surface2 px-2 text-xs font-semibold transition active:scale-95">
+    <Icon name="calendar" size={20} className="text-accent" />Calendar
+  </Link>
+)
 /** Every screen uses this: same width, spacing and header, so new screens line up automatically. */
 export function Screen({ kicker, title, subtitle, action, children }: { kicker?: string; title: string; subtitle?: string; action?: ReactNode; children: ReactNode }) {
+  const { pathname } = useLocation(), tab = TABS.some((t) => t.to === pathname)
   return (
     <main className="rise mx-auto w-full max-w-md px-4 pb-[calc(var(--tab-h)+2.5rem+var(--pile,0px)+env(safe-area-inset-bottom))] pt-[max(1.25rem,env(safe-area-inset-top))] md:max-w-3xl md:px-6">
-      <header className="mb-5 flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-[min(100%,9rem)] flex-1">
-          <div className="mb-1 flex items-center gap-2">
-            <Logo />
-            {kicker && <p className="text-xs font-semibold uppercase tracking-widest text-accent">{kicker}</p>}
+      <header className="mb-5 flex items-start gap-2">
+        {/* the calendar keeps its corner: a wide action goes under the title, never the calendar */}
+        <div className="flex min-w-0 flex-1 flex-wrap items-start justify-between gap-3">
+          <div className={cx('flex-1', tab ? 'min-w-[min(100%,7.5rem)]' : 'min-w-[min(100%,9rem)]')}>
+            <div className="mb-1 flex items-center gap-2">
+              <Logo />
+              {kicker && <p className="text-xs font-semibold uppercase tracking-widest text-accent">{kicker}</p>}
+            </div>
+            <h1 className="text-balance break-words text-[1.75rem] font-extrabold leading-tight tracking-tight">{title}</h1>
+            {subtitle && <p className="mt-0.5 text-sm text-muted">{subtitle}</p>}
           </div>
-          <h1 className="text-balance break-words text-[1.75rem] font-extrabold leading-tight tracking-tight">{title}</h1>
-          {subtitle && <p className="mt-0.5 text-sm text-muted">{subtitle}</p>}
+          {action}
         </div>
-        {action}
+        {tab && <CalendarButton from={pathname} />}
       </header>
       <div className="space-y-4">{children}</div>
     </main>

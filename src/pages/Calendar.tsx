@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Navigate } from 'react-router-dom'
+import { Navigate, useLocation } from 'react-router-dom'
 import { GoogleConnect } from '../components/AutoCalendar'
 import DayBanner from '../components/DayBanner'
 import { EventForm, ImportCalendar, spanText } from '../components/MyCalendar'
@@ -8,6 +8,7 @@ import LinkCalendar from '../components/LinkCalendar'
 import Sticker from '../components/Sticker'
 import { Button, Card, Chip, IconButton, LinkButton, Screen, SectionTitle, cx } from '../components/ui'
 import { GROUPS } from '../data/moredays'
+import { TABS } from '../data/tabs'
 import { GROUP_IDS, daysAt } from '../lib/alldays'
 import { useGoals } from '../components/Goals'
 import { boostOn } from '../lib/goalhelp'
@@ -33,6 +34,7 @@ function Month({ p }: { p: Profile }) {
   const s = useStore(), { planner, setPlanner, food } = s, { days, input, full } = useSchedule(p), { list: goals, today } = useGoals()
   const [sel, setSel] = useState(today), [form, setForm] = useState<{ edit?: MyEvent; shop?: boolean }>()
   const [first, setFirst] = useState(() => ymd(new Date(new Date().getFullYear(), new Date().getMonth(), 1)))
+  const from = (useLocation().state as { from?: string } | null)?.from, back = TABS.find((t) => t.to === from) ?? TABS[0] // the tab they came from
   const hide = planner.hideDays ?? [], m = parseYmd(first), start = weekStart(m)
   const cells = nextDays(ymd(start), Math.ceil((Math.round((new Date(m.getFullYear(), m.getMonth() + 1, 1).getTime() - start.getTime()) / 864e5)) / 7) * 7)
   const did = useMemo(() => trainedDays(s), [s]), plan = Object.fromEntries(days.map((d) => [d.date, d]))
@@ -41,7 +43,7 @@ function Month({ p }: { p: Profile }) {
   const parties = daysAt(sel, hide), w = plan[sel], lifts = w && w.focus !== 'Rest', trained = did.has(sel), mine = on(sel), boost = sel >= today ? boostOn(planner, goals, sel) : undefined, buy = toBuy(food), eat = sel >= today && !!w ? mealPlan(p, planner, food, sel) : undefined
   const words = (date: string) => { const d = plan[date], h = daysAt(date, hide), n = on(date).length; return [date === today ? 'today' : '', did.has(date) ? 'trained' : d && d.focus !== 'Rest' && date >= today ? 'workout' : '', n ? `${n} ${n === 1 ? 'event' : 'events'}` : '', ...h.map((x) => x.name)].filter(Boolean).join(', ') }
   return (
-    <Screen title="My calendar" kicker="Your life and your plan" action={<LinkButton to="/plan" size="sm" icon="back">Plan</LinkButton>}>
+    <Screen title="My calendar" kicker="Your life and your plan" action={<LinkButton to={back.to} size="sm" icon="back">{back.label}</LinkButton>}>
       <div data-help="calendar" className="space-y-4">
         <Card>
           <div className="flex items-center justify-between">
