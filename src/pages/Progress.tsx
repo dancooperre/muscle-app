@@ -58,7 +58,7 @@ function Mine({ p }: { p: Profile }) {
   const line = path && check.status !== 'maint' ? pathPoints(path, p, from, today, range === '7' ? 1 : range === '30' ? 6 : 12) : undefined
 
   return (
-    <Screen title="Progress" kicker={greet(p.name)}>
+    <Screen title="Progress" kicker={greet(p.name)} action={prefs.streaks !== false && <LinkButton to="/badges" size="sm" icon="trophy">My badges</LinkButton>}>
       {due && (
         <Card>
           <h2 className="font-bold">Time for a backup</h2>
@@ -79,7 +79,7 @@ function Mine({ p }: { p: Profile }) {
 
       {prefs.streaks !== false && (
         <Card>
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 className="font-bold">Your next badge</h2><LinkButton to="/badges" size="sm" icon="trophy">All badges</LinkButton></div>
+          <h2 className="mb-3 font-bold">Your next badge</h2>
           <div className="space-y-5"><TrackBar track={badges.workouts} title={`${badges.total.toLocaleString()} ${badges.total === 1 ? 'workout' : 'workouts'} done`} />{badges.time && <TrackBar track={badges.time} title="Time with the app" />}</div>
           <LinkButton to="/history" size="sm" icon="list" className="mt-4">My workouts</LinkButton>
           {badges.list.length > 0 && <ul aria-label="Newest badges" className="mt-4 flex flex-wrap items-center gap-2">{[...badges.list].reverse().slice(0, 5).map((x) => <li key={x.id}><Medal badge={x} /><span className="sr-only">{x.name}</span></li>)}</ul>}

@@ -4,6 +4,7 @@
  */
 export interface Update { n: number; name: string; /** YYYY-MM-DD */ date: string; lines: string[] }
 export const UPDATES: Update[] = [
+  { n: 147, name: 'All Your Badges', date: '2027-01-01', lines: ['Every badge you earned is now in one place. Tap My badges at the top of Progress.', 'Below them are the ones you can still earn, and how to get each one.', 'Tap any badge to see it big. Your road is one tap away, on the same page.'] },
   { n: 146, name: 'A Real Stretch Grip', date: '2027-01-01', lines: ['The overhead triceps stretch now shows how to grab your elbow and pull it.', 'In the butterfly stretch, your legs rest flat on the floor and you hold your feet.'] },
   { n: 145, name: 'Two Smoother Stretches', date: '2026-12-31', lines: ['The overhead triceps stretch shows better how to hold your elbow.', 'The butterfly stretch shows better how to sit.'] },
   { n: 144, name: 'Stretches, Fixed Again', date: '2026-12-31', lines: ['10 moves have a better animation, such as the lat stretch and the butterfly.', 'Knees and feet stay on the floor, and hands really touch what they hold.'] },

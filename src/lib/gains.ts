@@ -60,27 +60,29 @@ const GAIN_WORD: Record<number, string> = { 50: 'is 50% over where you started',
 const weekSize = (n: number): Size => (n % 260 === 0 ? 'big' : n >= 26 ? 'medium' : 'small')
 const num = (n: number) => n.toLocaleString('en-US')
 
-/** Every gain badge up to the next one of each kind. A badge without `date` is still ahead, and `how` says how to get it. */
+/** With `ahead` the list goes on to these, so people can see what there is to earn. */
+const BESTS_TO = 1000, WEEKS_TO = 52
+/** Every gain badge up to the next one of each kind, or with `ahead` the later ones too. A badge without `date` is still ahead, and `how` says how to get it. */
 export interface GainBadge extends Omit<Badge, 'date'> { date?: string; how: string; /** where they stand, when that is a simple number */ left?: string }
-export function gainBadges(s: Source, today: string): GainBadge[] {
+export function gainBadges(s: Source, today: string, ahead = false): GainBadge[] {
   const h = Object.fromEntries(Object.entries(liftHistory(s.sessions, s.logs, s.typedMax)).map(([k, l]) => [k, l.filter((b) => b.date <= today)] as const).filter(([, l]) => l.length))
   const out: GainBadge[] = [], bests = newBests(h), all = gains(h), top = all.reduce<Gain | undefined>((a, b) => (!a || b.pct > a.pct ? b : a), undefined)
   for (let n = nextBests(0); ; n = nextBests(n)) {
     const got = bests[n - 1]
     out.push({ id: `bests:${n}`, kind: 'gain', name: `${num(n)} new bests`, text: `You beat your own best ${num(n)} times.`, size: n < 100 ? (n === 50 ? 'medium' : 'small') : countSize(n), date: got?.date, how: 'Every time you beat your own best on an exercise, it counts.', left: `${num(bests.length)} of ${num(n)} new bests` })
-    if (!got) break
+    if (!got && (!ahead || n >= BESTS_TO)) break
   }
   for (const p of GAINS) {
     const got = all.find((g) => g.pct >= p - 0.001)
     out.push({ id: `gain:${p}`, kind: 'gain', name: GAIN_NAME[p], text: got ? `${power(got.exId, h[got.exId]).what} on ${getExercise(got.exId).name} ${GAIN_WORD[p]}.` : GAIN_HOW[p], size: p === 50 ? 'medium' : 'big', date: got?.date, how: GAIN_HOW[p], left: top && top.pct >= 1 ? `Best so far: ${Math.floor(top.pct)}% stronger on ${getExercise(top.exId).name}` : undefined })
-    if (!got) break
+    if (!got && !ahead) break
   }
   const perDay: Record<string, number> = {}
   for (const b of bests) if (b.times >= FIRST_TIMES) perDay[b.date] = (perDay[b.date] ?? 0) + 1
   for (const n of BIG_DAYS) {
     const got = Object.keys(perDay).sort().find((d) => perDay[d] >= n)
     out.push({ id: `bigday:${n}`, kind: 'gain', name: `${n} bests in one day`, text: `You beat your best on ${n} exercises in one day. What a day.`, size: n === 3 ? 'small' : 'medium', date: got, how: `Beat your best on ${n} exercises you already know, all on the same day.` })
-    if (!got) break
+    if (!got && !ahead) break
   }
   const free = bests.find((b) => b.stuckDays >= STUCK_DAYS && b.stuckTimes >= STUCK_TIMES)
   out.push({ id: 'break', kind: 'gain', name: 'Breakthrough', text: free ? `${getExercise(free.exId).name} was stuck for ${Math.floor(free.stuckDays / 7)} weeks. You kept going, and you beat it.` : 'Beat a best that was stuck.', size: 'medium', date: free?.date, how: 'Keep going when an exercise is stuck for 6 weeks, and then beat it.' })
@@ -88,7 +90,7 @@ export function gainBadges(s: Source, today: string): GainBadge[] {
   for (let n = nextWeeks(0); ; n = nextWeeks(n)) {
     const got = weeks[n - 1]
     out.push({ id: `weeks:${n}`, kind: 'steady', name: `${num(n)} steady weeks`, text: `${num(n)} weeks with at least ${STEADY_NEEDS} workouts. That is how muscle is made.`, size: weekSize(n), date: got, how: `Weeks with at least ${STEADY_NEEDS} workouts. They add up, and a week off takes nothing away.`, left: `${num(weeks.length)} of ${num(n)} weeks` })
-    if (!got) break
+    if (!got && (!ahead || n >= WEEKS_TO)) break
   }
   return out
 }

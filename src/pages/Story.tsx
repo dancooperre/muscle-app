@@ -14,7 +14,7 @@ export default function Story() {
   if (!start) return <Navigate to="/badges" replace />
   const big = majors(b.list), list = sections(b.source, b.today, days)
   return (
-    <Screen title="Your whole story" kicker={`Since ${when(start)}`} action={<LinkButton to="/badges" size="sm" icon="back">Badges</LinkButton>}>
+    <Screen title="Your whole story" kicker={`Since ${when(start)}`} action={<LinkButton to="/badges?view=road" size="sm" icon="back">Badges</LinkButton>}>
       <Card tone="hero">
         <h2 className="mb-2 text-xl font-extrabold">Look how far you have come</h2>
         <StoryLines from={start} to={b.today} />
