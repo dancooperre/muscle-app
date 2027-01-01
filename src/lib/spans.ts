@@ -55,12 +55,14 @@ export function gainIn({ days, at }: Series, { from, to }: Pick<Period, 'from' |
 }
 export interface Piece { key: string; label: string; gain: number }
 /** A month week by week, a year month by month, and the total year by year, newest first. */
-export function pieces(s: Series, p: Period, today: string): Piece[] {
+export const pieces = (s: Series, p: Period, today: string): Piece[] => (s.days.length ? piecesOf(p, today, (x) => gainIn(s, x, today)) : [])
+/** The same for any number of a time, such as the average hours of sleep. */
+export function piecesOf(p: Period, today: string, value: (x: Period) => number | undefined): Piece[] {
   const inner: Span | undefined = p.span === 'month' ? 'week' : p.span === 'year' ? 'month' : p.span === 'total' ? 'year' : undefined
-  if (!inner || !s.days.length) return []
+  if (!inner) return []
   const out: Piece[] = [], end = p.to < today ? p.to : today
   for (let d = p.from; d <= end;) {
-    const x = periodAt(inner, d, d), gain = gainIn(s, x, today)
+    const x = periodAt(inner, d, d), gain = value(x)
     if (gain !== undefined) out.push({ key: x.from, label: inner === 'week' ? `${short(parseYmd(x.from))} to ${short(parseYmd(x.to))}` : x.label, gain })
     d = ymd(addDays(parseYmd(x.to), 1))
   }

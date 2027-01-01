@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Best } from './records'
 import type { Daily } from './trend'
-import { averageIn, bestSeries, gainIn, lastSeries, marks, periodAt, pieces, weightSeries } from './spans'
+import { averageIn, bestSeries, gainIn, lastSeries, marks, periodAt, pieces, piecesOf, weightSeries } from './spans'
 import { addDays, parseYmd, ymd } from './week'
 
 const today = '2026-12-31' // a Thursday
@@ -60,4 +60,8 @@ describe('gains', () => {
     expect(gainIn(s, periodAt('week', today, today), today)).toBe(0)
   })
   it('sleep is an average, not a gain', () => expect(averageIn({ '2026-12-27': 4, '2026-12-28': 7, '2026-12-29': 8 }, periodAt('week', today, today))).toBe(7.5))
+  it('a year of sleep month by month is an average of each month', () => {
+    const w = { '2026-11-10': 6, '2026-11-11': 8, '2026-12-28': 9 }
+    expect(piecesOf(periodAt('year', today, today), today, (x) => averageIn(w, x)).map((x) => [x.label, x.gain])).toEqual([['December', 9], ['November', 7]])
+  })
 })

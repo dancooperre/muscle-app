@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { badReason, cleanChecks, isBadDay } from './daycheck'
 import { buildSchedule, kindsFor } from './reminders'
-import { bedtimeFor, bedtimesFor, dayAdvice, hhmm, HOUR_CHOICES, okHours, WAKE_CHOICES, hoursBetween, hoursText, lastTimes, needFor, nightOf, pepFor, realTimes, sleepWeek, tipFor, withTimes } from './sleep'
+import { bedtimeFor, bedtimesFor, dayAdvice, hhmm, HOUR_CHOICES, okHours, WAKE_CHOICES, hoursBetween, hoursText, lastTimes, needFor, nightOf, pepFor, realTimes, sleepWeek, sleepWord, tipFor, withTimes } from './sleep'
 
 describe('hours of sleep', () => {
   it('knows what each age needs', () => {
@@ -83,4 +83,20 @@ describe('the times they really kept', () => {
     expect(lastTimes(nights(['23:00', '23:30'], '07:00'), '2026-03-02')).toEqual({ bed: '23:00', up: '07:00' })
     expect(cleanChecks({ '2026-03-02': { hours: 7, bed: '23:00', up: '7 in the morning' } })).toEqual({ '2026-03-02': { hours: 7, bed: '23:00' } })
   })
+})
+
+describe('is their average good', () => {
+  it('depends on age', () => {
+    expect(sleepWord(7.5, 7, 30)?.word).toBe('Good')
+    expect(sleepWord(7.5, 7, 15)?.word).toBe('Almost enough')
+    expect(sleepWord(7.5, 7, 12)?.word).toBe('Too little')
+    expect(sleepWord(8.5, 7, 70)?.word).toBe('A lot')
+    expect(sleepWord(10, 7, 30)?.word).toBe('Good') // no upper number for this age
+  })
+  it('judges the number they see, and says how much is missing', () => {
+    expect(sleepWord(6.96, 7, 30)?.word).toBe('Good')
+    expect(sleepWord(6.5, 7, 30)?.text).toContain('about 30 minutes short')
+    expect(sleepWord(5, 7, 30)?.text).toContain('about 2 hours short')
+  })
+  it('waits for 3 nights', () => { expect(sleepWord(5, 2, 30)).toBeUndefined(); expect(sleepWord(undefined, 0, 30)).toBeUndefined() })
 })
