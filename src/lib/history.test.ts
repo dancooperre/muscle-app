@@ -85,7 +85,8 @@ describe('putting a mistake right', () => {
   })
 })
 
-it('a workout where every set was skipped does not count', () => {
-  const empty = { date: '2026-12-21', focus: 'Push', deload: false, startedAt: 1, finishedAt: 2, exercises: [] }
-  expect(weekCount({ sessions: { '2026-12-21': empty }, logs: [] } as never, '2026-12-21')).toBe(0)
+it('a workout where every set was skipped does not count, and a day with only cardio does', () => {
+  const day = (exercises: unknown[]) => ({ sessions: { '2026-12-21': { date: '2026-12-21', focus: 'Push', deload: false, startedAt: 1, finishedAt: 2, exercises } }, logs: [] }) as never
+  expect(weekCount(day([{ exId: 'bench-press', range: [6, 10], target: { kg: 60, reps: 8 }, plan: [{ reps: 8, kg: 60 }], first: true, sets: [] }]), '2026-12-21')).toBe(0)
+  expect(weekCount(day([]), '2026-12-21')).toBe(1)
 })
