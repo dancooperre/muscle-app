@@ -87,8 +87,13 @@ export function product(x: any): Product | undefined {
     ...(img && /^https:\/\/([a-z0-9-]+\.)*kroger\.com\//.test(img) ? { img } : {}), ...(item?.inventory?.stockLevel === 'TEMPORARILY_OUT_OF_STOCK' ? { out: true as const } : {}), ...(aisle ? { aisle } : {}),
   }
 }
+/** Kroger's list also has warehouses, pharmacies and made-up places for its own planning ("Harris Teeter - - Unused Spoke"). Nobody can shop there. */
+const NO_SHOP = /\b(?:spoke|shed|forecast|trans|warehouse|clinics?|pharmacy|distribution|fulfillment|unused|fuel)\b/i
+/** "Kroger - Kroger On the Rhine" is "Kroger On the Rhine". */
+const shopName = (s?: string) => { const [chain, ...rest] = (s ?? '').split(' - '), place = rest.join(' - ').trim(), flat = (x: string) => x.toLowerCase().replace(/[^a-z]/g, ''); return !place ? s : flat(place).startsWith(flat(chain)) ? place : `${chain.trim()} ${place}` }
 const shop = (x: any): Shop | undefined => {
-  const id = str(x?.locationId, 8), name = str(x?.name, 80), a = x?.address
+  const id = str(x?.locationId, 8), name = shopName(str(x?.name, 80)), a = x?.address
+  if (!name || NO_SHOP.test(name)) return undefined
   return id && /^[A-Za-z0-9]{8}$/.test(id) && name ? { id, name, address: [str(a?.addressLine1, 80), str(a?.city, 40), str(a?.state, 2)].filter(Boolean).join(', ') } : undefined
 }
 
@@ -128,8 +133,8 @@ export async function kroger(req: Request, setup: KrogerSetup, get: typeof fetch
   try {
     if (path === '/stores') {
       if (!/^\d{5}$/.test(String(body?.zip))) return no(400)
-      const list = await ask(s, '/locations', { 'filter.zipCode.near': String(body.zip), 'filter.radiusInMiles': '25', 'filter.limit': '10' }, get, now)
-      return json({ stores: list.flatMap((x) => shop(x) ?? []) })
+      const list = await ask(s, '/locations', { 'filter.zipCode.near': String(body.zip), 'filter.radiusInMiles': '25', 'filter.limit': '30' }, get, now)
+      return json({ stores: list.flatMap((x) => shop(x) ?? []).slice(0, 10) })
     }
     if (path === '/find') {
       if (!/^[A-Za-z0-9]{8}$/.test(String(body?.store)) || !Array.isArray(body.words) || !body.words.length || body.words.length > MAX_WORDS) return no(400)
@@ -138,7 +143,9 @@ export async function kroger(req: Request, setup: KrogerSetup, get: typeof fetch
       const found = await Promise.all((body.words as unknown[]).map(async (w): Promise<Product[] | null> => {
         const t = term(w)
         if (!t) return []
-        try { return (await ask(s, '/products', { 'filter.term': t, 'filter.locationId': String(body.store), 'filter.fulfillment': how, 'filter.limit': '12' }, get, now)).flatMap((x) => product(x) ?? []) } catch { return null }
+        const look = async () => (await ask(s, '/products', { 'filter.term': t, 'filter.locationId': String(body.store), 'filter.fulfillment': how, 'filter.limit': '12' }, get, now)).flatMap((x) => product(x) ?? [])
+        // now and then Kroger drops one of many, and answers it the next moment
+        try { return await look() } catch { try { return await look() } catch { return null } }
       }))
       return found.every((x) => x === null) ? no(502) : json({ found })
     }

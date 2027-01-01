@@ -99,11 +99,13 @@ export const eatersFor = (p: Partial<Profile>, f: Pick<FoodState, 'family'>): Ea
 /** Why we do not pick this product ourselves. A name says little about what is in it, so they still read the label. */
 export const against = (x: Product, all: Eaters): string[] => [...new Set(all.flatMap((p) => { const t = `${x.brand ?? ''} ${x.name}`; return [...blockedBy(t, p), ...dietBlocks(t, p)] }))]
 const words = (s: string) => s.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 2).map((w) => w.replace(/(?:es|s)$/, ''))
+/** Kroger often puts these first when someone asks for the plain food (seen at a real store, January 1, 2027: lunch meat for "chicken breast"). */
+const MADE = /\b(?:deli|lunch ?meat|seasoned|rotisserie|smoked?|breaded|nuggets?|tenders|stuffed|marinated|fries|tots|flavou?red|snack|chips|cups?|ready to serve|baby food|gluten free)\b/gi
 /** What we would take: what they took before, or the one that fits the words best, in Kroger's own order. */
 export function bestOf(name: string, found: readonly Product[], all: Eaters, before?: string): Product | undefined {
   const fine = found.filter((x) => !against(x, all).length), had = fine.find((x) => x.upc === before && !x.out)
   if (had) return had
-  const want = words(name), fit = (x: Product) => { const has = new Set(words(x.name)); return want.filter((w) => has.has(w)).length / Math.max(1, want.length) - (x.out ? 1 : 0) - (x.price ? 0 : 0.5) }
+  const asked = new Set((name.match(MADE) ?? []).map((w) => w.toLowerCase())), want = words(name), fit = (x: Product) => { const has = new Set(words(x.name)); return want.filter((w) => has.has(w)).length / Math.max(1, want.length) - (x.out ? 1 : 0) - (x.price ? 0 : 0.5) - ((x.name.match(MADE) ?? []).some((w) => !asked.has(w.toLowerCase())) ? 0.3 : 0) }
   const best = fine.reduce<Product | undefined>((a, b) => (a && fit(a) >= fit(b) ? a : b), undefined)
   // not one word of it: better to ask than to buy something else
   return best && fit(best) > 0 ? best : undefined

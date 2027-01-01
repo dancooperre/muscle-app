@@ -52,6 +52,16 @@ describe('Kroger', () => {
     expect(product({ upc: 'x' })).toBeUndefined()
     expect([term('2% milk (1 gal)'), term('ab'), term('a b c d e f g h i j')]).toEqual(['2% milk 1 gal', undefined, 'a b c d e f g h'])
   })
+  it('shows real stores with a short name, and no warehouse or pharmacy', async () => {
+    const at = (locationId: string, name: string) => ({ locationId, name, address: { city: 'Cincinnati' } })
+    const { get } = fake(({ url }) => (url.includes('/token') ? token('APP') : Response.json({ data: [at('01400513', 'Kroger - Kroger On the Rhine'), at('542FC807', 'Harris Teeter - - Unused Spoke'), at('02600001', 'Kroger Pharmacy - Clinics'), at('70300001', 'Ralphs - Third Street'), at('53100001', 'Marianos - Marianos West Loop')] })))
+    expect((await (await post('/stores', { zip: '45202' }, get)).json() as any).stores.map((x: any) => x.name)).toEqual(['Kroger On the Rhine', 'Ralphs Third Street', 'Marianos West Loop'])
+  })
+  it('asks once more when Kroger drops a search', async () => {
+    let n = 0
+    const { get } = fake(({ url }) => (url.includes('/token') ? token('APP') : n++ ? Response.json({ data: [] }) : new Response(null, { status: 500 })))
+    expect(await (await post('/find', { store: '01400943', words: ['tuna'] }, get)).json()).toEqual({ found: [[]] })
+  })
   const items = [{ upc: UPC, n: 2 }], key = (e: number, r = 'R1') => lock({ a: 'A1', r, e }, 'our-secret')
   it('adds to the cart, and to nothing else', async () => {
     const { calls, get } = fake(() => new Response(null, { status: 204 }))

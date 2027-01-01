@@ -45,6 +45,8 @@ describe('finding products', () => {
     expect(bestOf('Milk', [milk[1]], [{}, { allergies: ['milk'] }])).toBeUndefined()
     expect(against(milk[1], [{ allergies: ['milk'] }]).length).toBeGreaterThan(0)
     expect(bestOf('Chicken breast', [p(4, 'Simple Truth Chicken Breast')], [{ eats: 'vegan' }])).toBeUndefined()
+    expect(bestOf('Chicken breast', [p(8, 'Oscar Mayer Deli Fresh Rotisserie Seasoned Chicken Breast'), p(9, 'Heritage Farm Boneless Skinless Chicken Breasts')], [{}])?.upc).toBe(upc(9))
+    expect(bestOf('Deli turkey', [p(10, 'Turkey Breast'), p(11, 'Deli Sliced Turkey')], [{}])?.upc).toBe(upc(11))
     expect(bestOf('Quinoa', [p(5, 'Paper Towels')], [{}])).toBeUndefined()
     expect(bestOf('Large eggs', [p(6, 'Large Eggs', { out: true }), p(7, 'Kroger Large Eggs')], [{}])?.upc).toBe(upc(7))
   })
