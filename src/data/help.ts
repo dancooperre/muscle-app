@@ -15,7 +15,7 @@ export interface Stop { id: string; path: string; target?: string; title: string
 const setting = (id: SettingId, text: string): Stop => ({ id: `set-${id}`, path: '/more', target: `set-${id}`, title: SETTINGS[id], text })
 export const TOUR: Stop[] = [
   { id: 'plan', path: '/plan', target: 'tracker', title: 'Plan', text: 'Your day starts here. The rings fill up as you eat and train, and a tap on them shows your whole day.' },
-  { id: 'today', path: '/plan', target: 'today', title: 'Today', text: 'What to train today. Tap the button to start.' },
+  { id: 'today', path: '/plan', target: 'today', title: 'Today', text: 'What to train today. At the gym, tap the big button and your workout is ready to start.' },
   { id: 'list', path: '/plan', target: 'list', title: "Today's list", text: 'Tap a name to open it, or the box to check it off.' },
   { id: 'plus', path: '/plan', target: 'plus', title: 'Add anything', text: 'Food, a workout, your weight or your sleep: this one button adds them all.' },
   { id: 'calendar', path: '/plan', target: 'calbutton', title: 'My calendar', text: 'This button is at the top of every tab. It opens your events, workouts, meals and holidays in one place.' },
@@ -55,6 +55,7 @@ const S = 'Settings'
 const set = (id: SettingId, title: string, text: string, words?: string): Topic => ({ id: `${id}-${title}`, group: S, title, text, path: '/more', target: `set-${id}`, words })
 export const TOPICS: Topic[] = [
   { id: 'plan', group: 'Plan', title: 'Plan tab', text: 'Shows today: your rings, your workout and your list, then your whole week. Tap the rings to see your day, your calories and your goal.', path: '/plan', target: 'today', words: 'home start' },
+  { id: 'atgym', group: 'Plan', title: "I'm at the gym", text: 'One tap on Plan opens your workout, ready to start. Already started? It takes you right back. It never uses your location. If you train at home, it says Start workout.', path: '/plan', target: 'today', words: 'check in arrive start workout location go' },
   { id: 'list', group: 'Plan', title: "Today's list", text: 'Tap a name to open it, and tap the box to check it off. It holds your workout, meals, shake and protein goal.', path: '/plan', target: 'list', words: 'checklist tick' },
   { id: 'plus', group: 'Plan', title: 'The + button', text: 'Add food, a workout, your weight or your sleep from one place. It floats at the bottom right of Plan.', path: '/plan', target: 'plus', words: 'log add enter scan drink snack weigh' },
   { id: 'inbox', group: 'Plan', title: 'Needs your answer', text: 'Every question we have for you, in one line with a number. Tap it to answer them one at a time, or leave them for later.', path: '/plan', words: 'questions cards bell' },

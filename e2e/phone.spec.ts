@@ -2288,3 +2288,38 @@ test('the walkthrough finds everything it points at, from the first tab to the l
     if (i < count) await box.getByRole('button', { name: 'Next' }).click()
   }
 })
+
+test("I'm at the gym opens today's workout ready to start, and later goes right back into it", async ({ page }) => {
+  await open(page, '/plan', {})
+  await fits(page)
+  await page.getByRole('link', { name: "I'm at the gym" }).click()
+  const start = page.getByRole('dialog', { name: 'Before you start' }), bars = start.getByRole('button', { name: 'Safety bars' })
+  await fits(page)
+  await start.getByRole('button', { name: /^Looks good/ }).click()
+  if (await bars.isVisible()) { await bars.click(); await start.getByRole('button', { name: /^Looks good/ }).click() }
+  await expect(page.getByRole('dialog', { name: 'Gym mode' })).toBeVisible()
+  expect((await saved(page)).sessions['2026-12-21']).toMatchObject({ started: true, gymOn: true })
+  await page.goto('./#/plan')
+  await page.getByRole('link', { name: 'Keep going' }).click()
+  await expect(page.getByRole('dialog', { name: 'Gym mode' })).toBeVisible()
+  expect(page.url()).not.toContain('go=')
+})
+test("I'm at the gym asks the health question first, and Back stays closed after a reload", async ({ page }) => {
+  await open(page, '/plan', { health: undefined, profile: { ...person, age: 15 } })
+  await page.getByRole('link', { name: "I'm at the gym" }).click()
+  await expect(page.getByRole('dialog', { name: 'Health check' })).toBeVisible()
+  await page.getByRole('button', { name: 'Back' }).click()
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Start gym mode' })).toBeVisible()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+})
+test('the start workout shortcut works on a rest day', async ({ page }) => {
+  await open(page, '/workout?go=1', {}, REST)
+  await expect(page.getByRole('button', { name: /^Looks good/ })).toBeVisible()
+  expect((await saved(page)).moves).toEqual({})
+})
+test('someone who trains at home reads Start workout, never gym', async ({ page }) => {
+  await open(page, '/plan', { profile: { ...person, trainAt: 'home' } })
+  await expect(page.getByRole('link', { name: 'Start workout', exact: true })).toBeVisible()
+  await expect(page.getByRole('link', { name: "I'm at the gym" })).toHaveCount(0)
+})

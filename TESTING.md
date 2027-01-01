@@ -19,6 +19,7 @@ If you already used the app in Safari, first tap Settings (top right), My data, 
 
 | Check | iPhone | Android |
 | --- | --- | --- |
+| On Plan, tap I'm at the gym. Today's workout opens, ready to start. Close the app during it, open it again and tap Keep going. | [ ] | [ ] |
 | Start gym mode with Hands-free on. One tap on Start runs work and rest by itself. | [ ] | [ ] |
 | The screen stays on for a whole 3 minute rest. | [ ] | [ ] |
 | Play music first. The beeps and the voice do not stop your music. | [ ] | [ ] |

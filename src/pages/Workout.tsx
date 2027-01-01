@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Navigate, useLocation } from 'react-router-dom'
+import { Navigate, useLocation, useSearchParams } from 'react-router-dom'
 import { isComplete, useStore } from '../store'
 import { Badge, Button, Card, IconButton, LinkButton, ProgressBar, Screen, Segmented, Stat, Why } from '../components/ui'
 import DayTable from '../components/DayTable'
@@ -27,6 +27,7 @@ import type { Equipment } from '../lib/types'
 import { AbsCard, RecoveryCard } from '../components/AbsButton'
 import HealthCheck, { HealthWait } from '../components/HealthCheck'
 import { mayStart } from '../lib/health'
+import { atGym } from '../lib/atgym'
 import InstallCard from '../components/InstallCard'
 import { unlockAudio } from '../lib/audio'
 import { ASSUMED_SET_SECONDS, fmtMinutes, plannedSeconds, fitToMinutes, layoutOf, tableMode, type Layout, type LayoutCtx } from '../lib/blocks'
@@ -101,6 +102,20 @@ export default function Workout() {
   const [details, setDetails] = useState(false)
   const [before, setBefore] = useState<SessionLog | undefined>() // their own version, while they look at another recommendation
   const history = useMemo(() => withLiftLogs(sessions, logs), [sessions, logs])
+  // "I'm at the gym" (lib/atgym.ts): open the start screen, or go back into the workout that is going. Once, so Back and a reload do not repeat it.
+  const [params, setParams] = useSearchParams(), go = params.has('go')
+  useEffect(() => {
+    if (!go) return
+    setParams({}, { replace: true })
+    const st = useStore.getState()
+    if (!isComplete(st.profile)) return
+    const g = atGym(st, st.profile, todayStr)
+    setPicked(todayStr)
+    if (g.do === 'look') return
+    setNo(g.no)
+    if (g.do === 'start') setStarting('gym')
+    else updateSession(sessionKey(todayStr, g.no), (x) => ({ ...x, gymOn: true }))
+  }, [go, setParams, todayStr, updateSession])
   if (!isComplete(profile)) return <Navigate to="/quiz" replace />
   const p = profile
 

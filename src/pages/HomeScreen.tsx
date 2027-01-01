@@ -59,7 +59,7 @@ function Ways({ p }: { p: Profile }) {
         {android && (
           <Card>
             <h2 className="font-bold">One-tap buttons</h2>
-            <Steps>{['Hold the app icon on your home screen.', 'You see Log a meal, My shake and Workout.', 'Drag one next to the icon. It is now a button of its own.']}</Steps>
+            <Steps>{['Hold the app icon on your home screen.', 'You see Log a meal, My shake and Start workout.', 'Drag one next to the icon. It is now a button of its own.']}</Steps>
             <details className="mt-3 rounded-2xl bg-surface2 px-4 py-1">
               <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-sm font-semibold">You only see Site settings?<Icon name="down" size={16} /></summary>
               <p className="text-sm">Then your phone still has the app from when you installed it. Android gets the new one by itself while the app is closed and your phone is charging on Wi-Fi, about once a day. To have it now:</p>

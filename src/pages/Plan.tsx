@@ -5,6 +5,7 @@ import BirthdayCard from '../components/BirthdayCard'
 import { TodayBanner } from '../components/DayBanner'
 import HolidayCard from '../components/HolidayCard'
 import RestAsk from '../components/RestAsk'
+import GymButton from '../components/GymButton'
 import { GoalsCard, GoalsList, useGoals } from '../components/Goals'
 import { boostOn } from '../lib/goalhelp'
 import { goalName } from '../lib/mygoals'
@@ -148,6 +149,7 @@ export default function Plan() {
               <h2 className="mt-1 text-2xl font-extrabold">{todayCardio ? `${todayCardio.title}, ${todayCardio.mins} min` : sportDay ? 'Sport day' : todayPlan.holiday ? 'Off day' : 'Rest day'}</h2>
               <p className="mt-1 text-sm text-muted">{todayCardio ? `${todayCardio.options.join(', ')}. ${todayCardio.how}` : sportDay ? `Enjoy your ${mine || 'activity'}. Eat well around it.` : `Muscle grows while you recover. ${quiet ? 'Eat all your meals today too.' : 'Hit your calories and protein.'}`}</p>
               {!todayCardio && !sportDay && !todayPlan.holiday && !did.has(todayKey) && <RestAsk p={p} date={todayKey} next={days.find((d) => d.date > todayKey && d.focus !== 'Rest' && !isStarted(store.sessions[d.date]))?.date} />}
+              {(todayCardio || sportDay) && !todayPlan.holiday && <GymButton p={p} date={todayKey} rest />}
               <LinkButton to="/recovery" block icon="moon" className="mt-3">Recovery and stretching</LinkButton>
               {cut && todayPlan.steps && <p className="mt-2 text-sm font-semibold">Step goal: {todayPlan.steps.toLocaleString()} steps</p>}
             </>
@@ -156,7 +158,7 @@ export default function Plan() {
               <h2 className="mt-1 text-2xl font-extrabold">{todayPlan.label ?? `${todayPlan.focus} workout`}{todayPlan.light ? ' (light)' : ''}</h2>
               <p className="mt-1 flex flex-wrap gap-1.5 text-sm text-muted">{todayPlan.custom ? <Badge tone="accent">{ownSummary(customDayFor(customPlan, todayPlan.custom))}</Badge> : Object.entries(todayPlan.sets).map(([r, n]) => <Badge key={r} tone="accent">{r} · {n} sets</Badge>)}{deload && <Badge>deload</Badge>}{todayPlan.busy && <Badge>+ sport</Badge>}</p>
               {cut && todayPlan.steps && <p className="mt-2 text-sm text-muted">Step goal: <b className="text-text">{todayPlan.steps.toLocaleString()} steps</b></p>}
-              <LinkButton to="/workout" variant="primary" size="lg" block icon="bolt" className="clear-both mt-4">Start workout</LinkButton>
+              <GymButton p={p} date={todayKey} />
             </>
           )}
         </Card>
