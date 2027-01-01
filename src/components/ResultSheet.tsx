@@ -10,7 +10,7 @@ import { useStore } from '../store'
 import { Sheet } from './food'
 import { Button, Chip, Field, Segmented, inputCls } from './ui'
 
-const UNIT = { sec: 'seconds', time: 'minutes and seconds', m: 'meters' } as const
+const UNIT = { sec: 'seconds', time: 'minutes and seconds', m: 'meters', reps: 'reps' } as const
 /** Type in a result they already have. After Save the next test of their sport is ready. */
 export default function ResultSheet({ start, sport, onClose }: { start?: TestId; sport?: SportPick | null; onClose: () => void }) {
   const { results, setResults, units } = useStore(), today = ymd(new Date())

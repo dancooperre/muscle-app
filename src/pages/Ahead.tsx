@@ -78,7 +78,7 @@ function Week({ p, next }: { p: Profile; next: boolean }) {
       {showTime && (
         <Card help="meal-plan">
           <h2 className="text-lg font-bold leading-snug">Which days can you cook, and how much time do you have?</h2>
-          <p className="mt-1 text-sm text-muted">None is a day without cooking: leftovers, no-cook or microwave meals. Little is up to 15 minutes, some up to 35, and lots is for a bigger dish.</p>
+          <p className="mt-1 text-sm text-muted">Pre-made is a day without cooking: food that comes ready, or leftovers. Little is up to 15 minutes, some up to 35, and lots is for a bigger dish.</p>
           <ul className="mt-2 divide-y divide-line">
             {dates.map((d) => (
               <li key={d} className="flex flex-wrap items-center gap-2 py-2">

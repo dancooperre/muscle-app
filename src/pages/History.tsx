@@ -1,5 +1,5 @@
 import { Empty, Fold } from '../components/Simple'
-import { hasBack, SIMPLE } from '../lib/simple'
+import { hasBack, STEP } from '../lib/simple'
 import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import ActivityLogCard from '../components/ActivityLogCard'
@@ -53,10 +53,10 @@ export default function History() {
       <Card tone="hero"><p className="text-lg font-extrabold">{many(weekCount({ sessions, logs }, week), 'workout')} this week</p><p className="mt-1 text-sm text-muted">Planned, extra and logged workouts all count.</p>
         {!adding && <Button block icon="plus" className="mt-3" onClick={() => setAdding(true)}>Log a workout I did</Button>}</Card>
       {adding && <ActivityLogCard lifting onSaved={() => setAdding(false)} />}
-      {(SIMPLE ? weeks.filter((w) => w >= last) : weeks).map(weekPart)}
-      {SIMPLE && months.map((m) => { const list = weeks.filter((w) => w < last && w.startsWith(m)); return <Fold key={m} keep={`history-${m}`} title={parseYmd(`${m}-01`).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })} note={many(list.reduce((n, w) => n + weekCount({ sessions, logs }, w), 0), 'workout')}>{list.map(weekPart)}</Fold> })}
-      {!all.length && SIMPLE && <Empty icon="list" text="Your workouts show up here when you finish or log one."><LinkButton to="/workout">Go to my workout</LinkButton></Empty>}
-      {!all.length && !SIMPLE && <Card><p className="text-sm">Nothing here yet. Your workouts show up when you finish one, or log one you did.</p></Card>}
+      {(STEP.parts ? weeks.filter((w) => w >= last) : weeks).map(weekPart)}
+      {STEP.parts && months.map((m) => { const list = weeks.filter((w) => w < last && w.startsWith(m)); return <Fold key={m} keep={`history-${m}`} title={parseYmd(`${m}-01`).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })} note={many(list.reduce((n, w) => n + weekCount({ sessions, logs }, w), 0), 'workout')}>{list.map(weekPart)}</Fold> })}
+      {!all.length && STEP.parts && <Empty icon="list" text="Your workouts show up here when you finish or log one."><LinkButton to="/workout">Go to my workout</LinkButton></Empty>}
+      {!all.length && !STEP.parts && <Card><p className="text-sm">Nothing here yet. Your workouts show up when you finish one, or log one you did.</p></Card>}
     </Screen>
   )
 }

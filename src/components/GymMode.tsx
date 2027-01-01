@@ -25,8 +25,9 @@ import { sessionStats, type SessionLog } from '../lib/session'
 import { targetAfter } from '../lib/fix'
 import PlateLine from './PlateLine'
 import Demo from './Demo'
-import { cardioClip } from '../data/demos'
+import { cardioClip, cardioVideo } from '../data/demos'
 import FixWorkout from './FixWorkout'
+import SoreCard from './SoreCard'
 import TestPrompt from './TestPrompt'
 import { isMain } from '../data/mainlifts'
 import { testQuestion, type TryAnswer } from '../lib/strength'
@@ -254,6 +255,7 @@ export default function GymMode({ session, layout, units, prefs, loadable, allSe
             {newMax.map((e) => <p key={e.exId} className="mt-1 text-sm">{getExercise(e.exId).name}: <b>{fmtMax(e.max!.now, units)}</b>{e.test?.reps === 1 ? '' : ', estimated from your sets'}{e.max!.was ? ` (was ${fmtMax(e.max!.was, units)})` : ''}</p>)}
           </div>
         )}
+        <SoreCard sore={session.sore} onChange={(sore) => change((x) => ({ ...x, sore }))} />
         <div>
           <p className="mb-2 font-bold">Next time</p>
           <ul className="divide-y divide-line rounded-2xl border border-line bg-surface">
@@ -495,7 +497,7 @@ function StepScreen({ step, session, steps, layout, units, loadable, resting, ti
       {speed && <p className="text-lg font-semibold">{speed}</p>}
       {note && <p className="rounded-2xl bg-surface2 p-3 text-base"><span className="font-semibold">Your note: </span>{note}</p>}
 
-      {(ex ? !!ex.demo : !!cardioClip(step.name)) ? <Demo ex={ex} name={step.name} clip={cardioClip(step.name)} cues={step.cues.slice(0, 2)} compact /> : step.cues.length > 0 && (
+      {(ex ? !!ex.demo : !!cardioClip(step.name)) ? <Demo ex={ex} name={step.name} clip={cardioClip(step.name)} video={cardioVideo(step.name)} cues={step.cues.slice(0, 2)} compact /> : step.cues.length > 0 && (
         <ul className="space-y-1 text-lg">
           {step.cues.slice(0, 2).map((c) => <li key={c} className="flex gap-2"><span aria-hidden className="text-accent">•</span><span>{c}</span></li>)}
         </ul>

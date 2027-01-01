@@ -1,4 +1,7 @@
+import { cleanSore } from './sore'
+import { cleanFeels, cleanRecoveryRun } from './recovery'
 import { cleanVest } from './vest'
+import { cleanGoals } from './mygoals'
 import { cleanSaved } from './myworkouts'
 import { ALL_TASTES } from '../data/tastes'
 import { cleanTrainTimes } from './traintimes'
@@ -159,6 +162,7 @@ function cleanSession(x: Obj): Obj {
   if ('off' in x) out.off = Array.isArray(x.off) ? x.off.filter((e) => isObj(e) && typeof e.exId === 'string' && hasExercise(e.exId) && isObj(e.target) && fin(e.target.kg) && fin(e.target.reps) && Array.isArray(e.range) && Array.isArray(e.sets) && Array.isArray(e.plan) && e.plan.length > 0) : []
   if ('pick' in x && !['first', 'second', 'third', 'own'].includes(x.pick as string)) delete out.pick
   if ('saved' in x && !(isObj(x.saved) && typeof x.saved.id === 'string' && fin(x.saved.at))) delete out.saved
+  if ('sore' in x) { const sore = cleanSore(x.sore); if (sore) out.sore = sore; else delete out.sore }
   const c = x.clock
   if ('clock' in x && !(isObj(c) && ['rest', 'move', 'work', 'ready'].includes(c.kind as string) && fin(c.endsAt) && fin(c.total) && (c.pausedLeft === undefined || fin(c.pausedLeft)))) delete out.clock
   for (const k of ['pausedAt', 'pausedMs', 'restEndsAt', 'finishedAt']) if (k in x && !fin(x[k])) delete out[k]
@@ -222,8 +226,11 @@ export function sanitizeState(raw: unknown): Obj {
   if ('typedMax' in raw) s.typedMax = cleanTyped(raw.typedMax)
   if ('checks' in raw) s.checks = cleanChecks(raw.checks)
   if ('measures' in raw) s.measures = cleanMeasures(raw.measures)
+  if ('goals' in raw) s.goals = cleanGoals(raw.goals)
   if ('vest' in raw) { const v = cleanVest(raw.vest); if (v) s.vest = v; else delete s.vest }
   if ('abs' in raw) { const a = cleanAbs(raw.abs); if (a) s.abs = a; else delete s.abs }
+  if ('recovery' in raw) { const r = cleanRecoveryRun(raw.recovery); if (r) s.recovery = r; else delete s.recovery }
+  if ('feelsOff' in raw) { const f = cleanFeels(raw.feelsOff); if (f) s.feelsOff = f; else delete s.feelsOff }
   if ('myAbs' in raw) s.myAbs = cleanMyAbs(raw.myAbs)
   if ('absDraft' in raw) { const d = cleanAbsDraft(raw.absDraft); if (d) s.absDraft = d; else delete s.absDraft }
   if ('health' in raw) { const h = cleanHealth(raw.health); if (h) s.health = h; else delete s.health }

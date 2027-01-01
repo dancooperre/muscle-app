@@ -2,6 +2,8 @@ import type { SourceKey } from '../data/seasonsources'
 import { drillsFor, type Drill } from '../data/drills'
 import { STAMINA, type Need } from '../data/sports'
 import { safeFor, safeLines } from './allergens'
+import { careExtras, eatEnough, inWordsOf } from './bodycare'
+import { kickExtras } from './kicking'
 import { bmiOf } from './plans'
 import { positionOf, type SportPick } from './sportplan'
 import type { Profile, Units } from './types'
@@ -51,7 +53,7 @@ export function volumeFor(p: P, today: string): Volume | undefined {
   return phase === 'off' && p.level !== 'new' && (p.age ?? 0) >= 14 && p.goal !== 'cut' ? 'more' : undefined
 }
 
-export interface Extra { id: 'run' | 'speed' | 'jumps' | 'rest'; title: string; times: string; how: string; /** what that looks like in their sport */ drill?: Drill }
+export interface Extra { id: 'kick' | 'flex' | 'wrist' | 'finger' | 'run' | 'speed' | 'jumps' | 'rest'; title: string; times: string; how: string; /** what that looks like in their sport */ drill?: Drill; /** the reason, behind "Why this?" */ why?: string }
 /** What a result was below the usual one for their position in (lib/results.ts). */
 export type Behind = ReadonlySet<'speed' | 'power' | 'stamina'>
 const NONE: Behind = new Set()
@@ -64,15 +66,15 @@ export function extrasFor(p: P, phase: Phase, o: { units: Units; week?: number; 
   const yd = (a: number, b: number) => (o.units === 'imperial' ? `${a} to ${b} yards` : `${a} to ${b} meters`)
   const runner = x.sport.stamina === 'runs' && n.stamina === 3
   const sore = p.injuries?.includes('knee') || (!!p.weightKg && !!p.heightCm && (p.age ?? 0) >= 18 && bmiOf({ weightKg: p.weightKg, heightCm: p.heightCm }) >= 30)
-  const out: Extra[] = [], by = x.sport.by, d = drillsFor(x.sport.id, x.pos.id), muscle = p.sport?.lead === 'muscle'
+  const out: Extra[] = x.pos.kicks ? kickExtras(p, phase, week) : careExtras(p, x.pos), by = x.sport.by, d = drillsFor(x.sport.id, x.pos.id, x.pos.like), muscle = p.sport?.lead === 'muscle'
   // the hard workout of their sport goes with the hard days only: never on an easy off season day, and not for children
   const hard = !child && (phase === 'pre' || (runner && phase === 'in') || (phase === 'off' && p.sport?.lead === 'stamina')) ? d.run : undefined
   const run = (times: string, how: string) => out.push({ id: 'run', title: by ? 'Stamina' : 'Running and stamina', times, how, ...(hard ? { drill: hard } : {}) })
   const far = (a: number, b: number) => (d.speed ? 'short sprints' : `sprints of ${yd(a, b)}`)
   // swimmers, riders and rowers sprint in their own sport
-  const own = by && { swim: '4 to 6 short, fast swims with full rest.', bike: '4 to 6 short, fast efforts on the bike with full rest.', row: '4 to 6 sets of 10 hard strokes with easy rowing between.' }[by]
+  const own = by && { swim: '4 to 6 short, fast swims with full rest.', bike: '4 to 6 short, fast efforts on the bike with full rest.', row: '4 to 6 sets of 10 hard strokes with easy rowing between.', paddle: '4 to 6 sets of 10 hard strokes with easy paddling between.' }[by]
   const speed = (times: string, how: string) => { if ((n.speed || p.sport?.lead === 'speed') && (own || !sore)) out.push({ id: 'speed', title: 'Sprints', times, how: own ?? how, ...(d.speed ? { drill: d.speed } : {}) }) }
-  const jumps = (times: string, how: string) => { if ((n.power ?? 0) >= 2 && !sore) out.push({ id: 'jumps', title: 'Jumps', times, how }) }
+  const jumps = (times: string, how: string) => { if ((n.power ?? 0) >= 2 && !sore) out.push({ id: 'jumps', title: 'Jumps', times, how: x.sport.leaps ? `${how} Count the jumps of your practice too: on a day with many, skip these.` : how }) }
 
   if (phase === 'off') {
     speed(once(!child && !muscle && (n.speed === 3 || behind.has('speed')) ? 2 : 1), `4 to 6 ${far(10, 20)}, as fast as you can with good form. Walk back and rest until you feel fresh.`)
@@ -91,7 +93,7 @@ export function extrasFor(p: P, phase: Phase, o: { units: Units; week?: number; 
     if (!child) speed('Once a week', `3 to 4 ${far(10, 30)} after your warm-up, at least 2 days before a game. Skip it when your legs are heavy.`)
   }
   out.push({ id: 'rest', title: 'Rest', times: 'At least 1 full day a week', how: phase === 'in' ? 'Lift 2 or more days before a game, not the day before. Tired? Skip the extra running, not your sleep.' : (p.age ?? 0) < 18 ? 'No sport and no lifting that day. Over the year, take 2 to 3 months away from your main sport.' : 'Run and lift on different days, or a few hours apart, so both work better.' })
-  return out
+  return out.map((e) => ({ ...e, times: inWordsOf(x.sport, e.times), how: inWordsOf(x.sport, e.how) }))
 }
 
 /** Which card above says how to train this, so the Sport page never gives two different amounts. */
@@ -99,7 +101,7 @@ export const NEED_CARD: Partial<Record<Need, Extra['id']>> = { speed: 'speed', p
 
 /** Eating for this part of the year. Numbers only for adults, and foods they are allergic to are left out. */
 export function foodFor(p: P, phase: Phase, hide: boolean): string[] {
-  const kg = p.weightKg ?? 0, teen = (p.age ?? 0) < 18, g = (x: number) => Math.round((kg * x) / 10) * 10
+  const sport = positionOf(p.sport)?.sport, kg = p.weightKg ?? 0, teen = (p.age ?? 0) < 18, g = (x: number) => Math.round((kg * x) / 10) * 10
   const or = (a: string, b: string) => (safeFor(a, p) ? a : b)
   const lines = phase === 'in' ? [
     'Eat more on practice and game days than on rest days. Many players eat too little on exactly those days.',
@@ -116,7 +118,8 @@ export function foodFor(p: P, phase: Phase, hide: boolean): string[] {
     phase === 'pre' ? 'Your running goes up now, so eat a little more on those days.' : 'You run less now, so the extra food can go to muscle.',
     ...(teen ? ['Food first: you do not need powders to grow.'] : []),
   ]
-  return safeLines(lines, p)
+  if (sport?.looks) lines.unshift(eatEnough(p))
+  return safeLines(sport ? lines.map((l) => inWordsOf(sport, l)) : lines, p)
 }
 /** Why the plan looks like this, and where it comes from. */
 export const WHY: Record<Phase, { text: string; from: SourceKey[] }> = {

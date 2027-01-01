@@ -5,6 +5,9 @@ import BirthdayCard from '../components/BirthdayCard'
 import { TodayBanner } from '../components/DayBanner'
 import HolidayCard from '../components/HolidayCard'
 import RestAsk from '../components/RestAsk'
+import { GoalsCard, GoalsList, useGoals } from '../components/Goals'
+import { boostOn } from '../lib/goalhelp'
+import { goalName } from '../lib/mygoals'
 import SeasonCard from '../components/SeasonCard'
 import WorkPicture from '../components/WorkPicture'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
@@ -41,7 +44,7 @@ import StreakRow from '../components/Streak'
 import { createPortal } from 'react-dom'
 import { Sheet } from '../components/food'
 import { AddButton, Fold, Inbox } from '../components/Simple'
-import { SIMPLE } from '../lib/simple'
+import { STEP } from '../lib/simple'
 import DayLine from '../components/DayLine'
 import GameCard from '../components/GameCard'
 import VestCard from '../components/VestCard'
@@ -66,7 +69,7 @@ export default function Plan() {
   const units = useStore((s) => s.units)
   const logs = useStore((s) => s.logs)
   const weeks = useStore((s) => s.weeks)
-  const store = useStore()
+  const store = useStore(), { list: goals } = useGoals()
   const programStart = useStore((s) => s.programStart)
   const customPlan = useStore((s) => s.customPlan)
   const ensureStart = useStore((s) => s.ensureStart)
@@ -137,13 +140,14 @@ export default function Plan() {
     today: (<>
       {which === 'this' && todayPlan && (
         <Card help="today" tone={restDay ? 'default' : 'hero'}>
-          {SIMPLE && !restDay && <WorkPicture p={p} day={todayPlan} />}
+          {STEP.plan && !restDay && <WorkPicture p={p} day={todayPlan} />}
           <p className="text-xs font-semibold uppercase tracking-widest text-muted">Today</p>
           {restDay ? (
             <>
               <h2 className="mt-1 text-2xl font-extrabold">{todayCardio ? `${todayCardio.title}, ${todayCardio.mins} min` : sportDay ? 'Sport day' : todayPlan.holiday ? 'Off day' : 'Rest day'}</h2>
               <p className="mt-1 text-sm text-muted">{todayCardio ? `${todayCardio.options.join(', ')}. ${todayCardio.how}` : sportDay ? `Enjoy your ${mine || 'activity'}. Eat well around it.` : `Muscle grows while you recover. ${quiet ? 'Eat all your meals today too.' : 'Hit your calories and protein.'}`}</p>
               {!todayCardio && !sportDay && !todayPlan.holiday && !did.has(todayKey) && <RestAsk p={p} date={todayKey} next={days.find((d) => d.date > todayKey && d.focus !== 'Rest' && !isStarted(store.sessions[d.date]))?.date} />}
+              <LinkButton to="/recovery" block icon="moon" className="mt-3">Recovery and stretching</LinkButton>
               {cut && todayPlan.steps && <p className="mt-2 text-sm font-semibold">Step goal: {todayPlan.steps.toLocaleString()} steps</p>}
             </>
           ) : (
@@ -231,11 +235,12 @@ export default function Plan() {
           </div>
         </div>
       </Card>
+      <GoalsList />
     </>),
     week: (<>
       <Card help="strip">
         <Segmented label="Week" value={which} onChange={(w) => { setWhich(w); setSel(undefined) }} options={[{ v: 'this', label: 'This week' }, { v: 'next', label: 'Next week' }]} />
-        <div className="mt-4"><WeekStrip days={days} selected={shown?.date} today={ymd(today)} done={(d) => did.has(d.date)} onPick={(d) => setSel(d.day)} /></div>
+        <div className="mt-4"><WeekStrip days={days} selected={shown?.date} today={ymd(today)} done={(d) => did.has(d.date)} extra={(d) => !!boostOn(store.planner, goals, d.date)} onPick={(d) => setSel(d.day)} /></div>
         {shown && (
           <div className="rise mt-3 rounded-2xl bg-surface2 p-3" aria-live="polite">
             <p className="flex items-baseline justify-between"><span className="font-bold">{shown.name}</span><span className={cx('font-semibold', shown.focus === 'Rest' && !shown.cardio ? 'text-muted' : 'text-accent')}>{shown.focus === 'Rest' && shown.cardio ? 'Cardio' : dayTitle(shown)}{shown.light ? ' (light)' : ''}</span></p>
@@ -244,6 +249,7 @@ export default function Plan() {
               {cardioOf(shown) ? `${cardioOf(shown)!.title}, ${cardioOf(shown)!.mins} min: ${cardioOf(shown)!.options.join(', ')}. ` : ''}
               {cut && shown.steps ? `${shown.steps.toLocaleString()} steps. ` : ''}
               {shown.focus !== 'Rest' && isDouble(store.planner, p, shown.date) ? 'Plus a second workout for other muscles. ' : ''}
+              {boostOn(store.planner, goals, shown.date) ? `Plus an extra for your goal: ${goalName(boostOn(store.planner, goals, shown.date)!, units)}. ` : ''}
               {shown.busy ? `Plus your ${mine || 'activity'}. ` : ''}
               {shown.movedFrom !== undefined ? `Moved from ${days[shown.movedFrom].name}. ` : ''}
               {shown.movedTo !== undefined ? `Moved to ${days[shown.movedTo].name}. ` : ''}
@@ -313,23 +319,29 @@ export default function Plan() {
         </Card>
       )
 
-  if (SIMPLE) {
+  if (STEP.plan) {
     const now = which === 'this' && todayPlan
+    const blocks: Partial<Record<PartId, ReactNode>> = {
+      tracker: now && <Tracker p={p} days={days} onOpen={() => setDayOpen(true)} />,
+      today: parts.today,
+      list: now && <TickList p={p} day={todayPlan} />,
+      log: now && !store.sessions[todayPlan.date]?.finishedAt && <Fold title="How are you today?" note="Sleep, sore or spent" icon="moon"><DayCheckCard workout={!restDay && !todayPlan.doneBy} /><div data-help="spent"><SpentButton /></div></Fold>,
+      week: parts.week,
+    }
+    const order = shownParts(store.look), put = (id: PartId) => <div key={id} className="space-y-4 empty:hidden">{blocks[id]}</div>
     return (
       <Screen title={greet(p.name)} kicker={dateLine} subtitle={`Week ${weekNo}${deload ? ' · deload' : ''} · ${split.name}`}>
-        {now && <Tracker p={p} days={days} onOpen={() => setDayOpen(true)} />}
-        {parts.today}
+        {order.slice(0, 2).map(put)}
         <HolidayCard p={p} date={todayKey} />
         <TodayBanner date={todayKey} />
+        <GoalsCard only="news" />
         <Inbox>
           {checkin}{joined}{now && <CatchUp p={p} today={todayKey} />}{now && <GameCard p={p} today={todayKey} />}{gear}<AllergyAsk p={p} /><EatsAsk p={p} />
-          <MaxDue p={p} /><BirthdayCard /><WelcomeBack /><TimeBanner compact /><HomeAsk />
+          <MaxDue p={p} /><BirthdayCard /><WelcomeBack /><TimeBanner compact /><HomeAsk /><GoalsCard only="ask" />
         </Inbox>
         <ReminderBanner p={p} />
-        {now && <TickList p={p} day={todayPlan} />}
-        {now && !store.sessions[todayPlan.date]?.finishedAt && <Fold title="How are you today?" note="Sleep, sore or spent" icon="moon"><DayCheckCard workout={!restDay && !todayPlan.doneBy} /><div data-help="spent"><SpentButton /></div></Fold>}
         {now && <TonightCard p={p} />}
-        {parts.week}
+        {order.slice(2).map(put)}
         {now && <VestCard p={p} today={todayKey} />}
         <SeasonCard />
         <NotMedical />
@@ -345,10 +357,11 @@ export default function Plan() {
 
   return (
     <Screen title={greet(p.name)} kicker={dateLine} subtitle={`Week ${weekNo}${deload ? ' · deload' : ''} · ${split.name}`}
-      action={!SIMPLE && <LinkButton to="/more" variant="secondary" size="sm" aria-label="Settings" icon="more">{''}</LinkButton>}>
+      action={!STEP.plan && <LinkButton to="/more" variant="secondary" size="sm" aria-label="Settings" icon="more">{''}</LinkButton>}>
       <HomeAsk />
       <HolidayCard p={p} date={todayKey} />
       <TodayBanner date={todayKey} />
+      <GoalsCard />
       <SeasonCard />
       {/* what they put first comes first, then anything that needs an answer */}
       {part(first)}

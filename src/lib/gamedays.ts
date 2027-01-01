@@ -21,7 +21,7 @@ const has = (t: string, words: readonly string[]) => words.some((w) => new RegEx
 const NOT = /\b(night|board|video|card|watch(ing)?|tickets?|part(y|ies)|practice|training|tryouts?|store|release|meeting|sign ?up|registration|fundraiser|pictures?|banquet|refs?|bowl)\b/
 const SURE = /\b(games?|scrimmages?|tournaments?|tourneys?|playoffs?|championships?|regattas?|half marathon|marathon|triathlon|5k|10k|vs\.?)(?![a-z0-9])/
 /** Words that also mean other things, so they only count next to a sport: "swim meet", but not "Meet Alex". */
-const MAYBE = /\b(meet|match(es)?|race|competition|finals?|invitational|dual)\b/
+const MAYBE = /\b(meet|match(es)?|race|competition|finals?|invitational|dual|bouts?|recital|showcase|nationals|regionals)\b/
 export function looksLikeGame(title: string): boolean {
   const t = title.toLowerCase()
   return !NOT.test(t) && (SURE.test(t) || (MAYBE.test(t) && has(t, SPORT_WORDS)))

@@ -10,12 +10,14 @@ import { Button, Card, Chip, Field, LinkButton, Screen, Segmented, Why, inputCls
 import { aimText, minsOf, nowMins, standing } from '../lib/dayline'
 import { againFoods } from '../lib/again'
 import { asksFor, kindFor } from '../lib/addons'
-import { eaten, logMeal, newId, remember } from '../lib/food'
+import { eaten, hadPowder, logMeal, newId, remember } from '../lib/food'
 import { isTime } from '../lib/freetime'
 import { allWays, withAmount } from '../lib/howmuch'
-import { mealName, mealTotal, readMeal, saidOf, type MealLine } from '../lib/mealtext'
+import { overLimit } from '../lib/madeshake'
+import { mealName, mealScoops, mealTotal, readMeal, saidOf, textScoops, type MealLine } from '../lib/mealtext'
 import { itemFrom, recipeFood } from '../lib/recipe'
 import { DEFAULT_REMIND, mealTimes } from '../lib/reminders'
+import { powderCap } from '../lib/shakes'
 import { hhmm } from '../lib/sleep'
 import { teenLook } from '../lib/teenscan'
 import { toast } from '../lib/toast'
@@ -66,6 +68,8 @@ function Log({ p }: { p: Profile }) {
     const mine = lines.map((l, i) => (saidOf(l) === about ? i : -1)).filter((i) => i >= 0), at = mine.length ? mine[mine.length - 1] + 1 : lines.length
     setMuch(undefined); setLines((l) => [...l.slice(0, at), { text: f.name, food: f, grams: g, on: about }, ...l.slice(at)])
   }
+  // any powder in this meal counts for the scoops of the day, also when it is only in their words
+  const scoops = mealScoops(lines) + (minor ? textScoops(text) : 0), over = overLimit(food, date, scoops, p)
   const ready = minor ? text.trim().length > 1 || lines.length > 0 : lines.length > 0 && !open && (!keep || !!name.trim())
 
   const save = () => {
@@ -76,10 +80,10 @@ function Log({ p }: { p: Profile }) {
     // under 18 only the words are kept: the meal counts as a normal one and no numbers are shown
     const e = minor ? { kcal: meal?.kcal ?? 0, protein: meal?.protein ?? 0, fiber: meal?.fiber ?? 0, produce: meal?.produce ?? 0 } : total
     setFood((f) => {
-      const g = lines.reduce((x, l) => (l.food ? remember(x, l.food.id, l.grams) : x), logMeal(f, date, at || undefined, { ...e, what }, stamp))
+      const g = lines.reduce((x, l) => (l.food ? remember(x, l.food.id, l.grams) : x), logMeal(f, date, at || undefined, { ...e, ...(scoops > 0 ? { powder: scoops } : {}), what }, stamp))
       return keep && !minor ? { ...g, recipes: [{ id: newId(), name: name.trim().slice(0, 60), serves: 1, items: lines.flatMap((l) => (l.food && !l.own ? [itemFrom(l.food, l.grams)] : [])) }, ...g.recipes].slice(0, 200) } : g
     })
-    toast(`${meal?.name ?? (extra ? 'Snack' : 'Meal')} saved.${hide ? '' : ` ${total.kcal.toLocaleString()} kcal. ${day === 'today' ? standing(p.goal, after, eat.target.kcal) : ''}`}`.trim())
+    toast(`${meal?.name ?? (extra ? 'Snack' : 'Meal')} saved.${hide ? '' : ` ${total.kcal.toLocaleString()} kcal. ${day === 'today' ? standing(p.goal, after, eat.target.kcal) : ''}`}${over ? ` ${over}` : ''}`.trim())
     if (here.key === 'default') nav('/eat', { replace: true }); else nav(-1)
   }
 
@@ -130,7 +134,7 @@ function Log({ p }: { p: Profile }) {
         <Card tone="hero" help="add-ons">
           <h2 className="break-words text-lg font-bold leading-snug">{kind.ask}</h2>
           <p className="mb-3 mt-1 break-words text-sm">You wrote “{about.slice(0, 60)}”. Tap what else it had, or scan each one, and we add it.</p>
-          <AddPicker kind={kind} p={p} hide={hide} times={lines.find((l) => l.dish === about)?.times ?? 1} have={lines.filter((l) => saidOf(l) === about).flatMap((l) => l.food?.name ?? [])} onAdd={top} />
+          <AddPicker kind={kind} p={p} hide={hide} times={lines.find((l) => l.dish === about)?.times ?? 1} have={lines.filter((l) => saidOf(l) === about).flatMap((l) => l.food?.name ?? [])} left={powderCap(p) - hadPowder(food, date) - scoops} onAdd={top} />
           {kind.mix && !hide && mixed?.food && onIt.length > 0 && <div className="mt-3"><MadeIt on={!!mixed.own} onChange={(on) => setLines((l) => l.map((x) => { if (x !== mixed) return x; const { own: _, ...y } = x; return on ? { ...y, own: true } : y }))} /></div>}
           <Button block className="mt-3" variant={onIt.length ? 'primary' : 'secondary'} onClick={() => quit(about)}>{onIt.length ? 'That was all' : 'Nothing else'}</Button>
         </Card>
@@ -158,6 +162,7 @@ function Log({ p }: { p: Profile }) {
           {keep && <Field label="Name"><input className={inputCls} maxLength={60} value={name} onChange={(e) => setName(e.target.value)} /></Field>}
         </div>
       )}
+      {over && <p role="status" className="text-sm font-semibold">{over}</p>}
       {open > 0 && <p className="text-sm text-muted">{open === 1 ? 'One thing still needs' : `${open} things still need`} a food. Tap it to look it up, or remove it.</p>}
       {(minor || lines.length > 0) && <Button size="lg" block disabled={!ready} onClick={save}>{at ? 'Save this meal' : 'Save this'}</Button>}
       {pick !== undefined && <PickFood key={pick} first={pick < 0 ? '' : lines[pick]?.text ?? ''} p={p} hide={hide} onClose={() => setPick(undefined)} onPick={(f) => put(pick, f)} />}

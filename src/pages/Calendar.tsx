@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Navigate } from 'react-router-dom'
+import { Navigate, useLocation } from 'react-router-dom'
 import { GoogleConnect } from '../components/AutoCalendar'
 import DayBanner from '../components/DayBanner'
 import { EventForm, ImportCalendar, spanText } from '../components/MyCalendar'
@@ -8,7 +8,11 @@ import LinkCalendar from '../components/LinkCalendar'
 import Sticker from '../components/Sticker'
 import { Button, Card, Chip, IconButton, LinkButton, Screen, SectionTitle, cx } from '../components/ui'
 import { GROUPS } from '../data/moredays'
+import { TABS } from '../data/tabs'
 import { GROUP_IDS, daysAt } from '../lib/alldays'
+import { useGoals } from '../components/Goals'
+import { boostOn } from '../lib/goalhelp'
+import { goalName } from '../lib/mygoals'
 import { mealPlan, toBuy } from '../lib/calextras'
 import { timeText } from '../lib/freetime'
 import { trainedDays } from '../lib/history'
@@ -27,18 +31,19 @@ export default function Calendar() {
 
 /** Their events, workouts, meals, shopping and every holiday in one place. Their other calendars never change. */
 function Month({ p }: { p: Profile }) {
-  const s = useStore(), { planner, setPlanner, food } = s, { days, input, full } = useSchedule(p), today = ymd(new Date())
+  const s = useStore(), { planner, setPlanner, food } = s, { days, input, full } = useSchedule(p), { list: goals, today } = useGoals()
   const [sel, setSel] = useState(today), [form, setForm] = useState<{ edit?: MyEvent; shop?: boolean }>()
   const [first, setFirst] = useState(() => ymd(new Date(new Date().getFullYear(), new Date().getMonth(), 1)))
+  const from = (useLocation().state as { from?: string } | null)?.from, back = TABS.find((t) => t.to === from) ?? TABS[0] // the tab they came from
   const hide = planner.hideDays ?? [], m = parseYmd(first), start = weekStart(m)
   const cells = nextDays(ymd(start), Math.ceil((Math.round((new Date(m.getFullYear(), m.getMonth() + 1, 1).getTime() - start.getTime()) / 864e5)) / 7) * 7)
   const did = useMemo(() => trainedDays(s), [s]), plan = Object.fromEntries(days.map((d) => [d.date, d]))
   const all = eventsOn(planner, cells), on = (date: string) => { const a = parseYmd(date).getTime(), b = addDays(parseYmd(date), 1).getTime(); return all.filter((e) => e.start < b && (e.end > a || e.start >= a)) }
   const go = (n: number) => { const d = new Date(m.getFullYear(), m.getMonth() + n, 1), same = d.getFullYear() === new Date().getFullYear() && d.getMonth() === new Date().getMonth(); setFirst(ymd(d)); setSel(same ? today : ymd(d)) }
-  const parties = daysAt(sel, hide), w = plan[sel], lifts = w && w.focus !== 'Rest', trained = did.has(sel), mine = on(sel), buy = toBuy(food), eat = sel >= today && !!w ? mealPlan(p, planner, food, sel) : undefined
+  const parties = daysAt(sel, hide), w = plan[sel], lifts = w && w.focus !== 'Rest', trained = did.has(sel), mine = on(sel), boost = sel >= today ? boostOn(planner, goals, sel) : undefined, buy = toBuy(food), eat = sel >= today && !!w ? mealPlan(p, planner, food, sel) : undefined
   const words = (date: string) => { const d = plan[date], h = daysAt(date, hide), n = on(date).length; return [date === today ? 'today' : '', did.has(date) ? 'trained' : d && d.focus !== 'Rest' && date >= today ? 'workout' : '', n ? `${n} ${n === 1 ? 'event' : 'events'}` : '', ...h.map((x) => x.name)].filter(Boolean).join(', ') }
   return (
-    <Screen title="My calendar" kicker="Your life and your plan" action={<LinkButton to="/plan" size="sm" icon="back">Plan</LinkButton>}>
+    <Screen title="My calendar" kicker="Your life and your plan" action={<LinkButton to={back.to} size="sm" icon="back">{back.label}</LinkButton>}>
       <div data-help="calendar" className="space-y-4">
         <Card>
           <div className="flex items-center justify-between">
@@ -75,6 +80,7 @@ function Month({ p }: { p: Profile }) {
               ))}
               {(trained || lifts) && <li className="flex min-h-14 items-center gap-3 py-2"><Icon name={trained ? 'check' : 'workout'} size={18} className="shrink-0 text-accent" /><span className="min-w-0 flex-1"><b>{trained ? 'You trained' : w.label ?? dayTitle(w)}</b>{!trained && sel >= today && <span className="block text-sm text-muted">{timeText(startOf(sel, input.slots, input.start))}, {input.slots[sel]?.mins ?? full} min</span>}</span>{!trained && sel === today && <LinkButton to="/workout" size="sm">Start</LinkButton>}</li>}
               {w && !lifts && !trained && <li className="flex min-h-14 items-center gap-3 py-2"><Icon name="moon" size={18} className="shrink-0 text-muted" /><b>Rest day</b></li>}
+              {boost && <li className="flex min-h-14 items-center gap-3 py-2"><Icon name="target" size={18} className="shrink-0 text-accent" /><span className="min-w-0 flex-1 break-words"><b>Extra for your goal</b><span className="block text-sm text-muted">{goalName(boost, s.units)}</span></span></li>}
               {eat && <li className="flex min-h-14 items-center gap-3 py-2"><Icon name="eat" size={18} className="shrink-0 text-accent" /><span className="min-w-0 flex-1"><b>{eat.planned.length ? eat.planned.join(', ') : 'Your meals'}</b><span className="block text-sm text-muted">{eat.meals.map((x) => `${x.name} ${timeText(x.at)}`).join(', ')}</span></span></li>}
               {sel === today && buy.length > 0 && !mine.some((e) => e.shop) && <li className="flex min-h-14 items-center gap-3 py-2"><Icon name="list" size={18} className="shrink-0 text-accent" /><span className="min-w-0 flex-1"><b>Shopping list</b><span className="block text-sm text-muted">{buy.length} {buy.length === 1 ? 'thing' : 'things'} to buy</span></span><LinkButton to="/shopping" size="sm">Open</LinkButton></li>}
               {!mine.length && !trained && !w && <li className="flex min-h-14 items-center text-sm text-muted">Nothing here yet. Workouts show for this week and the next two.</li>}

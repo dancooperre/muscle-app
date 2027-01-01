@@ -1,7 +1,7 @@
 import { Suspense, lazy, useEffect } from 'react'
 import Toast from './components/Toast'
 import RoomCard from './components/RoomCard'
-import { SIMPLE } from './lib/simple'
+import { TEST } from './lib/simple'
 import { HashRouter, MemoryRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import ErrorBoundary from './components/ErrorBoundary'
 import TabBar from './components/TabBar'
@@ -17,6 +17,8 @@ const Tour = lazy(() => import('./components/Tour'))
 const Celebrate = lazy(() => import('./components/Celebrate'))
 const MyWorkouts = lazy(() => import('./pages/MyWorkouts'))
 const Buy = lazy(() => import('./pages/Buy'))
+const Goals = lazy(() => import('./pages/Goals'))
+const Year = lazy(() => import('./pages/Year'))
 const Vest = lazy(() => import('./pages/Vest'))
 const History = lazy(() => import('./pages/History'))
 const Sleep = lazy(() => import('./pages/Sleep'))
@@ -36,6 +38,7 @@ const MyPlan = lazy(() => import('./pages/MyPlan'))
 const Eat = lazy(() => import('./pages/Eat'))
 const ShakeBuilder = lazy(() => import('./pages/ShakeBuilder'))
 const Shopping = lazy(() => import('./pages/Shopping'))
+const KrogerPage = lazy(() => import('./pages/Kroger'))
 const Checks = lazy(() => import('./pages/Checks'))
 const MealLog = lazy(() => import('./pages/MealLog'))
 const Log = lazy(() => import('./pages/Log'))
@@ -48,6 +51,7 @@ const Family = lazy(() => import('./pages/Family'))
 const Ahead = lazy(() => import('./pages/Ahead'))
 const Credits = lazy(() => import('./pages/Credits'))
 const Abs = lazy(() => import('./pages/Abs'))
+const Recovery = lazy(() => import('./pages/Recovery'))
 const Exercises = lazy(() => import('./pages/Exercises'))
 const FormCheck = lazy(() => import('./pages/FormCheck'))
 const Code = lazy(() => import('./pages/Code'))
@@ -112,6 +116,7 @@ function Shell() {
         <Route path="/eat" element={<Eat />} />
         <Route path="/shake" element={<ShakeBuilder />} />
         <Route path="/shopping" element={<Shopping />} />
+        <Route path="/kroger" element={<KrogerPage />} />
         <Route path="/checks" element={<Checks />} />
         <Route path="/meal" element={<MealLog />} />
         <Route path="/log" element={<Log />} />
@@ -124,7 +129,10 @@ function Shell() {
         <Route path="/ahead" element={<Ahead />} />
         <Route path="/credits" element={<Credits />} />
         <Route path="/abs" element={<Abs />} />
+        <Route path="/recovery" element={<Recovery />} />
         <Route path="/buy" element={<Buy />} />
+        <Route path="/goals" element={<Goals />} />
+        <Route path="/year" element={<Year />} />
         <Route path="/vest" element={<Vest />} />
         <Route path="/exercises" element={<Exercises />} />
         <Route path="/exercises/:id" element={<Exercises />} />
@@ -159,6 +167,6 @@ function Shell() {
 
 export default function App() {
   // the test version runs inside another page, which does not pass addresses on
-  if (SIMPLE) return <ErrorBoundary><MemoryRouter initialEntries={[location.hash.slice(1) || '/']}><Suspense fallback={null}><TestPeople /></Suspense><Shell /></MemoryRouter></ErrorBoundary>
+  if (TEST) return <ErrorBoundary><MemoryRouter initialEntries={[location.hash.slice(1) || '/']}><Suspense fallback={null}><TestPeople /></Suspense><Shell /></MemoryRouter></ErrorBoundary>
   return <ErrorBoundary><HashRouter><Shell /></HashRouter></ErrorBoundary>
 }

@@ -4,7 +4,7 @@ import AbsEditor, { PacePick } from '../components/AbsEditor'
 import AbsRunner from '../components/AbsRunner'
 import HealthCheck, { HealthWait } from '../components/HealthCheck'
 import { Fold } from '../components/Simple'
-import { SIMPLE } from '../lib/simple'
+import { STEP } from '../lib/simple'
 import { Sheet } from '../components/food'
 import { Button, Card, Chip, LinkButton, Screen, Segmented, Why } from '../components/ui'
 import { ABS_SOURCES, LEVEL_NAME, type AbsHard, type AbsWorkout } from '../data/abs'
@@ -190,7 +190,7 @@ function Workouts({ p }: { p: Profile }) {
       {!found && <p className="text-sm">Nothing fits all of these together. Take one off, or tap Show all.</p>}
       {(sort === 'short' || sort === 'long') && count && <p className="text-sm text-muted">You picked {count} moves a round, so they are all shorter. Pick All under How long and how hard for the full ones.</p>}
       {!f.part && <p className="text-sm text-muted">Every ab workout works your whole middle. The body part says where you feel it most.</p>}
-      {SIMPLE ? groups.map((g) => <Fold key={g.id} keep={`abs-${g.id}`} title={g.name} note={`${g.list.length} ${g.list.length === 1 ? 'workout' : 'workouts'}. ${g.hint}`}><ul className="space-y-2">{g.list.map((w) => (
+      {STEP.parts ? groups.map((g) => <Fold key={g.id} keep={`abs-${g.id}`} title={g.name} note={`${g.list.length} ${g.list.length === 1 ? 'workout' : 'workouts'}. ${g.hint}`}><ul className="space-y-2">{g.list.map((w) => (
         <li key={w.id}>{shown === w.id ? absCard(w) : <div className="flex items-center gap-2 rounded-2xl border border-line bg-surface pr-3">
           <button type="button" aria-expanded={false} onClick={() => setShown(w.id)} className="min-h-14 min-w-0 flex-1 py-2 pl-4 text-left"><span className="block font-semibold">{w.name}</span><span className="block text-sm text-muted">{partsText(movesOf(w, hard, body), mainPart(w))}</span></button>
           <Button size="sm" className="shrink-0" aria-label={`Start ${w.name}`} onClick={() => start(w)}>Start</Button>

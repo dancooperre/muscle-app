@@ -7,7 +7,7 @@ import { Fold } from '../components/Simple'
 import Icon from '../components/Icon'
 import { planLifts } from '../lib/inplan'
 import Thumb from '../components/Thumb'
-import { hasBack, SIMPLE } from '../lib/simple'
+import { hasBack, STEP } from '../lib/simple'
 import { Badge, Button, Card, Chip, LinkButton, Screen, SectionTitle, inputCls } from '../components/ui'
 import { findCardio } from '../data/cardio'
 import { clipFor } from '../data/demos'
@@ -110,7 +110,7 @@ function All() {
   const groups = useMemo(() => browse({ ...readBrowse(params), q }, p, loadout), [params, q, p, loadout])
   const count = groups.reduce((n, g) => n + g.list.length, 0), parts = partsOf(f.muscle)
   const store = useStore(), planned = params.get('plan') === '1'
-  const mine = useMemo(() => (SIMPLE && isComplete(store.profile) ? planLifts(store.profile, { ...store, rotate: store.prefs.rotate !== false }, new Date()) : []), [store])
+  const mine = useMemo(() => (STEP.parts && isComplete(store.profile) ? planLifts(store.profile, { ...store, rotate: store.prefs.rotate !== false }, new Date()) : []), [store])
   const filtered = !!(q.trim() || f.muscle || f.kit || f.skill || f.mine)
   const onlyCardio = q.trim().toLowerCase() === 'cardio'
   const cardio = !(f.muscle || f.kit || f.skill || f.mine)
@@ -124,7 +124,7 @@ function All() {
     // only when the page opens: filtering later is not going back
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [])
-  if (SIMPLE) {
+  if (STEP.parts) {
     const muscle = MUSCLE_TABS.find((t) => t.id === f.muscle), kettle = f.kit === 'kettlebells' && !muscle, home = !filtered && !planned
     const row = (e: Exercise) => <Row key={e.id} e={e} p={p} loadout={loadout} onOpen={() => { place = window.scrollY }} />
     const open = (x: Partial<Browse>) => { setQ(x.q ?? ''); setParams(writeBrowse({ q: '', ...x })); window.scrollTo(0, 0) }

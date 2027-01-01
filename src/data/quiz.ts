@@ -69,10 +69,10 @@ export const steps: Step[] = [
   { id: 'checkTimes', kind: 'choice', key: 'checkTimes', bool: true, title: 'Should we check these times with you every Sunday?', hint: 'Your Sunday check-in can ask how much time you have next week.', options: [{ value: 'yes', label: 'Yes, ask me' }, { value: 'no', label: 'No, keep them the same' }] },
   { id: 'active', kind: 'choice', key: 'activeNow', bool: true, title: 'Do you play a sport or train outside this program?', hint: 'It does not change your schedule. It gives you an "I\'m spent today" button.', options: [{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No' }] },
   { id: 'activities', kind: 'multi', key: 'activities', required: true, when: active, title: 'Which one?', hint: 'Pick all that apply.', options: [
-    { value: 'lifting', label: 'Lifting or powerlifting' }, { value: 'running', label: 'Running' }, { value: 'sports', label: 'Sports' },
+    { value: 'lifting', label: 'Lifting or powerlifting' }, { value: 'running', label: 'Running' }, { value: 'sports', label: 'Sports, dance or cheer' },
     { value: 'bodyweight', label: 'Bodyweight' }, { value: 'classes', label: 'Classes' }, { value: 'other', label: 'Other' }] },
   { id: 'activityOther', kind: 'text', key: 'activityOther', required: true, when: (p) => active(p) && hasOther(p.activities), title: 'What else do you do?', placeholder: 'e.g. climbing, swimming' },
-  { id: 'sport', kind: 'sport', key: 'sport', when: (p) => active(p) && !!p.activities?.some((a) => a === 'sports' || a === 'running' || a === 'other'), title: 'Which sport, and which position?', hint: 'Every position needs something else. We show you what to work on. You can skip this.' },
+  { id: 'sport', kind: 'sport', key: 'sport', when: (p) => active(p) && !!p.activities?.some((a) => a === 'sports' || a === 'running' || a === 'classes' || a === 'other'), title: 'Which sport, and which position?', hint: 'Every position needs something else. We show you what to work on. You can skip this.' },
   { id: 'equipment', kind: 'gear', key: 'gear', title: 'What equipment do you have access to?', hint: 'We only plan with what you tick. Bodyweight moves like push-ups and planks always work.' },
   { id: 'plates', kind: 'chips', key: 'platesKg', when: (p) => !!p.equipment?.includes('barbell'), title: 'Which plates do you own?', hint: 'In {w}. Weights are rounded to what you can load.',
     kg: [1.25, 2.5, 5, 10, 15, 20, 25], lb: [2.5, 5, 10, 25, 35, 45], fallbackKg: [1.25, 2.5, 5, 10, 20], fallbackLb: [2.5, 5, 10, 25, 45] },

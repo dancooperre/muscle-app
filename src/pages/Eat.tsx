@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { Fold, Inbox, PartBar, Tiles } from '../components/Simple'
-import { EAT_PARTS, SIMPLE, partIn } from '../lib/simple'
+import { EAT_PARTS, STEP, partIn } from '../lib/simple'
 import { AllergyAsk, AllergyInfo, EatsAsk, EatsInfo } from '../components/Allergy'
 import { safeLines } from '../lib/allergens'
 import MyShakes from '../components/MyShakes'
@@ -12,7 +12,7 @@ import Icon from '../components/Icon'
 import Logged from '../components/Logged'
 import FoodSheet from '../components/FoodSheet'
 import { DefaultAsk, PickShake } from '../components/TodayShake'
-import TeenPowder from '../components/TeenPowder'
+import { PowderAsk } from '../components/TeenPowder'
 import { FuelRing } from '../components/food'
 import { Badge, Button, Card, LinkButton, ProgressBar, Screen, SectionTitle, Why, cx, inputCls } from '../components/ui'
 import type { Food } from '../data/foods'
@@ -166,11 +166,11 @@ function EatToday({ p }: { p: Profile }) {
   const recipeSheet = recipe && dish && <DishSheet d={mealFor(dish, p) ?? dish} p={p} date={date} hide={hide} make={toCook(menu, date, recipe.slot.id, food) || recipe.x.n} onClose={() => setRecipe(undefined)} plan={{ slot: recipe.slot.id, eat: () => setFood((f) => eatPick(f, date, recipe.slot, recipe.x, p, Date.now(), plantsIn(dish))) }} />
   const foodSheet = open && <FoodSheet food={open} p={p} date={date} hide={hide} onClose={() => setOpen(undefined)} />
 
-  if (SIMPLE) return (
+  if (STEP.parts) return (
     <Screen title="Eat" kicker={greet(p.name)}>
       <PartBar parts={EAT_PARTS} now={part} onPick={(id) => { setParams(id === 'today' ? {} : { part: id }, { replace: true }); window.scrollTo(0, 0) }} />
       {part === 'today' && <>
-        <Inbox><AllergyAsk p={p} /><EatsAsk p={p} />{care || spread ? kindWords : null}<DefaultAsk date={date} /></Inbox>
+        <Inbox><AllergyAsk p={p} /><EatsAsk p={p} />{minor && <PowderAsk p={p} />}{care || spread ? kindWords : null}<DefaultAsk date={date} /></Inbox>
         <LinkButton to="/scan" variant="primary" size="lg" block icon="barcode">Scan a food</LinkButton>
         {plannedToday}
         {mealList}
@@ -187,7 +187,7 @@ function EatToday({ p }: { p: Profile }) {
         {teenFoods}
         {smallAppetite}
       </>}
-      {part === 'shakes' && <>{shakeCard}{minor && <TeenPowder p={p} />}</>}
+      {part === 'shakes' && <>{shakeCard}{minor && <PowderAsk p={p} />}</>}
       {part === 'you' && <>
         <Tiles parts={[{ id: '/quiz?edit=allergies', label: 'Allergies', note: 'What we leave out', icon: 'info' }, { id: '/quiz?edit=eats', label: 'How I eat', note: 'All food, fish, no meat', icon: 'eat' }, { id: '/family', label: 'Family', note: 'Who eats with you', icon: 'user' }, { id: '/quiz?edit=dislikes', label: 'Dislikes', note: 'Foods you skip', icon: 'x' }]} onPick={(to) => { void nav(to) }} />
         <EatsInfo p={p} /><AllergyInfo p={p} />
@@ -215,7 +215,7 @@ function EatToday({ p }: { p: Profile }) {
       {shakeCard}
       <EatsInfo p={p} />
       <AllergyInfo p={p} />
-      {minor && <TeenPowder p={p} />}
+      {minor && <PowderAsk p={p} />}
 
       {foodLinks}
       {teenFoods}

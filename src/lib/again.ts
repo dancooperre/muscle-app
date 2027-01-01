@@ -1,7 +1,7 @@
 import type { Food } from '../data/foods'
 import type { Amounts } from '../data/shakes'
 import { addEntry, logFood, type FavShake, remember, type FoodState } from './food'
-import { byId, entryFor, suits } from './foods'
+import { byId, entryFor, powderPart, suits } from './foods'
 import { withAmount } from './howmuch'
 import { usualOf } from './myshakes'
 import { foodPiece, piecesText } from './pieces'
@@ -27,5 +27,5 @@ export const shakeToday = (x: FavShake, p: Profile): Amounts => capPowder(person
 export function eatFood(f: FoodState, date: string, food: Food, grams: number, p: Pick<Profile, 'age'>, units: Units, /** they picked pieces: half a brownie */ byPiece = false): FoodState {
   if (p.age >= 18) return logFood(f, date, entryFor(food, grams))
   const x = foodPiece(food), n = grams / x.grams
-  return remember(addEntry(f, date, { name: byPiece || food.noSize ? `${food.name.slice(0, 40)}, ${piecesText(n, x.one)}` : withAmount(food, grams, f.measures[food.id], units), kind: 'food', kcal: 0, protein: 0, piece: { of: food.name, one: x.one, n, kcal: 0, protein: 0 } }), food.id, grams)
+  return remember(addEntry(f, date, { name: byPiece || food.noSize ? `${food.name.slice(0, 40)}, ${piecesText(n, x.one)}` : withAmount(food, grams, f.measures[food.id], units), kind: 'food', kcal: 0, protein: 0, ...powderPart(food, grams), piece: { of: food.name, one: x.one, n, kcal: 0, protein: 0 } }), food.id, grams)
 }

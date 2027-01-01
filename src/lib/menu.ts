@@ -5,7 +5,7 @@ import { modeOf } from '../data/library'
 import type { DayPlan } from './week'
 import { addDays, parseYmd, weekKey, weekdayIndex, ymd } from './week'
 import { logMeal, mealId, newId, type FoodState, type Meal as Slot, type ShopItem } from './food'
-import { match, mealFor, toShop, type Effort } from './library'
+import { match, effortOf, mealFor, toShop } from './library'
 import { isMinor } from './shakes'
 import type { Amounts } from '../data/shakes'
 import { cheapPoints, mealPrice, shakePrice, thrift } from './prices'
@@ -31,13 +31,14 @@ export interface Menu { days: Record<string, MenuDay>; /** time to cook by weekd
   /** what they can cook with. Nothing here means a full kitchen */ kitchen?: 'micro' | 'none'
   /** no shopping for the meals of these days: they have food, or someone else buys it */ noShop?: { from: string; to: string } }
 /** Time to cook on a day. `none`: that day nothing goes on the stove. */
-export type CookTime = 'none' | Effort
+/** 'none' is a pre-made day. */
+export type CookTime = 'none' | 'easy' | 'medium' | 'hard'
 export type Kitchen = 'full' | 'micro' | 'none'
 export const KITCHEN: Record<Kitchen, string> = { full: 'Full kitchen', micro: 'Microwave only', none: 'No kitchen' }
 export const EMPTY_MENU: Menu = { days: {}, time: {} }
 export const menuOf = (f: Pick<FoodState, 'menu'>): Menu => f.menu ?? EMPTY_MENU
 
-export const COOK: Record<CookTime, { label: string; hint: string }> = { none: { label: 'None', hint: 'no cooking' }, easy: { label: 'Little', hint: 'up to 15 min' }, medium: { label: 'Some', hint: 'up to 35 min' }, hard: { label: 'Lots', hint: 'more than 35 min' } }
+export const COOK: Record<CookTime, { label: string; hint: string }> = { none: { label: 'Pre-made', hint: 'no cooking' }, easy: { label: 'Little', hint: 'up to 15 min' }, medium: { label: 'Some', hint: 'up to 35 min' }, hard: { label: 'Lots', hint: 'more than 35 min' } }
 export const timeOn = (m: Menu, date: string): CookTime => m.time[weekdayIndex(parseYmd(date))] ?? 'medium'
 type Kind = 'breakfast' | 'snack' | 'main'
 export const kindOf = (slot: string): Kind => (/snack/i.test(slot) ? 'snack' : /breakfast/i.test(slot) ? 'breakfast' : 'main')
@@ -106,7 +107,9 @@ export function rankFor(c: Choose, pool: readonly Meal[], day: PlanDay, slot: Sl
 /** The meals for one place: right kind and time first, then what takes the least time. */
 export function choicesFor(c: Choose, all: readonly Meal[], day: PlanDay, slot: Slot, around: Record<string, MenuDay>): Meal[] {
   const eaters = eatersOf(c.food, day.date, slot.id), theirs = all.filter((m) => allCan(m, eaters) && !m.side), most = heatOn(c.menu, day.date), can = theirs.filter((m) => heatFor(m) <= most), pool = can.length ? can : theirs
-  const k = kindOf(slot.name), cap = capFor(slot.name, timeOn(c.menu, day.date)), right = pool.filter((m) => fitsKind(m, k)), quick = right.filter((m) => m.mins <= cap)
+  const k = kindOf(slot.name), cap = capFor(slot.name, timeOn(c.menu, day.date)), kind = pool.filter((m) => fitsKind(m, k))
+  // a pre-made day gets food that comes ready. When too little of it fits this person, other meals without a stove
+  const ready = timeOn(c.menu, day.date) === 'none' ? kind.filter((m) => effortOf(m) === 'premade') : [], right = ready.length > 2 ? ready : kind, quick = right.filter((m) => m.mins <= cap)
   // someone who eats only a few foods gets those again, and at any time of the day, before anything they do not like
   const list = quick.length > 2 ? quick : right.length ? [...right].sort((a, b) => a.mins - b.mins).slice(0, Math.max(3, quick.length)) : [...pool].sort((a, b) => a.mins - b.mins).slice(0, 8)
   return rankFor(c, list, day, slot, around)

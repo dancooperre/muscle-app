@@ -14,12 +14,13 @@ export default function Story() {
   if (!start) return <Navigate to="/badges" replace />
   const big = majors(b.list), list = sections(b.source, b.today, days)
   return (
-    <Screen title="Your whole story" kicker={`Since ${when(start)}`} action={<LinkButton to="/badges" size="sm" icon="back">Badges</LinkButton>}>
+    <Screen title="Your whole story" kicker={`Since ${when(start)}`} action={<LinkButton to="/badges?view=road" size="sm" icon="back">Badges</LinkButton>}>
       <Card tone="hero">
         <h2 className="mb-2 text-xl font-extrabold">Look how far you have come</h2>
         <StoryLines from={start} to={b.today} />
         <p className="mt-3 text-sm"><b>{b.list.length}</b> {b.list.length === 1 ? 'badge' : 'badges'} earned</p>
       </Card>
+      <LinkButton to="/year" block icon="calendar">Your year in review</LinkButton>
       {big.length > 0 && <div>
         <SectionTitle>Your big moments</SectionTitle>
         <ul className="space-y-3">{big.map((x, k) => (

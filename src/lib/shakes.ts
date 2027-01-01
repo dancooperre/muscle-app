@@ -1,6 +1,7 @@
 import { isVegan } from './diet'
-import { INGREDIENTS, SHAKES, type Amounts, type Ingredient } from '../data/shakes'
+import { INGREDIENTS, OWN, SHAKES, type Amounts, type Ingredient } from '../data/shakes'
 import { allergensIn, avoids, avoidText, fromTags, hasAllergy, noMilk, picky, safeFor } from './allergens'
+import { isPowderFood } from './powder'
 import { AGES, oldEnough } from './rules'
 import type { Profile } from './types'
 
@@ -42,8 +43,10 @@ export const maxFor = (x: Ingredient, p: Eater): number => (isPowder(x) ? Math.m
 const wordsOf = (dislikes = ''): string[] => dislikes.toLowerCase().split(/[,;\n]|\band\b/).map((x) => x.trim()).filter((x) => x.length > 2)
 const stem = (w: string) => w.replace(/(ies)$/, 'y').replace(/(es|s)$/, '')
 export const dislikesAny = (dislikes: string | undefined, words: string[]): boolean => wordsOf(dislikes).some((d) => words.some((w) => stem(w) === stem(d)))
+/** A tub they scanned or typed as an ingredient of their own. Under 18 it goes in as the powder of our list, or its scoops would not count. */
+const loosePowder = (x: Ingredient): boolean => !x.powder && x.id.startsWith(OWN) && isPowderFood({ name: x.name, cat: 'meal', off: true, portion: '', grams: 30, per: x.unit === 'g' ? { kcal: x.kcal * 100, protein: x.protein * 100, carbs: x.carbs * 100, fat: x.fat * 100 } : { kcal: 0, protein: 0, carbs: 0, fat: 0 } })
 /** False when they cannot have it (an allergy, dairy, their age) or said they dislike it. */
-export const canHave = (x: Ingredient, p: Eater): boolean => !(p.dairyFree && hasMilk(x)) && !(x.adult && (isPowder(x) ? !powderOk(p) : !oldEnough(p.age, 'creatine'))) && !dislikesAny(p.dislikes, x.words) && safeFor(x.name, p, x.has)
+export const canHave = (x: Ingredient, p: Eater): boolean => !(p.dairyFree && hasMilk(x)) && !(isMinor(p) && loosePowder(x)) && !(x.adult && (isPowder(x) ? !powderOk(p) : !oldEnough(p.age, 'creatine'))) && !dislikesAny(p.dislikes, x.words) && safeFor(x.name, p, x.has)
 /** May we put it in a shake for them? Powder under 18 only once they use it. They can always add it themselves. */
 export const weOffer = (x: Ingredient, p: Eater): boolean => canHave(x, p) && !(isPowder(x) && isMinor(p) && !teenPowderOn(p))
 

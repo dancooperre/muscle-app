@@ -19,6 +19,8 @@ export interface Food {
   milky?: boolean
   /** servings of fruit and vegetables in one portion of a recipe */
   plants?: number
+  /** scoops of protein powder in one portion of a recipe */
+  scoops?: number
   // only on foods the user scanned or typed in
   kind?: string
   /** the barcode number */

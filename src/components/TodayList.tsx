@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
-import { addEntry, removeEntry, shakeEntry, toggleMeal } from '../lib/food'
+import { removeEntry, toggleMeal } from '../lib/food'
+import { drinkShake } from '../lib/shakebook'
 import type { Profile } from '../lib/types'
 import { useEat } from '../lib/useEat'
 import type { DayPlan } from '../lib/week'
@@ -21,7 +22,7 @@ export default function TodayList({ p, day }: { p: Profile; day: DayPlan }) {
       <ul className="mt-1 divide-y divide-line">
         {day.focus !== 'Rest' && <li><Link to="/workout" className={ROW}><Box on={trained} /><span className="flex-1 font-semibold">{day.label ?? `${day.focus} workout`}<span className="sr-only">{trained ? ', done' : ', not done yet'}</span></span><Icon name="chevron" size={18} className="text-muted" /></Link></li>}
         {meals.map((m) => { const on = !!food.meals[m.id]; return <li key={m.id}><button aria-pressed={on} className={ROW} onClick={() => setFood((f) => toggleMeal(f, date, m, Date.now()))}><Box on={on} /><span className="flex-1 font-semibold">{m.name}</span></button></li> })}
-        <li><button aria-pressed={shakes.length > 0} className={ROW} onClick={() => setFood((f) => (shakes.length ? removeEntry(f, date, shakes[0].id) : addEntry(f, date, shakeEntry(shake.name, shake.amounts))))}><Box on={shakes.length > 0} /><span className="flex-1 font-semibold">Shake: {shakes[0]?.name ?? shake.name}</span></button></li>
+        <li><button aria-pressed={shakes.length > 0} className={ROW} onClick={() => setFood((f) => (shakes.length ? removeEntry(f, date, shakes[0].id) : drinkShake(f, p, date, { id: shake.from, name: shake.name, amounts: shake.amounts })))}><Box on={shakes.length > 0} /><span className="flex-1 font-semibold">Shake: {shakes[0]?.name ?? shake.name}</span></button></li>
         {!hide && <li className={ROW}><Box on={enough} /><span className="flex-1 font-semibold">Protein goal<span className="sr-only">{enough ? ', reached' : ''}</span></span><span className="text-sm text-muted">{Math.round(had.protein)} of {target.protein} g</span></li>}
       </ul>
     </Card>

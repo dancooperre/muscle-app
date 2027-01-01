@@ -2,7 +2,7 @@ import { createContext, useContext, useState, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Fold, Tiles } from '../components/Simple'
 import { searchHelp } from '../data/help'
-import { hasBack, MORE_PARTS, SIMPLE, findParts, partIn, whereIs } from '../lib/simple'
+import { hasBack, MORE_PARTS, STEP, findParts, partIn, whereIs } from '../lib/simple'
 import { isComplete, useStore } from '../store'
 import { Button, btn, Card, Chip, LinkButton, Row, Screen, SectionTitle, Segmented, inputCls } from '../components/ui'
 import { fmtHeight, fmtWeight } from '../lib/units'
@@ -15,7 +15,8 @@ import { GOAL_LABEL } from '../lib/nutrition'
 import { steps } from '../data/quiz'
 import { SETTINGS, type SettingId } from '../data/tabs'
 import { describe } from '../lib/answers'
-import type { Level } from '../lib/types'
+import { isMinor } from '../lib/shakes'
+import type { Level, Profile } from '../lib/types'
 import { loadChoice, saveChoice, type ThemeChoice } from '../lib/theme'
 import ReminderSettings from '../components/ReminderSettings'
 import TimeSettings from '../components/TimeSettings'
@@ -27,6 +28,7 @@ import { disablePush } from '../lib/pushsync'
 import { ymd } from '../lib/week'
 import UpdateCard from '../components/UpdateApp'
 import { sportText } from '../lib/sportplan'
+import { PowderSetting } from '../components/TeenPowder'
 import Testing from '../components/Testing'
 import DataCard from '../components/DataCard'
 import AutoCalendar, { CalendarSetting, GoogleConnect } from '../components/AutoCalendar'
@@ -42,11 +44,11 @@ const Folded = createContext(false)
 
 export default function More() {
   const nav = useNavigate()
-  const { profile: p, units, unitsSet, setUnits, reset, connections, setAnswer, prefs, setPrefs, customPlan, strength, setStrength, vest } = useStore()
+  const { profile: p, units, unitsSet, setUnits, reset, connections, setAnswer, prefs, setPrefs, customPlan, strength, setStrength, vest, fullPlan } = useStore()
   const testing = testWeekOn({ strength, date: ymd(new Date()) })
   const equipStep = steps.find((x) => x.id === 'equipment')!
   const [confirm, setConfirm] = useState<0 | 1 | 2>(0)
-  const [params, setParams] = useSearchParams(), part = SIMPLE ? partIn(MORE_PARTS, params.get('part')) : undefined, now = MORE_PARTS.find((x) => x.id === part), home = SIMPLE && !now
+  const [params, setParams] = useSearchParams(), part = STEP.tabs ? partIn(MORE_PARTS, params.get('part')) : undefined, now = MORE_PARTS.find((x) => x.id === part), home = STEP.tabs && !now
   const [q, setQ] = useState(''), found = q.trim() ? searchHelp(q, (p.age ?? 18) >= 18).slice(0, 8) : []
   const open = (id: string) => { setParams({ part: id }); window.scrollTo(0, 0) }
   const [theme, setTheme] = useState<ThemeChoice>(loadChoice)
@@ -67,6 +69,7 @@ export default function More() {
       <Section id="plan">
         <Card><Row title="Make me a plan, build my own, or import one" value={customPlan ? 'Using your own plan' : 'Using the plan we make'} onClick={() => nav('/mine')} />
           <Row title="My workouts" value="The ones you made and saved" onClick={() => nav('/workouts')} />
+          <Row title={fullPlan ? 'My full plan' : 'Make my full plan'} value="The months ahead: workouts, running and food" onClick={() => nav('/full-plan')} />
           <Row title="All plans" value="See them next to each other" onClick={() => nav('/plans')} />
           <Row title="On your home screen" value="Streak and today's list outside the app" onClick={() => nav('/home-screen')} />
           <Row title="Holidays" value="Off days and holiday looks" onClick={() => nav('/holidays')} />
@@ -114,7 +117,7 @@ export default function More() {
         <UpdateCard />
       </Section>
     ),
-    training: (
+    training: (<>
       <Section id="training">
         <Card>
           <p className="text-sm text-muted">{summary}</p>
@@ -142,7 +145,8 @@ export default function More() {
           {!p.weightKg && <LinkButton to="/quiz" block className="mt-2">Start quiz</LinkButton>}
         </Card>
       </Section>
-    ),
+      {isMinor(p) && <PowderSetting p={p as Profile} />}
+    </>),
     look: (
       <Section id="look">
         <Card>
@@ -209,7 +213,7 @@ export default function More() {
   }
 
   return (
-    <Screen title={now?.label ?? 'Settings'} kicker={SIMPLE ? greet(p.name) : 'More'} action={home ? <Button size="sm" variant="secondary" icon="back" onClick={() => (hasBack() ? nav(-1) : nav('/plan'))}>Back</Button> : now && <Button size="sm" variant="secondary" icon="back" onClick={() => (hasBack() ? nav(-1) : setParams({}, { replace: true }))}>Settings</Button>}>
+    <Screen title={now?.label ?? 'Settings'} kicker={STEP.tabs ? greet(p.name) : 'More'} action={home ? <Button size="sm" variant="secondary" icon="back" onClick={() => (hasBack() ? nav(-1) : nav('/plan'))}>Back</Button> : now && <Button size="sm" variant="secondary" icon="back" onClick={() => (hasBack() ? nav(-1) : setParams({}, { replace: true }))}>Settings</Button>}>
       {home && <>
         <input type="search" aria-label="Search everything in the app" placeholder="Search, for example units or backup" className={inputCls} value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" />
         {q.trim() ? <>
@@ -217,7 +221,7 @@ export default function More() {
           {(found.length > 0 || !findParts(q).length) && <Card className="py-2!"><ul aria-label="Found" className="divide-y divide-line">{found.map((t) => <li key={t.id}><button type="button" className="block min-h-14 w-full py-2 text-left" onClick={() => nav(whereIs(t.path, t.target))}><span className="block font-semibold">{t.title}</span><span className="block text-sm text-muted">{t.text}</span></button></li>)}</ul>{!found.length && <p className="py-2 text-sm">Nothing found. Try another word.</p>}</Card>}
         </> : <Tiles parts={MORE_PARTS} onPick={open} />}
       </>}
-      {(!SIMPLE || part === 'plan') && <Card tone="hero">
+      {(!STEP.tabs || part === 'plan') && <Card tone="hero">
         <div className="flex items-center gap-3">
           <span className="flex size-12 items-center justify-center rounded-2xl bg-accent text-lg font-extrabold text-accent-ink" aria-hidden>{(cleanName(p.name) || '?')[0].toUpperCase()}</span>
           <div className="min-w-0 flex-1">
@@ -230,34 +234,34 @@ export default function More() {
         <p className="mt-1 text-xs text-muted">Used for greetings and reminders. Stored only on this phone.</p>
       </Card>}
 
-      {!SIMPLE && <LinkButton to="/help" block icon="info">Help and walkthrough</LinkButton>}
-      {!SIMPLE && <LinkButton to="/look" block icon="edit">Change the colors of the app</LinkButton>}
+      {!STEP.tabs && <LinkButton to="/help" block icon="info">Help and walkthrough</LinkButton>}
+      {!STEP.tabs && <LinkButton to="/look" block icon="edit">Change the colors of the app</LinkButton>}
 
       {now?.sections.map((id, i) => <Folded.Provider key={id} value={i > 0}>{parts[id]}</Folded.Provider>)}
-      {!SIMPLE && parts.plan}
+      {!STEP.tabs && parts.plan}
 
-      {!SIMPLE && parts.times}
+      {!STEP.tabs && parts.times}
 
-      {!SIMPLE && parts.gym}
+      {!STEP.tabs && parts.gym}
 
-      {!SIMPLE && parts.checks}
+      {!STEP.tabs && parts.checks}
 
-      {!SIMPLE && parts.data}
+      {!STEP.tabs && parts.data}
 
-      {!SIMPLE && parts.updates}
+      {!STEP.tabs && parts.updates}
 
-      {!SIMPLE && parts.training}
+      {!STEP.tabs && parts.training}
 
-      {!SIMPLE && parts.look}
+      {!STEP.tabs && parts.look}
 
-      {!SIMPLE && parts.units}
+      {!STEP.tabs && parts.units}
 
-      {!SIMPLE && parts.phone}
+      {!STEP.tabs && parts.phone}
 
-      {!SIMPLE && parts.reminders}
+      {!STEP.tabs && parts.reminders}
 
-      {(!SIMPLE || part === 'help') && <>
-      {SIMPLE && <LinkButton to="/help" variant="primary" size="lg" block icon="info">Help and walkthrough</LinkButton>}
+      {(!STEP.tabs || part === 'help') && <>
+      {STEP.tabs && <LinkButton to="/help" variant="primary" size="lg" block icon="info">Help and walkthrough</LinkButton>}
       <Testing />
 
       <LinkButton to="/code" block>Enter a coupon code</LinkButton>
@@ -266,7 +270,7 @@ export default function More() {
       <a className={btn('secondary', 'md', true)} href="privacy.html">Privacy policy</a>
       </>}
 
-      {!SIMPLE && parts.erase}
+      {!STEP.tabs && parts.erase}
     </Screen>
   )
 }

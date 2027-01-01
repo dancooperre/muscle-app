@@ -45,7 +45,7 @@ describe('the colour of the whole app', () => {
   })
 })
 describe('the parts of the Plan tab', () => {
-  const all = Object.keys(PLAN_PARTS)
+  const all = Object.keys(PLAN_PARTS), on = [...ON_PLAN]
   it('starts with the tracker and shows everything', () => { expect(shownParts({})).toEqual(all); expect(all[0]).toBe('tracker') })
   it('moves a part, and stops at the ends', () => {
     expect(movePart({}, 'today', -1).slice(0, 2)).toEqual(['today', 'tracker'])

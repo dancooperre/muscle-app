@@ -7,8 +7,10 @@ preview_urls = false
 [triggers]
 crons = ["* * * * *"]
 
+# KROGER_CLIENT_ID and KROGER_CLIENT_SECRET are typed in at Cloudflare as type Secret (README.md), never here.
 [vars]
 ALLOW_ORIGIN = "https://dancooperre.github.io"
+APP_URL = "https://dancooperre.github.io/muscle-app/"
 VAPID_SUBJECT = "https://dancooperre.github.io/muscle-app/"
 
 [[durable_objects.bindings]]

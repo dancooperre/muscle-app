@@ -1,4 +1,4 @@
-import { SIMPLE } from '../lib/simple'
+import { STEP } from '../lib/simple'
 import { weekGain } from './WeightCheck'
 import type { ReactNode } from 'react'
 import { eaten } from '../lib/food'
@@ -44,7 +44,7 @@ export default function Tracker({ p, days, onOpen }: { p: Profile; days: DayPlan
   const lifts = days.filter((d) => d.focus !== 'Rest'), trained = weekCount(s, days[0].date)
   const ticked = eat.meals.filter((m) => eat.day.meals[m.id]).length
   const had = eaten(eat.day), wDays = Object.keys(weights).filter((d) => d <= today).sort(), last = wDays[wDays.length - 1]
-  const change = SIMPLE ? weekGain(weights, today) : weekTrend(weights, today).change, late = !last || last <= ymd(addDays(parseYmd(today), -7))
+  const change = STEP.spans ? weekGain(weights, today) : weekTrend(weights, today).change, late = !last || last <= ymd(addDays(parseYmd(today), -7))
   const due = isComplete(p) && maxDue({ start: badges.source.planner.since ?? s.programStart, maxes: s.maxes, typed: s.typedMax, quiet: planner.asked.max6, today })
   const quiet = () => setPlanner((x) => ({ asked: { ...x.asked, max6: today } }))
   const rings: ReactNode[] = [
@@ -66,7 +66,7 @@ export default function Tracker({ p, days, onOpen }: { p: Profile; days: DayPlan
       <h2 className="sr-only">Your tracker</h2>
       <div className={`grid gap-3 ${rings.length > 2 ? 'grid-cols-3' : 'grid-cols-2'}`}>{rings}</div>
       {prefs.streak !== false && <StreakRow days={days} today={today} />}
-      {prefs.streaks !== false && <div className="mt-5"><TrackBar track={badges.workouts} title="Your next badge" /><LinkButton to="/badges" size="sm" variant="ghost" className="mt-2">See my road</LinkButton></div>}
+      {prefs.streaks !== false && <div className="mt-5"><TrackBar track={badges.workouts} title="Your next badge" /><LinkButton to="/badges" size="sm" variant="ghost" className="mt-2">All my badges</LinkButton></div>}
       <div className="mt-5 flex items-center justify-between gap-3 border-t border-line pt-4">
         <div className="min-w-0"><p className="font-bold">{last ? fmtWeight(weights[last], units) : 'No weigh-in yet'}{change !== undefined && Math.abs(change) >= 0.05 && !late && <span className="ml-2 text-sm font-semibold text-muted">{change > 0 ? 'up' : 'down'} {fmtWeight(Math.abs(change), units)} this week</span>}</p>
           <p className="text-sm text-muted">{!last ? 'Your weight shows if you eat enough.' : late ? `Last weigh-in: ${shortDate(last)}. Time for a new one.` : `Last weigh-in: ${last === today ? 'today' : shortDate(last)}`}</p></div>

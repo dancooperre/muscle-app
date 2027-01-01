@@ -1,3 +1,4 @@
+import { forgetKroger } from './lib/kroger'
 import type { Book } from './lib/history'
 import type { FormNote } from './lib/form'
 import { create } from 'zustand'
@@ -28,8 +29,10 @@ import { EMPTY_FOOD, type FoodState } from './lib/food'
 import type { Note } from './lib/feedback'
 import type { Path } from './lib/path'
 import { absLog, type AbsRun } from './lib/abs'
+import { RECOVERY_NAME, type FeelsOff } from './lib/recovery'
 import type { AbsDraft, MyAbs } from './lib/myabs'
 import type { VestState } from './lib/vest'
+import type { MyGoal } from './lib/mygoals'
 import type { HealthCheck } from './lib/health'
 import type { Results } from './lib/results'
 import type { FullPlan } from './lib/fullplan'
@@ -136,10 +139,17 @@ export interface State {
   health?: HealthCheck
   /** the quick ab workout that is going */
   abs?: AbsRun
+  /** the recovery that is going, on the same clock */
+  recovery?: AbsRun
+  /** what feels off, for that day only */
+  feelsOff?: FeelsOff
   /** ab workouts they made and named */
   myAbs: MyAbs[]
   /** the one they are changing now, not saved yet */
   absDraft?: AbsDraft
+  /** goals they set for themselves, also the reached ones, for the look back each January */
+  goals: MyGoal[]
+  setGoals: (f: (l: MyGoal[]) => MyGoal[]) => void
   /** running with a weighted vest, only when they turned it on */
   vest?: VestState
   setVest: (v: VestState | undefined) => void
@@ -168,6 +178,10 @@ export interface State {
   setTimeOverride: (o: TimeOverride | undefined) => void
   setPrefs: (p: Partial<Prefs>) => void
   setAbs: (r: AbsRun | undefined) => void
+  setRecovery: (r: AbsRun | undefined) => void
+  setFeelsOff: (f: FeelsOff) => void
+  /** the same as endAbs */
+  endRecovery: (now: number) => number | undefined
   setMyAbs: (f: (l: MyAbs[]) => MyAbs[]) => void
   setAbsDraft: (d: AbsDraft | undefined) => void
   /** ends it, and logs it when they did at least a minute. Gives back the minutes. */
@@ -242,8 +256,11 @@ const initial = {
   grown: undefined as StepUp | undefined,
   health: undefined as HealthCheck | undefined,
   abs: undefined as AbsRun | undefined,
+  recovery: undefined as AbsRun | undefined,
+  feelsOff: undefined as FeelsOff | undefined,
   myAbs: [] as MyAbs[],
   absDraft: undefined as AbsDraft | undefined,
+  goals: [] as MyGoal[],
   vest: undefined as VestState | undefined,
   backupAt: undefined as string | undefined,
 }
@@ -289,8 +306,16 @@ export const useStore = create<State>()(
       setPath: (path) => set({ path }),
       setHealth: (health) => set({ health }),
       setAbs: (abs) => set({ abs }),
+      setRecovery: (recovery) => set({ recovery }),
+      setFeelsOff: (feelsOff) => set({ feelsOff }),
+      endRecovery: (now) => {
+        let mins: number | undefined
+        set((s) => { const log = s.recovery && absLog(s.recovery, now, RECOVERY_NAME); mins = log?.mins; return { recovery: undefined, ...(log ? { logs: [...s.logs, { ...log, id: `${now.toString(36)}${Math.random().toString(36).slice(2, 6)}` }] } : {}) } })
+        return mins
+      },
       setMyAbs: (f) => set((s) => ({ myAbs: f(s.myAbs) })),
       setAbsDraft: (absDraft) => set({ absDraft }),
+      setGoals: (f) => set((s) => ({ goals: f(s.goals) })),
       setVest: (vest) => set({ vest }),
       endAbs: (now) => {
         let mins: number | undefined
@@ -367,6 +392,7 @@ export const useStore = create<State>()(
       reset: () => {
         set({ ...initial })
         localStorage.removeItem('muscle-app')
+        forgetKroger()
       },
     }),
     {

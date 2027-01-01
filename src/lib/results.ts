@@ -31,6 +31,7 @@ export const dropResult = (all: Results, id: TestId, r: Result): Results => {
 export function readResult(t: SportTest, text: string, units: Units): number | undefined {
   const s = text.trim().replace(',', '.'), m = /^(\d{1,2}):([0-5]\d(?:\.\d+)?)$/.exec(s)
   const n = (t.unit === 'time' || t.unit === 'sec') && m ? Number(m[1]) * 60 + Number(m[2]) : t.unit === 'time' ? NaN : /^\d+(\.\d+)?$/.test(s) ? Number(s) : NaN
+  if (t.unit === 'reps' && !Number.isInteger(n)) return undefined
   const v = Math.round((t.unit === 'cm' && units === 'imperial' ? inToCm(n) : n) * 100) / 100
   return v >= t.range[0] && v <= t.range[1] ? v : undefined
 }
@@ -38,6 +39,7 @@ export function showResult(t: SportTest, v: number, units: Units): string {
   if (t.unit === 'sec') { const c = Math.round(v * 100); return c < 6000 ? `${(c / 100).toFixed(2)} s` : `${Math.floor(c / 6000)}:${((c % 6000) / 100).toFixed(2).padStart(5, '0')}` }
   if (t.unit === 'time') { const s = Math.round(v); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` }
   if (t.unit === 'm') return `${Math.round(v)} m`
+  if (t.unit === 'reps') return `${Math.round(v)}`
   return units === 'imperial' ? `${Math.round(cmToIn(v) * 2) / 2} in` : `${Math.round(v)} cm`
 }
 export const example = (t: SportTest, units: Units): string => (typeof t.eg === 'string' ? t.eg : t.eg[units === 'imperial' ? 0 : 1])
@@ -62,7 +64,7 @@ export interface Compared { usual: Usual; /** their result the way the others we
 export function compared(p: P, id: TestId, r: Result | undefined): Compared | undefined {
   const x = positionOf(p.sport), age = p.age ?? 0
   if (!r || !x || (p.sex !== 'male' && p.sex !== 'female')) return undefined
-  const t = testOf(id), usual = usualFor({ sport: x.sport.id, pos: x.pos.id, sex: p.sex, age, long: x.pos.needs.stamina === 3 }, id)
+  const t = testOf(id), usual = usualFor({ sport: x.sport.id, pos: x.pos.like ?? x.pos.id, near: !!x.pos.like, sex: p.sex, age, long: x.pos.needs.stamina === 3 }, id)
   if (!usual || (t.timed && (usual.hand ? !r.hand : r.hand && t.hand === undefined))) return undefined
   const v = r.hand && !usual.hand ? Math.round((r.v + (t.hand ?? 0)) * 100) / 100 : r.v
   return { usual, v, level: v === usual.v || better(t, v, usual.v) ? 'there' : usual.grown && age < 18 ? 'older' : 'below' }
@@ -85,7 +87,7 @@ export function adviceOf(p: P, all: Results): Advice | undefined {
 export function behindOf(p: P, all: Results): Behind {
   const lead = p.sport?.lead
   if (lead) return new Set(lead === 'speed' ? ['speed', 'power'] : lead === 'stamina' ? ['stamina'] : [])
-  return new Set(eachCompared(p, all).filter((y) => y.c.level === 'below').map((y) => y.t.need))
+  return new Set(eachCompared(p, all).filter((y) => y.c.level === 'below').map((y) => y.t.need).filter((n) => n !== 'strength' && n !== 'control'))
 }
 
 /** Sprints only: 1 to 3% faster is what 8 to 12 good weeks can do. Athletes in studies got about 3% faster on average. */
@@ -97,4 +99,4 @@ export function aimFor(id: TestId, best: Result | undefined): [number, number] |
 export const RETEST_DAYS = 42
 export const retestDue = (r: Result | undefined, today: string): boolean => !!r && daysTo(r.d, today) >= RETEST_DAYS
 /** The tests for their sport first, then the others they have a result for. */
-export const testsFor = (sport: SportPick | null | undefined, all: Results): TestId[] => [...new Set([...(FOR_SPORT[`${sport?.id}:${sport?.pos}`] ?? FOR_SPORT[sport?.id ?? 'other'] ?? FOR_SPORT.other), ...TESTS.map((t) => t.id).filter((id) => all[id])])]
+export const testsFor = (sport: SportPick | null | undefined, all: Results): TestId[] => [...new Set([...(FOR_SPORT[`${sport?.id}:${sport?.pos}`] ?? FOR_SPORT[`${sport?.id}:${positionOf(sport)?.pos.like}`] ?? FOR_SPORT[sport?.id ?? 'other'] ?? FOR_SPORT.other), ...TESTS.map((t) => t.id).filter((id) => all[id])])]

@@ -138,10 +138,10 @@ export function workDone(r: AbsRun, now: number): number {
 }
 export const LEAST_WORK = 60
 /** What goes in the log. Less than a minute of work is not worth a line. */
-export function absLog(r: AbsRun, now: number): Omit<ActivityLog, 'id'> | undefined {
+export function absLog(r: AbsRun, now: number, activity = ABS_NAME): Omit<ActivityLog, 'id'> | undefined {
   if (workDone(r, now) < LEAST_WORK) return undefined
   const [w, q] = r.cut ?? [0, 0], mins = Math.max(1, Math.round((Math.min(clockOf(r, now) / 1000, stepsTime(r.steps)) - w - q) / 60))
-  return { date: ymd(new Date(now)), activity: ABS_NAME, mins, feel: 'okay', adjust: false }
+  return { date: ymd(new Date(now)), activity, mins, feel: 'okay', adjust: false }
 }
 
 export const sideName = (s: AbsStep): string | undefined => (s.side === undefined ? undefined : `${s.side ? 'Right' : 'Left'} ${ABS_MOVES[s.id]?.sides ?? 'side'}`)
@@ -150,9 +150,10 @@ export const HOW: Record<'hold' | 'slow' | 'move', string> = { hold: 'Hold still
 // ---- saved -------------------------------------------------------------------------------------------------
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 const good = (v: unknown, lo: number, hi: number): v is number => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi
-export function cleanAbs(v: unknown): AbsRun | undefined {
+/** `known` has the moves a saved run may name. Recovery uses the same clock with its own moves. */
+export function cleanAbs(v: unknown, known: object = ABS_MOVES): AbsRun | undefined {
   if (!isObj(v) || typeof v.name !== 'string' || !good(v.from, 0, 1e14) || !good(v.seen, 0, 1e14) || !Array.isArray(v.steps)) return undefined
-  const steps = v.steps.filter((s): s is AbsStep & Record<string, unknown> => isObj(s) && typeof s.id === 'string' && Object.hasOwn(ABS_MOVES, s.id) && good(s.work, 1, 600) && good(s.rest, 0, 600) && (s.side === undefined || s.side === 0 || s.side === 1) && (s.round === undefined || good(s.round, 1, 99)))
+  const steps = v.steps.filter((s): s is AbsStep & Record<string, unknown> => isObj(s) && typeof s.id === 'string' && Object.hasOwn(known, s.id) && good(s.work, 1, 600) && good(s.rest, 0, 600) && (s.side === undefined || s.side === 0 || s.side === 1) && (s.round === undefined || good(s.round, 1, 99)))
   return steps.length && steps.length === v.steps.length ? { name: v.name.slice(0, 40), steps, from: v.from, seen: v.seen, ...(good(v.pausedAt, 1, 1e14) ? { pausedAt: v.pausedAt } : {}), ...(Array.isArray(v.cut) && v.cut.length === 2 && v.cut.every((x) => good(x, 0, 1e5)) ? { cut: [v.cut[0], v.cut[1]] as [number, number] } : {}) } : undefined
 }
 export const cleanAbsPrefs = (v: unknown): AbsPrefs | undefined => {

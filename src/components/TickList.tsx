@@ -4,7 +4,8 @@ import { buzz } from '../lib/audio'
 import { endedKey, proteinKey, tickWorkout, workoutState } from '../lib/byhand'
 import { shakeOf } from '../lib/defaultshake'
 import { unratedTargets } from '../lib/fix'
-import { addEntry, removeEntry, shakeEntry, toggleMeal } from '../lib/food'
+import { removeEntry, toggleMeal } from '../lib/food'
+import { drinkShake } from '../lib/shakebook'
 import { eatPick, menuOf } from '../lib/menu'
 import { toast } from '../lib/toast'
 import type { Profile } from '../lib/types'
@@ -48,7 +49,7 @@ export default function TickList({ p, day }: { p: Profile; day: DayPlan }) {
             onTick={() => setFood((f) => (!mine && x ? eatPick(f, date, m, x, p, Date.now()) : toggleMeal(f, date, m, Date.now())))} />
         })}
         <Row name={`Shake: ${shakes[0]?.name ?? shake.name}`} on={drank} to={drank ? '/eat' : shakeOf(s.food, shake.from, p) ? `/shake?my=${shake.from}` : '/shake'}
-          onTick={() => setFood((f) => (drank ? removeEntry(f, date, shakes[0].id) : addEntry(f, date, shakeEntry(shake.name, shake.amounts))))} />
+          onTick={() => setFood((f) => (drank ? removeEntry(f, date, shakes[0].id) : drinkShake(f, p, date, { id: shake.from, name: shake.name, amounts: shake.amounts })))} />
         {!hide && <Row name="Protein goal" on={enough} onTick={tickProtein} to="/eat" note={`${Math.round(had.protein)} of ${target.protein} g`} />}
       </ul>
     </Card>

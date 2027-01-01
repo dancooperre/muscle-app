@@ -1,4 +1,4 @@
-import { SETTINGS_NAME, SIMPLE, whereIs } from '../lib/simple'
+import { SETTINGS_NAME, whereIs } from '../lib/simple'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useLocation, useNavigate } from 'react-router-dom'
@@ -11,14 +11,14 @@ import { Button, cx } from './ui'
 /** The welcome question, the walkthrough and "Show me" from the Help page. They only point at things: nothing is logged, changed or asked for. */
 export default function Tour() {
   const { help, setHelp, profile, done, sessions } = useStore()
-  const { pathname, state, key } = useLocation()
+  const { pathname, search, state, key } = useLocation()
   const nav = useNavigate()
   const show = (state as { show?: Stop } | null)?.show
   const [closed, setClosed] = useState('')
   const ready = done && isComplete(profile)
   // never on top of a running workout, or in the middle of the quiz
   const training = Object.values(sessions).some((x) => x.gymOn && x.date === ymd(new Date())) && pathname === '/workout'
-  if (training || pathname === '/quiz') return null
+  if (training || pathname === '/quiz' || (pathname === '/goals' && search.includes('first='))) return null // the last step of getting started
   if (show && closed !== key) return <Spot stop={show} onClose={() => setClosed(key)} buttons={<Button size="sm" onClick={() => setClosed(key)}>Got it</Button>} />
   if (!help.asked) return <Welcome onDone={(yes) => { setHelp(yes ? { asked: 'yes', at: 0 } : { asked: 'no' }); if (yes && !ready) nav('/quiz') }} />
   if (help.at === undefined || !ready || pathname === '/') return null
@@ -49,8 +49,8 @@ function Spot({ stop, count, buttons, onClose }: { stop: Stop; count?: string; b
   const [box, setBox] = useState<{ top: number; left: number; width: number; height: number }>()
   const title = useRef<HTMLHeadingElement>(null)
   useCover()
-  useEffect(() => { const to = SIMPLE ? whereIs(stop.path, stop.target) : stop.path; if (pathname !== to.split('?')[0]) nav(to, { replace: true }) }, [stop, pathname, nav])
-  useEffect(() => { if (SIMPLE) nav(whereIs(stop.path, stop.target), { replace: true }) }, [stop, nav])
+  useEffect(() => { const to = whereIs(stop.path, stop.target); if (pathname !== to.split('?')[0]) nav(to, { replace: true }) }, [stop, pathname, nav])
+  useEffect(() => { const to = whereIs(stop.path, stop.target); if (to !== stop.path) nav(to, { replace: true }) }, [stop, nav]) // the part of the page it is on
   useEffect(() => { title.current?.focus({ preventScroll: true }) }, [stop])
   useEffect(() => {
     let el: Element | null = null, tries = 0

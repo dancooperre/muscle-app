@@ -5,11 +5,11 @@ import type { Need } from './sports'
  * Tests people already did for their sport, or can do on a field. To add one, add a line here. results.test.ts and season.test.ts check every line.
  */
 export type TestId = 'dash40' | 'dash60' | 'sprint20' | 'sprint10' | 'sprint30' | 'm100' | 'm200' | 'm400' | 'm800' | 'mile' | 'm3200' | 'k5' | 'run15' | 'shuttle' | 'ttest' | 'shuttle300' | 'court' | 'lane' | 'lines' | 'first'
-  | 'yoyo' | 'bronco' | 'vertical' | 'broad' | 'swim50' | 'swim100' | 'swim500' | 'row500' | 'row2k' | 'bike2k'
-export type TestUnit = 'sec' | 'time' | 'cm' | 'm'
+  | 'yoyo' | 'bronco' | 'vertical' | 'broad' | 'swim50' | 'swim100' | 'swim500' | 'row500' | 'row2k' | 'bike2k' | 'pullups' | 'pushups' | 'plank' | 'balance' | 'split' | 'rope30'
+export type TestUnit = 'sec' | 'time' | 'cm' | 'm' | 'reps'
 export interface SportTest {
   id: TestId; label: string; unit: TestUnit; /** smaller is better */ low?: boolean
-  need: Extract<Need, 'speed' | 'power' | 'stamina'>
+  need: Extract<Need, 'speed' | 'power' | 'stamina' | 'strength'> | 'control'
   /** in the unit it is saved in */ range: [number, number]
   /** a normal result, in inches and in centimeters for jumps */ eg: string | [string, string]
   how: string
@@ -51,6 +51,12 @@ export const TESTS: SportTest[] = [
   { id: 'row500', label: '500 meters on the rowing machine', unit: 'sec', low: true, need: 'speed', range: [70, 240], eg: '1:45.00', how: 'All out from a still start, after a good warm-up.' },
   { id: 'row2k', label: '2,000 meters on the rowing machine', unit: 'time', low: true, need: 'stamina', range: [330, 900], eg: '8:00', how: 'The race distance. Hold an even pace and give the rest in the last 300 meters.' },
   { id: 'bike2k', label: '2-kilometer bike time trial', unit: 'time', low: true, need: 'stamina', range: [120, 600], eg: '3:20', how: 'About 1.2 miles on a flat, closed road, a track or a trainer. Use the same place every time.' },
+  { id: 'pullups', label: 'Pull-ups', unit: 'reps', need: 'strength', range: [0, 60], eg: '5', how: 'From straight arms until your chin is over the bar, without swinging. Count only the clean ones. 0 is a fine start.' },
+  { id: 'pushups', label: 'Push-ups', unit: 'reps', need: 'strength', range: [0, 150], eg: '15', how: 'Chest close to the floor, body in one line, without a rest. Stop when your form breaks.' },
+  { id: 'plank', label: 'Plank hold', unit: 'time', need: 'strength', range: [5, 900], eg: '1:15', how: 'On your forearms with your body in one line. Stop the clock when your hips drop or lift.' },
+  { id: 'balance', label: 'One-leg balance, eyes closed', unit: 'time', need: 'control', range: [1, 300], eg: '0:20', how: 'Stand on one leg with your hands on your hips and close your eyes, next to a wall. Stop when your foot moves or the other one touches down. Write down your weaker leg.' },
+  { id: 'split', label: 'Split, hips to floor', unit: 'cm', low: true, need: 'control', range: [0, 120], eg: ['8', '20'], how: 'Get really warm first. Slide into a split only as far as it feels good, and have someone measure from your hips to the floor. Never let anyone push you down. 0 means you are on the floor, and there is no need to go further.' },
+  { id: 'rope30', label: 'Rope jumps in 30 seconds', unit: 'reps', need: 'speed', range: [5, 250], eg: '60', how: 'Count every time the rope passes under your feet in 30 seconds.' },
 ]
 export const testOf = (id: TestId): SportTest => TESTS.find((t) => t.id === id)!
 
@@ -61,12 +67,28 @@ export const FOR_SPORT: Record<string, TestId[]> = {
   track: ['m100', 'm200', 'm400', 'm800', 'mile'], 'track:sprint': ['m100', 'm200', 'm400', 'dash40', 'broad'], 'track:jump': ['m100', 'broad', 'vertical', 'dash40'], 'track:throw': ['broad', 'vertical', 'dash40'], 'track:distance': ['m800', 'mile', 'm3200', 'k5', 'm400'],
   xc: ['mile', 'm3200', 'k5', 'm800', 'm400'], swimming: ['swim50', 'swim100', 'swim500', 'broad', 'vertical'], waterpolo: ['swim50', 'swim100', 'vertical'], triathlon: ['swim500', 'k5', 'mile', 'bike2k'],
   lacrosse: ['sprint10', 'sprint30', 'ttest', 'dash40', 'run15', 'shuttle300'], fieldhockey: ['sprint10', 'sprint30', 'yoyo', 'shuttle'], combat: ['broad', 'vertical', 'mile', 'shuttle300'], racket: ['shuttle', 'sprint20', 'vertical', 'mile'],
+  'track:walk': ['mile', 'broad'], 'track:multi': ['m100', 'm400', 'broad', 'vertical', 'mile'], 'rowing:cox': ['plank', 'mile'],
+  flag: ['dash40', 'shuttle', 'vertical', 'broad'], softball: ['first', 'sprint20', 'broad', 'shuttle', 'vertical'], beach: ['vertical', 'broad', 'ttest', 'shuttle'], handball: ['sprint30', 'broad', 'vertical', 'yoyo'], netball: ['vertical', 'sprint10', 'ttest', 'yoyo'],
+  cricket: ['sprint20', 'broad', 'yoyo', 'run15'], ultimate: ['dash40', 'shuttle', 'vertical', 'yoyo'], aussie: ['sprint20', 'vertical', 'yoyo', 'm3200'], gaelic: ['sprint20', 'vertical', 'yoyo', 'mile'], ringette: ['sprint30', 'broad', 'vertical', 'shuttle'], floorball: ['sprint20', 'broad', 'shuttle', 'yoyo'],
+  derby: ['sprint20', 'broad', 'shuttle', 'plank'], goalball: ['broad', 'pushups', 'plank'],
+  cheerleading: ['vertical', 'broad', 'plank', 'pushups', 'balance'], 'cheerleading:flyer': ['balance', 'split', 'plank', 'vertical'], 'cheerleading:tumble': ['vertical', 'broad', 'sprint20', 'plank', 'pullups'], 'cheerleading:jump': ['vertical', 'split', 'plank', 'mile'],
+  stunt: ['vertical', 'broad', 'pushups', 'plank'], 'stunt:top': ['balance', 'split', 'plank', 'vertical'],
+  dance: ['vertical', 'balance', 'split', 'plank'], 'dance:break': ['pullups', 'pushups', 'plank', 'vertical'], 'dance:tap': ['vertical', 'balance', 'mile', 'rope30'], 'dance:partner': ['pushups', 'plank', 'broad', 'vertical'], 'dance:hiphop': ['vertical', 'plank', 'pushups', 'mile'],
+  gymnastics: ['pullups', 'vertical', 'split', 'plank', 'sprint20'], 'gymnastics:rhythmic': ['balance', 'split', 'vertical', 'plank'], 'gymnastics:tramp': ['vertical', 'broad', 'balance', 'plank'], 'gymnastics:rings': ['pullups', 'pushups', 'plank'], 'gymnastics:acrobase': ['broad', 'pushups', 'pullups', 'plank'],
+  figure: ['vertical', 'broad', 'balance', 'split', 'plank'], guard: ['vertical', 'balance', 'plank', 'mile'], jumprope: ['rope30', 'vertical', 'plank', 'mile'],
+  diving: ['vertical', 'broad', 'plank', 'pullups'], artswim: ['swim100', 'swim500', 'split', 'vertical'], paddle: ['pullups', 'row500', 'plank', 'run15'], pentathlon: ['mile', 'pullups', 'broad', 'plank'], 'pentathlon:modern': ['mile', 'swim100', 'sprint20', 'pullups'],
+  tennis: ['shuttle', 'sprint20', 'vertical', 'mile'], badminton: ['shuttle', 'vertical', 'broad', 'mile'], pickleball: ['shuttle', 'sprint20', 'balance', 'mile'], tabletennis: ['shuttle', 'broad', 'plank'], squash: ['shuttle', 'sprint20', 'vertical', 'yoyo'], bowling: ['balance', 'plank', 'mile'],
+  wrestling: ['pullups', 'broad', 'mile', 'shuttle300'], judo: ['pullups', 'broad', 'plank', 'shuttle300'], boxing: ['broad', 'pushups', 'mile', 'shuttle300'], martial: ['vertical', 'broad', 'split', 'balance'], fencing: ['broad', 'shuttle', 'sprint10', 'yoyo'],
+  lifting: ['vertical', 'broad', 'pullups'], fitness: ['row500', 'pullups', 'mile', 'broad'], climbing: ['pullups', 'plank', 'vertical', 'broad'],
+  alpine: ['vertical', 'broad', 'plank', 'mile'], freeski: ['vertical', 'broad', 'balance', 'plank'], nordic: ['m3200', 'k5', 'pullups', 'vertical'], 'nordic:jump': ['vertical', 'broad', 'balance'], snowboard: ['vertical', 'broad', 'balance', 'plank'], speedskate: ['broad', 'vertical', 'sprint30', 'bike2k'], sliding: ['sprint30', 'dash40', 'broad', 'vertical'], curling: ['plank', 'pushups', 'balance'],
+  skate: ['vertical', 'broad', 'balance'], surf: ['pushups', 'balance', 'swim100', 'vertical'], parkour: ['broad', 'vertical', 'pullups', 'sprint20'], horse: ['plank', 'balance', 'mile'], rodeo: ['plank', 'pullups', 'broad', 'sprint20'], motor: ['plank', 'pullups', 'row2k', 'mile'], sailing: ['plank', 'pullups', 'row500'],
+  archery: ['plank', 'pushups', 'balance'], shooting: ['plank', 'balance', 'pushups'], fishing: ['plank', 'balance', 'pushups'], esports: ['plank', 'pushups', 'mile'],
   cheer: ['vertical', 'broad', 'sprint20', 'mile'], golf: ['vertical', 'broad'], cycling: ['bike2k', 'vertical'], rowing: ['row2k', 'row500', 'broad'], snow: ['vertical', 'broad', 'mile'], other: ['dash40', 'mile', 'vertical', 'shuttle'],
 }
 
 /** `avg`: what a studied group did. `mark`: a time a real organization set. `zone`: healthy for the age, not fast. */
 export interface Usual { v: number; kind: 'avg' | 'mark' | 'zone'; who: string; from: SourceKey; /** the group was grown, so under 18 it is only something to look ahead to */ grown?: boolean; /** the study used a stopwatch */ hand?: boolean }
-export interface Runner { sport: string; pos: string; sex: 'male' | 'female'; age: number; /** the position lives from stamina */ long?: boolean }
+export interface Runner { sport: string; pos: string; /** the numbers come from a position like theirs */ near?: boolean; sex: 'male' | 'female'; age: number; /** the position lives from stamina */ long?: boolean }
 type Row = Partial<Record<TestId, number>>
 const fb = (dash40: number, shuttle: number, vertical: number, broad: number): Row => ({ dash40, shuttle, vertical, broad })
 const line = fb(5.4, 4.97, 58, 235)
@@ -92,11 +114,11 @@ const events = (pos: string): TestId[] => (pos === 'sprint' || pos === 'jump' ? 
 
 /** Something fair to compare with: the same sport, sex and about the same age. Nothing we could read means no number, never a guess. */
 export function usualFor(r: Runner, id: TestId): Usual | undefined {
-  const { sport, pos, sex, age } = r, man = sex === 'male', get = (row: Row | undefined, u: Omit<Usual, 'v'>): Usual | undefined => (row?.[id] === undefined ? undefined : { v: row[id], ...u })
+  const { sport, pos, sex, age } = r, man = sex === 'male', place = r.near ? 'positions like yours' : 'your position', get = (row: Row | undefined, u: Omit<Usual, 'v'>): Usual | undefined => (row?.[id] === undefined ? undefined : { v: row[id], ...u })
   if (age < 14) return undefined
-  if (sport === 'football') return man ? get(FOOTBALL[pos], { kind: 'avg', who: 'College football players in your position, about 20 years old,', from: 'lockie', grown: true }) : undefined
+  if (sport === 'football') return man ? get(FOOTBALL[pos], { kind: 'avg', who: `College football players in ${place}, about 20 years old,`, from: 'lockie', grown: true }) : undefined
   if (sport === 'soccer') {
-    const u = man ? get(SOCCER[pos], { kind: 'avg', who: 'Players of 15 and 16 in your position in the top Czech youth league', from: 'bujnovsky' }) : get(pos === 'gk' ? undefined : SOCCER_W, { kind: 'avg', who: 'Starters of a women\u2019s college team (NCAA Division I)', from: 'soccerwomen', grown: true })
+    const u = man ? get(SOCCER[pos], { kind: 'avg', who: `Players of 15 and 16 in ${place} in the top Czech youth league`, from: 'bujnovsky' }) : get(pos === 'gk' ? undefined : SOCCER_W, { kind: 'avg', who: 'Starters of a women\u2019s college team (NCAA Division I)', from: 'soccerwomen', grown: true })
     if (u) return u
   }
   if (sport === 'basketball' && man) {
@@ -104,7 +126,7 @@ export function usualFor(r: Runner, id: TestId): Usual | undefined {
     return id === 'court' ? { v: big ? 3.35 : 3.11, kind: 'avg', who, from: 'hoops', grown: true } : id === 'lane' ? { v: big ? 10.95 : 10.16, kind: 'avg', who, from: 'hoops', grown: true, hand: true } : undefined
   }
   if (sport === 'lacrosse' && !man && pos !== 'g') { const u = get({ sprint10: 1.9, sprint30: 5, ttest: 12 }, { kind: 'avg', who: 'Players of a women\u2019s college team (NCAA Division II)', from: 'lacrosse', grown: true }); if (u) return u }
-  if (sport === 'baseball' && !man) return get({ sprint20: 3.12, broad: 194 }, { kind: 'avg', who: 'High school softball players, about 15 years old,', from: 'softball' })
+  if ((sport === 'baseball' || (sport === 'softball' && pos !== 'rover')) && !man) return get({ sprint20: 3.12, broad: 194 }, { kind: 'avg', who: 'High school softball players, about 15 years old,', from: 'softball' })
   if (sport === 'swimming' && age <= 18) return get(SWIM[sex][age <= 14 ? 14 : age <= 16 ? 16 : 18], { kind: 'mark', who: 'The BB time of USA Swimming for your age', from: 'usaswim' })
   if (RUNNERS.includes(`${sport}:${pos}`) && events(pos).includes(id)) return age <= 30 ? get(TRACK[sex], { kind: 'mark', who: 'A strong high school time: Missouri\u2019s 2026 mark to enter a district meet', from: 'missouri' }) : undefined
   if (id === 'mile' && age <= 18) return { v: MILE[sex][Math.min(age, 16)][r.long ? 1 : 0], kind: 'zone', who: r.long ? 'The fast end of the healthy zone for your age' : 'The healthy zone for your age', from: 'fitnessgram' }

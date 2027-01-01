@@ -94,7 +94,7 @@ describe('what the times say to put first', () => {
     for (const s of SPORTS) for (const x of s.positions) {
       const ids = testsFor({ id: s.id, pos: x.id, on: true }, {}); expect(ids.length, s.id).toBeGreaterThan(1)
       for (const id of ids) expect(testOf(id), id).toBeDefined()
-      if (s.id !== 'other') expect(drillsFor(s.id, x.id).run, `${s.id} ${x.id}`).toBeDefined()
+      if (s.id !== 'other') expect(drillsFor(s.id, x.id, x.like).run, `${s.id} ${x.id}`).toBeDefined()
     }
     expect(testsFor(as('football', 'lb').sport, {})[0]).toBe('dash40'); expect(testsFor(as('xc', 'run').sport, {}).slice(0, 3)).toEqual(['mile', 'm3200', 'k5'])
     expect(testsFor(as('basketball', 'guard').sport, {})).toContain('lines'); expect(testsFor(as('track', 'sprint').sport, {}).slice(0, 3)).toEqual(['m100', 'm200', 'm400'])
@@ -156,7 +156,7 @@ describe('what the times say to put first', () => {
     expect(extrasFor(as('rowing', 'rower'), 'off', { units: 'imperial' }).map((e) => e.title)).toContain('Stamina')
   })
   it('knows a sport by the words people type, and keeps the choice', () => {
-    expect(knownAs(' Softball ')!.id).toBe('baseball'); expect(knownAs('lacrosse')!.id).toBe('lacrosse'); expect(knownAs('Pickleball')!.id).toBe('racket'); expect(knownAs('curling')).toBeUndefined(); expect(knownAs('go')).toBeUndefined()
+    expect(knownAs(' Softball ')!.id).toBe('softball'); expect(knownAs('lacrosse')!.id).toBe('lacrosse'); expect(knownAs('Pickleball')!.id).toBe('pickleball'); expect(knownAs('quidditch')).toBeUndefined(); expect(knownAs('go')).toBeUndefined()
     const words = SPORTS.flatMap((s) => s.also ?? []); expect(new Set(words).size).toBe(words.length); for (const w of words) expect(w).toBe(w.toLowerCase())
     expect(cleanSport({ ...sport, lead: 'speed' })).toEqual({ ...sport, lead: 'speed' }); expect(cleanSport({ ...sport, lead: 'fat' })).toEqual(sport)
   })

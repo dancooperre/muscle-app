@@ -3,7 +3,7 @@ import { Navigate, useNavigate } from 'react-router-dom'
 import BodyInput from '../components/BodyInput'
 import MeasureHow from '../components/MeasureHow'
 import Spans, { Line } from '../components/Spans'
-import { SIMPLE } from '../lib/simple'
+import { STEP } from '../lib/simple'
 import { lastSeries } from '../lib/spans'
 import TrendChart from '../components/TrendChart'
 import { Sheet } from '../components/food'
@@ -52,9 +52,9 @@ function Measure({ units, measures, onSave }: { units: Units; measures: Partial<
       <p className="mb-2 mt-1 text-sm text-muted">{part.how}{last ? ` Last time: ${show(all[last])} on ${shortDate(last)}.` : ''}</p>
       <MeasureHow key={id} spot={id} />
       <BodyInput key={`${id}${units}`} id="measure" name={part.label} focus={moved} kind="part" units={units} value={all[today]} hint={last ? all[last] : undefined} onSave={save} />
-      {SIMPLE && days.length > 1 && <div className="mt-4"><Spans key={id} series={lastSeries(all)} today={today} name={part.label} unit={heightUnit(units)} round={(g) => showHeight(g, units)}>{(x) => <Line days={days} val={(d) => showHeight(all[d], units)} period={x} today={today} unit={heightUnit(units)} name={part.label} />}</Spans></div>}
-      {!SIMPLE && diff !== undefined && <p className="mt-1 text-sm font-semibold">{Math.abs(diff) < 0.3 ? 'About the same' : `${diff > 0 ? 'Up' : 'Down'} ${show(Math.abs(diff))}`} since {shortDate(first)}.</p>}
-      {!SIMPLE && days.length > 1 && <TrendChart points={days.map((d) => ({ t: parseYmd(d).getTime(), date: d, line: showHeight(all[d], units) }))} unit={heightUnit(units)} lineName={part.label} height={160} label={`${part.label} over time`} />}
+      {STEP.spans && days.length > 1 && <div className="mt-4"><Spans key={id} series={lastSeries(all)} today={today} name={part.label} unit={heightUnit(units)} round={(g) => showHeight(g, units)}>{(x) => <Line days={days} val={(d) => showHeight(all[d], units)} period={x} today={today} unit={heightUnit(units)} name={part.label} />}</Spans></div>}
+      {!STEP.spans && diff !== undefined && <p className="mt-1 text-sm font-semibold">{Math.abs(diff) < 0.3 ? 'About the same' : `${diff > 0 ? 'Up' : 'Down'} ${show(Math.abs(diff))}`} since {shortDate(first)}.</p>}
+      {!STEP.spans && days.length > 1 && <TrendChart points={days.map((d) => ({ t: parseYmd(d).getTime(), date: d, line: showHeight(all[d], units) }))} unit={heightUnit(units)} lineName={part.label} height={160} label={`${part.label} over time`} />}
       <Why>Muscle can grow while the scale stays the same. Measure on the same day of the month, before a workout, with the tape snug but not tight.</Why>
     </Card>
   )

@@ -9,7 +9,7 @@ import { cx } from './ui'
 export const dayWords = (d: DayPlan): string => (d.focus !== 'Rest' ? dayTitle(d) : d.cardio ? 'Cardio' : d.holiday ? 'Off day' : 'Rest day')
 
 /** The whole week, Monday to Sunday, rest days included, all on screen at once. */
-export default function WeekStrip({ days, selected, today, done, onPick }: { days: DayPlan[]; selected?: string; today: string; done?: (d: DayPlan) => boolean; onPick: (d: DayPlan) => void }) {
+export default function WeekStrip({ days, selected, today, done, extra, onPick }: { days: DayPlan[]; selected?: string; today: string; done?: (d: DayPlan) => boolean; /** an extra workout for a goal */ extra?: (d: DayPlan) => boolean; onPick: (d: DayPlan) => void }) {
   return (
     <ol className="-mx-2 grid grid-cols-[repeat(auto-fit,minmax(2.05rem,1fr))] gap-1" aria-label="Week schedule">
       {days.map((d) => {
@@ -24,6 +24,7 @@ export default function WeekStrip({ days, selected, today, done, onPick }: { day
                 <Icon name={ok ? 'check' : lift ? 'workout' : d.cardio ? 'flame' : 'moon'} size={14} />
               </span>}
               <span className={cx('line-clamp-3 w-full text-center text-[0.625rem] min-[380px]:text-[0.6875rem] leading-tight [overflow-wrap:anywhere]', lift || ok ? 'font-semibold' : 'text-muted')}>{ok && !lift ? 'Workout' : dayWords(d)}</span>
+              {extra?.(d) && <span className="text-[0.625rem] font-semibold leading-tight text-accent">+ Extra</span>}
               {party && <span className="sr-only">, {holiday(party).name}</span>}
               {(ok || d.busy) && <span className="sr-only">{ok ? ', done' : ''}{d.busy ? ', sport logged' : ''}</span>}
             </button>

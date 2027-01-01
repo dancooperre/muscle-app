@@ -1,5 +1,5 @@
 import { Fold } from '../components/Simple'
-import { hasBack, SIMPLE } from '../lib/simple'
+import { hasBack, STEP } from '../lib/simple'
 import { useMemo, useState } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { FoodAllergy } from '../components/Allergy'
@@ -19,6 +19,7 @@ import { BITES, extrasOf, goodBites, grabList, sumOf, type Bite } from '../lib/b
 import { standing } from '../lib/dayline'
 import { isLiquid, searchFoods, suits } from '../lib/foods'
 import { mealFor, pickMeals, sizeOf } from '../lib/library'
+import { overWith } from '../lib/madeshake'
 import { recipeFood } from '../lib/recipe'
 import { teenLook } from '../lib/teenscan'
 import { toast } from '../lib/toast'
@@ -58,7 +59,7 @@ function All({ p }: { p: Profile }) {
   const grab = find ? searchFoods(find, p, own, 12).filter((f) => !minor || okay(f)) : [...theirs, ...grabList(kind, p)].filter(okay).map((f, i) => ({ f, i, had: before.indexOf(f.id) })).sort((a, b) => (a.had < 0 ? 999 : a.had) - (b.had < 0 ? 999 : b.had) || a.i - b.i).map((x) => x.f)
   const grams = (f: Food) => food.usual[f.id] ?? f.grams
   const done = (f: Food) => { bump(f.id); toast(`${f.name} added to today.`) }
-  const add = (f: Food, g: number) => { setFood((s) => eatFood(s, date, f, g, p, units, true)); setAsk(undefined); done(f) }
+  const add = (f: Food, g: number) => { const over = overWith(food, date, f, g, p); setFood((s) => eatFood(s, date, f, g, p, units, true)); setAsk(undefined); done(f); if (over) toast(`${f.name} added to today. ${over}`) }
   const extras = extrasOf(eat.day), sum = sumOf(extras)
   const asked = lib?.meals.find((m) => m.id === params.get('r')), dish = asked && (mealFor(asked, p) ?? asked)
   const here = (x: Record<string, string>) => new URLSearchParams({ ...(kind === 'all' ? {} : { kind }), ...x }).toString()
@@ -107,7 +108,7 @@ function All({ p }: { p: Profile }) {
 
       {!lib && <p role="status" className="text-sm font-semibold">Loading recipes.</p>}
       {recipes.length > 0 && (
-        SIMPLE && !find ? <Fold title="Make one" note={`${recipes.length} recipes`} icon="eat" keep={`snacks-${kind}`}>
+        STEP.parts && !find ? <Fold title="Make one" note={`${recipes.length} recipes`} icon="eat" keep={`snacks-${kind}`}>
           <DishGrid label="Recipes">{recipes.slice(0, n).map((m) => <DishCard key={m.id} d={m} hide={hide} onOpen={() => look(m.id)} onHide={() => toast(`${m.name} is off this list.`)} />)}</DishGrid>
           {recipes.length > n && <Button block variant="secondary" className="mt-3" onClick={() => setN(n + PAGE)}>Show more</Button>}
         </Fold> : <section aria-label="Make one">

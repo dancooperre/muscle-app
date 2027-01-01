@@ -13,14 +13,15 @@ import type { Idea } from './library'
 import { cleanRecipe, type Recipe } from './recipe'
 import { cleanMenu, type Menu } from './menu'
 import { cleanFamily, type Family } from './family'
+import { cleanKroger, type KrogerState } from './kroger'
 import { cleanMoney, type Money, type OwnPrices } from './prices'
 
 /** What someone ate on one day. Ticking meals is the default, logging is optional. */
-export interface Eaten { kcal: number; protein: number; fiber?: number; /** servings of fruit and vegetables */ produce?: number; /** when a meal was ticked */ at?: number; /** what it was, when they logged the meal instead of ticking it */ what?: string }
-export interface FoodEntry extends Eaten { id: string; name: string; kind: 'shake' | 'food' | 'drink' | 'quick' | 'recipe'; at: number; /** which food, and how many grams, so it can be logged again */ food?: string; grams?: number; /** a shake with protein powder in it */ powder?: true | number; /** how many pieces of what, with the numbers for one, so the amount can be changed later */ piece?: { of: string; one: string; n: number; kcal: number; protein: number }
+export interface Eaten { kcal: number; protein: number; /** scoops of protein powder in it, of any brand */ powder?: true | number; fiber?: number; /** servings of fruit and vegetables */ produce?: number; /** when a meal was ticked */ at?: number; /** what it was, when they logged the meal instead of ticking it */ what?: string }
+export interface FoodEntry extends Eaten { id: string; name: string; kind: 'shake' | 'food' | 'drink' | 'quick' | 'recipe'; at: number; /** which food, and how many grams, so it can be logged again */ food?: string; grams?: number; /** how many pieces of what, with the numbers for one, so the amount can be changed later */ piece?: { of: string; one: string; n: number; kcal: number; protein: number }
   /** toppings and what else was in it. Then `base` is the food by itself, and the numbers above are everything together */ adds?: FoodAdd[]; base?: Nums; /** they made it themselves: only what they added counts */ own?: true }
 export interface Nums { kcal: number; protein: number; fiber: number; produce: number }
-export interface FoodAdd extends Nums { name: string; food?: string; grams?: number }
+export interface FoodAdd extends Nums { powder?: number; name: string; food?: string; grams?: number }
 export interface FoodDay { /** ticked meals, with what each one stood for at the time */ meals: Record<string, Eaten>; log: FoodEntry[] }
 export interface ShopItem { id: string; name: string; amount?: number; unit?: AmountUnit; done?: boolean; /** comes from the meal plan and changes with it */ plan?: true; /** they took it off, so the meal plan does not put it back */ gone?: true; /** they changed how much, so the meal plan keeps that */ set?: true }
 /** A shake with a name. `last` holds what they really put in the last times, the newest first. */
@@ -59,11 +60,15 @@ export interface FoodState {
   pantry?: string[]
   /** the store they order from, and what they bought the last time */
   store?: string
+  /** their Kroger store and what they took there. Never the Kroger key. */
+  kroger?: KrogerState
   bought?: Omit<ShopItem, 'id' | 'done' | 'plan' | 'gone' | 'set'>[]
   /** how many times in a row they said that nothing else was on it, by food */
   plain?: Record<string, number>
   /** what their own store asks, by ingredient */
   prices?: OwnPrices
+  /** the prices they typed for other stores (src/lib/homestore.ts) */
+  pricesBy?: Record<string, OwnPrices>
   /** dollars a week they want to spend on food */
   limit?: number
   /** the people they cook for */
@@ -86,11 +91,13 @@ export const EMPTY_FOOD: FoodState = { days: {}, favs: [], shopping: [], product
 export const dayOf = (f: FoodState, date: string): FoodDay => f.days[date] ?? { meals: {}, log: [] }
 const withDay = (f: FoodState, date: string, g: (d: FoodDay) => FoodDay): FoodState => ({ ...f, days: { ...f.days, [date]: g(dayOf(f, date)) } })
 
-/** Scoops of protein powder they had this day. Older logs only say that there was some, which was one scoop. */
-export const hadPowder = (f: FoodState, date: string): number => dayOf(f, date).log.reduce((n, x) => n + Number(x.powder ?? 0), 0)
+/** Scoops in one thing on the day, with what was on it. When they made it themselves, only what they added counts. */
+export const scoopsAt = (x: Pick<FoodEntry, 'powder' | 'adds' | 'own'>): number => (x.own && x.adds?.length ? 0 : Number(x.powder ?? 0)) + (x.adds ?? []).reduce((n, a) => n + (a.powder ?? 0), 0)
+/** Scoops of protein powder they had this day: shakes, scans, meals and add-ons. Older logs only say that there was some, which was one scoop. */
+export const hadPowder = (f: FoodState, date: string): number => { const d = dayOf(f, date); return [...Object.values(d.meals), ...d.log].reduce((n, x) => n + scoopsAt(x), 0) }
 
 // ---- the meal checklist ----------------------------------------------------------------------
-export interface Meal extends Required<Omit<Eaten, 'at' | 'what'>> { id: string; name: string }
+export interface Meal extends Required<Omit<Eaten, 'at' | 'what' | 'powder'>> { id: string; name: string }
 const NAMES: Record<number, string[]> = {
   1: ['Main meal'], 2: ['Lunch', 'Dinner'], 3: ['Breakfast', 'Lunch', 'Dinner'], 4: ['Breakfast', 'Lunch', 'Snack', 'Dinner'],
   5: ['Breakfast', 'Morning snack', 'Lunch', 'Afternoon snack', 'Dinner'], 6: ['Breakfast', 'Morning snack', 'Lunch', 'Afternoon snack', 'Dinner', 'Evening snack'],
@@ -120,7 +127,7 @@ export const logMeal = (f: FoodState, date: string, slot: string | undefined, e:
   const { what, ...n } = e
   return { ...d, log: [...d.log, { ...n, name: what, kind: 'food', id: newId(), at }] }
 })
-export type Had = Required<Omit<Eaten, 'at' | 'what'>>
+export type Had = Required<Omit<Eaten, 'at' | 'what' | 'powder'>>
 export function eaten(d: FoodDay): Had {
   const t = { kcal: 0, protein: 0, fiber: 0, produce: 0 }
   for (const x of [...Object.values(d.meals), ...d.log]) { t.kcal += x.kcal; t.protein += x.protein; t.fiber += x.fiber ?? 0; t.produce += x.produce ?? 0 }
@@ -226,7 +233,7 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/
 const day = (v: unknown): string | undefined => (typeof v === 'string' && DATE.test(v) ? v : undefined)
 const cleanEaten = (x: Obj): Eaten | undefined => {
   const kcal = n(x.kcal, 20000), protein = n(x.protein, 2000)
-  return kcal === undefined || protein === undefined ? undefined : { kcal, protein, ...(n(x.fiber, 1000) !== undefined ? { fiber: x.fiber as number } : {}), ...(n(x.produce, 100) !== undefined ? { produce: x.produce as number } : {}), ...(n(x.at, 1e14) ? { at: x.at as number } : {}), ...(text(x.what, 200) ? { what: text(x.what, 200) } : {}) }
+  return kcal === undefined || protein === undefined ? undefined : { kcal, protein, ...(n(x.fiber, 1000) !== undefined ? { fiber: x.fiber as number } : {}), ...(n(x.produce, 100) !== undefined ? { produce: x.produce as number } : {}), ...(x.powder === true || n(x.powder, 100) ? { powder: x.powder as true | number } : {}), ...(n(x.at, 1e14) ? { at: x.at as number } : {}), ...(text(x.what, 200) ? { what: text(x.what, 200) } : {}) }
 }
 const KINDS = ['shake', 'food', 'drink', 'quick', 'recipe'] as const
 const UNITS = ['ml', 'g', 'tbsp', 'tsp', 'scoop', 'piece']
@@ -239,11 +246,11 @@ const cleanNums = (x: Obj): Nums | undefined => { const e = cleanEaten(x); retur
 const cleanAdds = (x: Obj): Pick<FoodEntry, 'adds' | 'base' | 'own'> => {
   const base = isObj(x.base) ? cleanNums(x.base) : undefined
   if (!base) return {}
-  return { base, adds: rows(x.adds, 40, (a) => { const e = cleanNums(a), name = text(a.name); return e && name ? { ...e, name, ...(text(a.food) ? { food: a.food as string } : {}), ...(n(a.grams, 10000) ? { grams: a.grams as number } : {}) } : undefined }), ...(x.own === true ? { own: true as const } : {}) }
+  return { base, adds: rows(x.adds, 40, (a) => { const e = cleanNums(a), name = text(a.name); return e && name ? { ...e, name, ...(n(a.powder, 100) ? { powder: a.powder as number } : {}), ...(text(a.food) ? { food: a.food as string } : {}), ...(n(a.grams, 10000) ? { grams: a.grams as number } : {}) } : undefined }), ...(x.own === true ? { own: true as const } : {}) }
 }
 const cleanEntry = (x: Obj): FoodEntry | undefined => {
   const e = cleanEaten(x), name = text(x.name), id = text(x.id, 40)
-  return e && name && id && KINDS.includes(x.kind as never) ? { ...e, id, name, kind: x.kind as FoodEntry['kind'], at: n(x.at, 1e14) ?? 0, ...(x.powder === true || n(x.powder, 100) ? { powder: x.powder as true | number } : {}), ...(text(x.food) ? { food: x.food as string } : {}), ...(n(x.grams, 10000) ? { grams: x.grams as number } : {}), ...(cleanPiece(x.piece) ? { piece: cleanPiece(x.piece) } : {}), ...cleanAdds(x) } : undefined
+  return e && name && id && KINDS.includes(x.kind as never) ? { ...e, id, name, kind: x.kind as FoodEntry['kind'], at: n(x.at, 1e14) ?? 0, ...(text(x.food) ? { food: x.food as string } : {}), ...(n(x.grams, 10000) ? { grams: x.grams as number } : {}), ...(cleanPiece(x.piece) ? { piece: cleanPiece(x.piece) } : {}), ...cleanAdds(x) } : undefined
 }
 /** Keep every valid day and drop only what would break the screen. */
 export function cleanFood(v: unknown): FoodState {
@@ -269,9 +276,9 @@ export function cleanFood(v: unknown): FoodState {
     mine, exact, products: rows(v.products, 400, cleanUserFood), recipes: rows(v.recipes, 200, cleanRecipe), measures: map(v.measures, (x) => MEASURES.find((m) => m === x)), usual: map(v.usual, (x) => n(x, 10000) || undefined), seen: map(v.seen, day),
     planned: map(v.planned, (x, k) => { const l = day(k) ? rows(x, 50, cleanEntry) : []; return l.length ? l : undefined }), compare: Array.isArray(v.compare) ? v.compare.filter((x): x is string => typeof x === 'string').slice(0, 3) : [],
     ...(day(v.easyUntil) ? { easyUntil: v.easyUntil as string } : {}), ...(from && exDays && exKcal ? { extra: { from, days: exDays, kcal: exKcal } } : {}), ...(v.tipsOff === true ? { tipsOff: true } : {}),
-    ...(menu ? { menu } : {}), ...cleanMoney(v), ...(family ? { family } : {}),
+    ...(menu ? { menu } : {}), ...cleanMoney(v), ...(isObj(v.pricesBy) ? { pricesBy: map(v.pricesBy, (x) => cleanMoney({ prices: x }).prices) } : {}), ...(family ? { family } : {}),
     days, ...(v.hideNumbers === true ? { hideNumbers: true } : {}), ...(sh && Object.keys(sh.amounts).length ? { shake: sh } : {}), ...(dr && Object.keys(dr.amounts).length ? { draft: dr } : {}),
-    ...(Array.isArray(v.pantry) && v.pantry.length ? { pantry: v.pantry.flatMap((x) => text(x, 60) ?? []).slice(-200) } : {}), ...(text(v.store, 20) ? { store: text(v.store, 20) } : {}),
+    ...(Array.isArray(v.pantry) && v.pantry.length ? { pantry: v.pantry.flatMap((x) => text(x, 60) ?? []).slice(-200) } : {}), ...(text(v.store, 43) ? { store: text(v.store, 43) } : {}), ...(cleanKroger(v.kroger) ? { kroger: cleanKroger(v.kroger) } : {}),
     ...(Array.isArray(v.bought) && v.bought.length ? { bought: v.bought.filter(isObj).flatMap((x) => { const name = text(x.name, 60); return name ? [{ name, ...(n(x.amount, 1e6) !== undefined && UNITS.includes(x.unit as string) ? { amount: x.amount as number, unit: x.unit as AmountUnit } : {}) }] : [] }).slice(0, 300) } : {}),
     ...(isObj(v.plain) ? { plain: map(v.plain, (x) => n(x, 99)) } : {}),
     ...(text(v.main, 40) ? { main: text(v.main, 40)! } : {}),

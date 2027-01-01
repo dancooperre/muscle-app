@@ -1,4 +1,4 @@
-import { hasBack, SIMPLE } from '../lib/simple'
+import { hasBack, STEP } from '../lib/simple'
 import { toast } from '../lib/toast'
 import { useMemo, useState } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
@@ -52,7 +52,7 @@ function All({ p }: { p: Profile }) {
   const close = () => (hasBack() ? nav(-1) : nav('/meals', { replace: true }))
   const row = 'flex flex-wrap gap-2'
   // the simple layout: pick a kind first, then see its meals
-  const home = SIMPLE && !group && !shakes && !wide && !f.q?.trim() && !f.liked && !f.effort && !f.size
+  const home = STEP.parts && !group && !shakes && !wide && !f.q?.trim() && !f.liked && !f.effort && !f.size
   const start = () => { setGroup(undefined); setShakes(false); setWide(false); setF({}); setN(PAGE); window.scrollTo(0, 0) }
   const kinds = home ? (Object.keys(GROUPS) as Group[]).filter((k) => cols[k].length) : []
   // each kind shows a meal of its own, even when one stands in two of them
@@ -61,13 +61,13 @@ function All({ p }: { p: Profile }) {
   const tile = 'overflow-hidden rounded-2xl border border-line bg-surface text-left active:scale-[.97]'
   const filters = <>
         {!shakes && <><div className={row} role="group" aria-label="How hard to make">{(Object.keys(EFFORT) as Effort[]).map((k) => <Chip key={k} on={f.effort === k} onClick={() => put({ effort: f.effort === k ? undefined : k })}>{EFFORT[k].label}</Chip>)}</div>
-        <p className="text-sm text-muted">{f.effort ? `${EFFORT[f.effort].label}: ${EFFORT[f.effort].hint}.` : 'Easy is 15 minutes or less, medium up to 35, and hard takes longer.'}</p></>}
+        <p className="text-sm text-muted">{f.effort ? `${EFFORT[f.effort].label}: ${EFFORT[f.effort].hint}.` : 'Pre-made comes ready, with no cooking. Easy takes up to 15 minutes, medium up to 35, and hard longer.'}</p></>}
         </>
   const only = <div className={row} role="group" aria-label="Show only"><Chip on={!!f.liked} onClick={() => put({ liked: !f.liked })}>Favorites</Chip>{!shakes && <Chip on={f.size === 'large'} onClick={() => put({ size: f.size ? undefined : 'large' })}>{SIZE.large}</Chip>}</div>
   return (
-    <Screen title={SIMPLE && group ? GROUPS[group] : SIMPLE && shakes ? 'Shakes' : 'Meals'} subtitle={home ? 'Pick a kind, or search' : 'Tap one for the whole recipe'} action={SIMPLE && !home ? <Button size="sm" variant="secondary" icon="back" onClick={start}>All kinds</Button> : <LinkButton to="/eat" size="sm" icon="back">Eat</LinkButton>}>
+    <Screen title={STEP.parts && group ? GROUPS[group] : STEP.parts && shakes ? 'Shakes' : 'Meals'} subtitle={home ? 'Pick a kind, or search' : 'Tap one for the whole recipe'} action={STEP.parts && !home ? <Button size="sm" variant="secondary" icon="back" onClick={start}>All kinds</Button> : <LinkButton to="/eat" size="sm" icon="back">Eat</LinkButton>}>
       <input type="search" aria-label="Search meals" placeholder="Search, for example chicken or Mexican" className={inputCls} value={f.q ?? ''} onChange={(e) => put({ q: e.target.value })} />
-      {SIMPLE ? home ? (
+      {STEP.parts ? home ? (
         <div className="grid grid-cols-2 gap-2" role="group" aria-label="What kind">
           {kinds.map((k) => <button key={k} type="button" className={tile} onClick={() => { setGroup(k); setN(PAGE); window.scrollTo(0, 0) }}><Picture d={faces.get(k)!} className="aspect-[5/2]!" /><span className="block px-3 py-2"><span className="block font-bold">{GROUPS[k]}</span><span className="block text-xs text-muted">{cols[k].length} meals</span></span></button>)}
         </div>
@@ -96,9 +96,9 @@ function All({ p }: { p: Profile }) {
         </>
       )}
       {drinks.length > 0 && <section aria-label="Shakes">{!shakes && <SectionTitle>Shakes</SectionTitle>}<DishGrid label="Shakes">{drinks.map((x) => <DishCard key={x.id} d={{ ...x, pic: x.recipe?.pic }} hide={hide} onOpen={() => openShake(x)} onHide={() => setGone({ id: x.id, name: x.name, liked: likes.includes(x.id) })} />)}</DishGrid></section>}
-      {SIMPLE && lib && !total && !drinks.length && f.liked && !likes.length && <Empty icon="star" text="Tap the star on a meal or a shake to keep it here."><Button variant="primary" onClick={start}>Look at the meals</Button></Empty>}
-      {lib && !total && !drinks.length && !(SIMPLE && f.liked && !likes.length) && <Card><p className="text-sm">{f.liked && !likes.length ? 'Tap the star on a meal or a shake to keep it here.' : 'Nothing fits all of that. Try one thing less.'}</p></Card>}
-      {!SIMPLE ? <Other p={p} onLook={(q) => { setShakes(false); setGroup(undefined); setF({ q }); setN(PAGE); window.scrollTo({ top: 0 }) }} /> : home && <Fold title="I made something else" note="Tell us, and we show meals like it" icon="edit" keep="meals-other"><Other p={p} onLook={(q) => { setShakes(false); setGroup(undefined); setF({ q }); setN(PAGE); window.scrollTo({ top: 0 }) }} /></Fold>}
+      {STEP.parts && lib && !total && !drinks.length && f.liked && !likes.length && <Empty icon="star" text="Tap the star on a meal or a shake to keep it here."><Button variant="primary" onClick={start}>Look at the meals</Button></Empty>}
+      {lib && !total && !drinks.length && !(STEP.parts && f.liked && !likes.length) && <Card><p className="text-sm">{f.liked && !likes.length ? 'Tap the star on a meal or a shake to keep it here.' : 'Nothing fits all of that. Try one thing less.'}</p></Card>}
+      {!STEP.parts ? <Other p={p} onLook={(q) => { setShakes(false); setGroup(undefined); setF({ q }); setN(PAGE); window.scrollTo({ top: 0 }) }} /> : home && <Fold title="I made something else" note="Tell us, and we show meals like it" icon="edit" keep="meals-other"><Other p={p} onLook={(q) => { setShakes(false); setGroup(undefined); setF({ q }); setN(PAGE); window.scrollTo({ top: 0 }) }} /></Fold>}
       {hidden.length > 0 && <Button variant="ghost" size="sm" onClick={() => setFood((x) => ({ ...x, hidden: [] }))}>Show the {hidden.length} hidden again</Button>}
       {open && <DishSheet key={open.id} d={open} p={p} date={ymd(new Date())} hide={hide} onClose={close} />}
     </Screen>

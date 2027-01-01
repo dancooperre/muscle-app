@@ -1,6 +1,7 @@
 import { AGES } from './rules'
 import { ALSO, FOODS, type Food, type FoodCat, type Nutri } from '../data/foods'
 import { noMilk, safeFor } from './allergens'
+import { scoopsOf } from './powder'
 import type { FoodEntry } from './food'
 import { foodScore } from './foodScore'
 import { foodPiece } from './pieces'
@@ -54,8 +55,10 @@ export const produceIn = (f: Pick<Food, 'cat' | 'whole' | 'per'>, g: number): nu
 const entryPiece = (f: Food, grams: number): FoodEntry['piece'] => { const p = foodPiece(f); return { of: f.name, one: p.one, n: grams / p.grams, kcal: scale(f.per.kcal, p.grams), protein: scale(f.per.protein, p.grams) } }
 export const entryFor = (f: Food, grams = f.grams): Omit<FoodEntry, 'id' | 'at'> => ({
   name: f.name, kind: f.plants !== undefined ? 'recipe' : f.cat === 'drink' || f.cat === 'alcohol' ? 'drink' : 'food', food: f.id, grams,
-  kcal: Math.round(scale(f.per.kcal, grams)), protein: Math.round(scale(f.per.protein, grams)), fiber: scale(f.per.fiber ?? 0, grams), produce: f.plants !== undefined ? (f.plants * grams) / f.grams : produceIn(f, grams), piece: entryPiece(f, grams),
+  kcal: Math.round(scale(f.per.kcal, grams)), protein: Math.round(scale(f.per.protein, grams)), fiber: scale(f.per.fiber ?? 0, grams), produce: f.plants !== undefined ? (f.plants * grams) / f.grams : produceIn(f, grams), piece: entryPiece(f, grams), ...powderPart(f, grams),
 })
+/** The scoops of protein powder in it, for the limit of a day under 18. */
+export const powderPart = (f: Food, grams: number): { powder?: number } => { const n = scoopsOf(f, grams); return n > 0 ? { powder: n } : {} }
 /** "2 slices", "1.5 × 1 cup": the usual portion times something. */
 export const portionText = (f: Food, grams: number): string => {
   const k = Math.round((grams / f.grams) * 4) / 4

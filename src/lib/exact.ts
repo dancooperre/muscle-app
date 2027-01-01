@@ -2,6 +2,7 @@ import type { Food } from '../data/foods'
 import { servingOf } from './serving'
 import { BASE, INGREDIENT_LIST, OWN, type Exact, type Ingredient } from '../data/shakes'
 import { perMeasure } from './measure'
+import { isPowderFood } from './powder'
 import type { FoodState } from './food'
 import { stemWord, words } from './foods'
 
@@ -49,8 +50,8 @@ export function guessIngredient(f: Food): string | undefined {
   }
   return best?.id ?? (/\bmilk\b/i.test(f.name) && f.milky ? (f.per.fat >= 2.7 ? 'whole-milk' : 'semi-milk') : undefined)
 }
-/** What it can be used for, best guess first. Only things we know the weight of. */
-export const canReplace = (f: Food): Ingredient[] => { const g = guessIngredient(f), l = INGREDIENT_LIST.filter((x) => x.unit !== 'piece' && x.id !== 'creatine' && !!exactFor(x.id, f)); return g ? [...l.filter((x) => x.id === g), ...l.filter((x) => x.id !== g)] : l }
+/** What it can be used for, best guess first. Only things we know the weight of. A powder only takes the place of a powder, or its scoops would not count. */
+export const canReplace = (f: Food): Ingredient[] => { const g = guessIngredient(f), tub = isPowderFood(f), l = INGREDIENT_LIST.filter((x) => x.unit !== 'piece' && x.id !== 'creatine' && (!tub || !!x.powder) && !!exactFor(x.id, f)); return g ? [...l.filter((x) => x.id === g), ...l.filter((x) => x.id !== g)] : l }
 
 export function cleanExact(v: unknown): Record<string, Exact> {
   if (typeof v !== 'object' || v === null || Array.isArray(v)) return {}

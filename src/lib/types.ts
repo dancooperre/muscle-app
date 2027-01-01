@@ -61,8 +61,8 @@ export interface Profile {
   appetite: 'small' | 'normal' | 'big'
   meals: number
   budget: 'low' | 'medium' | 'high'
-  /** under 18: they use protein powder. Under 14 a parent said it is OK first. */
-  teenPowder: boolean
+  /** under 18: they use protein powder. Under 14 a parent said it is OK first. Never asked = undefined, and false is a no. */
+  teenPowder?: boolean
   /** how they eat. Never asked = undefined */
   eats?: import('./diet').Eats
   dairyFree: boolean

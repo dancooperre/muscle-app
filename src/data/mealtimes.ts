@@ -28,3 +28,10 @@ export const NO_HEAT = new Set([
   'x083', 'x084', 'x086', 'x091', 'x094', 'x095', 'x098', 'x099',
 ])
 export const MICROWAVE = new Set(['r134', 'x015', 'x047', 'x050', 'x056', 'x057', 'x074', 'x080', 'x081', 'x082', 'x085', 'x087', 'x088', 'x089', 'x090', 'x092', 'x093', 'x096', 'x097'])
+/**
+ * Pre-made (Dan, December 29, 2026: "not easy because easy implies cooking"): the food comes ready from the store or
+ * out of a pack. They open it, put it together, and at most warm it up. Raw food that still has to cook is never here.
+ */
+export const PREMADE = new Set([
+  'r020', 'r024', 'r048', 'r110', 'x012', 'x013', 'x078', 'x083', 'x084', 'x085', 'x086', 'x088', 'x089', 'x090', 'x091', 'x092', 'x093', 'x094', 'x095', 'x098', 'x099',
+])

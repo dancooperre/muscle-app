@@ -15,7 +15,27 @@ const [src, out, ...ids] = process.argv.slice(2)
 /** Side view for squats, hinges, rows and presses, where the bar path matters. Others from the front at an angle. */
 const SIDE = /squat|deadlift|good-morning|rack-pull|row$|barbell-row|bench-press|dumbbell-press|floor-press|skull|hip-thrust|push-up|clean|snatch|pull-through|kickback|running|walk|cycling|machine$|swing|dip|lunge|step-up|plank|crunch|dead-bug|ab-wheel|nordic|straight-arm/
 /** Angles where the working muscle would be hidden otherwise. */
-const VIEW = { 'mountain-climber': 80, 'wide-push-up': 35, 't-bar-row': 130, 'pendlay-row': 140, 'underhand-barbell-row': 135, 'wide-grip-cable-row': 140, 'stiff-leg-deadlift': 130, 'step-up': -40, 'clean-and-jerk': -35, 'concentration-curl': 8, 'dead-bug': -90, 'reverse-pec-deck': 160, 'incline-push-up': 50, 'side-plank': 40, 'band-pull-apart': -150, ...JSON.parse(process.env.VIEW || '{}') }
+const VIEW = { 'mountain-climber': 80, 'wide-push-up': 35, 't-bar-row': 130, 'pendlay-row': 140, 'underhand-barbell-row': 135, 'wide-grip-cable-row': 140, 'stiff-leg-deadlift': 130, 'step-up': -40, 'clean-and-jerk': -35, 'concentration-curl': 8, 'dead-bug': -90, 'reverse-pec-deck': 160, 'incline-push-up': 50, 'band-pull-apart': -150, ...JSON.parse(process.env.VIEW || '{}') }
+
+/** The quick ab moves and the stretches, by angle. The camera is a bit closer for these (`abm` in the player). */
+for (const [deg, list] of [
+  [72, 'knee-plank high-plank bird-dog superman plank-leg-lift dolphin-push-up bear-hold bear-rock bear-shoulder-tap walkout plank-up-down spider-plank plank-arm-leg swimmers superman-rock'],
+  [95, 'heel-tap knee-press-hold curl-up lean-back-hold toe-touch-crunch reverse-plank hollow-hold single-leg-v-up flutter-kick hollow-rock v-up knee-in-crunch lying-march marching-bridge one-leg-bridge single-leg-stretch double-leg-stretch scissor-stretch straight-leg-lower rolling-ball tuck-up v-sit bridge-walkout far-one-leg-bridge reverse-plank-lift leg-raise'],
+  [70, 'side-crunch side-plank-dip side-v-up side-plank-crunch side-plank'],
+  [58, 'plank-shoulder-tap plank-jack plank-step plank-hip-dip plank-walk cross-climber t-plank'],
+  [115, 'x-up windshield-wiper'],
+  [35, 'standing-bicycle standing-side-crunch standing-dead-bug standing-knee-press standing-reach-crunch'],
+  [12, 'sumo-side-bend'],
+  // stretches and recovery moves
+  [20, 'arm-circles torso-twist wrist-circles st-shoulder'],
+  [28, 'st-biceps'],
+  [150, 'band-pull-apart-free st-triceps'],
+  [35, 'hip-circles st-glutes butterfly'],
+  [75, 'leg-swings cat-cow st-lats st-quads st-hamstrings st-core childs-pose belly roll-upper-back roll-glutes roll-quads roll-hamstrings roll-calves'],
+  [100, 'ankle-rocks st-calves'],
+  [-32, 'st-chest'],
+  [-70, 'hip-flexor'],
+]) for (const id of list.split(' ')) VIEW[id] ??= deg
 
 /** Moves that walk or push on through the scene: one repetition, and the camera goes along at the same even pace, so it loops. `wide` is the width of the picture in meters, `high` and `ahead` move its middle up and forward. */
 const ALONG = { 'farmer-s-carry': { wide: 2.4, high: .78, ahead: 0 }, 'sled-push': { wide: 2.9, high: -.35, ahead: .55 } }
@@ -88,7 +108,7 @@ async function main() {
       const c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3())
       const a = (yaw ?? window.__yaw(id, side)) * Math.PI / 180
       const lying = s.y < 1.4 && s.z > 1
-      const wide = Math.abs(Math.cos(a)) * s.x + Math.abs(Math.sin(a)) * s.z + (lying ? 1.4 : 1.1), high = s.y + .75
+      const wide = Math.abs(Math.cos(a)) * s.x + Math.abs(Math.sin(a)) * s.z + (I.A[id].abm ? .95 : lying ? 1.4 : 1.1), high = s.y + .75
       const cam = window.__cam, d = Math.max(wide, high) / 2 / Math.tan(cam.fov * Math.PI / 360) + .25
       window.__camOv = { p: [c.x + Math.sin(a) * d, Math.max(.35, c.y + d * .16), c.z + Math.cos(a) * d], l: [c.x, c.y + .03, c.z] }
       return seg

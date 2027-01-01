@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { Library } from '../data/library'
-import { ANY_TIME, BREAKFAST, LUNCH_ONLY, LUNCH_TOO, MICROWAVE, NO_HEAT, SIDE_TOO } from '../data/mealtimes'
+import { ANY_TIME, BREAKFAST, LUNCH_ONLY, LUNCH_TOO, MICROWAVE, NO_HEAT, PREMADE, SIDE_TOO } from '../data/mealtimes'
 import { STORES, findLink, searchWords } from '../data/stores'
 import { alwaysHave, addShopping, buyAgain, cleanFood, clearBought, EMPTY_FOOD, mealsFor, putBack, setShop, stepShop, takeOff, type FoodState, type ShopItem } from './food'
+import { effortOf } from './library'
 import { GROUPS, byName, columns, groupsOf } from './mealgroups'
 import { ALWAYS, cleanMenu, EMPTY_MENU, fillMenu, heatFor, heatOn, menuNeeds, syncShopping, type Menu, type PlanDay } from './menu'
 import type { Profile } from './types'
@@ -17,7 +18,7 @@ const plan = (menu: Menu, p = P) => fillMenu({ days, menu, meals, p, food: { lik
 const picks = (m: Menu) => Object.entries(m.days).flatMap(([date, d]) => Object.values(d).map((x) => ({ date, x, meal: meals.find((y) => y.id === x.id)! })))
 
 describe('the columns of the Meals page', () => {
-  it('only knows meals that exist', () => { for (const s of [BREAKFAST, ANY_TIME, LUNCH_ONLY, LUNCH_TOO, SIDE_TOO, NO_HEAT, MICROWAVE]) for (const id of s) expect(meals.some((m) => m.id === id), id).toBe(true) })
+  it('only knows meals that exist', () => { for (const s of [BREAKFAST, ANY_TIME, LUNCH_ONLY, LUNCH_TOO, SIDE_TOO, NO_HEAT, MICROWAVE, PREMADE]) for (const id of s) expect(meals.some((m) => m.id === id), id).toBe(true) })
   it('puts every meal in at least one, and fills all six', () => {
     for (const m of meals) expect(groupsOf(m).length, `${m.id} ${m.name}`).toBeGreaterThan(0)
     for (const [k, l] of Object.entries(columns(meals))) expect(l.length, k).toBeGreaterThan(14)
@@ -40,6 +41,19 @@ describe('without much of a kitchen', () => {
       expect(l.length).toBe(28)
       for (const { date, x, meal } of l) expect(heatFor(meal), `${kitchen} ${eats} ${x.name}`).toBeLessThanOrEqual(heatOn(menu, date))
     }
+  })
+  it('pre-made is never called easy, and never needs a stove', () => {
+    for (const m of meals) if (PREMADE.has(m.id)) { expect(effortOf(m)).toBe('premade'); expect(heatFor(m), m.name).toBeLessThan(2); expect((m.items ?? []).map((i) => i[0]).join(), m.name).not.toMatch(/raw|eggs|potato/) }
+  })
+  it('a whole pre-made week has pre-made food, without one dinner twice in a row', () => {
+    const time = Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((d) => [d, 'none' as const]))
+    for (const eats of ['all', 'vegetarian'] as const) {
+      const m = plan({ ...EMPTY_MENU, time }, { ...P, eats }), l = picks(m)
+      expect(l).toHaveLength(28)
+      if (eats === 'all') for (const { x, meal } of l) expect(effortOf(meal), x.name).toBe('premade')
+      const d = DATES.map((k) => m.days[k].dinner.id); for (let k = 1; k < 7; k++) expect(d[k], `${eats} ${d}`).not.toBe(d[k - 1])
+    }
+    expect(picks(plan({ ...EMPTY_MENU, time }, { ...P, eats: 'vegan', dairyFree: true })).every(({ meal }) => heatFor(meal) < 2)).toBe(true)
   })
   it('a day without cooking gets no cooking, unless it is leftovers', () => {
     const menu: Menu = { ...EMPTY_MENU, time: { 0: 'none', 2: 'none' } }
