@@ -256,7 +256,7 @@ Each one is an `.mp4`, a `.webm` and a `.webp` still, all recorded with `tools/d
 | st-chest | Our own animation, player v61 | CC BY 4.0, credit above |
 | st-lats | Our own animation, player v63 | CC BY 4.0, credit above |
 | st-shoulder | Our own animation, player v61 | CC BY 4.0, credit above |
-| st-triceps | Our own animation, player v63 | CC BY 4.0, credit above |
+| st-triceps | Our own animation, player v64 | CC BY 4.0, credit above |
 | st-biceps | Our own animation, player v63 | CC BY 4.0, credit above |
 | st-quads | Our own animation, player v61 | CC BY 4.0, credit above |
 | st-hamstrings | Our own animation, player v61 | CC BY 4.0, credit above |
@@ -265,7 +265,7 @@ Each one is an `.mp4`, a `.webm` and a `.webp` still, all recorded with `tools/d
 | st-core | Our own animation, player v61 | CC BY 4.0, credit above |
 | childs-pose | Our own animation, player v63 | CC BY 4.0, credit above |
 | hip-flexor | Our own animation, player v61 | CC BY 4.0, credit above |
-| butterfly | Our own animation, player v63 | CC BY 4.0, credit above |
+| butterfly | Our own animation, player v64 | CC BY 4.0, credit above |
 | belly | Our own animation, player v63 | CC BY 4.0, credit above |
 | roll-upper-back | Our own animation, player v62 | CC BY 4.0, credit above |
 | roll-glutes | Our own animation, player v62 | CC BY 4.0, credit above |
