@@ -4,6 +4,8 @@
  */
 export interface Update { n: number; name: string; /** YYYY-MM-DD */ date: string; lines: string[] }
 export const UPDATES: Update[] = [
+  { n: 151, name: 'A Simpler Plan', date: '2027-01-01', lines: ['Plan and Workout are much shorter now, with one big button to start. Nothing is gone.', 'The + on Plan adds food, workouts, weight and sleep. Tap the rings to see your day.', 'On Workout, the three dots hold list view, sets and rest, workout time and plates.'] },
+  { n: 150, name: 'Take a Break?', date: '2027-01-01', lines: ['Gaining for 6 months, or a good bit heavier? The Sunday check-in may offer a break.', 'Pick 4 weeks at the same weight, stay there, or keep going. It is for adults only.'] },
   { n: 149, name: 'Room for Years', date: '2027-01-01', lines: ['Your phone now has room for many years of workouts. Every set and weight stays.', 'If your phone is ever full, the app says so right away, and you can save a backup.', 'Skipped every set? That workout no longer counts for your week.'] },
   { n: 148, name: 'Calendar On Top', date: '2027-01-01', lines: ['Your calendar is now one tap away. Look for Calendar at the top right of every tab.', 'The button at the top of the calendar takes you back to the tab you came from.'] },
   { n: 147, name: 'All Your Badges', date: '2027-01-01', lines: ['Every badge you earned is now in one place. Tap My badges at the top of Progress.', 'Below them are the ones you can still earn, and how to get each one.', 'Tap any badge to see it big. Your road is one tap away, on the same page.'] },

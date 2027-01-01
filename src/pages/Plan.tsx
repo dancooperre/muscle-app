@@ -325,12 +325,13 @@ export default function Plan() {
       tracker: now && <Tracker p={p} days={days} onOpen={() => setDayOpen(true)} />,
       today: parts.today,
       list: now && <TickList p={p} day={todayPlan} />,
-      log: now && !store.sessions[todayPlan.date]?.finishedAt && <Fold title="How are you today?" note="Sleep, sore or spent" icon="moon"><DayCheckCard workout={!restDay && !todayPlan.doneBy} /><div data-help="spent"><SpentButton /></div></Fold>,
+      log: now && !store.sessions[todayPlan.date]?.finishedAt && <Fold title="How are you today?" note="Sleep, sore or spent" icon="moon" help="feel"><DayCheckCard workout={!restDay && !todayPlan.doneBy} /><div data-help="spent"><SpentButton /></div></Fold>,
       week: parts.week,
     }
     const order = shownParts(store.look), put = (id: PartId) => <div key={id} className="space-y-4 empty:hidden">{blocks[id]}</div>
     return (
       <Screen title={greet(p.name)} kicker={dateLine} subtitle={`Week ${weekNo}${deload ? ' · deload' : ''} · ${split.name}`}>
+        <SeasonCard />
         {order.slice(0, 2).map(put)}
         <HolidayCard p={p} date={todayKey} />
         <TodayBanner date={todayKey} />
@@ -343,7 +344,6 @@ export default function Plan() {
         {now && <TonightCard p={p} />}
         {order.slice(2).map(put)}
         {now && <VestCard p={p} today={todayKey} />}
-        <SeasonCard />
         <NotMedical />
         <AddButton p={p} workout={!restDay} />
         {dayOpen && createPortal(<Sheet title="Your day" onClose={() => setDayOpen(false)}>

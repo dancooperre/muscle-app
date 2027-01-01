@@ -450,8 +450,8 @@ export default function Workout() {
 
   return (
     <Screen title={making ? kept?.name ?? 'Your own workout' : `${day.label ?? `${day.focus} workout`}${day.light ? ' (light)' : ''}`} kicker={`${when} · ${greet(p.name)}`}
-      subtitle={deload ? `Deload week ${weekNo}` : `Week ${weekNo}`} action={STEP.plan ? <div className="flex gap-2">{!making && <MaxButton />}{free && <IconButton icon="more" label="More for this workout" onClick={() => setMenu(true)} />}</div> : making ? undefined : <MaxButton />}>
-      {!STEP.plan && !making && !(session && isStarted(session)) && <SeasonCard />}
+      subtitle={deload ? `Deload week ${weekNo}` : `Week ${weekNo}`} action={STEP.plan ? <div className="flex gap-2">{!making && <MaxButton />}{free && <IconButton icon="more" label="More for this workout" data-help="wmore" onClick={() => setMenu(true)} />}</div> : making ? undefined : <MaxButton />}>
+      {!making && !(session && isStarted(session)) && <SeasonCard />}
       {session && <RestTimer
         endsAt={session.restEndsAt}
         total={restFor === undefined ? 90 : restNow(session, layoutOf(session, lctx), restFor)}
@@ -536,7 +536,7 @@ export default function Workout() {
             <Why>{making ? 'You choose the exercises. We fill in sets, reps and weights from your level and your equipment, and you can change those too. ' : ''}Built from your level ({p.level}), your equipment, your sore spots, and your times: {times.warmup} min warm-up, {times.workout} min workout, {times.cooldown} min cool-down. Smaller exercises drop first if time is short, and the big lifts stay.{hasRotations(layout) ? ' Exercises for different muscles rotate, so one muscle rests while the next one works.' : ''} Rep ranges: 6-10 on big lifts, 8-12 on the rest.</Why>
           </Card>
           {!STEP.plan && !extra && date === todayStr && <DayCheckCard workout />}
-          {STEP.plan && (recs.length > 1 || keptOnes.length > 0) && <Fold title="Change workout" note={making ? kept?.name ?? 'Your own workout' : recs.find((x) => x.id === (stored?.pick ?? 'first'))?.title} icon="list">{otherPicks}</Fold>}
+          {STEP.plan && (recs.length > 1 || keptOnes.length > 0) && <Fold help="change" title="Change workout" note={making ? kept?.name ?? 'Your own workout' : recs.find((x) => x.id === (stored?.pick ?? 'first'))?.title} icon="list">{otherPicks}</Fold>}
           <div id="checklist" className="scroll-mt-4"><WorkoutChecklist key={`${date}-${stored?.pick ?? 'first'}-${kept?.id ?? ''}`} session={view} layout={layout} units={units} gp={gp} loadout={loadout} own={!!cday}
             onTick={tickExercises} onComplex={(id, on) => editDay((x, l) => setComplex(x, l, id, on, (exId) => toLog(planOne(exId))))} onEdit={editDay} onUntick={(i) => editDay((x, l) => tickOff(x, l, i, making))} onTrade={tradeExercise} onRotate={setRotate} onLack={lack} /></div>
           {stored && preview.length > 0 && <SaveWorkout key={`${skey}-${kept?.id ?? ''}`} all={keptOnes} saved={kept} changed={keptChanged} onNew={saveNew} onAgain={saveAgain} onUndo={() => kept && putSession(loadSaved(kept))} />}
@@ -549,9 +549,8 @@ export default function Workout() {
       {STEP.plan && maxAsk}
       {STEP.plan && timeBanner}
       {STEP.plan && install}
-      {STEP.plan && !free && extraCards}
+      {STEP.plan && extraCards}
       {STEP.plan && menu && free && createPortal(<Sheet title="More for this workout" onClose={() => setMenu(false)}>
-        <SeasonCard />
         <Button variant="secondary" block icon="list" disabled={preview.length === 0} onClick={() => { setMenu(false); setStarting('list') }}>Start in list view</Button>
         {setsTable}
         {!extra && date === todayStr && dayPlan.focus !== 'Rest' && <WorkoutTime p={p} date={date} />}
@@ -559,7 +558,6 @@ export default function Workout() {
         {!extra && date === todayStr && <DayCheckCard workout />}
         {already}
         {(gp.equipment.includes('barbell') || loadout.platesKg.length > 0) && <Button variant="secondary" block onClick={() => setCalc(true)}>Plate calculator</Button>}
-        {extraCards}
       </Sheet>, document.body)}
 
       {session && (

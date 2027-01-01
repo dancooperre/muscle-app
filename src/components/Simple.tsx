@@ -17,11 +17,11 @@ import { Button, Card, cx } from './ui'
 
 /** One quiet line. What is behind it shows after a tap. */
 const opened = new Set<string>()
-export function Fold({ title, note, icon, keep, children }: { title: string; note?: string; icon?: IconName; /** a name, to be open again after they come back */ keep?: string; children: ReactNode }) {
+export function Fold({ title, note, icon, keep, help, children }: { title: string; note?: string; icon?: IconName; /** a name, to be open again after they come back */ keep?: string; /** its name in Help */ help?: string; children: ReactNode }) {
   const [open, setNow] = useState(!!keep && opened.has(keep))
   const setOpen = (on: boolean) => { if (keep) { if (on) opened.add(keep); else opened.delete(keep) } setNow(on) }
   return (
-    <div>
+    <div data-help={help}>
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-14 w-full items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-2 text-left">
         {icon && <Icon name={icon} size={20} className="shrink-0 text-accent" />}
         <span className="min-w-0 flex-1"><span className="block font-semibold">{title}</span>{note && <span className="block text-sm text-muted">{note}</span>}</span>
@@ -45,7 +45,7 @@ export function Inbox({ children }: { children: ReactNode[] }) {
   }, [])
   const now = shownAsk(full, at)
   return (
-    <section aria-label="Needs your answer" className={cx(!full.length && 'hidden')}>
+    <section aria-label="Needs your answer" data-help="inbox" className={cx(!full.length && 'hidden')}>
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-14 w-full items-center gap-3 rounded-2xl border border-accent/40 bg-surface px-4 py-2 text-left">
         <Icon name="bell" size={20} className="shrink-0 text-accent" />
         <span className="flex-1 font-semibold">Needs your answer</span>
@@ -102,7 +102,7 @@ export function AddButton({ p, workout }: { p: Profile; workout: boolean }) {
     <>
       {createPortal(
         <div className="pointer-events-none fixed inset-x-0 z-20 mx-auto flex max-w-md justify-end px-4 md:max-w-3xl" style={{ bottom: 'calc(var(--tab-h) + env(safe-area-inset-bottom) + 0.75rem)' }}>
-          <button type="button" aria-label="Add something" onClick={() => setStep('menu')} className="pointer-events-auto flex size-14 items-center justify-center rounded-full bg-accent text-accent-ink shadow-[var(--glow)] active:scale-95"><Icon name="plus" size={28} /></button>
+          <button type="button" aria-label="Add something" data-help="plus" onClick={() => setStep('menu')} className="pointer-events-auto flex size-14 items-center justify-center rounded-full bg-accent text-accent-ink shadow-[var(--glow)] active:scale-95"><Icon name="plus" size={28} /></button>
         </div>, document.body)}
       {step === 'weight' ? <WeighSheet onClose={close} /> : step && createPortal(
         <Sheet key={step} title={{ menu: 'What do you want to add?', food: 'Add food', workout: 'Add a workout', log: 'Log a workout or sport', sleep: 'Sleep and how you feel' }[step]} onClose={() => setStep(step === 'food' || step === 'workout' ? 'menu' : step === 'log' ? 'workout' : undefined)}>

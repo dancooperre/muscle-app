@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { ACCENTS, DANGER, PLAN_PARTS, SIZES, STYLES, TEXTS, styleColors, styleName, textOf, type StyleId, type TextId, cleanLook, isDefaultLook, movePart, planOrder, shownParts, type Look } from './look'
+import { ACCENTS, DANGER, ON_PLAN, PLAN_PARTS, SIZES, STYLES, TEXTS, styleColors, styleName, textOf, type StyleId, type TextId, cleanLook, isDefaultLook, movePart, planOrder, shownParts, type Look } from './look'
 
 const css = readFileSync(new URL('../index.css', import.meta.url), 'utf8')
 const block = { dark: css.slice(0, css.indexOf("[data-theme='light']")), light: css.slice(css.indexOf("[data-theme='light']")) }
@@ -46,18 +46,20 @@ describe('the colour of the whole app', () => {
 })
 describe('the parts of the Plan tab', () => {
   const all = Object.keys(PLAN_PARTS), on = [...ON_PLAN]
-  it('starts with the tracker and shows everything', () => { expect(shownParts({})).toEqual(all); expect(all[0]).toBe('tracker') })
-  it('moves a part, and stops at the ends', () => {
+  it('starts with the tracker and shows everything', () => { expect(shownParts({})).toEqual(on); expect(all[0]).toBe('tracker') })
+  it('moves a part past the next one on the page, and stops at the ends', () => {
     expect(movePart({}, 'today', -1).slice(0, 2)).toEqual(['today', 'tracker'])
     expect(movePart({}, 'tracker', -1)).toEqual(all)
     expect(movePart({ order: movePart({}, 'today', -1) }, 'today', 1)).toEqual(all)
+    expect(shownParts({ order: movePart({}, 'week', -1) })).toEqual([...on.slice(0, 3), 'week', 'log'])
+    expect(movePart({}, 'week', 1)).toEqual(all)
   })
   it('a part that is new in the app never goes missing', () => {
     expect(planOrder({ order: ['week', 'tracker'] })).toHaveLength(all.length)
     expect(new Set(planOrder({ order: ['week', 'tracker'] }))).toEqual(new Set(all))
   })
   it("never hides today's workout or the week", () => {
-    expect(shownParts({ hidden: ['goal', 'today', 'week'] } as Look)).toEqual(all.filter((x) => x !== 'goal'))
+    expect(shownParts({ hidden: ['log', 'today', 'week'] } as Look)).toEqual(on.filter((x) => x !== 'log'))
   })
 })
 describe('saved looks', () => {
