@@ -13,7 +13,7 @@ export type Demo =
   | { type: 'search' }
 
 /** Change this when clips are recorded again, so phones fetch the new ones. */
-export const CLIP_VERSION = '64'
+export const CLIP_VERSION = '65'
 export const CLIP_SOURCE = 'Our own animation, with the figure "Male Mesh - Bodybuilder" by minglanders1'
 export const CLIP_LICENSE = 'CC BY 4.0'
 
