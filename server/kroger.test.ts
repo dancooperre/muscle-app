@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { route } from './src/index'
-import { forgetKey, lock, product, term, unlock } from './src/kroger'
+import { aisleOf, forgetKey, lock, product, term, unlock } from './src/kroger'
 
 const ORIGIN = 'https://app.example', NOW = Date.now(), STATE = 'abcdefghijklmnopqrstuvwx', UPC = '0001111041700'
 const base = { REMINDERS: { idFromName: () => 0, get: () => ({ fetch: async () => new Response('phones') }) }, ALLOW_ORIGIN: ORIGIN, VAPID_SUBJECT: '', APP_URL: `${ORIGIN}/app/` }
@@ -74,5 +74,12 @@ describe('Kroger', () => {
     const five = fake(() => new Response(null, { status: 503 }))
     expect(await (await post('/add', { key: await key(NOW + 9e5), items }, five.get)).json()).toEqual({ out: 'unsure' })
     expect(five.calls).toHaveLength(1)
+  })
+})
+describe('the aisle of a product', () => {
+  it('reads a number only from a numbered aisle', () => {
+    expect(aisleOf([{ bayNumber: '13', description: 'AISLE 35', number: '35', side: 'L' }])).toEqual({ name: 'Aisle 35', n: 35, side: 'L', bay: 13 })
+    expect(aisleOf([{ description: 'PRODUCE', number: '352' }])).toEqual({ name: 'Produce' })
+    expect(aisleOf([{ number: '7' }])).toEqual({ name: 'Aisle 7', n: 7 }); expect(aisleOf([])).toBeUndefined(); expect(aisleOf(undefined)).toBeUndefined()
   })
 })

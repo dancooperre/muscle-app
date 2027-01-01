@@ -9,7 +9,9 @@ import { b64u, unb64u } from './webpush'
 export interface KrogerSetup { ALLOW_ORIGIN: string; APP_URL?: string; KROGER_CLIENT_ID?: string; KROGER_CLIENT_SECRET?: string; /** Kroger's practice server while testing */ KROGER_API?: string }
 type Ready = KrogerSetup & { KROGER_CLIENT_ID: string; KROGER_CLIENT_SECRET: string }
 interface Keys { a: string; r?: string; /** when `a` ends */ e: number }
-export interface Product { upc: string; name: string; brand?: string; size?: string; price?: number; /** on sale */ promo?: number; img?: string; out?: true }
+export interface Product { upc: string; name: string; brand?: string; size?: string; price?: number; /** on sale */ promo?: number; img?: string; out?: true; /** where it stands in this store */ aisle?: Aisle }
+/** `n` only for a numbered aisle. Kroger gives no map of the floor, only this. */
+export interface Aisle { name: string; n?: number; side?: 'L' | 'R'; bay?: number }
 export interface Shop { id: string; name: string; address: string }
 
 const api = (s: Ready) => (s.KROGER_API === 'https://api-ce.kroger.com' ? s.KROGER_API : 'https://api.kroger.com') + '/v1'
@@ -66,16 +68,23 @@ const str = (x: unknown, n = 160): string | undefined => (typeof x === 'string' 
 const cash = (x: unknown): number | undefined => (typeof x === 'number' && x > 0 && x < 10_000 ? x : undefined)
 /** Kroger takes 3 letters to 8 words. */
 export const term = (x: unknown): string | undefined => { const t = (typeof x === 'string' ? x : '').replace(/[^\p{L}\p{N}%&' -]/gu, ' ').trim().split(/\s+/).slice(0, 8).join(' ').slice(0, 80); return t.length >= 3 ? t : undefined }
+export function aisleOf(x: any): Aisle | undefined {
+  const a = (Array.isArray(x) ? x : [])[0], said = str(a?.description, 40), num = /^\d{1,3}$/.test(String(a?.number ?? '')) ? Number(a.number) : undefined
+  // "AISLE 12" or nothing but a number is an aisle with a number. "PRODUCE" has a number too, but no sign with it
+  const n = said && !/aisle/i.test(said) ? undefined : num || Number(said?.match(/\d{1,3}/)?.[0]) || undefined, name = n ? `Aisle ${n}` : said && said.charAt(0).toUpperCase() + said.slice(1).toLowerCase()
+  const bay = Number(a?.bayNumber)
+  return name ? { name, ...(n ? { n } : {}), ...(a.side === 'L' || a.side === 'R' ? { side: a.side } : {}), ...(Number.isInteger(bay) && bay > 0 && bay < 200 ? { bay } : {}) } : undefined
+}
 export function product(x: any): Product | undefined {
   const upc = str(x?.upc, 13), name = str(x?.description), item = x?.items?.[0]
   // the app never sells or suggests alcohol
   if (!upc || !/^\d{13}$/.test(upc) || !name || (Array.isArray(x.categories) && x.categories.some((c: unknown) => /adult beverage|beer|wine|liquor|spirits/i.test(String(c))))) return undefined
   const front = (Array.isArray(x.images) ? x.images : []).find((i: any) => i?.perspective === 'front') ?? x.images?.[0], sizes: any[] = Array.isArray(front?.sizes) ? front.sizes : []
   const img = str((sizes.find((z) => z?.size === 'small') ?? sizes.find((z) => z?.size === 'medium') ?? sizes[0])?.url, 300)
-  const price = cash(item?.price?.regular), promo = cash(item?.price?.promo), brand = str(x.brand, 60), size = str(item?.size, 40)
+  const price = cash(item?.price?.regular), promo = cash(item?.price?.promo), brand = str(x.brand, 60), size = str(item?.size, 40), aisle = aisleOf(x.aisleLocations)
   return {
     upc, name, ...(brand ? { brand } : {}), ...(size ? { size } : {}), ...(price ? { price } : {}), ...(promo && price && promo < price ? { promo } : {}),
-    ...(img && /^https:\/\/([a-z0-9-]+\.)*kroger\.com\//.test(img) ? { img } : {}), ...(item?.inventory?.stockLevel === 'TEMPORARILY_OUT_OF_STOCK' ? { out: true as const } : {}),
+    ...(img && /^https:\/\/([a-z0-9-]+\.)*kroger\.com\//.test(img) ? { img } : {}), ...(item?.inventory?.stockLevel === 'TEMPORARILY_OUT_OF_STOCK' ? { out: true as const } : {}), ...(aisle ? { aisle } : {}),
   }
 }
 const shop = (x: any): Shop | undefined => {

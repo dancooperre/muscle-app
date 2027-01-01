@@ -3,21 +3,20 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useLibrary } from '../components/Dish'
 import { Sheet } from '../components/food'
 import Icon from '../components/Icon'
-import { Button, Card, Field, IconButton, LinkButton, Screen, Segmented, Why, cx, inputCls } from '../components/ui'
+import { Bad, KrogerSearch, Picture, PickStore, Price } from '../components/KrogerBits'
+import { Button, Card, IconButton, LinkButton, Screen, Segmented, Why, cx, inputCls } from '../components/ui'
 import { toBuy } from '../lib/calextras'
 import { shopText } from '../lib/food'
 import {
-  addToCart, afterSending, against, cartOf, chosen, codeOf, costs, eatersFor, findProducts, findStores, isWaiting, krogerKey, krogerOn, lineFor, MAX_PACKS, packsFor,
-  setKrogerTest, signInUrl, signOut, takeCode, takeKey, tickOff, type Line, type Mode, type Product, type Shop,
+  addToCart, afterSending, against, cartOf, cents, chosen, codeOf, costs, eatersFor, findProducts, isWaiting, krogerKey, krogerOn, lineFor, MAX_PACKS, packsFor,
+  setKrogerTest, signInUrl, signOut, takeCode, takeKey, tickOff, type Line, type Mode, type Product, type Shop, wordFor, keepPick,
 } from '../lib/kroger'
 import { AT_HOME, pieceGrams } from '../lib/menu'
 import { isMinor } from '../lib/shakes'
 import { toast } from '../lib/toast'
 import { useStore } from '../store'
-import { searchWords } from '../data/stores'
 
 const CART = 'https://www.kroger.com/cart'
-const money = (n: number) => `$${n.toFixed(2)}`
 const leave = (to: string) => { window.location.assign(to) }
 
 /** Fill a Kroger cart from the shopping list: sign in, pick a store, check what we found, add it. Paying is at Kroger. */
@@ -59,6 +58,7 @@ function SignIn({ note, go, onIn }: { note?: string; go: (url: string) => void; 
       <h2 className="text-lg font-bold leading-snug">Fill my Kroger cart</h2>
       <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm">
         <li>Sign in on Kroger's own page. We never see your password.</li>
+        <li>Have a Shopper's Card, or save with your phone number? Sign in with the Kroger account it belongs to, and your savings come from Kroger. No need to give us the number.</li>
         <li>Check what we found for your list. Change it or leave things out.</li>
         <li>Tap once, and it is in your Kroger cart. You pay at Kroger.</li>
       </ol>
@@ -91,25 +91,6 @@ function CopyCode({ code }: { code: string }) {
   )
 }
 
-function PickStore({ now, onPick, onBack }: { now?: Shop; onPick: (s: Shop) => void; onBack?: () => void }) {
-  const [zip, setZip] = useState(''), [list, setList] = useState<Shop[]>(), [state, setState] = useState<'' | 'busy' | 'failed'>('')
-  const look = async () => { setState('busy'); const l = await findStores(zip); setList(l); setState(l ? '' : 'failed') }
-  return (
-    <Card>
-      <h2 className="text-lg font-bold">Which store?</h2>
-      <p className="mt-1 text-sm text-muted">Type your ZIP code. Ralphs, Fred Meyer, King Soopers, Smith's and other stores of the Kroger family count too.</p>
-      <form className="mt-3 flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); void look() }}>
-        <div className="min-w-0 flex-1"><Field label="ZIP code"><input inputMode="numeric" autoComplete="postal-code" maxLength={5} className={inputCls} value={zip} onChange={(e) => setZip(e.target.value.replace(/\D/g, ''))} /></Field></div>
-        <Button type="submit" disabled={zip.length !== 5 || state === 'busy'}>{state === 'busy' ? 'Looking' : 'Find'}</Button>
-      </form>
-      {state === 'failed' && <p role="alert" className="mt-3 text-sm font-semibold">Kroger did not answer. Check your internet and try again.</p>}
-      {list && (list.length ? <ul aria-label="Stores near you" className="mt-3 divide-y divide-line">{list.map((s) => <li key={s.id}><button className="flex min-h-14 w-full items-center justify-between gap-2 py-2 text-left" onClick={() => onPick(s)}><span className="min-w-0"><span className="block break-words font-semibold">{s.name}</span><span className="block text-sm text-muted">{s.address}</span></span><Icon name={s.id === now?.id ? 'check' : 'chevron'} size={18} className="shrink-0" /></button></li>)}</ul>
-        : <><p className="mt-3 text-sm font-semibold">There is no Kroger store within 25 miles. You can still share your list or open another store.</p><LinkButton to="/shopping" block className="mt-3">Back to my list</LinkButton></>)}
-      {onBack && <Button block variant="ghost" className="mt-2" onClick={onBack}>Keep {now?.name}</Button>}
-    </Card>
-  )
-}
-
 function Review({ store, mode, onSignIn }: { store: Shop; mode: Mode; onSignIn: () => void }) {
   const { food, setFood, profile, units } = useStore(), lib = useLibrary(), nav = useNavigate()
   const all = useMemo(() => eatersFor(profile, food), [profile, food]), one = useMemo(() => (lib ? pieceGrams(lib.meals) : undefined), [lib])
@@ -119,7 +100,7 @@ function Review({ store, mode, onSignIn }: { store: Shop; mode: Mode; onSignIn: 
   const started = useRef(false)
   const load = async (only?: Line[]) => {
     const items = only ? open.filter((x) => only.some((l) => l.id === x.id)) : open
-    const found = items.length ? await findProducts(items.map((x) => searchWords(x.name)), store.id, mode) : []
+    const found = items.length ? await findProducts(items.map((x) => wordFor(food.kroger, x.name)), store.id, mode) : []
     const next = items.map((x, i) => lineFor(x, found[i], all, food.kroger, one?.get(x.name.toLowerCase())))
     setLines((l) => (only && l ? l.map((y) => next.find((z) => z.id === y.id) ?? y) : next))
   }
@@ -160,7 +141,7 @@ function Review({ store, mode, onSignIn }: { store: Shop; mode: Mode; onSignIn: 
       <ul aria-label="What we found" className="divide-y divide-line">{lines.map((l) => <Found key={l.id} l={l} need={shopText(open.find((x) => x.id === l.id)!, units)} bad={chosen(l) ? against(chosen(l)!, all) : []} onChange={(p) => patch(l.id, p)} onPick={() => setPick(l.id)} />)}</ul>
     </Card>
     <Card>
-      <p className="font-bold">{cart.length} of {lines.length} {lines.length === 1 ? 'thing' : 'things'}, about {money(sum)}</p>
+      <p className="font-bold">{cart.length} of {lines.length} {lines.length === 1 ? 'thing' : 'things'}, about {cents(sum)}</p>
       <p className="mt-1 text-sm text-muted">Before tax and fees{noPrice && ', and without the ones that show no price'}. Prices can change until you pay. We only read names, so check each label at Kroger, also for allergies.</p>
       {state === 'no' && <p role="alert" className="mt-2 text-sm font-semibold text-danger">Kroger did not take these. Leave some out or pick other ones, and try again.</p>}
       {state === 'later' && <p role="alert" className="mt-2 text-sm font-semibold text-danger">Kroger is busy, so these are not in your cart yet. Try again in a minute.</p>}
@@ -168,16 +149,13 @@ function Review({ store, mode, onSignIn }: { store: Shop; mode: Mode; onSignIn: 
       <Button size="lg" block className="mt-3" disabled={!cart.length || state === 'busy'} onClick={() => void send()}>{state === 'busy' ? 'Adding' : state === 'unsure' ? 'It is not there, add it again' : 'Add to my Kroger cart'}</Button>
       <LinkButton to="/shopping" block variant="ghost" className="mt-2">Skip, I will use my list</LinkButton>
     </Card>
-    {line && <Others line={line} store={store} mode={mode} bad={(x) => against(x, all)} onClose={() => setPick(undefined)} onTake={(x, found) => {
+    {line && <Others line={line} store={store} mode={mode} bad={(x) => against(x, all)} onClose={() => setPick(undefined)} onTake={(x, found, word) => {
       const item = open.find((y) => y.id === line.id)!
+      if (found !== line.found) setFood((f) => keepPick(f, line.name, x.upc, word))
       patch(line.id, { found, upc: x.upc, on: true, n: packsFor(item, x.size, one?.get(item.name.toLowerCase())) }); setPick(undefined)
     }} />}
   </>
 }
-
-const Price = ({ x }: { x: Product }) => (costs(x) === undefined ? <span className="text-sm text-muted">No price</span> : <span className="tabular-nums">{money(costs(x)!)}{x.promo && <span className="ml-1 text-sm font-normal text-muted line-through"><span className="sr-only">was </span>{money(x.price!)}</span>}</span>)
-const Picture = ({ x }: { x?: Product }) => (x?.img ? <img src={x.img} alt="" loading="lazy" referrerPolicy="no-referrer" className="size-14 shrink-0 rounded-xl bg-white object-contain" /> : <span className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-surface2 text-muted"><Icon name="eat" size={20} /></span>)
-const Bad = ({ list }: { list: string[] }) => (list.length ? <span className="block text-sm font-semibold text-danger">May have {list.join(', ')}. Check the label.</span> : null)
 
 function Found({ l, need, bad, onChange, onPick }: { l: Line; need?: string; bad: string[]; onChange: (p: Partial<Line>) => void; onPick: () => void }) {
   const x = chosen(l)
@@ -199,16 +177,7 @@ function Found({ l, need, bad, onChange, onPick }: { l: Line; need?: string; bad
     </li>
   )
 }
-/** The other products for one thing, and a search in their own words. */
-function Others({ line, store, mode, bad, onClose, onTake }: { line: Line; store: Shop; mode: Mode; bad: (x: Product) => string[]; onClose: () => void; onTake: (x: Product, found: Product[]) => void }) {
-  const [text, setText] = useState(line.word), [found, setFound] = useState(line.found), [busy, setBusy] = useState(false)
-  const look = async () => { setBusy(true); setFound((await findProducts([text], store.id, mode))[0]); setBusy(false) }
-  return (
-    <Sheet title={line.name} onClose={onClose}>
-      <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); void look() }}><input aria-label="Search at Kroger" maxLength={60} className={inputCls} value={text} onChange={(e) => setText(e.target.value)} /><Button type="submit" disabled={busy || text.trim().length < 3}>Search</Button></form>
-      {busy ? <p role="status" className="mt-4 font-semibold">Looking...</p> : found === null ? <p role="alert" className="mt-4 font-semibold">Kroger did not answer. Try again.</p> : !found.length ? <p className="mt-4 font-semibold">Nothing found. Try fewer or other words.</p> : (
-        <ul aria-label="Products" className="mt-3 divide-y divide-line">{found.map((x) => <li key={x.upc}><button aria-current={x.upc === line.upc || undefined} className="flex min-h-16 w-full items-center gap-3 py-2 text-left" onClick={() => onTake(x, found)}><Picture x={x} /><span className="min-w-0 flex-1"><span className="block break-words font-semibold">{x.name}</span><span className="block text-sm"><Price x={x} />{x.size && <span className="ml-2 text-muted">{x.size}</span>}</span>{x.out && <span className="block text-sm font-semibold">Out of stock right now</span>}<Bad list={bad(x)} /></span>{x.upc === line.upc && <Icon name="check" size={18} className="shrink-0 text-accent" />}</button></li>)}</ul>
-      )}
-    </Sheet>
-  )
+/** The other products for one thing, and a search in their own words that starts while they type. */
+function Others({ line, store, mode, bad, onClose, onTake }: { line: Line; store: Shop; mode: Mode; bad: (x: Product) => string[]; onClose: () => void; onTake: (x: Product, found: Product[], word: string) => void }) {
+  return <Sheet title={line.name} onClose={onClose}><KrogerSearch word={line.word} first={line.found} store={store} mode={mode} now={line.upc} bad={bad} onTake={onTake} /></Sheet>
 }

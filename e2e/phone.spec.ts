@@ -2016,3 +2016,36 @@ test('a Kroger cart: hidden at first, then sign in, pick a store, check the list
   await expect(page.getByRole('checkbox', { name: /Milk/ })).toBeChecked()
   expect(JSON.stringify(await saved(page))).not.toContain('locked') // the key is never in what a backup holds
 })
+
+test('Kroger prices show by themselves on the list and while typing', async ({ page }) => {
+  const food = (n: number, name: string, price: number) => ({ upc: String(n).padStart(13, '0'), name, size: '1 gal', price, aisle: { name: `Aisle ${n * 4}`, n: n * 4, side: 'L', bay: 3 } }), asked: string[] = []
+  await page.route('https://muscle-app.dancooperre.workers.dev/kroger/**', async (r) => {
+    const path = new URL(r.request().url()).pathname.slice(7), headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type' }
+    if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers })
+    if (path === '/stores') return r.fulfill({ headers, json: { stores: [{ id: '01400943', name: 'Kroger Test Street', address: '1 Test Street' }] } })
+    const { words } = r.request().postDataJSON(); asked.push(...words)
+    return r.fulfill({ headers, json: { found: words.map((w: string) => (w === 'milk' ? [food(1, 'Whole Milk', 3.49), food(2, 'Skim Milk', 2.25)] : w === 'honey' ? [food(3, 'Clover Honey', 5)] : [])) } })
+  })
+  await open(page, '/kroger?test=1', { food: { days: {}, favs: [], shopping: [{ id: 'a', name: 'Milk' }, { id: 'b', name: 'Dragon fruit' }] } })
+  await expect(page.getByRole('button', { name: 'Sign in to Kroger' })).toBeVisible()
+  await page.goto('/#/shopping')
+  await expect(page.getByText('Where do you shop most?')).toBeVisible(); await fits(page)
+  await page.getByRole('button', { name: 'Kroger (recommended)' }).click()
+  await page.getByLabel('ZIP code').fill('45202'); await page.getByRole('button', { name: 'Find', exact: true }).click()
+  await page.getByRole('button', { name: /Kroger Test Street/ }).click()
+  await expect(page.getByText('$3.49 at Kroger Test Street')).toBeVisible(); await fits(page)
+  await page.getByRole('button', { name: /at Kroger for Milk/ }).click()
+  await page.getByRole('button', { name: /Skim Milk/ }).click()
+  await expect(page.getByText('$2.25 at Kroger Test Street')).toBeVisible()
+  await page.getByLabel('Add to the list').fill('honey')
+  await page.getByRole('button', { name: /Clover Honey/ }).click()
+  await expect(page.getByText('$7.25 at Kroger Test Street')).toBeVisible(); await fits(page)
+  expect(asked.filter((w) => w === 'milk')).toHaveLength(1)
+  await page.getByRole('button', { name: /show the aisles/ }).click()
+  await expect(page.getByText('3 of 3 left. Go to: Aisle 8')).toBeVisible(); await fits(page)
+  await page.getByRole('dialog').getByRole('checkbox', { name: /^Milk/ }).click()
+  await expect(page.getByText('2 of 3 left. Go to: Aisle 12')).toBeVisible()
+  await page.getByRole('button', { name: 'Close' }).click()
+  await page.getByRole('button', { name: 'Hide Kroger prices' }).click()
+  await expect(page.getByRole('button', { name: 'Show Kroger prices' })).toBeVisible()
+})

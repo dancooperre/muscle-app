@@ -2,6 +2,7 @@ import { STORES, findLink } from '../data/stores'
 import { listText, type ShopItem } from '../lib/food'
 import { toast } from '../lib/toast'
 import { useStore } from '../store'
+import { setHome } from '../lib/homestore'
 import { krogerOn } from '../lib/kroger'
 import Icon from './Icon'
 import { Button, Card, LinkButton, cx } from './ui'
@@ -26,7 +27,7 @@ export default function SendList({ buy, home }: { buy: ShopItem[]; home: ShopIte
         <LinkButton to="/kroger" block variant="primary" className="mt-2">Fill my Kroger cart</LinkButton></>}
       <h3 className="mt-4 font-bold">Order from a store</h3>
       <p className="mt-1 text-sm text-muted">Pick your store. It copies your list and opens the store, and we remember it. You fill the cart and pay there, in your own account, because {krogerOn() ? 'these links can not do that for you' : 'stores do not let us do that for you'}.</p>
-      <div className="mt-2 flex flex-wrap gap-2">{[...STORES].sort((a, b) => Number(b.id === food.store) - Number(a.id === food.store)).map((s) => <a key={s.id} href={s.url} target="_blank" rel="noopener noreferrer" onClick={() => { void copy(); setFood((f) => ({ ...f, store: s.id })) }} className={cx('inline-flex min-h-11 items-center gap-1.5 rounded-2xl border bg-surface2 px-4 text-sm font-semibold', s.id === food.store ? 'border-accent text-accent' : 'border-line')}>{s.name}<Icon name="chevron" size={16} /></a>)}</div>
+      <div className="mt-2 flex flex-wrap gap-2">{[...STORES].sort((a, b) => Number(b.id === food.store) - Number(a.id === food.store)).map((s) => <a key={s.id} href={s.url} target="_blank" rel="noopener noreferrer" onClick={() => { void copy(); setFood((f) => (krogerOn() && f.store ? f : setHome(f, s.id))) }} className={cx('inline-flex min-h-11 items-center gap-1.5 rounded-2xl border bg-surface2 px-4 text-sm font-semibold', s.id === food.store ? 'border-accent text-accent' : 'border-line')}>{s.name}<Icon name="chevron" size={16} /></a>)}</div>
       {here && buy.length > 0 && <details className="mt-3 rounded-2xl bg-surface2 px-4 py-1"><summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold">Find each thing at {here.name}</summary>
         <p className="text-sm text-muted">Tap one to see it at {here.name}, and add it to your cart there.</p>
         <ul aria-label={`Find at ${here.name}`} className="divide-y divide-line">{buy.map((x) => <li key={x.id}><a href={findLink(here, x.name)} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center justify-between gap-2 py-1 text-sm font-semibold"><span className="min-w-0 break-words">{x.name}</span><Icon name="chevron" size={16} className="shrink-0" /></a></li>)}</ul></details>}

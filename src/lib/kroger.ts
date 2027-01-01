@@ -14,7 +14,7 @@ import type { Profile } from './types'
  */
 /** Off for everyone until Dan has tried it. `/#/kroger?test=1` switches it on for one phone, `?test=0` off again. */
 export const KROGER_LIVE = false
-const TEST = 'muscle-kroger-test', KEY = 'muscle-kroger', ASKED = 'muscle-kroger-asked'
+const TEST = 'muscle-kroger-test', KEY = 'muscle-kroger', ASKED = 'muscle-kroger-asked', SEEN = 'muscle-kroger-seen'
 const read = (k: string): string | undefined => { try { return localStorage.getItem(k) ?? undefined } catch { return undefined } }
 const write = (k: string, v?: string): void => { try { if (v === undefined) localStorage.removeItem(k); else localStorage.setItem(k, v) } catch { /* no storage: they sign in again next time */ } }
 export const krogerOn = (): boolean => !!pushServer() && (KROGER_LIVE || read(TEST) === '1')
@@ -24,7 +24,7 @@ export const setKrogerTest = (on: boolean): void => write(TEST, on ? '1' : undef
 export const krogerKey = (): string | undefined => read(KEY)
 export const signOut = (): void => { write(KEY); write(ASKED) }
 /** Everything Kroger on this phone, for "Erase all my data". */
-export const forgetKroger = (): void => { signOut(); write(TEST) }
+export const forgetKroger = (): void => { signOut(); write(TEST); write(SEEN) }
 const HOUR = 3_600_000
 /** The address to go to. The random word comes back with the key, so a key we did not ask for is never used. */
 export function signInUrl(now = Date.now()): string {
@@ -47,9 +47,10 @@ export const takeCode = (code: string, now = Date.now()): boolean => { const [st
 
 // ---- asking our server -------------------------------------------------------------------------------------------
 export interface Shop { id: string; name: string; address: string }
-export interface Product { upc: string; name: string; brand?: string; size?: string; price?: number; promo?: number; img?: string; out?: true }
+export interface Product { upc: string; name: string; brand?: string; size?: string; price?: number; promo?: number; img?: string; out?: true; aisle?: Aisle }
+export interface Aisle { name: string; n?: number; side?: 'L' | 'R'; bay?: number }
 export type Mode = 'PICKUP' | 'DELIVERY'
-export interface KrogerState { store?: Shop; mode?: Mode; /** what they picked before, by the word on the list */ picks?: Record<string, string>; /** what went to the cart, so it is not added twice by accident */ sent?: { at: number; names: string[] } }
+export interface KrogerState { store?: Shop; mode?: Mode; /** what they picked before, by the word on the list */ picks?: Record<string, string>; /** other words that found it */ words?: Record<string, string>; /** what went to the cart, so it is not added twice by accident */ sent?: { at: number; names: string[] }; /** they do not want prices by themselves */ quiet?: true }
 async function post<T>(path: string, body: unknown, get: typeof fetch): Promise<{ status: number; data?: T }> {
   try {
     const res = await get(`${pushServer()}/kroger${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
@@ -65,6 +66,21 @@ export async function findProducts(words: string[], store: string, mode: Mode, g
   const out: (Product[] | null)[] = []
   for (const p of parts) out.push(...((await post<{ found: (Product[] | null)[] }>('/find', { words: p, store, mode }, get)).data?.found ?? p.map(() => null)))
   return out
+}
+/**
+ * Prices that show by themselves (Dan, January 1, 2027: "immediately start a search for the item and find the price").
+ * What Kroger said is kept on this phone for 6 hours, so opening the list again asks for nothing twice. Kroger gives all
+ * our users together 10,000 searches a day. The cart page always asks again, with findProducts.
+ */
+type Seen = Record<string, { at: number; found: Product[] }>
+const FRESH = 6 * HOUR, MOST = 120
+export async function seeProducts(words: string[], store: string, mode: Mode, get: typeof fetch = fetch, now = Date.now()): Promise<(Product[] | null)[]> {
+  const key = (w: string) => `${store}|${mode}|${w}`, good = (): Seen => { try { return Object.fromEntries(Object.entries(JSON.parse(read(SEEN) ?? '{}') as Seen).filter(([, x]) => x.at > now - FRESH && x.at <= now && Array.isArray(x.found))) } catch { return {} } }
+  const had = good(), ask = [...new Set(words.filter((w) => !had[key(w)]))], got = ask.length ? await findProducts(ask, store, mode, get) : []
+  const fresh: Seen = Object.fromEntries(ask.flatMap((w, i) => (got[i] ? [[key(w), { at: now, found: got[i]! }]] : [])))
+  // read again: another search may have finished meanwhile
+  if (Object.keys(fresh).length) write(SEEN, JSON.stringify(Object.fromEntries(Object.entries({ ...good(), ...fresh }).sort((a, b) => a[1].at - b[1].at).slice(-MOST))))
+  return words.map((w) => (had[key(w)] ?? fresh[key(w)])?.found ?? null)
 }
 export type Added = 'yes' | 'no' | 'unsure' | 'signin' | 'busy'
 export async function addToCart(items: { upc: string; n: number }[], mode: Mode, get: typeof fetch = fetch): Promise<Added> {
@@ -121,10 +137,21 @@ const DAYS = 3 * 864e5
 export const sentLately = (k: KrogerState | undefined, name: string, now = Date.now()): boolean => !!k?.sent && k.sent.at > now - DAYS && k.sent.names.includes(name.toLowerCase())
 export function lineFor(x: ShopItem, found: Product[] | null, all: Eaters, k: KrogerState | undefined, piece?: number, now = Date.now()): Line {
   const best = found ? bestOf(x.name, found, all, k?.picks?.[x.name.toLowerCase()]) : undefined, again = sentLately(k, x.name, now)
-  return { id: x.id, name: x.name, word: searchWords(x.name), found, ...(best ? { upc: best.upc } : {}), n: packsFor(x, best?.size, piece), on: !!best && !again, ...(again ? { again: true as const } : {}) }
+  return { id: x.id, name: x.name, word: wordFor(k, x.name), found, ...(best ? { upc: best.upc } : {}), n: packsFor(x, best?.size, piece), on: !!best && !again, ...(again ? { again: true as const } : {}) }
 }
 export const chosen = (l: Line): Product | undefined => l.found?.find((x) => x.upc === l.upc)
 export const costs = (x: Product): number | undefined => x.promo ?? x.price
+/** What one line costs at Kroger: whole packs, as they sell them. */
+/** To the cent, because these are real prices. */
+export const cents = (n: number): string => `$${n.toFixed(2)}`
+export const lineCost = (l: Line): number | undefined => { const x = chosen(l), c = x && costs(x); return c === undefined ? undefined : c * l.n }
+/** What to look for at Kroger: the words that found their own pick, or the name on the list. */
+export const wordFor = (k: KrogerState | undefined, name: string): string => k?.words?.[name.toLowerCase().slice(0, 60)] ?? searchWords(name)
+/** This product from now on for this name on the list. `word`: the other words that found it, so the same words find it next time. */
+export function keepPick(f: FoodState, name: string, upc: string, word?: string): FoodState {
+  const key = name.toLowerCase().slice(0, 60), k = f.kroger
+  return { ...f, kroger: { ...k, picks: { ...k?.picks, [key]: upc }, ...(word ? { words: { ...k?.words, [key]: searchWords(word).slice(0, 80) } } : {}) } }
+}
 /** What goes to Kroger. The same product for two lines is one line there. */
 export function cartOf(lines: readonly Line[]): { upc: string; n: number }[] {
   const by = new Map<string, number>()
@@ -134,8 +161,17 @@ export function cartOf(lines: readonly Line[]): { upc: string; n: number }[] {
 /** After it is in the cart: remember the products they took, and that these went. */
 export function afterSending(f: FoodState, lines: readonly Line[], now = Date.now()): FoodState {
   const went = lines.filter((l) => l.on && l.upc), k = f.kroger, old = k?.sent && k.sent.at > now - DAYS ? k.sent.names : []
-  return { ...f, store: 'kroger', kroger: { ...k, picks: Object.fromEntries([...Object.entries(k?.picks ?? {}), ...went.map((l) => [l.name.toLowerCase(), l.upc!] as const)].slice(-300)), sent: { at: now, names: [...new Set([...old, ...went.map((l) => l.name.toLowerCase())])].slice(-300) } } }
+  return { ...f, store: f.store ?? 'kroger', kroger: { ...k, picks: Object.fromEntries([...Object.entries(k?.picks ?? {}), ...went.map((l) => [l.name.toLowerCase(), l.upc!] as const)].slice(-300)), sent: { at: now, names: [...new Set([...old, ...went.map((l) => l.name.toLowerCase())])].slice(-300) } } }
 }
+const COLD = /dairy|frozen|meat|seafood|deli|cheese|egg|refrig/i
+/** The list in the order of a walk: signs without a number first, then the aisles by number, and cold food last. What Kroger has no place for comes at the end. */
+export function walk(lines: readonly Line[]): { name: string; n?: number; lines: Line[] }[] {
+  const by = new Map<string, { name: string; n?: number; lines: Line[] }>(), rank = (x: { name: string; n?: number }) => (!x.name ? 3 : x.n ? 1 : COLD.test(x.name) ? 2 : 0)
+  for (const l of lines) { const a = chosen(l)?.aisle, g = by.get(a?.name ?? '') ?? { name: a?.name ?? '', ...(a?.n ? { n: a.n } : {}), lines: [] }; g.lines.push(l); by.set(g.name, g) }
+  const bay = (l: Line) => chosen(l)?.aisle?.bay ?? 999
+  return [...by.values()].sort((a, b) => rank(a) - rank(b) || (a.n ?? 0) - (b.n ?? 0) || a.name.localeCompare(b.name)).map((g) => ({ ...g, lines: [...g.lines].sort((a, b) => bay(a) - bay(b)) }))
+}
+export const whereText = (a: Aisle): string => [a.name, a.side && (a.side === 'L' ? 'left side' : 'right side'), a.bay && `section ${a.bay}`].filter(Boolean).join(', ')
 /** They are in the basket now, so they are done on the list. */
 export const tickOff = (f: FoodState, ids: readonly string[]): FoodState => ({ ...f, shopping: f.shopping.map((x) => (ids.includes(x.id) ? { ...x, done: true } : x)) })
 export function cleanKroger(v: unknown): KrogerState | undefined {
@@ -144,6 +180,8 @@ export function cleanKroger(v: unknown): KrogerState | undefined {
   if (/^[A-Za-z0-9]{8}$/.test(String(x.store?.id)) && t(x.store?.name, 80)) out.store = { id: String(x.store.id), name: t(x.store.name, 80)!, address: t(x.store.address, 160) ?? '' }
   if (x.mode === 'PICKUP' || x.mode === 'DELIVERY') out.mode = x.mode
   if (x.picks && typeof x.picks === 'object') { const l = Object.entries(x.picks).filter(([k, u]) => k.length <= 60 && /^\d{13}$/.test(String(u))) as [string, string][]; if (l.length) out.picks = Object.fromEntries(l.slice(-300)) }
+  if (x.words && typeof x.words === 'object') { const l = Object.entries(x.words).filter(([k, w]) => k.length <= 60 && typeof w === 'string' && w.length > 0 && w.length <= 80) as [string, string][]; if (l.length) out.words = Object.fromEntries(l.slice(-300)) }
   if (typeof x.sent?.at === 'number' && Number.isFinite(x.sent.at) && Array.isArray(x.sent.names)) out.sent = { at: x.sent.at, names: x.sent.names.flatMap((n: unknown) => t(n, 60) ?? []).slice(-300) }
+  if (x.quiet === true) out.quiet = true
   return Object.keys(out).length ? out : undefined
 }

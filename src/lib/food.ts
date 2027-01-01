@@ -67,6 +67,8 @@ export interface FoodState {
   plain?: Record<string, number>
   /** what their own store asks, by ingredient */
   prices?: OwnPrices
+  /** the prices they typed for other stores (src/lib/homestore.ts) */
+  pricesBy?: Record<string, OwnPrices>
   /** dollars a week they want to spend on food */
   limit?: number
   /** the people they cook for */
@@ -274,7 +276,7 @@ export function cleanFood(v: unknown): FoodState {
     mine, exact, products: rows(v.products, 400, cleanUserFood), recipes: rows(v.recipes, 200, cleanRecipe), measures: map(v.measures, (x) => MEASURES.find((m) => m === x)), usual: map(v.usual, (x) => n(x, 10000) || undefined), seen: map(v.seen, day),
     planned: map(v.planned, (x, k) => { const l = day(k) ? rows(x, 50, cleanEntry) : []; return l.length ? l : undefined }), compare: Array.isArray(v.compare) ? v.compare.filter((x): x is string => typeof x === 'string').slice(0, 3) : [],
     ...(day(v.easyUntil) ? { easyUntil: v.easyUntil as string } : {}), ...(from && exDays && exKcal ? { extra: { from, days: exDays, kcal: exKcal } } : {}), ...(v.tipsOff === true ? { tipsOff: true } : {}),
-    ...(menu ? { menu } : {}), ...cleanMoney(v), ...(family ? { family } : {}),
+    ...(menu ? { menu } : {}), ...cleanMoney(v), ...(isObj(v.pricesBy) ? { pricesBy: map(v.pricesBy, (x) => cleanMoney({ prices: x }).prices) } : {}), ...(family ? { family } : {}),
     days, ...(v.hideNumbers === true ? { hideNumbers: true } : {}), ...(sh && Object.keys(sh.amounts).length ? { shake: sh } : {}), ...(dr && Object.keys(dr.amounts).length ? { draft: dr } : {}),
     ...(Array.isArray(v.pantry) && v.pantry.length ? { pantry: v.pantry.flatMap((x) => text(x, 60) ?? []).slice(-200) } : {}), ...(text(v.store, 20) ? { store: text(v.store, 20) } : {}), ...(cleanKroger(v.kroger) ? { kroger: cleanKroger(v.kroger) } : {}),
     ...(Array.isArray(v.bought) && v.bought.length ? { bought: v.bought.filter(isObj).flatMap((x) => { const name = text(x.name, 60); return name ? [{ name, ...(n(x.amount, 1e6) !== undefined && UNITS.includes(x.unit as string) ? { amount: x.amount as number, unit: x.unit as AmountUnit } : {}) }] : [] }).slice(0, 300) } : {}),
