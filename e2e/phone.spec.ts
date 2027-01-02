@@ -2302,7 +2302,7 @@ test("I'm at the gym opens today's workout ready to start, and later goes right 
   await page.goto('./#/plan')
   await page.getByRole('link', { name: 'Keep going' }).click()
   await expect(page.getByRole('dialog', { name: 'Gym mode' })).toBeVisible()
-  expect(page.url()).not.toContain('go=')
+  await expect(page).not.toHaveURL(/go=/)
 })
 test("I'm at the gym asks the health question first, and Back stays closed after a reload", async ({ page }) => {
   await open(page, '/plan', { health: undefined, profile: { ...person, age: 15 } })
