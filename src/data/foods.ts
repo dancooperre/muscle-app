@@ -1,4 +1,6 @@
-/** About 425 common foods, so search works with no internet.
+import { CALLED, KNOWN, MORE } from './morefoods'
+
+/** About 425 common foods, and the less usual ones of morefoods.ts, so search works with no internet.
  *  Numbers come from the USDA National Nutrient Database SR28 (public domain, now part of FoodData Central), per 100 g.
  *  Open Food Facts results are never added to this file: they are kept apart in the saved data. */
 export type FoodCat = 'fruit' | 'veg' | 'beans' | 'nuts' | 'grain' | 'protein' | 'fish' | 'dairy' | 'fat' | 'meal' | 'snack' | 'sweet' | 'sauce' | 'drink' | 'alcohol'
@@ -35,6 +37,12 @@ export interface Food {
   noSize?: true
   /** nobody knows the calories, so it says so and counts nothing */
   noKcal?: true
+  /** worked out from what usually goes in it, so the numbers are about right */
+  about?: true
+  /** the food its numbers come from, when they have another name for it. Their name always stays. */
+  as?: string
+  /** a name we do not know: kept as they typed it */
+  unknown?: true
   /** grams in the whole package */
   pack?: number
   /** the user corrected the numbers, so a new lookup never replaces them */
@@ -474,11 +482,14 @@ const ROWS: Row[] = [
   ['19334', 'Brown sugar', 'sweet', '1 tbsp', 14, 380, 0.1, 98.1, 0, 0, 97, 0, 28, ''],
 ]
 const known = (n: number | null) => n ?? undefined
-export const FOODS: Food[] = ROWS.map(([ndb, name, cat, portion, grams, kcal, protein, carbs, fat, fiber, sugar, sat, sodium, f]) => ({
+export const FOODS: Food[] = [...ROWS, ...MORE].map(([ndb, name, cat, portion, grams, kcal, protein, carbs, fat, fiber, sugar, sat, sodium, f, has]: [...Row, string[]?]) => ({
   id: `u${ndb}-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`, name, cat, portion, grams,
   per: { kcal, protein, carbs, fat, fiber: known(fiber), sugar: known(sugar), sat: known(sat), sodium: known(sodium) },
   whole: f.includes('w') || undefined, goodFat: f.includes('h') || undefined, staple: f.includes('*') || undefined, milky: f.includes('m') || undefined,
+  ...(f.includes('e') ? { about: true as const } : {}), ...(has ? { has } : {}),
 }))
+/** Foods we know by name, without numbers we trust. They are kept and explained, never counted. */
+export const KNOWN_FOODS: Food[] = KNOWN.map(([code, name, cat, portion, grams, has]) => ({ id: `u${code}-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`, name, cat, portion, grams, per: { kcal: 0, protein: 0, carbs: 0, fat: 0 }, noKcal: true as const, has }))
 /** Other words people search for. */
 export const ALSO: Record<string, string> = {
   'Frozen strawberries': 'mixed berries', Cola: 'coke pepsi soda pop', 'Diet cola': 'coke zero pepsi soda pop', 'Lemon-lime soda': 'sprite 7up pop', 'Root beer': 'soda pop', 'Ginger ale': 'soda pop', 'Sports drink': 'gatorade powerade electrolyte', 'Energy drink': 'monster red bull',
@@ -486,3 +497,4 @@ export const ALSO: Record<string, string> = {
   'Oats, dry': 'oatmeal porridge', Edamame: 'soy beans', Egg: 'boiled eggs', 'Eggs, scrambled': 'egg', 'Greek yogurt, plain nonfat': 'yoghurt', 'Greek yogurt, plain whole': 'yoghurt', 'Yogurt, plain': 'yoghurt', 'Black coffee': 'americano', 'Spirits, 80 proof': 'vodka whiskey rum gin tequila shot liquor',
   'Whey protein powder': 'protein shake', 'Bell pepper': 'capsicum', 'Chicken noodle soup': 'broth', 'Boxed mac and cheese': 'macaroni kraft', 'Mac and cheese': 'macaroni', 'Chocolate hazelnut spread': 'nutella', 'Peanut butter': 'pb', 'Peanut butter, salted': 'pb jif skippy', 'Cheerios style oat cereal': 'breakfast cereal', 'Corn flakes': 'breakfast cereal', 'Bran flakes': 'breakfast cereal', Granola: 'breakfast cereal', 'Chocolate bar with peanuts': 'snickers candy',
 }
+for (const [name, also] of Object.entries(CALLED)) ALSO[name] = `${ALSO[name] ?? ''} ${also.replace(/;/g, ' ')}`.trim()

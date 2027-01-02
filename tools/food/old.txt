@@ -1,0 +1,429 @@
+# foods the list had from the start: name | what it is | what it tastes like | what it is good for | also called (;)
+Apple|Crisp tree fruit|Sweet to tart, and juicy|Oatmeal, peanut butter, pork and snacks|apples
+Banana|Soft tropical fruit|Sweet and creamy|Oatmeal, shakes, peanut butter toast and pancakes|bananas
+Orange|Juicy citrus fruit|Sweet and a little tart|Snacks, salad, chicken and salmon|oranges
+Mandarin|Small citrus that peels easily|Sweet and mild|Snacks, yogurt and salad|mandarins;tangerine;tangerines
+Grapes|Small juicy fruit in bunches|Sweet and fresh|Snacks, cheese, yogurt and chicken salad|red grapes;green grapes
+Strawberries|Soft red berries|Sweet and a little tart|Yogurt, oatmeal, shakes and pancakes|strawberry
+Blueberries|Small blue berries|Sweet with a little tang|Oatmeal, yogurt, pancakes and shakes|blueberry
+Raspberries|Soft red berries|Tart and sweet|Yogurt, oatmeal and chocolate|raspberry
+Blackberries|Dark juicy berries|Sweet and tart|Yogurt, oatmeal and shakes|blackberry
+Pineapple|Tropical fruit|Sweet, tart and very juicy|Pork, chicken, shrimp, yogurt and fried rice|pineapple chunks
+Mango|Soft tropical fruit|Very sweet and fragrant|Yogurt, shakes, chicken, shrimp and salsa|mangoes;mangos;frozen mango
+Peach|Soft summer fruit|Sweet and juicy|Yogurt, oatmeal, pork and snacks|peaches
+Pear|Soft tree fruit|Sweet and mild|Oatmeal, cheese, yogurt and snacks|pears
+Plum|Small stone fruit|Sweet with a tart skin|Yogurt, pork and snacks|plums
+Cherries|Small stone fruit|Sweet and deep|Yogurt, oatmeal, shakes and snacks|cherry;sweet cherries
+Watermelon|Large watery melon|Sweet and very fresh|Snacks, feta and hot days|
+Cantaloupe|Orange melon|Sweet and a little musky|Ham, cottage cheese, yogurt and snacks|
+Kiwi|Small green fruit|Sweet and tart|Yogurt, shakes and snacks|kiwis;kiwifruit
+Grapefruit|Large citrus fruit|Tart and a little bitter|Breakfast, salad and shrimp|
+Avocado|Creamy green fruit|Mild, buttery and nutty|Toast, eggs, tacos, salad, rice and sandwiches|avocados
+Raisins|Dried grapes|Sweet and chewy|Oatmeal, trail mix, rice and yogurt|
+Dates|Sticky fruit of a palm|Very sweet, like caramel|Shakes, oatmeal, nuts and peanut butter|medjool dates;date
+Dried apricots|Apricots without the water|Sweet, tart and chewy|Oatmeal, nuts, chicken and couscous|
+Prunes|Dried plums|Sweet, dark and chewy|Oatmeal, pork and yogurt|dried plums
+Dried cranberries, sweetened|Cranberries dried with sugar|Sweet, tart and chewy|Oatmeal, salad, turkey and trail mix|craisins;dried cranberries
+Applesauce, unsweetened|Cooked mashed apples|Mild and sweet|Oatmeal, pork, yogurt and baking|applesauce;apple sauce
+Canned peaches in juice|Soft peaches from a can|Sweet and soft|Cottage cheese, yogurt and oatmeal|canned peaches
+Fruit cocktail in syrup|Mixed canned fruit|Very sweet and soft|Dessert and cottage cheese|fruit cocktail
+Papaya|Large tropical fruit|Sweet and musky|Yogurt, lime, shrimp and shakes|
+Pomegranate seeds|Juicy red seeds|Tart, sweet and crunchy|Salad, yogurt, rice and lamb|pomegranate
+Lemon|Yellow citrus|Very sour and bright|Fish, chicken, shrimp, pasta and salad|lemons
+Broccoli|Green flower heads, cooked|Mild and a little bitter|Chicken, beef, rice, pasta, cheese and garlic|
+Broccoli, raw|Green flower heads, not cooked|Fresh and a little bitter|Dips, salad and stir-fries|
+Carrots|Orange root|Sweet and earthy|Roasts, soup, rice, salad and hummus|carrot;shredded carrots
+Baby carrots|Small peeled carrots|Sweet and crunchy|Dips, hummus and snacks|
+Spinach|Tender green leaves|Mild and a little earthy|Eggs, pasta, salad, chicken and shakes|baby spinach;fresh spinach
+Spinach, cooked|Soft cooked spinach|Mild and earthy|Eggs, rice, fish, pasta and garlic|frozen spinach
+Kale|Sturdy green leaves|Earthy and a little bitter|Soup, eggs, pasta, sausage and salad|
+Lettuce, romaine|Long crisp lettuce|Fresh and mild|Caesar salad, tacos, burgers and chicken|lettuce;romaine;romaine lettuce
+Lettuce, iceberg|Round crunchy lettuce|Very mild and watery|Burgers, tacos, sandwiches and salad|iceberg;iceberg lettuce
+Tomato|Red juicy fruit used as a vegetable|Sweet, tangy and fresh|Salad, sandwiches, burgers, eggs and pasta|tomatoes
+Cherry tomatoes|Small sweet tomatoes|Sweet and juicy|Salad, pasta, chicken, eggs and snacks|
+Cucumber|Watery green vegetable|Fresh and very mild|Salad, yogurt sauces, sandwiches and rice bowls|cucumbers
+Bell pepper|Large sweet pepper|Sweet and crunchy|Fajitas, chicken, rice, eggs and salad|bell peppers;red bell pepper;red pepper;yellow pepper;orange pepper;sweet peppers;mini peppers
+Onion|Layered bulb|Sharp raw, sweet when cooked|Almost any dish with meat, rice, eggs or pasta|onions;red onion;white onion;yellow onion
+Mushrooms|White button mushrooms|Earthy and savory|Steak, eggs, pasta, chicken and rice|mushroom;white mushrooms;button mushrooms
+Zucchini|Green summer squash|Mild and a little sweet|Pasta, chicken, eggs and grilled meat|zucchinis;courgette
+Green beans|Long thin pods|Fresh and a little sweet|Chicken, steak, potatoes and garlic butter|string beans;haricots verts
+Green peas|Small round seeds|Sweet and soft|Rice, pasta, chicken, fish and mashed potatoes|peas;frozen peas;sweet peas
+Sweet corn|Yellow kernels|Sweet and juicy|Chicken, burgers, tacos, beans and salad|corn;corn on the cob;canned corn;frozen corn;corn kernels
+Cauliflower|White flower heads|Mild and a little nutty|Curry, chicken, cheese and buffalo sauce|
+Asparagus|Green spears|Fresh, grassy and a little bitter|Steak, salmon, eggs and pasta|
+Brussels sprouts|Tiny cabbages|Nutty and a little bitter|Bacon, chicken, steak and balsamic vinegar|brussel sprouts;brussels
+Cabbage|Firm round leafy head|Mild and crunchy, sweet when cooked|Sausage, pork, tacos, stir-fries and soup|green cabbage;coleslaw mix
+Coleslaw|Shredded cabbage in a creamy dressing|Sweet, tangy and crunchy|Pulled pork, fried chicken, burgers and fish|cole slaw;slaw
+Celery|Crunchy green stalks|Fresh and a little salty|Peanut butter, soup, tuna salad and dips|
+Beets|Dark red root|Sweet and earthy|Salad, goat cheese, beef and salmon|beet;beetroot
+Eggplant|Purple vegetable|Mild and soft, it soaks up sauce|Tomato sauce, lamb, chicken, rice and miso|aubergine
+Mixed vegetables, frozen|Peas, carrots, corn and beans|Mild and sweet|Rice, chicken, soup and eggs|mixed vegetables;frozen vegetables;mixed veggies;frozen veggies;stir fry vegetables;stir-fry vegetables;veggies;vegetables
+Sweet potato|Orange starchy root|Sweet and creamy|Chicken, steak, black beans, eggs and turkey|sweet potatoes
+Potato, baked|Whole potato from the oven|Mild and fluffy|Steak, chicken, sour cream, cheese and chili|potato;potatoes;baked potato;baked potatoes;russet potatoes;russet potato;gold potatoes;yukon gold potatoes;red potatoes
+Potatoes, boiled|Potatoes cooked in water|Mild and soft|Fish, sausage, eggs, butter and herbs|boiled potatoes;baby potatoes
+Mashed potatoes|Potatoes with milk and butter|Creamy and buttery|Steak, chicken, meatloaf, turkey and gravy|
+French fries|Fried potato sticks|Salty and crisp|Burgers, chicken, steak and dips|fries;frozen fries
+Hash browns|Fried shredded potato|Crisp and salty|Eggs, bacon, sausage and breakfast burritos|hashbrowns;tater tots
+Winter squash|Firm orange squash, baked|Sweet and nutty|Chicken, pork, sausage and soup|squash
+Edamame|Young green soybeans|Mild, nutty and a little sweet|Rice bowls, noodles, salad and snacks|
+Seaweed|Sea vegetable|Salty and like the sea|Rice, sushi, eggs and soup|
+Pickles|Cucumbers in salt and vinegar|Sour, salty and crunchy|Burgers, sandwiches and hot dogs|dill pickles;pickle
+Sauerkraut|Fermented cabbage|Sour and salty|Sausage, hot dogs, pork and sandwiches|
+Salsa|Chopped tomato, onion and chili|Fresh, tangy and a little hot|Tacos, eggs, chicken, rice, beans and chips|picante sauce;red salsa
+Tomato sauce|Smooth cooked tomato|Tangy and a little sweet|Pasta, meatballs, chili, rice and beef|
+Guacamole|Mashed avocado with lime|Rich, fresh and a little tart|Tacos, burgers, eggs, chicken and chips|guac
+Black beans|Small black beans|Earthy and creamy|Rice, tacos, eggs, chicken and sweet potatoes|canned black beans
+Kidney beans|Large red beans|Mild and firm|Chili, rice, beef and salad|red kidney beans
+Pinto beans|Speckled brown beans|Creamy and earthy|Rice, tacos, pork and burritos|
+Chickpeas|Round beige beans|Nutty and mild|Salad, curry, rice, chicken and hummus|garbanzo beans;garbanzos;chick peas
+Lentils|Small flat seeds|Earthy and a little peppery|Rice, curry, soup, sausage and salad|
+White beans|Mild white beans|Creamy and mild|Pasta, soup, sausage, tuna and salad|
+Baked beans|White beans in sweet tomato sauce|Sweet and smoky|Burgers, hot dogs, ribs and toast|
+Refried beans|Mashed cooked pinto beans|Creamy and savory|Tacos, burritos, rice and eggs|
+Hummus|Chickpea and tahini spread|Creamy, nutty and lemony|Pita, chicken, vegetables, wraps and eggs|
+Tofu, firm|Pressed soybean curd|Very mild, it takes on any sauce|Stir-fries, rice, noodles and curry|tofu;firm tofu
+Tofu, silken|Soft soybean curd|Very mild and smooth|Soup, sauces, desserts and smoothies|silken tofu;soft tofu
+Tempeh|Firm cake of fermented soybeans|Nutty and earthy|Stir-fries, rice, sandwiches and peanut sauce|
+Split peas|Dried peas, split and cooked|Earthy and a little sweet|Soup, ham, rice and curry|
+Falafel|Fried balls of chickpea and herbs|Crisp, herby and savory|Pita, salad, hummus and tahini sauce|
+Veggie burger|Patty of vegetables, soy or grains|Savory and mild|Buns, cheese, salad and burger toppings|veggie burgers
+Almonds|Firm brown nuts|Mild, sweet and nutty|Snacks, oatmeal, yogurt, chicken and salad|almond;sliced almonds
+Peanuts|Nuts that grow under ground|Rich and nutty|Snacks, noodles, chicken and trail mix|
+Peanuts, dry roasted, no salt|Peanuts roasted without oil|Toasty and nutty|Snacks, noodles and oatmeal|unsalted peanuts
+Salted peanuts|Roasted peanuts with salt|Salty and nutty|Snacks, trail mix and noodles|roasted peanuts
+Walnuts|Soft ridged nuts|Rich and a little bitter|Oatmeal, yogurt, salad and pasta|walnut
+Cashews|Soft curved nuts|Creamy, mild and a little sweet|Chicken, stir-fries, rice and snacks|cashew
+Pistachios|Small green nuts|Sweet, nutty and a bit salty|Snacks, yogurt, salmon and salad|
+Pecans|Soft nuts from the South|Buttery and sweet|Oatmeal, salad, sweet potatoes and yogurt|
+Hazelnuts|Round nuts|Sweet and toasty|Chocolate, oatmeal, yogurt and salad|
+Mixed nuts|Several nuts together|Nutty and rich|Snacks, yogurt and oatmeal|nuts
+Peanut butter|Ground peanuts, no salt|Rich and nutty|Toast, oatmeal, bananas, apples and shakes|natural peanut butter;pb
+Almond butter|Ground almonds|Mild and nutty|Toast, oatmeal, apples and shakes|
+Sunflower seeds|Seeds of the sunflower|Mild and nutty|Salad, oatmeal, yogurt and bread|
+Pumpkin seeds|Flat green seeds|Nutty and a little sweet|Salad, oatmeal, soup and snacks|pepitas
+Chia seeds|Tiny seeds that swell in liquid|Almost no taste|Yogurt, oatmeal, pudding and shakes|chia
+Flaxseed, ground|Ground brown seeds|Nutty and earthy|Oatmeal, yogurt, shakes and baking|flaxseed;flax;flax seeds;ground flaxseed;flax seed
+Tahini|Ground sesame paste|Nutty and a little bitter|Hummus, chicken, noodles, salad and toast|sesame paste
+Trail mix|Nuts, seeds and dried fruit|Sweet, salty and crunchy|Snacks, hiking and yogurt|
+Coconut, dried, unsweetened|Dried coconut without sugar|Nutty and lightly sweet|Oatmeal, curry, yogurt and baking|unsweetened coconut;desiccated coconut
+Peanut butter, salted|Ground peanuts with salt and sugar|Rich, salty and a little sweet|Toast, sandwiches, oatmeal and bananas|jif;skippy
+Oats, dry|Rolled oats, not cooked|Mild and nutty|Milk, fruit, nuts, honey and shakes|oats;dry oats;rolled oats;quick oats;old fashioned oats;old-fashioned oats;instant oats;overnight oats
+Oatmeal, cooked with water|Cooked oats|Mild and soft|Fruit, nuts, peanut butter and honey|oatmeal;porridge
+Instant oatmeal, flavored|Quick oats with sugar and flavor|Sweet, like cinnamon or maple|A quick breakfast with milk and fruit|instant oatmeal
+Brown rice|Rice with its outer layer|Nutty and chewy|Chicken, beef, salmon, beans and vegetables|
+White rice|Polished rice|Mild|Chicken, beef, fish, eggs, beans, curry and sauces|rice;jasmine rice;basmati rice;basmati;long grain rice;minute rice;instant rice;cooked rice;leftover rice;yellow rice;parboiled rice;steamed rice
+Quinoa|Small seed cooked like a grain|Nutty and a little earthy|Chicken, salmon, black beans, salad and vegetables|
+Couscous|Tiny balls of wheat pasta|Mild|Chicken, lamb, chickpeas and roasted vegetables|israeli couscous;pearl couscous
+Bulgur|Cracked cooked wheat|Nutty and mild|Salad, lamb, chicken and chickpeas|bulgur wheat;bulghur
+Barley|Chewy grain|Nutty and mild|Soup, beef, mushrooms and salad|pearl barley
+Pasta|Cooked wheat pasta|Mild|Tomato sauce, pesto, chicken, meatballs and cheese|spaghetti;penne;macaroni;rigatoni;linguine;fettuccine;rotini;fusilli;angel hair;orzo;farfalle;bow tie pasta;elbow macaroni;shells;lasagna noodles;ziti;tagliatelle;pappardelle
+Whole-wheat pasta|Pasta with the whole grain|Nutty and firm|Tomato sauce, chicken, vegetables and pesto|whole wheat pasta;whole wheat spaghetti;whole grain pasta
+Egg noodles|Soft noodles with egg|Mild and rich|Beef, mushrooms, chicken soup and butter|noodles
+Rice noodles|Soft noodles of rice flour|Almost no taste|Shrimp, chicken, peanut sauce, pho and stir-fries|rice vermicelli;pho noodles;pad thai noodles;rice stick noodles
+Whole-wheat bread|Bread with the whole grain|Nutty and hearty|Eggs, peanut butter, turkey, avocado and sandwiches|bread;wheat bread;whole wheat bread;toast;brown bread
+White bread|Soft plain bread|Mild and a little sweet|Sandwiches, toast, eggs and French toast|sandwich bread
+Sourdough bread|Bread raised with a sour starter|Tangy and chewy|Toast, eggs, avocado, soup and grilled cheese|sourdough
+Rye bread|Dark bread with rye flour|Earthy and a little sour|Corned beef, pastrami, salmon, ham and mustard|
+Bagel|Dense ring of boiled bread|Mild and chewy|Cream cheese, eggs, salmon and peanut butter|bagels;everything bagel
+English muffin|Round flat bread for toasting|Mild and a little tangy|Eggs, ham, butter, jam and small pizzas|english muffins
+Pita bread|Flat bread with a pocket|Mild and soft|Hummus, chicken, falafel, gyros and salad|pita;pitas
+Whole-wheat pita|Pita with the whole grain|Nutty and soft|Hummus, chicken, tuna and salad|
+Flour tortilla|Soft wheat flatbread|Mild and soft|Burritos, quesadillas, chicken, beef and eggs|flour tortillas;tortilla;tortillas;wraps;wrap;low carb tortilla
+Corn tortillas|Small flatbreads of corn|Toasty corn|Tacos, enchiladas, beef, chicken, fish and eggs|corn tortilla
+Naan|Soft Indian flatbread|Mild, soft and buttery|Curry, chicken, lentils and small pizzas|naan bread;garlic naan
+Hamburger bun|Soft round bun|Mild and a little sweet|Burgers, pulled pork and chicken|burger buns;hamburger buns;buns;bun;burger bun;slider buns
+Croissant|Flaky butter pastry|Rich and buttery|Ham, eggs, cheese and jam|croissants
+Pancakes|Flat cakes from a pan|Soft and a little sweet|Maple syrup, berries, eggs and peanut butter|pancake;pancake mix;frozen pancakes
+Waffles|Crisp cakes from a waffle iron|Crisp and a little sweet|Maple syrup, berries, yogurt and fried chicken|waffle;frozen waffles;eggo waffles
+Granola|Baked oats with honey and nuts|Sweet and crunchy|Yogurt, milk, fruit and snacks|
+Corn flakes|Crisp flakes of corn|Mild and toasty|Milk, bananas and berries|cornflakes;cereal
+Bran flakes|Flakes of wheat bran|Toasty and a little sweet|Milk, yogurt and fruit|
+Cheerios style oat cereal|Small oat rings|Mild and toasty|Milk, bananas and snacks|cheerios
+Frosted corn flakes|Corn flakes with sugar|Sweet and crunchy|Milk|frosted flakes
+Shredded wheat|Pillows of whole wheat|Toasty and plain|Milk, fruit and honey|
+Muesli|Raw oats with fruit and nuts|Mild, nutty and a little sweet|Milk, yogurt and fruit|
+Cream of wheat|Hot cereal of fine wheat|Mild and smooth|Milk, butter, honey and fruit|farina
+Grits|Hot cereal of ground corn|Mild and creamy|Shrimp, cheese, eggs, bacon and butter|
+Popcorn, air-popped|Corn popped without oil|Light and toasty|Snacks, nutritional yeast and spices|popcorn
+Crackers, whole wheat|Crisp whole wheat squares|Toasty and nutty|Cheese, tuna, hummus and turkey|crackers;whole wheat crackers
+Saltine crackers|Thin salted crackers|Plain and salty|Soup, chili, cheese and peanut butter|saltines;soup crackers
+Rice cakes|Round cakes of puffed rice|Very mild and crunchy|Peanut butter, avocado, turkey and hummus|rice cake
+Chicken breast|Lean white chicken meat, cooked|Mild|Rice, pasta, salad, potatoes, wraps and almost any sauce|chicken;grilled chicken;chicken breasts;chicken tenders;chicken tenderloins;chicken strips;canned chicken;chicken cutlets;baked chicken
+Chicken thigh, no skin|Juicier dark chicken meat|Richer than the breast|Rice, curry, teriyaki, potatoes and tacos|chicken thighs;chicken thigh;boneless chicken thighs
+Chicken thigh with skin|Dark chicken meat with skin|Rich and juicy|Potatoes, rice and roast vegetables|
+Chicken wings|Small chicken pieces with skin|Rich and savory|Buffalo sauce, barbecue sauce, celery and ranch|wings;chicken wing
+Chicken drumstick, no skin|Lower leg of the chicken|Juicy and savory|Barbecue sauce, rice, corn and potatoes|chicken drumsticks;drumsticks;drumstick
+Rotisserie chicken|Whole chicken roasted on a spit|Salty, savory and juicy|Rice, salad, tacos, soup and sandwiches|
+Fried chicken|Chicken in a crisp crust|Crisp, salty and juicy|Mashed potatoes, coleslaw, biscuits and hot honey|
+Chicken nuggets|Small breaded chicken pieces|Crisp and salty|Fries, ketchup, barbecue sauce and honey mustard|nuggets;frozen chicken nuggets;popcorn chicken
+Turkey breast|Lean white turkey meat|Mild|Rice, potatoes, sandwiches, gravy and cranberry sauce|turkey;roast turkey
+Ground turkey, 93% lean|Lean ground turkey|Mild|Tacos, pasta, chili, rice and lettuce wraps|ground turkey;turkey mince;lean ground turkey
+Ground turkey, 85% lean|Ground turkey with more fat|Mild and juicy|Burgers, meatballs, tacos and chili|
+Deli turkey|Sliced turkey for sandwiches|Mild and salty|Sandwiches, wraps, cheese and crackers|turkey slices;sliced turkey;turkey lunch meat;lunch meat;deli meat;deli chicken;cold cuts
+Ground beef, 80% lean|Ground beef with more fat|Beefy and juicy|Burgers, meatballs, tacos and chili|burger patties;hamburger patties;beef patties
+Ground beef, 90% lean|Lean ground beef|Beefy|Tacos, pasta, chili, rice and burgers|ground beef;beef;minced beef;beef mince;hamburger meat;lean ground beef
+Ground beef, 95% lean|Very lean ground beef|Beefy, a little dry|Tacos, pasta, chili and rice bowls|extra lean ground beef
+Steak, sirloin|Lean beef steak|Beefy and firm|Potatoes, rice, vegetables, chimichurri and eggs|steak;sirloin;sirloin steak;steaks;beef steak;stir fry beef;beef strips;steak tips;filet mignon;new york strip;ny strip;strip steak;round steak;cube steak
+Steak, ribeye|Steak with a lot of marbling|Rich, buttery and beefy|Potatoes, mushrooms, garlic butter and salad|ribeye;ribeye steak;rib eye;rib eye steak;t-bone steak;t bone steak;porterhouse
+Roast beef|Beef roasted whole and sliced|Savory and beefy|Potatoes, gravy, horseradish sauce and sandwiches|beef roast;chuck roast;pot roast;stew meat;beef stew meat;stewing beef;deli roast beef
+Beef jerky|Dried seasoned beef|Salty, smoky and chewy|Snacks, hiking and travel|jerky
+Pork chop|Slice of pork loin|Mild and savory|Applesauce, rice, potatoes and mustard|pork chops;pork;pork loin
+Pork tenderloin|Very lean, soft pork|Mild and a little sweet|Rice, sweet potatoes, apples and mustard|
+Pulled pork|Slow-cooked shredded pork|Rich and savory|Barbecue sauce, buns, coleslaw, tacos and rice|pork shoulder;pork butt;carnitas;boston butt
+Ham|Cured pork leg|Salty and a little sweet|Eggs, sandwiches, cheese, potatoes and beans|deli ham;ham slices;sliced ham;ham steak;black forest ham
+Bacon|Cured smoked pork belly|Salty, smoky and crisp|Eggs, burgers, toast, pasta and potatoes|bacon strips
+Turkey bacon|Bacon made of turkey|Smoky and salty, leaner|Eggs, sandwiches, burgers and toast|
+Sausage, pork|Seasoned ground pork in links or patties|Savory and peppery|Eggs, pancakes, pasta and potatoes|sausage;sausages;breakfast sausage;pork sausage;sausage links;sausage patties
+Hot dog|Soft smoked sausage|Salty and smoky|Buns, mustard, ketchup, relish and beans|hot dogs;hotdog;hotdogs;frankfurters;wieners;beef franks
+Pepperoni|Spicy dried sausage|Salty, spicy and smoky|Pizza, pasta, sandwiches and cheese|
+Salami|Dried seasoned sausage|Salty, tangy and rich|Sandwiches, cheese, crackers and pizza|genoa salami
+Lamb|Meat of young sheep|Rich and a little earthy|Potatoes, mint, rice, pita and tzatziki|lamb chops;leg of lamb;lamb chop;lamb shank;lamb leg
+Venison|Lean deer meat|Earthy and deep|Potatoes, mushrooms, berries and chili|venison steak
+Liver, beef|Beef liver|Strong and rich|Onions, bacon and mashed potatoes|beef liver;liver;calf liver
+Egg|Hen's egg, boiled|Mild and rich|Toast, rice, salad, ramen and breakfast|eggs;hard boiled eggs;boiled eggs;large eggs;poached eggs;hard boiled egg
+Eggs, scrambled|Eggs stirred in a pan|Soft and rich|Toast, bacon, potatoes, cheese and wraps|scrambled eggs;omelet
+Eggs, fried|Eggs fried in a little fat|Rich with crisp edges|Toast, rice, bacon, burgers and potatoes|fried eggs;fried egg
+Egg whites|Eggs without the yolk|Very mild|Omelets, oatmeal and vegetables|egg white
+Salmon|Oily pink fish|Rich and buttery|Rice, potatoes, lemon, asparagus and teriyaki sauce|salmon fillet;salmon fillets;atlantic salmon
+Salmon, canned|Cooked salmon in a can|Savory and a little salty|Patties, salad, rice and sandwiches|canned salmon
+Tuna, canned in water|Cooked tuna in a can|Mild and savory|Sandwiches, pasta, rice, salad and crackers|tuna;canned tuna;tuna in water;tuna fish;tuna packet
+Tuna, canned in oil|Cooked tuna packed in oil|Richer and savory|Pasta, salad, beans and sandwiches|tuna in oil
+Tuna steak|Thick slice of fresh tuna|Meaty and mild|Rice, soy sauce, sesame, avocado and salad|fresh tuna;tuna steaks
+Cod|White ocean fish|Mild and flaky|Potatoes, tacos, rice, lemon and tartar sauce|cod fillet;white fish;fish;fish fillets
+Tilapia|White freshwater fish|Very mild|Tacos, rice, lemon and vegetables|tilapia fillet
+Shrimp|Small shellfish|Sweet and a little salty|Pasta, rice, tacos, noodles, garlic butter and yum yum sauce|prawns;prawn;cooked shrimp;frozen shrimp;jumbo shrimp
+Sardines|Small oily fish in a can|Strong, rich and salty|Toast, crackers, pasta and rice|sardine
+Mackerel|Oily ocean fish|Rich and strong|Rice, potatoes, lemon and toast|
+Trout|Freshwater fish|Mild and nutty|Lemon, potatoes, almonds and green beans|rainbow trout
+Halibut|Thick white fish|Mild and a little sweet|Lemon, rice, potatoes and asparagus|
+Crab|Cooked crab meat|Sweet and delicate|Butter, pasta, salad, rice and dips|fresh crab;blue crab;dungeness crab
+Scallops|Soft round shellfish|Sweet and buttery|Pasta, risotto, lemon butter and bacon|scallop;sea scallops;bay scallops
+Fish sticks|Breaded pieces of white fish|Crisp and mild|Fries, tartar sauce, ketchup and peas|breaded fish;fish fingers
+Smoked salmon|Salmon cured and smoked|Salty, smoky and silky|Bagels, cream cheese, eggs and toast|
+Whole milk|Cow's milk with all its fat|Creamy and mild|Cereal, oatmeal, shakes and drinking|milk;full fat milk
+2% milk|Milk with some fat|Mild|Cereal, oatmeal, shakes and drinking|2 percent milk;reduced fat milk;two percent milk
+Skim milk|Milk without fat|Light and mild|Cereal, oatmeal and coffee|nonfat milk;fat free milk
+Chocolate milk|Milk with cocoa and sugar|Sweet and chocolatey|Drinking after a workout and with breakfast|
+Soy milk, unsweetened|Drink made from soybeans|Mild and a little nutty|Cereal, oatmeal, shakes and coffee|soy milk;soymilk
+Almond milk, unsweetened|Thin drink made from almonds|Light and nutty|Cereal, oatmeal, shakes and coffee|almond milk
+Greek yogurt, plain nonfat|Strained yogurt without fat|Thick and tangy|Fruit, honey, oats, sauces and dips|greek yogurt;nonfat greek yogurt;plain greek yogurt
+Greek yogurt, plain whole|Strained yogurt with its fat|Thick, creamy and tangy|Fruit, honey, granola, sauces and dips|whole milk greek yogurt;full fat greek yogurt
+Greek yogurt with fruit|Strained yogurt with sweet fruit|Creamy, sweet and tangy|Breakfast, granola and snacks|fruit greek yogurt
+Yogurt, plain|Cultured milk|Mild and tangy|Fruit, granola, honey, curry and sauces|yogurt;plain yogurt;whole milk yogurt;yoghurt
+Yogurt, plain low fat|Cultured milk with less fat|Tangy and light|Fruit, oats and sauces|low fat yogurt
+Yogurt with fruit|Yogurt with sweet fruit|Sweet and creamy|Breakfast, granola and snacks|fruit yogurt;strawberry yogurt;flavored yogurt
+Cottage cheese|Soft cheese curds|Mild and a little salty|Fruit, toast, eggs, pancakes and potatoes|low fat cottage cheese
+Cheddar cheese|Firm aged cheese|Mild to sharp|Burgers, eggs, sandwiches, potatoes and chili|cheese;cheddar;sharp cheddar;white cheddar;shredded cheddar;sliced cheese
+Mozzarella|Mild melting cheese|Milky and mild|Pizza, pasta, chicken, sandwiches and tomatoes|mozzarella cheese;shredded mozzarella
+Swiss cheese|Firm cheese with holes|Nutty and a little sweet|Ham, sandwiches, burgers and mushrooms|swiss
+Parmesan|Hard aged Italian cheese|Salty, nutty and savory|Pasta, pizza, salad, eggs and vegetables|parmesan cheese;parm;parmigiano reggiano;grated parmesan
+Feta|Crumbly Greek cheese|Salty and tangy|Salad, eggs, lamb, chicken and watermelon|feta cheese
+American cheese|Soft sliced processed cheese|Mild, salty and creamy|Burgers, grilled cheese, eggs and sandwiches|american cheese slices;kraft singles
+String cheese|Mozzarella in sticks|Mild and milky|Snacks, apples and crackers|cheese sticks;cheese stick
+Cream cheese|Soft fresh cheese|Mild, tangy and rich|Bagels, toast, dips, pasta and salmon|philadelphia cream cheese
+Butter|Churned cream|Rich and creamy|Toast, potatoes, vegetables, steak and eggs|salted butter;unsalted butter
+Sour cream|Cream made sour|Cool, rich and tangy|Tacos, potatoes, chili and dips|light sour cream
+Heavy cream|The fattest part of milk|Rich and a little sweet|Pasta sauce, soup, coffee and whipped cream|whipping cream;heavy whipping cream;double cream
+Ice cream, vanilla|Frozen sweet cream|Sweet and creamy|Pie, fruit, brownies and milkshakes|ice cream;vanilla ice cream
+Whey protein powder|Protein taken from milk|Mild, or like its flavor|Shakes, oatmeal and yogurt|protein powder;whey;whey protein
+Olive oil|Oil pressed from olives|Fruity and a little peppery|Salad, pasta, chicken, fish, vegetables and bread|extra virgin olive oil;evoo
+Canola oil|Plain oil from rapeseed|Almost no taste|Frying, baking and stir-fries|rapeseed oil
+Avocado oil|Oil pressed from avocado|Mild and buttery|High-heat frying, steak, chicken and salad|
+Coconut oil|Solid oil from coconut|Sweet coconut|Curry, popcorn, pancakes and baking|
+Sunflower oil|Plain oil from sunflower seeds|Almost no taste|Frying, baking and dressings|
+Mayonnaise|Creamy sauce of egg and oil|Rich and a little tangy|Sandwiches, tuna, burgers, chicken and potato salad|mayo;kewpie mayo;kewpie;japanese mayo;olive oil mayo;avocado mayo;real mayonnaise
+Margarine|Spread made from plant oil|Mild and salty|Toast, potatoes and baking|country crock;vegan butter;plant butter;buttery spread;i can't believe it's not butter
+Ranch dressing|Creamy buttermilk dressing with herbs|Tangy, garlicky and herby|Salad, wings, vegetables, pizza and chicken|ranch;ranch dip;buttermilk ranch;hidden valley ranch
+Italian dressing|Oil and vinegar with herbs|Tangy, garlicky and herby|Salad, pasta salad and chicken marinades|
+Cheese pizza|Dough with tomato sauce and cheese|Cheesy, salty and tangy|Dinner with a salad|pizza;frozen pizza
+Pepperoni pizza|Pizza with spicy sausage|Salty, cheesy and a little spicy|Dinner with a salad|
+Cheeseburger|Beef patty and cheese on a bun|Beefy, salty and cheesy|Lunch or dinner with fries or a salad|
+Double cheeseburger|Two beef patties and cheese on a bun|Very beefy and cheesy|A large lunch or dinner|
+Hamburger|Beef patty on a bun|Beefy and savory|Lunch or dinner with fries or a salad|burger
+Chicken sandwich, fried|Crisp chicken on a bun|Crisp, salty and juicy|Lunch or dinner with slaw or fries|
+Grilled chicken sandwich|Grilled chicken on a bun|Savory and light|Lunch or dinner with fruit or a salad|
+Burrito, bean and cheese|Tortilla filled with beans and cheese|Creamy and savory|A quick lunch or dinner with salsa|frozen burrito
+Nachos with cheese|Tortilla chips with cheese sauce|Salty, crisp and cheesy|Sharing, with beans, beef and salsa|nachos
+Sub sandwich, turkey|Long roll with turkey|Mild and fresh|Lunch on the go|turkey sub
+Sub sandwich, cold cut|Long roll with sliced meats|Salty and savory|Lunch on the go|italian sub
+Mac and cheese|Macaroni in cheese sauce|Creamy, cheesy and mild|Chicken, broccoli, ham and barbecue|macaroni and cheese
+Lasagna|Layers of pasta, meat sauce and cheese|Rich, cheesy and savory|Dinner with a salad|frozen lasagna
+Spaghetti and meatballs|Pasta with meatballs in tomato sauce|Savory and tangy|Dinner with parmesan and a salad|
+Beef stew|Beef cooked slowly with vegetables|Savory and rich|Bread, rice and mashed potatoes|
+Chili with beans|Spiced stew of beans and meat|Savory, warm and a little spicy|Rice, cornbread, cheese and baked potatoes|chili
+Chicken noodle soup|Broth with chicken and noodles|Light, salty and savory|Lunch, and days you feel unwell|
+Tomato soup|Smooth soup of tomatoes|Sweet and tangy|Grilled cheese, crackers and bread|
+Lentil soup|Soup of lentils and vegetables|Earthy and savory|Bread, rice and yogurt|
+Minestrone|Italian soup with vegetables, beans and pasta|Savory and tangy|Bread, parmesan and chicken|
+Ramen noodles|Quick wheat noodles with seasoning|Salty and savory|Eggs, chicken, pork and green onions|ramen;instant ramen;instant noodles;top ramen
+Fried rice|Rice fried with egg and vegetables|Savory and salty|Chicken, shrimp, pork and yum yum sauce|
+Lo mein|Soft noodles stir-fried in sauce|Savory and a little sweet|Chicken, beef, shrimp and vegetables|chow mein
+Orange chicken|Fried chicken in sweet orange sauce|Sweet, tangy and crisp|Rice and broccoli|
+Beef and vegetables, takeout|Beef stir-fried with vegetables|Savory and salty|Rice and noodles|beef and broccoli
+Egg roll|Fried roll with cabbage and meat|Crisp and savory|Duck sauce, rice and soup|egg rolls;spring rolls
+Potato salad|Cold potatoes in a creamy dressing|Creamy and tangy|Burgers, ribs, chicken and hot dogs|
+Breakfast sandwich|Egg, meat and cheese on bread|Salty and rich|Breakfast on the go with fruit|
+Breakfast burrito|Tortilla with eggs, meat and cheese|Savory and rich|Breakfast on the go with salsa|
+Pot pie, chicken|Chicken and vegetables in a crust|Creamy, savory and buttery|Dinner with green vegetables|chicken pot pie;pot pie
+Potato chips|Thin fried potato slices|Salty and crisp|Dips, sandwiches and snacks|chips
+Tortilla chips|Fried corn triangles|Salty and toasty|Salsa, guacamole, queso and chili|corn chips
+Cheese puffs|Puffed corn with cheese powder|Salty and cheesy|Snacks|cheetos
+Pretzels|Baked knots of dough|Salty and toasty|Mustard, hummus, cheese and peanut butter|
+Popcorn, butter|Popped corn with butter|Salty and buttery|Movies and snacks|microwave popcorn
+Granola bar|Pressed bar of oats and honey|Sweet and chewy or crunchy|Snacks on the go|granola bars
+Protein bar|Bar with added protein|Sweet and dense|Snacks after training or on the go|protein bars
+Cereal bar|Soft bar with fruit filling|Sweet and soft|Snacks on the go|cereal bars
+Pita chips|Baked pieces of pita|Salty and crunchy|Hummus, tzatziki and dips|
+Cheese crackers|Small crackers with cheese|Salty and cheesy|Snacks and soup|cheez-its;cheez its;goldfish
+Peanut butter crackers|Crackers filled with peanut butter|Salty, sweet and nutty|Snacks on the go|
+Milk chocolate|Chocolate with milk and sugar|Sweet and creamy|Dessert, trail mix and s'mores|chocolate;chocolate bar
+Dark chocolate, 70% or more|Chocolate with much cocoa|Deep and a little bitter|Dessert, nuts, berries and oatmeal|dark chocolate
+Chocolate bar with peanuts|Candy bar with nuts and caramel|Very sweet and nutty|A treat|candy bar
+Gummy candy|Chewy fruit candy|Sweet and fruity|A treat|gummies;gummy bears
+Hard candy|Boiled sugar candy|Very sweet|A treat|
+Donut, glazed|Fried dough ring with sugar|Soft and very sweet|A treat with coffee or milk|donut;donuts
+Cake donut|Dense fried cake ring|Sweet and crumbly|A treat with coffee or milk|
+Chocolate chip cookies|Cookies with chocolate drops|Sweet and buttery|A treat with milk|cookies;chocolate chip cookie
+Sandwich cookies|Two cookies with cream between|Sweet and chocolatey|A treat with milk|oreos
+Oatmeal cookies|Cookies with oats|Sweet with cinnamon|A treat with milk|
+Brownie|Dense chocolate cake square|Rich and chocolatey|Dessert with milk or ice cream|brownies
+Chocolate cake|Soft cake with cocoa|Sweet and chocolatey|Birthdays and dessert|cake
+Cheesecake|Baked cream cheese on a crust|Rich, sweet and tangy|Dessert with berries|
+Apple pie|Baked apples in a crust|Sweet with cinnamon|Dessert with ice cream|pie
+Blueberry muffin|Small cake with berries|Sweet and soft|Breakfast or a treat|muffin;muffins
+Cinnamon roll|Rolled dough with cinnamon sugar|Sweet, soft and spiced|Breakfast or a treat|cinnamon rolls
+Pudding, chocolate|Thick sweet milk dessert|Smooth and chocolatey|Dessert|pudding;chocolate pudding
+Gelatin dessert|Wobbly fruit dessert|Sweet and fruity|A light dessert|jello;jell-o
+Sherbet|Frozen fruit dessert with a little milk|Sweet and fruity|Dessert and hot days|sorbet
+Frozen yogurt|Frozen sweet yogurt|Sweet and a little tangy|Dessert with fruit and nuts|
+Marshmallows|Soft pillows of sugar and gelatin|Very sweet and airy|Hot chocolate, s'mores and cereal treats|
+Sugar|Plain white sugar|Sweet|Coffee, tea, baking and sauces|
+Honey|Syrup made by bees|Sweet and flowery|Oatmeal, yogurt, toast, tea, chicken and salmon|
+Maple syrup|Boiled sap of maple trees|Sweet and woody|Pancakes, oatmeal, yogurt, bacon and sweet potatoes|
+Jam|Fruit cooked with sugar|Sweet and fruity|Toast, peanut butter, yogurt and oatmeal|strawberry jam;preserves;fruit spread
+Chocolate hazelnut spread|Spread of hazelnuts, cocoa and sugar|Very sweet, chocolatey and nutty|Toast, bananas, pancakes and strawberries|nutella
+Ketchup|Sweet tomato sauce with vinegar|Sweet, tangy and salty|Burgers, fries, hot dogs, eggs and meatloaf|catsup
+Mustard|Sauce of ground mustard seed|Sharp and tangy|Hot dogs, ham, sausage, sandwiches, pork and dressings|yellow mustard;dijon mustard;dijon;spicy brown mustard;whole grain mustard;brown mustard;stone ground mustard
+Barbecue sauce|Tomato sauce with sugar, vinegar and smoke|Sweet, smoky and tangy|Chicken, ribs, pulled pork, burgers and baked beans|bbq sauce;barbeque sauce;bbq;sweet baby ray's;sweet baby rays
+Soy sauce|Salty sauce of fermented soybeans and wheat|Very salty and savory|Rice, noodles, chicken, beef, tofu, sushi and stir-fries|low sodium soy sauce;light soy sauce;dark soy sauce
+Hot sauce|Chili peppers in vinegar|Hot, sour and salty|Eggs, chicken, tacos, rice and pizza|tabasco;franks red hot;frank's red hot;cholula;tapatio;valentina;louisiana hot sauce;crystal hot sauce;texas pete
+Pasta sauce|Tomato sauce with herbs and garlic|Tangy, herby and a little sweet|Pasta, meatballs, chicken, pizza and lasagna|marinara;marinara sauce;spaghetti sauce;arrabbiata sauce;arrabbiata
+Gravy|Thick sauce of meat juices|Savory and salty|Mashed potatoes, turkey, roast beef, biscuits and fries|brown gravy;beef gravy
+Teriyaki sauce|Sweet Japanese soy sauce glaze|Sweet, salty and savory|Chicken, salmon, beef, shrimp, rice and noodles|teriyaki;teriyaki marinade;teriyaki glaze
+Pesto|Basil, oil, cheese and nuts|Fresh, garlicky and rich|Pasta, chicken, sandwiches, eggs and fish|pesto sauce;basil pesto
+Water|Plain water|No taste|Drinking all day and around workouts|
+Sparkling water|Water with bubbles|Fresh and fizzy|Drinking in place of soda|seltzer;club soda
+Black coffee|Brewed coffee|Bitter and toasty|Mornings|coffee
+Espresso|Small strong coffee|Very strong and bitter|After a meal, or with milk|
+Tea|Brewed tea leaves|Mild and a little bitter|Any time, hot or iced|black tea
+Green tea|Brewed green tea leaves|Grassy and light|Any time, hot or iced|matcha
+Sweet iced tea|Cold tea with sugar|Sweet and light|Hot days|iced tea;sweet tea
+Cola|Sweet brown soda|Very sweet and fizzy|A treat|coke;pepsi;soda
+Diet cola|Cola without sugar|Sweet and fizzy|In place of regular soda|diet coke;coke zero
+Lemon-lime soda|Clear citrus soda|Sweet and citrusy|A treat|sprite;7up
+Root beer|Soda with root and vanilla flavor|Sweet, creamy and spiced|A treat, or with ice cream|
+Ginger ale|Light ginger soda|Sweet with a little ginger|A treat|
+Orange juice|Juice of oranges|Sweet and tart|Breakfast, shakes and marinades|oj
+Apple juice|Juice of apples|Sweet and mild|Drinking and pork marinades|apple cider
+Grape juice|Juice of grapes|Very sweet|Drinking|
+Cranberry juice cocktail|Cranberry juice with sugar|Sweet and tart|Drinking|cranberry juice
+Tomato juice|Juice of tomatoes|Savory and tangy|Drinking, soup and sauces|
+Lemonade|Lemon juice with water and sugar|Sweet and sour|Hot days|
+Sports drink|Water with sugar and salts|Sweet and a little salty|Long, hard workouts in the heat|gatorade;powerade
+Energy drink|Soda with caffeine|Very sweet and sharp|Adults only, and not late in the day|red bull;monster
+Coconut water|Clear liquid from a young coconut|Light, sweet and nutty|After a workout and in shakes|
+Hot chocolate|Warm milk drink with cocoa|Sweet and chocolatey|Cold days|hot cocoa
+Milkshake, chocolate|Ice cream blended with milk|Very sweet, thick and chocolatey|A treat|milkshake
+Milkshake, vanilla|Ice cream blended with milk|Very sweet and thick|A treat|
+Beer|Fermented drink from barley|Bitter and malty|Adults only|
+Light beer|Beer with less alcohol|Light and a little bitter|Adults only|
+Red wine|Fermented red grapes|Dry, fruity and a little bitter|Adults only, and in beef stews|
+White wine|Fermented white grapes|Dry and fruity|Adults only, and in sauces for fish and chicken|
+Spirits, 80 proof|Strong distilled alcohol|Sharp and burning|Adults only|vodka;rum;tequila
+Nectarine|Peach with a smooth skin|Sweet and juicy|Yogurt, oatmeal and snacks|nectarines
+Clementines|Small seedless mandarins|Sweet and mild|Snacks and lunch boxes|clementine;cuties;halos
+Dried figs|Figs without the water|Very sweet and chewy|Cheese, oatmeal, nuts and pork|
+Frozen strawberries|Strawberries kept frozen|Sweet and a little tart|Shakes, yogurt and oatmeal|berries;mixed berries;frozen berries;frozen fruit
+Fruit salad, canned in juice|Mixed fruit from a can|Sweet and soft|Cottage cheese, yogurt and dessert|fruit salad
+Plantain, cooked|Cooked starchy banana|Sweet and soft|Rice, beans, chicken and pork|fried plantains;maduros;tostones
+Pumpkin, canned|Smooth cooked pumpkin|Mild, earthy and a little sweet|Oatmeal, soup, pancakes and shakes|pumpkin;pumpkin puree
+Jalapeno|Green chili pepper|Hot and fresh|Tacos, eggs, burgers, salsa and nachos|jalapenos;jalapeno pepper;jalapeno peppers
+Radishes|Small crunchy roots|Peppery and fresh|Salad, tacos and butter on bread|radish
+Artichoke|Edible thistle heart|Mild, nutty and a little lemony|Pasta, chicken, dips and pizza|artichokes;artichoke hearts
+Okra|Green pods|Mild and grassy|Gumbo, curry, rice, shrimp and frying|
+Leeks, cooked|Soft cooked leeks|Sweet and mild onion|Potatoes, soup, fish and eggs|
+Lima beans, green|Flat green beans|Mild, buttery and starchy|Chicken, ham, rice and corn|lima beans
+Macadamia nuts|Round tropical nuts|Very buttery and sweet|Snacks, yogurt, fish and baking|macadamias;macadamia
+Brazil nuts|Large nuts from the Amazon|Rich and earthy|Snacks, one or two at a time|
+Tropical trail mix|Nuts with dried tropical fruit|Sweet and crunchy|Snacks and yogurt|
+Millet|Small yellow grain|Mild and a little nutty|Chicken, vegetables, soup and porridge|
+Buckwheat|Seed cooked like a grain, not wheat|Earthy and toasty|Mushrooms, eggs, beef and porridge|kasha
+Oat bran, cooked|Outer layer of oats, cooked|Mild and creamy|Fruit, nuts and honey|oat bran
+Wheat germ|Heart of the wheat grain|Toasty and nutty|Oatmeal, yogurt and shakes|
+Biscuit, buttermilk|Soft flaky bread|Buttery and a little salty|Gravy, eggs, sausage, honey and fried chicken|biscuit;biscuits
+Cornbread|Bread of cornmeal|Sweet or savory corn|Chili, ribs, beans, greens and butter|corn bread
+Stuffing|Seasoned bread baked with broth|Savory and herby|Turkey, chicken, pork and gravy|stuffing mix
+Graham crackers|Sweet wheat crackers|Sweet with honey|Peanut butter, milk and s'mores|
+Duck, no skin|Dark meat of the duck|Rich and deep|Hoisin sauce, plum sauce, rice, noodles and oranges|duck;duck breast
+Bison, ground|Lean ground buffalo|Like beef, a little sweeter|Burgers, chili, tacos and pasta|bison;ground bison;buffalo meat;bison steak
+Egg yolk|The yellow of the egg|Rich and creamy|Carbonara, sauces, ramen and toast|egg yolks
+Anchovies|Tiny salted fish|Very salty and savory|Pasta, pizza, Caesar salad and sauces|anchovy;anchovy paste
+Lobster|Large shellfish|Sweet and rich|Butter, pasta, rolls and corn|lobster tail;lobster tails
+Tuna salad|Tuna with mayonnaise|Creamy and savory|Sandwiches, crackers and lettuce|
+Kefir, plain|Drinkable cultured milk|Tangy and thin|Shakes, cereal, fruit and drinking|kefir
+Ricotta|Soft fresh Italian cheese|Mild, milky and a little sweet|Pasta, lasagna, toast, berries and pancakes|ricotta cheese
+Goat cheese|Soft cheese of goat's milk|Tangy and creamy|Salad, beets, eggs, pizza and toast|chevre
+Half and half|Half milk, half cream|Creamy and mild|Coffee, soup and sauces|half & half
+Peanut oil|Oil from peanuts|Mild and a little nutty|Frying and stir-fries|
+Caesar dressing|Creamy dressing with parmesan and anchovy|Salty, tangy and garlicky|Romaine, chicken, wraps and croutons|caesar
+Fish sandwich|Breaded fish on a bun|Crisp, mild and tangy|Lunch or dinner with slaw|
+Chicken quesadilla|Tortilla with chicken and cheese|Cheesy and savory|Salsa, guacamole and sour cream|quesadilla
+Corn dog|Hot dog in fried corn batter|Salty and a little sweet|Mustard and ketchup|corn dogs
+Beef and bean burrito|Tortilla with beef and beans|Savory and filling|Salsa, sour cream and rice|
+Taco salad|Salad with beef, cheese and chips|Savory, fresh and crunchy|Lunch or dinner|
+Cheese ravioli, canned|Filled pasta in tomato sauce|Soft, cheesy and sweet|A quick lunch or dinner|ravioli
+Boxed mac and cheese|Macaroni with powdered cheese|Creamy, salty and mild|Chicken, tuna, broccoli and hot dogs|kraft mac and cheese
+Vegetable soup, chunky|Soup with pieces of vegetables|Savory and light|Bread, rice, chicken and beans|vegetable soup
+Banana chips|Fried slices of banana|Sweet and crunchy|Trail mix, yogurt and snacks|
+Nacho cheese tortilla chips|Corn chips with cheese powder|Salty and cheesy|Snacks and dips|doritos
+Fruit leather|Dried fruit puree in sheets|Sweet and chewy|Snacks on the go|fruit roll ups;fruit snacks
+Fig bars|Soft cookies with fig filling|Sweet and chewy|Snacks with milk|fig newtons
+Fruit and juice bar, frozen|Frozen fruit on a stick|Sweet and icy|Hot days|popsicle;popsicles
+Vegetable juice|Juice of tomato and other vegetables|Savory and salty|Drinking and soup|v8
+Mocha, bottled|Cold coffee with chocolate milk|Sweet and like coffee|A treat|frappuccino
+Nutrition shake, high protein|Bottled shake with protein|Sweet and creamy|Snacks and after a workout|protein shake
+Flour, all-purpose|Fine white wheat flour|Mild|Baking, gravy and breading|flour;all purpose flour;white flour
+Flour, whole-wheat|Flour of the whole wheat grain|Nutty|Bread, pancakes and baking|whole wheat flour
+White rice, dry|Rice before cooking|Mild once cooked|Chicken, beef, fish, eggs, beans and curry|dry rice;uncooked rice;dry white rice
+Brown rice, dry|Whole grain rice before cooking|Nutty once cooked|Chicken, beef, salmon, beans and vegetables|dry brown rice
+Pasta, dry|Pasta before cooking|Mild once cooked|Tomato sauce, pesto, chicken and cheese|dry pasta;uncooked pasta;dry spaghetti
+Bread crumbs|Dried ground bread|Toasty and mild|Breaded chicken, fish, meatballs and mac and cheese|breadcrumbs
+Cornstarch|Fine white starch from corn|No taste|Thickening sauces and making meat crisp|corn starch
+Chicken breast, raw|Lean white chicken meat before cooking|Mild once cooked|Rice, pasta, salad, potatoes and wraps|raw chicken;raw chicken breast
+Chicken thigh, raw|Dark chicken meat before cooking|Rich and juicy once cooked|Rice, curry, teriyaki and potatoes|raw chicken thighs
+Ground beef, 80% lean, raw|Ground beef before cooking|Beefy and juicy once cooked|Burgers, meatballs, tacos and chili|
+Ground beef, 90% lean, raw|Lean ground beef before cooking|Beefy once cooked|Tacos, pasta, chili and rice|raw ground beef
+Ground turkey, 93% lean, raw|Lean ground turkey before cooking|Mild once cooked|Tacos, pasta, chili and rice|raw ground turkey
+Pork tenderloin, raw|Lean soft pork before cooking|Mild and a little sweet once cooked|Rice, sweet potatoes, apples and mustard|
+Steak, sirloin, raw|Lean beef steak before cooking|Beefy once cooked|Potatoes, rice, vegetables and eggs|raw steak
+Salmon, raw|Oily pink fish before cooking|Rich and buttery once cooked|Rice, potatoes, lemon and asparagus|raw salmon
+Cod, raw|White ocean fish before cooking|Mild and flaky once cooked|Potatoes, tacos, rice and lemon|raw cod
+Shrimp, raw|Small shellfish before cooking|Sweet once cooked|Pasta, rice, tacos, noodles and garlic butter|raw shrimp
+Lentils, dry|Lentils before cooking|Earthy once cooked|Rice, curry, soup and salad|dry lentils;dried lentils
+Garlic|Bulb with strong cloves|Sharp raw, sweet when cooked|Chicken, pasta, shrimp, vegetables and most sauces|garlic cloves;minced garlic;garlic clove;garlic paste
+Ginger|Knobby spicy root|Warm, sharp and lemony|Stir-fries, chicken, salmon, curry and tea|fresh ginger;ginger root;ginger paste
+Tomatoes, crushed, canned|Crushed tomatoes from a can|Tangy and a little sweet|Pasta sauce, chili, soup and curry|crushed tomatoes;canned crushed tomatoes
+Tomato paste|Tomato cooked down until thick|Deep, sweet and tangy|Sauces, chili, stews and curry|
+Potato, raw|Potato before cooking|Mild once cooked|Steak, chicken, eggs and soup|raw potato;raw potatoes
+Sweet potato, raw|Sweet potato before cooking|Sweet once cooked|Chicken, steak, black beans and turkey|
+Dry milk powder|Milk without the water|Mild and milky|Oatmeal, shakes, soup and baking|milk powder;powdered milk
+Evaporated milk|Milk with half the water gone|Creamy and a little sweet|Soup, mac and cheese, coffee and pie|
+Cocoa powder|Ground cocoa beans|Bitter and chocolatey|Shakes, oatmeal, baking and hot chocolate|cocoa;cacao powder;cacao;unsweetened cocoa
+Coconut milk, canned|Thick liquid from coconut|Rich and a little sweet|Curry, rice, soup, chicken and shrimp|coconut milk;canned coconut milk
+Chicken broth|Water cooked with chicken and bones|Light and savory|Soup, rice, quinoa, gravy and stews|chicken stock;broth;stock
+Vinegar|Sour liquid, here from apples|Sour and a little fruity|Salad, pork, pickles and marinades|apple cider vinegar;cider vinegar;acv
+Spices and dried herbs|Dried seeds, leaves and roots|Each one is different|Giving any food more taste|spices;herbs;dried herbs
+Salt|Mineral from the sea or the ground|Salty|Almost any food, a little at a time|sea salt;kosher salt;table salt
+Lemon juice|Juice of lemons|Very sour and bright|Fish, chicken, salad, pasta and tea|
+Lime juice|Juice of limes|Sour and fresh|Tacos, fish, shrimp, curry and avocado|
+Brown sugar|Sugar with molasses|Sweet, like caramel|Oatmeal, ham, marinades and baking|

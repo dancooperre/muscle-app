@@ -5,7 +5,8 @@ import type { Library } from '../data/library'
 import { ALLERGEN_IDS, safeFor } from './allergens'
 import { cleanFood, EMPTY_FOOD } from './food'
 import { byId } from './foods'
-import { asLines, cleanHave, dropHave, gapText, makePlates, matchMeals, notForYou, plateName, plateSafe, plateSteps, proteinFor, putHave, readHave, roleOf, sortStock, stockOf, useUp as used, type Stock, type Want } from './makemeal'
+import { cleanHave } from './have'
+import { asLines, dropHave, gapText, haveOf, makePlates, matchMeals, notForYou, plateName, plateSafe, plateSteps, proteinFor, putHave, readHave, roleOf, sortStock, stockOf, useUp as used, type Stock, type Want } from './makemeal'
 import { mealTotal } from './mealtext'
 import type { Profile } from './types'
 
@@ -17,19 +18,19 @@ const KITCHEN = 'chicken breast, ground beef, salmon, eggs, tofu, black beans, r
 
 describe('reading what they have', () => {
   it('keeps an amount only when they said one', () => {
-    const { found, unknown } = readHave('I have chicken, 4 eggs, rice and flibberwurst')
-    expect(found.map((s) => [s.food.name, s.grams])).toEqual([['Chicken breast', undefined], ['Egg', 200], ['White rice', undefined]])
-    expect(unknown).toEqual(['flibberwurst'])
-    expect(has('oats')[0].food.name).toBe('Oats, dry')
+    const { found, which } = readHave('I have chicken, 4 eggs, rice and flibberwurst')
+    expect(found.map((s) => [s.food.name, s.food.as, s.grams])).toEqual([['Chicken', 'Chicken breast', undefined], ['Egg', undefined, 200], ['Rice', 'White rice', undefined], ['Flibberwurst', undefined, undefined]])
+    expect(found[3].food.unknown).toBe(true); expect(which).toEqual([])
+    expect(has('oats')[0].food.as).toBe('Oats, dry')
   })
   it('is saved, goes down when they eat it, and survives a damaged save', () => {
     const [egg, rice] = has('4 eggs, rice')
-    let f = putHave(putHave(EMPTY_FOOD, { id: egg.food.id, grams: 200 }), { id: rice.food.id })
+    let f = putHave(putHave(EMPTY_FOOD, haveOf(egg)), haveOf(rice))
     f = cleanFood(JSON.parse(JSON.stringify(f)))
-    expect(stockOf(f).map((s) => [s.food.name, s.grams])).toEqual([['Egg', 200], ['White rice', undefined]])
+    expect(stockOf(f).map((s) => [s.food.name, s.grams])).toEqual([['Egg', 200], ['Rice', undefined]])
     f = used(f, [{ food: egg.food, grams: 100 }, { food: rice.food, grams: 150 }])
-    expect(f.have).toEqual([{ id: egg.food.id, grams: 100 }, { id: rice.food.id }])
-    expect(used(f, [{ food: egg.food, grams: 100 }]).have).toEqual([{ id: rice.food.id }])
+    expect(f.have).toEqual([{ id: egg.food.id, grams: 100 }, haveOf(rice)])
+    expect(used(f, [{ food: egg.food, grams: 100 }]).have).toEqual([haveOf(rice)])
     expect(dropHave(f, rice.food.id).have).toHaveLength(1)
     expect(cleanHave([null, 4, { id: '' }, { id: 'a', grams: -3 }, { id: 'a' }])).toEqual([{ id: 'a' }])
     expect(cleanHave('x')).toBeUndefined()
@@ -103,7 +104,7 @@ describe('the meal', () => {
     // every meat and fish on our list gets a line about cooking or heating, unless it is sold ready to eat
     for (const f of byId.values()) if ((f.cat === 'protein' || f.cat === 'fish') && roleOf(f)) {
       const s = plateSteps({ lines: [{ food: f, grams: 100 }] }).join(' ')
-      if (!/deli|canned|jerky|smoked|salad|pepperoni|salami/i.test(f.name)) expect(s, f.name).toMatch(/\d{3} F|firm|steaming/)
+      if (!/deli|canned|jerky|smoked|salad|pepperoni|salami|lox|mortadella|bologna|pastrami|liverwurst|imitation|sardines/i.test(f.name)) expect(s, f.name).toMatch(/\d{3} F|firm|steaming/)
     }
   })
 })
@@ -119,6 +120,12 @@ describe('meals of the library', () => {
     for (const x of matchMeals(lib.meals, has(KITCHEN), want(650, 40), p, EMPTY_FOOD)) expect(x.m.contains).not.toContain('soy')
     const few = has('chicken breast, rice, broccoli').map((s) => ({ ...s, grams: 10 }))
     expect(matchMeals(lib.meals, few, want(650, 40), adult, EMPTY_FOOD).every((x) => x.low.length > 0)).toBe(true)
+  })
+  it('know that a less usual sauce is there too', () => {
+    const need = (t: string) => matchMeals(lib.meals, has(t), want(700, 45), adult, EMPTY_FOOD, 400).flatMap((x) => x.need)
+    const base = 'chicken thighs, steak, rice, broccoli, garlic, ginger, green onions, eggs, '
+    expect(need(base).some((x) => /gochujang|oyster sauce/i.test(x))).toBe(true)
+    expect(need(`${base}gochujang, oyster sauce`).some((x) => /gochujang|oyster sauce/i.test(x))).toBe(false)
   })
   it('give people under 18 one serving', () => {
     for (const x of matchMeals(lib.meals, has(KITCHEN), want(900, 50), { age: 15 }, EMPTY_FOOD)) expect(x.n).toBe(1)

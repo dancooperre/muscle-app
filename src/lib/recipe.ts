@@ -1,5 +1,6 @@
 import { scoopsOf } from './powder'
 import { ALSO, FOODS, type Food, type FoodCat, type Nutri } from '../data/foods'
+import { knowFood, saysMore } from './knowfood'
 import { byId, CATS, cleanNutri, searchFoods, stemWord, words } from './foods'
 
 /** One line of a recipe. It keeps its own numbers, so it still works if the food is removed later. */
@@ -17,10 +18,11 @@ export function recipeFood(r: Recipe): Food {
     return (t / total) * 100
   }
   const share = (f: (x: RecipeItem) => boolean, w: (x: RecipeItem) => number) => { const all = r.items.reduce((a, x) => a + w(x), 0); return all > 0 && r.items.filter(f).reduce((a, x) => a + w(x), 0) / all >= 0.5 }
+  const has = [...new Set(r.items.flatMap((x) => (x.id && byId.get(x.id)?.has) || []))] // allergens that no name tells
   const scoops = r.items.reduce((a, x) => a + scoopsOf({ ...x, portion: '', per: x.per }, x.grams), 0) / r.serves
   return {
     plants: recipeProduce(r), ...(scoops > 0 ? { scoops } : {}),
-    id: `r${r.id}`, name: r.name, cat: 'meal', portion: '1 serving', grams: Math.max(1, Math.round(total / r.serves)),
+    id: `r${r.id}`, name: r.name, cat: 'meal', ...(has.length ? { has } : {}), portion: '1 serving', grams: Math.max(1, Math.round(total / r.serves)),
     per: { kcal: sum('kcal', true)!, protein: sum('protein', true)!, carbs: sum('carbs', true)!, fat: sum('fat', true)!, fiber: sum('fiber', false), sugar: sum('sugar', true), sat: sum('sat', true), sodium: sum('sodium', true) },
     whole: share((x) => !!x.whole, (x) => x.grams), goodFat: share((x) => !!x.goodFat, (x) => x.per.fat * x.grams),
   }
@@ -66,20 +68,32 @@ export function readAmount(line: string): { n?: number; unit?: string; rest: str
 export function matchFood(rest: string, own: Food[] = []): Food | undefined {
   const cooked = /cooked|canned|can\b|rotisserie|leftover/.test(rest)
   const clean = words(rest.replace(/\([^)]*\)/g, ' ').replace(/,.*$/, '')).filter((w) => !SKIP.has(w) && !/^\d+$/.test(w))
+  const rawOf = (hit: Food): Food => { // a recipe starts with the raw food
+    if (cooked || /, (?:raw|dry)$/.test(hit.name)) return hit
+    const base = hit.name.replace(/, (?:dry|cooked with water|no skin)$/, '')
+    return FOODS.find((f) => f.name === `${base}, raw` || f.name === `${base}, dry`) ?? hit
+  }
+  // the whole name first: a less usual food is never turned into a simpler one
+  const sure = knowFood(rest.replace(/\bcooked\s*$/, '').replace(/,.*$/, ''), own)
+  if (sure) return sure.noKcal && !own.includes(sure) ? undefined : rawOf(sure)
   if (/\b(?:paprika|cumin|oregano|basil|thyme|rosemary|parsley|cilantro|cinnamon|turmeric|nutmeg|curry powder|chil[il]i? (?:powder|flakes)|garlic powder|onion powder|black pepper|white pepper|cayenne|spices?|seasoning|herbs?|vanilla extract|vanilla essence|baking (?:powder|soda)|bay lea(?:f|ves))\b/.test(rest) || /^\s*pepper\b/.test(rest)) return SPICE
   const tries = [words(rest.replace(/\([^)]*\)/g, ' ').replace(/,.*$/, '')), clean, ...clean.map((_, i) => clean.slice(i + 1)), clean.slice(0, 1)]
   for (const t of tries) {
     if (!t.length || t.join('').length < 3) continue
     const hit = searchFoods(t.join(' '), { age: 99 }, own, 5).find((f) => { const have = new Set(words(`${f.name} ${ALSO[f.name] ?? ''}`).map(stemWord)); return t.every((w) => have.has(stemWord(w))) }) // whole words only, so "scales" is not scallops
     if (!hit || (t.length === 1 && clean.length > 1 && t[0] === clean[0] && stemWord(words(hit.name)[0]) !== stemWord(t[0]))) continue // "cherry pie filling" is not every cherry thing
-    if (!cooked) { const base = hit.name.replace(/, (?:dry|cooked with water|no skin)$/, ''); const raw = FOODS.find((f) => f.name === `${base}, raw` || f.name === `${base}, dry`); if (raw && !/, (?:raw|dry)$/.test(hit.name)) return raw }
-    return hit
+    if (saysMore(clean, hit) || (t.length === 1 && clean.length > 1 && !knowFood(t[0]))) continue
+    return rawOf(hit)
   }
   return undefined
 }
 export function readLine(text: string, own: Food[] = []): ReadLine {
-  const { n, unit, rest } = readAmount(text), food = matchFood(rest, own)
-  if (!food) return { text: text.trim(), grams: 0, unsure: true }
+  const food = matchFood(readAmount(text).rest, own)
+  return food ? amountOf(text, food) : { text: text.trim(), grams: 0, unsure: true }
+}
+/** How much a line says of a food we already found. */
+export function amountOf(text: string, food: Food): ReadLine & { food: Food } {
+  const { n, unit, rest } = readAmount(text)
   // "1 (14 oz) can" and "2 cans (400 g each)" say the weight in brackets
   const inside = /\(?(\d+(?:\.\d+)?)[\s-]*(g|grams?|oz|ounces?|ml)\b/.exec(rest)
   const amount = n ?? 0
@@ -106,7 +120,7 @@ export function shareCode(r: Recipe): string {
 }
 export const shareText = (r: Recipe, amount: (g: number) => string): string =>
   `${r.name} (serves ${r.serves})\n${r.items.map((x) => `- ${amount(x.grams)} ${x.name}`).join('\n')}\n\nTo add it to Muscle App, open Eat, My recipes, Import, and paste this whole message.\n${shareCode(r)}`
-const byNdb = new Map(FOODS.map((f) => [f.id.slice(1, 6), f]))
+const byNdb = new Map([...FOODS].reverse().map((f) => [f.id.slice(1, 6), f]))
 /** Read a shared recipe. Anything that is not one of ours, or is damaged, is undefined. */
 export function readShared(text: string, id: string): Recipe | undefined {
   const m = /MR1\.([A-Za-z0-9_-]+)/.exec(text)

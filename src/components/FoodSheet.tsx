@@ -10,6 +10,7 @@ import { addDays, parseYmd, ymd } from '../lib/week'
 import { useStore } from '../store'
 import { FoodAllergy } from './Allergy'
 import { ScoreBadge, scoreWhy, Sheet } from './food'
+import FoodGuide from './FoodGuide'
 import HowMuch from './HowMuch'
 import PhotoRead from './PhotoRead'
 import UseInShakes from './UseInShakes'
@@ -47,6 +48,8 @@ export default function FoodSheet({ food: first, p, date, planDay, hide, onClose
       <Card tone="hero">
         <div className="flex items-start gap-3"><div className="min-w-0 flex-1"><h2 className="text-xs font-semibold uppercase tracking-widest text-muted">Food score</h2><p className="mt-1 text-sm">{scoreWhy(f, p.goal)}</p></div>{s && <ScoreBadge food={f} goal={p.goal} hide={hide} />}</div>
       </Card>
+      <FoodGuide food={f} />
+      {f.about && <p className="text-sm text-muted">The numbers are an estimate, worked out from what usually goes in it. Yours can be different, so check the label.</p>}
       <Card>
         <HowMuch key={f.id} food={f} grams={grams} onGrams={setGrams} label={planDay ? 'How much will you have?' : undefined} />
         {!hide && (

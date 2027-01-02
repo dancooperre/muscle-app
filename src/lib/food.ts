@@ -13,7 +13,7 @@ import type { Idea } from './library'
 import { cleanRecipe, type Recipe } from './recipe'
 import { cleanMenu, type Menu } from './menu'
 import { cleanFamily, type Family } from './family'
-import { cleanHave, type Have } from './makemeal'
+import { cleanHave, type Have } from './have'
 import { cleanKroger, type KrogerState } from './kroger'
 import { cleanMoney, type Money, type OwnPrices } from './prices'
 
@@ -40,7 +40,7 @@ export interface FoodState {
   /** foods they typed in or scanned, kept apart from our own list */
   products: Food[]
   recipes: Recipe[]
-  /** what they have at home, for "Make a meal from what I have" (src/lib/makemeal.ts) */
+  /** what they have at home, for "Make a meal from what I have" (src/lib/have.ts) */
   have?: Have[]
   /** library meals and shakes with a star, and the ones they do not want to see */
   likes: string[]

@@ -1,0 +1,597 @@
+# where from | name | kind | usual portion | grams | flags | also called (;) | allergens its name does not tell | what it is | what it tastes like | what it is good for
+# "where from" is a number in the USDA list, "=" with the parts it is made from (an estimate), or "?" when no free list has numbers we trust
+# --- sauces
+06631|Sriracha|sauce|1 tsp|6||sriracha sauce;sriracha hot sauce;rooster sauce||Thai-style chili and garlic sauce|Hot, garlicky and a little sweet|Eggs, noodles, rice, chicken and burgers
+06175|Hoisin sauce|sauce|1 tbsp|16||hoisin|soy,wheat,gluten,sesame|Thick Chinese sauce of fermented soybeans|Sweet, salty and a bit like barbecue|Pork, duck, chicken, noodles and wraps
+06176|Oyster sauce|sauce|1 tbsp|18||oyster flavored sauce||Thick Chinese sauce made with oysters|Salty, savory and slightly sweet|Beef, vegetables, noodles and fried rice
+06179|Fish sauce|sauce|1 tsp|6||nam pla;nuoc mam;patis||Thin sauce of fermented fish|Very salty and deeply savory|Noodles, curry, soup, shrimp and vegetables, a few drops at a time
+06971|Worcestershire sauce|sauce|1 tsp|6||worcester sauce;worcestershire|fish|Thin English sauce with vinegar and anchovies|Tangy, savory and a little sweet|Burgers, beef, steak and stews
+27049|Tartar sauce|sauce|2 tbsp|30||tartare sauce|egg,mustard|Mayonnaise with chopped pickles|Creamy and tangy|Fish, fish sticks, shrimp and fish sandwiches
+27051|Cocktail sauce|sauce|2 tbsp|30||shrimp cocktail sauce;seafood sauce|fish|Ketchup or chili sauce with horseradish|Sweet, tangy and sharp|Shrimp, crab and other cold seafood
+27050|Sweet and sour sauce|sauce|2 tbsp|35||sweet n sour sauce;sweet & sour sauce|soy,wheat,gluten|Chinese-American sauce with vinegar, sugar and fruit|Sweet and tangy|Chicken, pork, shrimp, egg rolls and rice
+27048|Steak sauce|sauce|1 tbsp|17||a1 sauce;a1;a1 steak sauce;brown sauce;hp sauce|fish,sulphite|Dark tomato and vinegar sauce with spices|Tangy, savory and peppery|Steak, burgers and pork
+27046|Duck sauce|sauce|2 tbsp|35|||sulphite|Chinese-American fruit sauce, often with apricot or plum|Sweet and fruity with a little tang|Egg rolls, chicken, pork and noodles
+06151|Plum sauce|sauce|1 tbsp|19|||soy,wheat,gluten,sulphite|Chinese dipping sauce made from plums|Sweet, sour and lightly spiced|Duck, pork, chicken and egg rolls
+27063|Enchilada sauce|sauce|1/4 cup|60||red enchilada sauce||Mexican sauce of red chili and tomato|Earthy, mild and a little spicy|Enchiladas, chicken, beef, beans, tacos and eggs
+06604|Taco sauce|sauce|1 tbsp|16||red taco sauce;mild taco sauce||Smooth tomato and chili sauce|Tangy and lightly spicy|Tacos, burritos, beef, chicken and eggs
+27047|Salsa verde|sauce|2 tbsp|30||green salsa;tomatillo salsa;verde sauce||Green salsa of tomatillos and chili|Bright, tart and a little hot|Tacos, chicken, pork, eggs and fish
+27052|Queso dip|sauce|2 tbsp|30||queso;chile con queso;salsa con queso||Warm cheese dip with peppers|Creamy, salty and mildly spicy|Tortilla chips, tacos, burritos and potatoes
+06930|Cheese sauce|sauce|1/4 cup|63||nacho cheese;nacho cheese sauce;cheddar sauce;cheddar cheese sauce||Smooth sauce with melted cheese|Creamy, salty and cheesy|Pasta, broccoli, potatoes, fries and nachos
+27066|Horseradish sauce|sauce|1 tbsp|16||horsey sauce;creamy horseradish|egg,milk,mustard|Horseradish in a creamy sauce|Creamy with a sharp kick in the nose|Roast beef, steak, sandwiches and salmon
+02055|Horseradish|sauce|1 tsp|5||prepared horseradish|sulphite,mustard|Grated hot root in vinegar|Very sharp, it goes to your nose|Roast beef, steak, fish and dips
+27064|Wasabi|sauce|1 tsp|5||wasabi paste|mustard|Green paste, mostly made from horseradish|Sharp heat in the nose that fades fast|Sushi, tuna, salmon, steak and rice
+27059|Peanut sauce|sauce|2 tbsp|36||satay sauce;thai peanut sauce;peanut satay sauce|soy,wheat,gluten|Southeast Asian sauce with peanut butter and soy sauce|Rich, nutty and a little sweet|Chicken skewers, noodles, tofu, spring rolls and vegetables
+06166|White sauce|sauce|1/4 cup|63||bechamel;bechamel sauce;cream sauce|milk,wheat,gluten|Milk thickened with butter and flour|Mild, creamy and buttery|Pasta, lasagna, chicken, fish and vegetables
+06972|Chili sauce|sauce|1 tbsp|17||heinz chili sauce;tomato chili sauce|sulphite|Bottled tomato sauce with onion and spices, not hot|Like ketchup with more tang and spice|Meatballs, burgers, shrimp and dips
+06961|Red chili pepper sauce|sauce|1 tsp|5||red chili sauce;red chile sauce;chile sauce||Sauce of ripe red chili peppers|Hot with a fresh pepper flavor|Tacos, eggs, beef, pork and beans
+06962|Green chili sauce|sauce|2 tbsp|30||green chile sauce;hatch chile sauce;hatch green chile||Sauce of green chili peppers|Fresh, smoky and mildly hot|Burritos, eggs, pork, chicken and burgers
+06152|Pizza sauce|sauce|1/4 cup|63|||| Thick tomato sauce with herbs|Tangy tomato with oregano and garlic|Pizza, bread, pasta and meatballs
+06119|Chicken gravy|sauce|1/4 cup|60||poultry gravy|meat|Sauce from chicken drippings and flour|Savory and mild|Chicken, turkey, mashed potatoes and biscuits
+06125|Turkey gravy|sauce|1/4 cup|60|||meat|Sauce from turkey drippings and flour|Savory and roasty|Turkey, mashed potatoes and stuffing
+06121|Mushroom gravy|sauce|1/4 cup|60||mushroom sauce|meat|Brown sauce with mushrooms|Savory and earthy|Steak, pork, chicken and mashed potatoes
+06114|Au jus|sauce|1/4 cup|60||au jus gravy|meat,gluten,wheat,soy,celery|Thin sauce of beef juices|Salty and beefy|Roast beef, steak and dip sandwiches
+06142|Sofrito|sauce|2 tbsp|30|||meat|Cooked base of onion, pepper, garlic and herbs, often with ham|Savory, garlicky and herby|Rice, beans, chicken and stews
+27065|Bean dip|sauce|2 tbsp|36||||Mashed beans with chili and spices|Creamy, salty and lightly spicy|Tortilla chips, tacos, wraps and vegetables
+16124|Tamari|sauce|1 tbsp|18||tamari sauce;gluten free soy sauce||Japanese soy sauce with little or no wheat|Salty and rich, smoother than soy sauce|Rice, noodles, tofu, salmon and sushi
+09081|Cranberry sauce|sauce|2 tbsp|35||cranberry jelly||Cranberries cooked with sugar|Sweet and tart|Turkey, chicken, pork and sandwiches
+16112|Miso paste|sauce|1 tbsp|17||miso;white miso;red miso;yellow miso||Japanese paste of fermented soybeans|Salty and deeply savory|Soup, salmon, noodles, tofu and marinades
+=Mayonnaise 227; Water 60; Butter 14; Tomato paste 5; Sugar 4; Garlic powder 2; Paprika 1|Yum yum sauce|sauce|2 tbsp|30||yum yum;yumyum sauce;yum-yum sauce;white sauce hibachi;hibachi white sauce;hibachi yum yum sauce;japanese white sauce;japanese steakhouse sauce;hibachi sauce;sakura sauce|egg,milk,mustard,soy|Creamy pink sauce from Japanese steakhouses, popular with hibachi and Korean barbecue|Creamy, a little sweet, tangy and garlicky|Shrimp, steak, chicken, fried rice, noodles and vegetables
+=Soy sauce 128; Brown sugar 52; Pear 60; Onion 40; Garlic 12; Ginger 6; Sesame oil 14; Water 30|Korean barbecue sauce|sauce|2 tbsp|34||korean bbq sauce;bulgogi sauce;bulgogi marinade;kalbi sauce;kalbi marinade;galbi sauce;galbi marinade;korean bbq marinade;bulgogi|soy,wheat,gluten,sesame|Korean marinade of soy sauce, pear, garlic and sesame|Sweet, salty, garlicky and nutty|Beef, short ribs, pork, chicken, rice and lettuce wraps
+=Mayonnaise 110; Sriracha 34|Spicy mayo|sauce|1 tbsp|15||sriracha mayo;spicy mayonnaise;sriracha mayonnaise;sriracha aioli|egg,mustard|Mayonnaise with sriracha|Creamy with a garlicky heat|Sushi, poke bowls, shrimp, burgers, fries and rice
+=Mayonnaise 110; Lemon juice 10; Garlic 6|Garlic aioli|sauce|1 tbsp|15||aioli;garlic mayo;garlic mayonnaise;lemon aioli;roasted garlic aioli|egg,mustard|Creamy garlic sauce, here made with mayonnaise|Creamy, strong garlic and a little lemon|Fries, burgers, chicken, fish, potatoes and vegetables
+=Mayonnaise 110; Red chili pepper sauce 30; Lime juice 5|Chipotle mayo|sauce|1 tbsp|15||chipotle aioli;chipotle mayonnaise;chipotle sauce;southwest sauce;chipotle southwest sauce;baja sauce|egg,mustard|Mayonnaise with smoked chili peppers|Creamy, smoky and spicy|Burgers, chicken, tacos, wraps and sweet potato fries
+=Greek yogurt, plain whole 227; Cucumber 100; Olive oil 14; Lemon juice 15; Garlic 3; Salt 3|Tzatziki|sauce|1/4 cup|60||tzatziki sauce;tatziki;gyro sauce;cucumber yogurt sauce;cucumber sauce||Greek yogurt sauce with cucumber and garlic|Cool, fresh and garlicky|Gyros, chicken, lamb, falafel, pita and vegetables
+=Yogurt, plain 245; Cucumber 100; Cumin 1; Salt 2|Raita|sauce|1/4 cup|60||cucumber raita||Indian yogurt sauce with cucumber and spices|Cool, mild and fresh|Curry, rice, chicken, lamb and naan
+=Olive oil 108; Parsley, fresh 30; Red wine vinegar 30; Garlic 12; Salt 5; Oregano 1; Red pepper flakes 1|Chimichurri|sauce|2 tbsp|28||chimichurri sauce|sulphite|Argentine herb sauce with oil and vinegar|Fresh, garlicky, tangy and herby|Steak, beef, chicken, fish, potatoes and vegetables
+=Hot sauce 160; Butter 113; Vinegar 22|Buffalo sauce|sauce|1 tbsp|15||buffalo wing sauce;wing sauce;hot wing sauce|milk,sulphite|Hot sauce mixed with butter|Hot, tangy and buttery|Chicken wings, chicken, wraps, cauliflower and fries
+=Heavy cream 360; Butter 113; Parmesan 125; Garlic 6|Alfredo sauce|sauce|1/4 cup|60||alfredo;fettuccine alfredo sauce;garlic alfredo|milk|Italian-American sauce of cream, butter and parmesan|Rich, creamy and cheesy|Pasta, chicken, shrimp and broccoli
+=Butter 113; Egg yolk 54; Lemon juice 15; Water 15|Hollandaise sauce|sauce|2 tbsp|30||hollandaise|egg,milk|French sauce of butter and egg yolk|Rich, buttery and lemony|Eggs, asparagus, salmon and potatoes
+=Butter 113; Egg yolk 54; Vinegar 20; Shallots 15; Tarragon 1|Bearnaise sauce|sauce|2 tbsp|30||bearnaise|egg,milk,sulphite|French butter and egg sauce with tarragon|Rich and buttery with a licorice note|Steak, beef, salmon and asparagus
+=Soy sauce 60; Lemon juice 45; Orange juice 30|Ponzu sauce|sauce|1 tbsp|17||ponzu|soy,wheat,gluten,fish|Japanese soy sauce with citrus|Salty, bright and lemony|Dumplings, tuna, salmon, beef and cold noodles
+=Sugar 100; Water 120; Vinegar 120; Red chili pepper 20; Garlic 10; Cornstarch 8|Sweet chili sauce|sauce|1 tbsp|19||thai sweet chili sauce;sweet chilli sauce;thai chili sauce|sulphite|Sticky Thai sauce of chili, sugar and vinegar|Sweet with a mild heat|Spring rolls, chicken, shrimp, fish, tofu and wraps
+=Canola oil 110; Vinegar 80; Onion 60; Soy sauce 60; Water 30; Ketchup 30; Ginger 15; Celery 15; Sugar 8|Ginger dressing|sauce|2 tbsp|30||hibachi ginger dressing;japanese ginger dressing;carrot ginger dressing;hibachi salad dressing|soy,wheat,gluten,celery,sulphite|Japanese steakhouse salad dressing|Fresh, zingy and a little sweet|Salad, cucumber, chicken and cold noodles
+=Soy sauce 120; Onion 40; Lemon juice 30; Vinegar 15; Ginger 10|Hibachi ginger sauce|sauce|2 tbsp|32||ginger sauce;japanese ginger sauce|soy,wheat,gluten,sulphite|Thin Japanese steakhouse dipping sauce|Salty, lemony and full of ginger|Steak, shrimp, chicken and vegetables
+=Soy sauce 120; Sugar 100; Water 60|Eel sauce|sauce|1 tbsp|18||unagi sauce;kabayaki sauce;sushi sauce;nitsume|soy,wheat,gluten|Thick sweet soy sauce, made without any eel|Sweet, salty and sticky|Sushi, salmon, chicken, rice and eggplant
+=Ketchup 120; Worcestershire sauce 45; Oyster sauce 30; Sugar 15|Tonkatsu sauce|sauce|1 tbsp|17||katsu sauce;bull dog sauce;bulldog sauce|soy,wheat,gluten,fish,mollusk,sulphite|Thick Japanese sauce for breaded pork|Sweet, fruity and tangy|Breaded pork, chicken, shrimp, cabbage and rice
+=Worcestershire sauce 60; Oyster sauce 30; Ketchup 15; Soy sauce 15; Sugar 8|Yakisoba sauce|sauce|2 tbsp|34|||soy,wheat,gluten,fish,mollusk,sulphite|Japanese sauce for fried noodles|Tangy, savory and a little sweet|Noodles, cabbage, pork, chicken and vegetables
+=Chicken broth 120; Soy sauce 60; Brown sugar 25; Cornstarch 16; Garlic 6; Sesame oil 5; Ginger 4|Stir-fry sauce|sauce|2 tbsp|34||stir fry sauce;stirfry sauce;chinese brown sauce|soy,wheat,gluten,sesame,celery,meat|Soy-based sauce that thickens in the pan|Savory, garlicky and a little sweet|Beef, chicken, shrimp, tofu, vegetables, noodles and rice
+=Orange juice 240; Sugar 65; Soy sauce 30; Vinegar 30; Cornstarch 16; Garlic 6; Ginger 4|Orange sauce|sauce|2 tbsp|35||chinese orange sauce;orange chicken sauce|soy,wheat,gluten,sulphite|Sticky Chinese-American sauce with orange|Sweet, citrusy and tangy|Chicken, shrimp, tofu, rice and broccoli
+=Chicken broth 120; Sugar 75; Soy sauce 60; Vinegar 45; Hoisin sauce 30; Cornstarch 12; Garlic 6; Red pepper flakes 1|General Tso sauce|sauce|2 tbsp|35||general tsos sauce;general tso's sauce|soy,wheat,gluten,sesame,celery,sulphite,meat|Sticky Chinese-American sauce with chili|Sweet, tangy and a little hot|Chicken, tofu, shrimp, broccoli and rice
+=Mustard 60; Honey 63; Mayonnaise 55|Honey mustard|sauce|1 tbsp|16||honey mustard sauce;honey mustard dip;honey mustard dressing|mustard,egg,honey|Mustard with honey and mayonnaise|Sweet, tangy and mild|Chicken, pretzels, ham, sandwiches and salad
+=Honey 110; Soy sauce 60; Vinegar 15; Garlic 10|Honey garlic sauce|sauce|1 tbsp|20|||soy,wheat,gluten,sulphite|Sticky sauce of honey, soy sauce and garlic|Sweet, salty and garlicky|Chicken, pork, salmon, shrimp and rice
+=Honey 320; Hot sauce 15; Red pepper flakes 3|Hot honey|sauce|1 tbsp|20||spicy honey;mikes hot honey;mike's hot honey|honey,sulphite|Honey with chili|Sweet with a slow heat|Pizza, chicken, biscuits, salmon and cheese
+=Mango 300; Honey 60; Vinegar 60; Red chili pepper 30; Garlic 6|Mango habanero sauce|sauce|2 tbsp|32||mango habanero|honey,sulphite|Fruity hot sauce with mango and habanero peppers|Sweet and fruity, then very hot|Chicken wings, chicken, pork, shrimp and fish
+=Mayonnaise 110; Ketchup 30; Sweet relish 30; Mustard 5; Vinegar 5|Burger sauce|sauce|1 tbsp|15||special sauce;big mac sauce;in n out sauce;in-n-out spread;animal style sauce;secret sauce;hamburger sauce;shack sauce|egg,mustard,sulphite|Mayonnaise with ketchup, relish and mustard|Creamy, sweet and tangy|Burgers, fries, sandwiches and chicken
+=Mayonnaise 110; Ketchup 60|Fry sauce|sauce|1 tbsp|15||mayoketchup;mayo ketchup;pink sauce;marie rose sauce|egg,mustard,sulphite|Mayonnaise mixed with ketchup|Creamy, sweet and tangy|Fries, burgers, chicken and shrimp
+=Mayonnaise 110; Ketchup 60; Worcestershire sauce 15; Garlic powder 2; Black pepper 2|Chicken finger sauce|sauce|2 tbsp|30||cane's sauce;canes sauce;raising canes sauce;raising cane's sauce;zax sauce;zaxby's sauce;chicken tender sauce|egg,mustard,fish,sulphite|Peppery mayonnaise and ketchup dip|Creamy, tangy and peppery|Chicken tenders, nuggets, fries and toast
+=Mayonnaise 110; Barbecue sauce 35; Mustard 15; Honey 20; Lemon juice 5|Chick-style sauce|sauce|1 tbsp|16||chick fil a sauce;chick-fil-a sauce;chickfila sauce;chic fil a sauce|egg,mustard,honey,fish,soy,sulphite|Honey mustard mixed with barbecue sauce|Sweet, smoky and tangy|Chicken, nuggets, fries and sandwiches
+=Mayonnaise 220; Chili sauce 65; Ketchup 30; Worcestershire sauce 5; Mustard 5; Hot sauce 5|Comeback sauce|sauce|1 tbsp|15|||egg,mustard,fish,sulphite|Creamy chili dip from Mississippi|Creamy, tangy and a little spicy|Fries, chicken, shrimp, burgers and vegetables
+=Mayonnaise 275; Mustard 65; Sweet relish 15; Hot sauce 5; Paprika 7|Remoulade|sauce|1 tbsp|15||remoulade sauce;cajun remoulade;cajun sauce|egg,mustard,sulphite|Mayonnaise with mustard, herbs and pickles|Creamy, tangy and spicy|Shrimp, fish, crab cakes, fries and sandwiches
+=Mayonnaise 220; Vinegar 60; Lemon juice 10; Horseradish 5; Sugar 4; Black pepper 3|Alabama white sauce|sauce|2 tbsp|30||white bbq sauce;white barbecue sauce;alabama white bbq sauce|egg,mustard,sulphite|Barbecue sauce made with mayonnaise and vinegar|Creamy, tangy and peppery|Smoked chicken, turkey, pork and potatoes
+=Mustard 180; Honey 84; Vinegar 60; Brown sugar 40; Worcestershire sauce 6|Mustard barbecue sauce|sauce|2 tbsp|34||carolina gold;carolina gold sauce;carolina gold bbq sauce;mustard bbq sauce;gold bbq sauce|mustard,honey,fish,sulphite|South Carolina barbecue sauce with mustard|Tangy, sweet and sharp|Pulled pork, chicken, sausage and ribs
+=Vinegar 240; Brown sugar 13; Ketchup 15; Red pepper flakes 3; Salt 5|Vinegar barbecue sauce|sauce|2 tbsp|30||carolina vinegar sauce;vinegar sauce;carolina bbq sauce;eastern carolina sauce;vinegar bbq sauce|sulphite|Thin North Carolina barbecue sauce|Sharp, peppery and only a little sweet|Pulled pork, chicken, cabbage and ribs
+=Tahini 120; Water 90; Lemon juice 60; Garlic 3; Salt 2|Tahini sauce|sauce|2 tbsp|30||tahini dressing;lemon tahini sauce;tarator|sesame|Tahini thinned with lemon juice|Nutty, creamy and lemony|Falafel, chicken, lamb, salad, vegetables and pita
+=Sour cream 120; Lime juice 15; Cilantro 10; Garlic 2|Cilantro lime crema|sauce|2 tbsp|30||crema;mexican crema;lime crema;cilantro crema|milk|Mexican-style sour cream with lime|Cool, creamy and bright|Tacos, chicken, fish, burritos and potatoes
+=Avocado 150; Sour cream 115; Lime juice 15; Cilantro 10|Avocado crema|sauce|2 tbsp|30||avocado sauce;avocado cream;avocado ranch|milk|Avocado blended with sour cream|Smooth, rich and a little tart|Tacos, chicken, fish, wraps and eggs
+=Pasta sauce 680; Heavy cream 120; Parmesan 40|Vodka sauce|sauce|1/2 cup|125||alla vodka sauce;rosa sauce;pink pasta sauce|milk,sulphite|Tomato pasta sauce with cream|Creamy, mild and slightly sweet|Pasta, chicken, shrimp and gnocchi
+=Pasta sauce 680; Ground beef, 80% lean 330|Bolognese sauce|sauce|1/2 cup|130||bolognese;meat sauce;ragu;spaghetti meat sauce|meat,milk,celery|Italian tomato sauce with ground meat|Rich, meaty and savory|Pasta, lasagna, potatoes and polenta
+=Butter 113; Garlic 12; Parsley, fresh 4|Garlic butter|sauce|1 tbsp|14||garlic butter sauce;garlic herb butter;herb butter|milk|Butter with garlic and herbs|Rich, salty and garlicky|Steak, shrimp, bread, corn, potatoes and vegetables
+=Butter 113; Garlic 9; Lemon juice 15; Mustard 5; Parsley, fresh 4; Red pepper flakes 1|Cowboy butter|sauce|1 tbsp|14||cowboy butter sauce|milk,mustard|Melted butter with garlic, herbs, mustard and chili|Rich, garlicky and a little spicy|Steak, shrimp, chicken, bread and potatoes
+=Butter 56; Lemon juice 30; Garlic 6|Lemon butter sauce|sauce|1 tbsp|14||lemon garlic butter;lemon garlic butter sauce;piccata sauce;scampi sauce|milk|Butter with lemon juice and garlic|Rich, bright and lemony|Fish, salmon, shrimp, chicken and pasta
+=Canola oil 100; Red pepper flakes 15|Chili oil|sauce|1 tsp|5||hot chili oil;chilli oil;spicy oil||Oil with dried chili|Hot and toasty|Dumplings, noodles, eggs, rice and soup
+=Canola oil 325; Garlic 65; Lemon juice 30; Salt 4|Toum|sauce|1 tbsp|14||lebanese garlic sauce;garlic sauce;garlic dip||Fluffy Lebanese garlic sauce|Very strong garlic, light and lemony|Chicken, lamb, fries, pita and shawarma
+=Vinegar 60; Water 30; Sugar 12; Mint 30|Mint sauce|sauce|1 tbsp|15|||sulphite|English sauce of mint, vinegar and sugar|Fresh, sharp and a little sweet|Lamb, peas and potatoes
+# --- dips and salsas
+=Tomato 360; Onion 80; Jalapeno 14; Cilantro 10; Lime juice 15; Salt 3|Pico de gallo|veg|1/4 cup|60|w|pico;fresh salsa;salsa fresca||Fresh chopped tomato, onion, chili and cilantro|Fresh, bright and a little hot|Tacos, eggs, chicken, fish, rice and beans
+=Mango 330; Bell pepper 75; Onion 40; Cilantro 8; Lime juice 30|Mango salsa|veg|1/4 cup|60|w|||Chopped mango with pepper, onion and lime|Sweet, fresh and tangy|Fish, shrimp, chicken, pork and tacos
+=Sweet corn 300; Onion 40; Jalapeno 14; Cilantro 8; Lime juice 30|Corn salsa|veg|1/4 cup|60|w|||Corn with onion, chili and lime|Sweet, fresh and a little hot|Tacos, burrito bowls, chicken and steak
+=Eggplant 450; Tahini 60; Lemon juice 45; Olive oil 14; Garlic 6|Baba ganoush|veg|1/4 cup|60|w|baba ghanoush;baba ganouj;eggplant dip|sesame|Smoky dip of roasted eggplant and tahini|Smoky, creamy and lemony|Pita, lamb, chicken, falafel and vegetables
+=Green olives 160; Olive oil 28; Capers 15; Anchovies 8; Garlic 3|Olive tapenade|veg|1 tbsp|15||tapenade;olive spread;olive paste|fish,sulphite|French spread of chopped olives and capers|Salty, rich and briny|Bread, chicken, fish, pasta and sandwiches
+=Tomato 400; Olive oil 28; Balsamic vinegar 15; Basil, fresh 10; Garlic 6|Bruschetta topping|veg|1/4 cup|60|w|bruschetta;bruschetta mix|sulphite|Chopped tomato with basil and olive oil|Fresh, garlicky and a little sweet|Toast, chicken, pasta and fish
+=Sour cream 240; Onion powder 7; Salt 3|French onion dip|sauce|2 tbsp|30||onion dip;sour cream and onion dip;chip dip||Sour cream with onion|Creamy, salty and oniony|Potato chips, vegetables and baked potatoes
+=Cream cheese 227; Sour cream 60; Mayonnaise 55; Spinach, cooked 250; Artichoke 240; Parmesan 50; Mozzarella 56|Spinach artichoke dip|sauce|1/4 cup|60||spinach dip;artichoke dip;spinach and artichoke dip|milk,egg,mustard|Warm dip of cheese, spinach and artichoke|Creamy, cheesy and savory|Bread, tortilla chips, chicken and vegetables
+# --- dressings
+04017|Thousand island dressing|fat|2 tbsp|30||thousand island;1000 island;1000 island dressing||Mayonnaise and tomato with chopped pickles|Creamy, sweet and tangy|Salad, burgers and sandwiches
+04539|Blue cheese dressing|fat|2 tbsp|30||bleu cheese dressing;blue cheese dip;roquefort dressing||Creamy dressing with blue cheese|Creamy, salty and sharp|Salad, chicken wings, steak and celery
+04120|French dressing|fat|2 tbsp|30||catalina dressing;catalina||Orange-red dressing with tomato and vinegar|Sweet and tangy|Salad, chicken and vegetables
+04015|Russian dressing|fat|2 tbsp|30||||Creamy tomato dressing with spices|Creamy, tangy and a bit spicy|Sandwiches, burgers, corned beef and salad
+43016|Coleslaw dressing|fat|2 tbsp|30||slaw dressing||Sweet creamy dressing for cabbage|Sweet, creamy and tangy|Cabbage, salad and pulled pork
+43017|Green goddess dressing|fat|2 tbsp|30||green goddess|fish|Creamy dressing full of green herbs|Fresh, herby and tangy|Salad, chicken, salmon and vegetables
+04704|Poppy seed dressing|fat|2 tbsp|30||poppyseed dressing||Creamy sweet dressing with poppy seeds|Sweet and a little tangy|Salad, fruit and chicken
+04016|Sesame dressing|fat|2 tbsp|30||toasted sesame dressing;sesame ginger dressing;goma dressing;asian dressing;asian sesame dressing|sesame,soy,wheat,gluten|Dressing with toasted sesame|Nutty, sweet and savory|Salad, cold noodles, chicken and tofu
+04135|Vinaigrette|fat|2 tbsp|30||oil and vinegar;oil and vinegar dressing;vinegar and oil||Oil and vinegar shaken together|Light and tangy|Salad, vegetables, chicken and beans
+42137|Peppercorn dressing|fat|2 tbsp|30||peppercorn ranch;peppercorn sauce||Creamy dressing with black pepper|Creamy and peppery|Salad, steak and sandwiches
+=Olive oil 110; Balsamic vinegar 64; Mustard 5|Balsamic vinaigrette|fat|2 tbsp|30|h|balsamic dressing||Olive oil with balsamic vinegar|Sweet, tangy and smooth|Salad, chicken, tomatoes and vegetables
+=Olive oil 110; Lemon juice 60; Mustard 5|Lemon vinaigrette|fat|2 tbsp|30|h|lemon dressing||Olive oil with lemon juice|Bright and lemony|Salad, fish, chicken and vegetables
+=Olive oil 110; Red wine vinegar 60; Lemon juice 15; Oregano 1; Garlic 3|Greek dressing|fat|2 tbsp|30|h|greek vinaigrette||Olive oil with vinegar and oregano|Tangy and herby|Salad, chicken, cucumber and lamb
+04641|Light mayonnaise|fat|1 tbsp|15||light mayo;lite mayo;low fat mayo||Mayonnaise with less oil|Creamy and mild|Sandwiches, tuna, burgers and wraps
+04018|Miracle Whip style spread|fat|1 tbsp|15||miracle whip|egg,mustard|Sweeter spread that looks like mayonnaise|Creamy, sweet and tangy|Sandwiches, tuna and coleslaw
+# --- vinegars and cooking liquids
+02069|Balsamic vinegar|sauce|1 tbsp|16||balsamic||Dark Italian vinegar from grapes|Sweet and tangy|Salad, tomatoes, chicken, strawberries and vegetables
+02068|Red wine vinegar|sauce|1 tbsp|15||white wine vinegar;wine vinegar;sherry vinegar;champagne vinegar||Vinegar made from wine|Sharp and fruity|Salad, beef, beans and marinades
+02053|White vinegar|sauce|1 tbsp|15||distilled vinegar;malt vinegar||Plain clear vinegar|Very sharp and sour|Pickles, sauces, fries and marinades
+?|Rice vinegar|sauce|1 tbsp|15||rice wine vinegar;seasoned rice vinegar||Mild Asian vinegar from rice|Gently sour and a little sweet|Sushi rice, cucumber, noodles and salad
+?|Mirin|sauce|1 tbsp|18||sweet rice wine||Sweet Japanese rice wine for cooking|Sweet and mild|Teriyaki, salmon, chicken, noodles and glazes
+?|Balsamic glaze|sauce|1 tbsp|20||balsamic reduction|sulphite|Balsamic vinegar cooked down until thick|Sweet, sticky and tangy|Tomatoes, chicken, steak, salad and pizza
+06008|Beef broth|sauce|1 cup|240||beef stock;beef bouillon||Water cooked with beef and bones|Savory and beefy|Soup, rice, stews and gravy
+06609|Vegetable broth|sauce|1 cup|240||vegetable stock;veggie broth;veggie stock||Water cooked with vegetables|Light and savory|Soup, rice, beans and quinoa
+?|Bone broth|sauce|1 cup|240||beef bone broth;chicken bone broth||Broth cooked for many hours with bones|Rich and savory|Soup, rice, noodles and sipping hot
+?|Dashi|sauce|1 cup|240||dashi stock|fish|Japanese broth of kelp and dried fish|Light and deeply savory|Miso soup, noodles, rice and vegetables
+# --- pastes and chilies without free numbers
+?|Gochujang|sauce|1 tbsp|20||gochujang sauce;gochujang paste;korean chili paste;korean red pepper paste;red pepper paste;korean hot pepper paste||Korean paste of chili, rice and fermented soybeans|Spicy, sweet and deeply savory|Rice bowls, chicken, pork, tofu, noodles and marinades
+?|Ssamjang|sauce|1 tbsp|20||samjang;ssam sauce|soy,wheat,gluten,sesame|Korean dipping paste of soybean and chili paste|Salty, savory, garlicky and mildly spicy|Korean barbecue, beef, pork and lettuce wraps
+?|Doenjang|sauce|1 tbsp|18||korean soybean paste|soy,wheat,gluten|Korean fermented soybean paste|Salty, earthy and stronger than miso|Stews, soup, pork and vegetables
+?|Doubanjiang|sauce|1 tbsp|17||chili bean paste;chili bean sauce;toban djan|soy,wheat,gluten|Sichuan paste of chili and fermented beans|Salty, spicy and savory|Mapo tofu, noodles, beef and stir-fries
+?|Black bean sauce|sauce|1 tbsp|17||black bean garlic sauce;fermented black bean sauce|soy,wheat,gluten|Chinese sauce of fermented soybeans and garlic|Salty, garlicky and savory|Beef, chicken, shrimp, tofu and noodles
+?|Szechuan sauce|sauce|2 tbsp|34||sichuan sauce;schezwan sauce;szechwan sauce|soy,wheat,gluten,sesame|Chinese-style chili and garlic sauce|Hot, tangy and a little sweet|Chicken, beef, noodles, tofu and rice
+?|Kung pao sauce|sauce|2 tbsp|34|||soy,wheat,gluten,peanut|Chinese sauce with chili, often with peanuts|Spicy, sweet and tangy|Chicken, shrimp, tofu, peanuts and rice
+?|Chili crisp|sauce|1 tbsp|15||chilli crisp;crispy chili oil;lao gan ma;chili onion crunch|soy,peanut|Chili oil with crunchy bits of garlic and onion|Crunchy, toasty and spicy|Eggs, dumplings, noodles, rice and vegetables
+?|Chili garlic sauce|sauce|1 tsp|6||garlic chili sauce;chili garlic paste|sulphite|Chunky sauce of red chili and garlic|Hot, garlicky and tangy|Noodles, rice, chicken, shrimp and soup
+?|Sambal oelek|sauce|1 tsp|6||sambal;samba oelek||Indonesian paste of crushed red chili|Hot with a clean chili taste|Rice, noodles, eggs, chicken and shrimp
+?|XO sauce|sauce|1 tbsp|15|||shellfish,mollusk,fish,soy,meat|Hong Kong sauce of dried seafood and chili|Savory, rich and lightly spicy|Noodles, fried rice, shrimp, scallops and vegetables
+?|Harissa|sauce|1 tbsp|15||harissa paste;harissa sauce||North African paste of roasted chili and spices|Smoky, spicy and earthy|Chicken, lamb, eggs, chickpeas and vegetables
+?|Red curry paste|sauce|1 tbsp|16||thai red curry paste;curry paste;panang curry paste;massaman curry paste;massaman paste;yellow curry paste||Thai paste of red chili, lemongrass and spices|Spicy, fragrant and salty|Curry with coconut milk, chicken, shrimp, tofu and rice
+?|Green curry paste|sauce|1 tbsp|16||thai green curry paste||Thai paste of green chili and herbs|Fresh, spicy and fragrant|Curry with coconut milk, chicken, fish, tofu and rice
+?|Curry sauce|sauce|1/4 cup|60||yellow curry sauce;japanese curry sauce;indian curry sauce;coconut curry sauce|milk,wheat,gluten,soy|Sauce with curry spices|Warm, spiced and savory|Chicken, tofu, vegetables, rice and naan
+?|Tikka masala sauce|sauce|1/2 cup|125||tikka masala;tikka sauce|milk|Creamy tomato sauce with Indian spices|Creamy, mild and warmly spiced|Chicken, paneer, chickpeas, rice and naan
+?|Butter chicken sauce|sauce|1/2 cup|125||makhani sauce;murgh makhani sauce|milk,treenut|Buttery tomato sauce with Indian spices|Creamy, buttery and mild|Chicken, paneer, rice and naan
+?|Korma sauce|sauce|1/2 cup|125||korma|milk,treenut|Mild Indian sauce with yogurt, cream or nuts|Creamy, nutty and gentle|Chicken, lamb, vegetables, rice and naan
+?|Vindaloo sauce|sauce|1/2 cup|125||vindaloo;vindaloo paste|mustard,sulphite|Hot Indian sauce with vinegar|Very spicy and tangy|Chicken, pork, lamb, potatoes and rice
+?|Mole sauce|sauce|1/4 cup|60||mole;mole poblano;mole paste|peanut,treenut,sesame,wheat,gluten|Mexican sauce of chili, spices, nuts and a little chocolate|Deep, smoky and slightly bitter-sweet|Chicken, turkey, enchiladas and rice
+?|Adobo sauce|sauce|1 tbsp|15||chipotle in adobo;chipotles in adobo;chipotle peppers in adobo;chipotle peppers|sulphite|Mexican chili and vinegar sauce, often with chipotles in it|Smoky, tangy and spicy|Beef, pork, chicken, beans and tacos
+?|Jerk sauce|sauce|1 tbsp|17||jerk marinade;jamaican jerk sauce;jerk paste|soy,wheat,gluten|Jamaican sauce of hot pepper, allspice and thyme|Hot, warm-spiced and a little sweet|Chicken, pork, shrimp, rice and beans
+?|Peri peri sauce|sauce|1 tbsp|15||piri piri sauce;peri-peri sauce;piri piri;peri peri;nandos sauce|sulphite|African and Portuguese sauce of bird's eye chili|Hot, lemony and garlicky|Chicken, shrimp, fries and rice
+?|Romesco sauce|sauce|2 tbsp|30||romesco|treenut,wheat,gluten,sulphite|Spanish sauce of roasted pepper and nuts|Smoky, nutty and tangy|Fish, chicken, potatoes and vegetables
+?|Muhammara|sauce|2 tbsp|30|||treenut,wheat,gluten|Syrian dip of roasted pepper and walnuts|Smoky, sweet and nutty|Pita, chicken, lamb and vegetables
+?|Zhoug|sauce|1 tbsp|15||zhug;schug;skhug||Yemeni green sauce of cilantro and chili|Fresh, hot and herby|Falafel, eggs, chicken, fish and sandwiches
+?|Amba|sauce|1 tbsp|15||amba sauce|mustard|Tangy mango sauce from Iraq and Israel|Sour, savory and spiced|Falafel, chicken, eggs and sandwiches
+?|Mango chutney|sauce|1 tbsp|20||chutney|sulphite,mustard|Indian relish of mango, sugar and vinegar|Sweet, tangy and spiced|Curry, chicken, pork, cheese and sandwiches
+?|Mint chutney|sauce|1 tbsp|15||green chutney;coriander chutney;cilantro chutney||Indian sauce of mint, cilantro and chili|Fresh, herby and a little hot|Samosas, chicken, lamb, rice and sandwiches
+?|Tamarind sauce|sauce|1 tbsp|18||tamarind chutney;tamarind paste;tamarind concentrate|sulphite|Sauce from the sour tamarind fruit|Sour, sweet and fruity|Pad thai, samosas, chicken, fish and noodles
+?|Pad thai sauce|sauce|2 tbsp|35|||fish|Thai sauce of tamarind, sugar and fish sauce|Sweet, sour and salty|Rice noodles, shrimp, chicken, tofu and eggs
+?|Banana ketchup|sauce|1 tbsp|17|||sulphite|Filipino ketchup made from bananas|Sweeter and fruitier than ketchup|Fried chicken, eggs, pork, fish and rice
+?|Liquid smoke|sauce|1 tsp|5||||Smoke caught in water|Strong wood smoke, a drop is enough|Pulled pork, beans, chicken and barbecue sauce
+?|Maggi seasoning|sauce|1 tsp|5||maggi;liquid aminos;coconut aminos;bragg aminos|soy,wheat,gluten|Dark savory liquid seasoning|Salty and deeply savory|Eggs, noodles, rice, soup and vegetables
+?|Truffle oil|fat|1 tsp|5||black truffle oil;white truffle oil||Oil with truffle aroma|Strong, earthy and musky|Fries, pasta, eggs, pizza and potatoes
+43406|Marmite|sauce|1 tsp|6||vegemite;yeast extract spread|celery,gluten|Dark spread from yeast|Very salty and savory|Toast with butter, soup and stews
+# --- spices, herbs and seasonings
+02009|Chili powder|sauce|1 tsp|3||chilli powder;chile powder||Ground chili mixed with cumin and garlic|Earthy, warm and mildly hot|Beef, chicken, beans, chili and tacos
+02028|Paprika|sauce|1 tsp|2||smoked paprika;sweet paprika;hungarian paprika||Ground dried red peppers|Mild, sweet and sometimes smoky|Chicken, potatoes, eggs, pork and rice
+02020|Garlic powder|sauce|1 tsp|3||granulated garlic;garlic salt||Dried ground garlic|Savory and garlicky|Chicken, beef, potatoes, vegetables and bread
+02026|Onion powder|sauce|1 tsp|2||granulated onion||Dried ground onion|Savory and a little sweet|Burgers, chicken, dips, potatoes and soup
+02030|Black pepper|sauce|1 tsp|2||pepper;ground pepper;peppercorns;black peppercorns;cracked pepper||Ground dried peppercorns|Sharp and warm|Steak, eggs, chicken, pasta and vegetables
+02032|White pepper|sauce|1 tsp|2||||Peppercorns without the dark skin|Sharp and earthy|Soup, fish, eggs and mashed potatoes
+02031|Cayenne pepper|sauce|1 tsp|2||cayenne;red pepper powder||Ground hot red chili|Very hot|Chicken, eggs, beans, shrimp and sauces, a pinch at a time
+02031|Red pepper flakes|sauce|1 tsp|2||chili flakes;crushed red pepper;chilli flakes;gochugaru;korean chili flakes||Dried chili in flakes|Hot|Pizza, pasta, vegetables, eggs and shrimp
+02014|Cumin|sauce|1 tsp|2||cumin seed;cumin seeds;ground cumin||Seed of a plant like parsley|Warm, earthy and a bit smoky|Beef, lamb, beans, chicken, tacos and rice
+02027|Oregano|sauce|1 tsp|1||dried oregano;mexican oregano||Dried Mediterranean herb|Strong, earthy and a bit bitter|Pizza, pasta, chicken, lamb and tomatoes
+02003|Basil, dried|sauce|1 tsp|1||dried basil||Dried sweet herb|Sweet and a little peppery|Pasta, tomatoes, chicken and eggs
+02044|Basil, fresh|sauce|5 leaves|3||basil;fresh basil;basil leaves;thai basil||Soft green herb|Sweet, fresh and peppery|Tomatoes, pasta, pizza, chicken and mozzarella
+02042|Thyme|sauce|1 tsp|1||dried thyme;fresh thyme||Herb with tiny leaves|Earthy with a hint of lemon|Chicken, beef, potatoes, mushrooms and soup
+02036|Rosemary|sauce|1 tsp|1||dried rosemary;fresh rosemary||Herb with needle leaves|Strong, piney and fragrant|Lamb, steak, chicken, potatoes and bread
+02038|Sage|sauce|1 tsp|1||dried sage;fresh sage;ground sage||Soft gray-green herb|Earthy and a little peppery|Pork, turkey, sausage, butter pasta and squash
+11297|Parsley, fresh|sauce|1 tbsp|4||parsley;fresh parsley;italian parsley;dried parsley||Green leafy herb|Fresh and clean|Fish, chicken, potatoes, pasta and salad
+11165|Cilantro|sauce|1 tbsp|4||coriander leaves;fresh coriander;fresh cilantro;coriander||Fresh leaves of the coriander plant|Bright and citrusy, soapy to some people|Tacos, curry, salsa, rice, beans and chicken
+02013|Coriander seed|sauce|1 tsp|2||ground coriander;coriander powder;coriander seeds||Dried seed of the cilantro plant|Warm, nutty and lemony|Curry, lamb, chicken and lentils
+02045|Dill|sauce|1 tbsp|1||fresh dill;dried dill;dill weed||Feathery green herb|Fresh, grassy and a bit like licorice|Salmon, cucumber, yogurt sauces, potatoes and eggs
+11156|Chives|sauce|1 tbsp|3||fresh chives||Thin green onion-like herb|Mild onion|Eggs, potatoes, sour cream, fish and soup
+02064|Mint|sauce|1 tbsp|3||fresh mint;mint leaves;peppermint;spearmint||Cool green herb|Cool and sweet|Lamb, yogurt, fruit, peas and tea
+02041|Tarragon|sauce|1 tsp|1||dried tarragon;fresh tarragon||French herb with narrow leaves|Sweet with a licorice note|Chicken, fish, eggs and cream sauces
+02023|Marjoram|sauce|1 tsp|1||||Herb like a mild oregano|Sweet and gentle|Chicken, pork, soup and vegetables
+02039|Savory, dried|sauce|1 tsp|1||summer savory;winter savory||Peppery Mediterranean herb|Peppery, like thyme and mint|Beans, pork, chicken and stuffing
+02004|Bay leaves|sauce|1 leaf|1||bay leaf||Dried leaf you take out before eating|Woody and a little bitter|Soup, stews, beans and rice
+02043|Turmeric|sauce|1 tsp|3||ground turmeric;turmeric powder||Yellow ground root|Earthy and slightly bitter|Rice, curry, eggs, chicken and vegetables
+02015|Curry powder|sauce|1 tsp|2||madras curry powder||Mix of turmeric, cumin, coriander and more|Warm, earthy and spiced|Chicken, rice, lentils, potatoes and eggs
+02021|Ginger, ground|sauce|1 tsp|2||ground ginger;ginger powder;dried ginger||Dried ground ginger root|Warm and a little hot|Stir-fries, chicken, oatmeal and cookies
+02010|Cinnamon|sauce|1 tsp|3||ground cinnamon;cinnamon stick;cinnamon sticks||Ground tree bark|Sweet and warm|Oatmeal, apples, yogurt, toast and sweet potatoes
+02025|Nutmeg|sauce|1/4 tsp|1||ground nutmeg||Ground seed of a tropical tree|Warm, nutty and sweet|Cream sauces, squash, potatoes and oatmeal
+02011|Cloves|sauce|1/4 tsp|1||ground cloves;whole cloves||Dried flower buds|Very strong, sweet and warm|Ham, rice, apples and warm drinks
+02001|Allspice|sauce|1/4 tsp|1||ground allspice||One dried berry, not a mix|Like cinnamon, clove and nutmeg together|Jerk chicken, pork, meatballs and baking
+02006|Cardamom|sauce|1/4 tsp|1||cardamon;ground cardamom;cardamom pods||Seed pods used in Indian food|Sweet, flowery and a bit minty|Rice, curry, chai and oatmeal
+02018|Fennel seed|sauce|1 tsp|2||fennel seeds||Seed of the fennel plant|Sweet like licorice|Sausage, pork, fish and tomato sauce
+02019|Fenugreek|sauce|1 tsp|4||fenugreek seed;fenugreek leaves;kasuri methi;methi||Indian seed and leaf|A bit bitter, like maple|Curry, chicken, lentils and potatoes
+02002|Anise seed|sauce|1 tsp|2||anise;star anise;aniseed||Seed with a licorice taste|Sweet licorice|Pho, pork, duck and baking
+02005|Caraway seed|sauce|1 tsp|2||caraway;caraway seeds||Seed in rye bread|Earthy with a licorice note|Cabbage, pork, rye bread and potatoes
+02007|Celery seed|sauce|1/4 tsp|1||celery salt||Tiny seeds of wild celery|Strong celery|Coleslaw, potato salad, pickles and soup
+02016|Dill seed|sauce|1 tsp|2||||Seed of the dill plant|Warm and a bit like caraway|Pickles, cabbage, fish and bread
+02024|Mustard powder|sauce|1 tsp|2||dry mustard;ground mustard;mustard seed;mustard seeds||Ground mustard seed|Sharp and hot|Pork, ribs, cheese sauce and marinades
+02033|Poppy seeds|sauce|1 tsp|3||poppy seed||Tiny blue-black seeds|Mild and nutty|Bagels, bread, noodles and salad
+02037|Saffron|sauce|1 pinch|1||||Dried threads of a crocus flower|Flowery, earthy and a little like honey|Rice, paella, seafood and chicken
+02034|Poultry seasoning|sauce|1 tsp|1|||mustard,celery|Mix with sage, thyme and pepper|Herby and savory|Chicken, turkey, stuffing and soup
+02035|Pumpkin pie spice|sauce|1 tsp|2||pumpkin spice;apple pie spice||Mix of cinnamon, ginger, nutmeg and clove|Sweet and warm|Oatmeal, pancakes, yogurt, apples and squash
+02075|Taco seasoning|sauce|1 tbsp|8||taco mix;fajita seasoning;taco spice;fajita mix|mustard,celery|Mix of chili, cumin, garlic and salt|Savory, warm and mildly spicy|Beef, chicken, beans, tacos and rice
+02076|Chili seasoning|sauce|1 tbsp|8||chili mix|mustard,celery,wheat,gluten|Mix of chili, cumin, onion and salt|Earthy, savory and warm|Chili, beef, beans and turkey
+02074|Sazon|sauce|1 tsp|3||sazon seasoning;goya sazon|mustard,celery|Latin seasoning with coriander and annatto|Savory, garlicky and bright orange|Rice, beans, chicken, pork and stews
+02050|Vanilla extract|sauce|1 tsp|4||vanilla;vanilla essence||Vanilla beans in alcohol|Sweet and fragrant|Oatmeal, yogurt, pancakes and baking
+?|Italian seasoning|sauce|1 tsp|1||italian herbs;herbs de provence;herbes de provence;mixed herbs||Mix of basil, oregano, thyme and rosemary|Herby and savory|Pasta, chicken, pizza, bread and vegetables
+?|Garam masala|sauce|1 tsp|2||chaat masala;tandoori masala|mustard,celery|Indian mix of warm spices|Warm, sweet and peppery|Curry, chicken, chickpeas, lentils and potatoes
+?|Cajun seasoning|sauce|1 tsp|3||creole seasoning;blackened seasoning;slap ya mama;tony chachere's|mustard,celery|Louisiana mix of paprika, garlic and cayenne|Smoky, garlicky and spicy|Shrimp, chicken, fish, fries, pasta and rice
+?|Old Bay seasoning|sauce|1 tsp|2||old bay;seafood seasoning;crab boil|mustard,celery|Maryland seafood mix with celery salt|Salty, savory and peppery|Shrimp, crab, fish, fries, corn and eggs
+?|Adobo seasoning|sauce|1 tsp|3||goya adobo|mustard,celery|Latin mix of garlic, oregano and salt|Salty, garlicky and savory|Chicken, pork, beans, rice and potatoes
+?|Everything bagel seasoning|sauce|1 tsp|3||everything seasoning;everything but the bagel|sesame|Mix of sesame, poppy seed, garlic, onion and salt|Salty, nutty and garlicky|Eggs, avocado toast, cream cheese, salmon and vegetables
+?|Lemon pepper|sauce|1 tsp|2||lemon pepper seasoning||Mix of lemon peel and black pepper|Bright and peppery|Chicken, wings, fish, shrimp and vegetables
+?|Ranch seasoning|sauce|1 tbsp|8||ranch mix;ranch packet;ranch powder|milk|Dry mix of buttermilk, garlic and herbs|Tangy, garlicky and herby|Chicken, potatoes, popcorn, dips and vegetables
+?|Steak seasoning|sauce|1 tsp|4||montreal steak seasoning;steak rub;montreal seasoning;seasoning salt;seasoned salt;lawry's;all purpose seasoning;bbq rub;barbecue rub;dry rub|mustard,celery|Coarse mix of salt, pepper and garlic|Salty, peppery and garlicky|Steak, burgers, pork, chicken and potatoes
+?|Jerk seasoning|sauce|1 tsp|3||jamaican jerk seasoning|mustard,celery|Jamaican mix of allspice, thyme and hot pepper|Hot and warm-spiced|Chicken, pork, shrimp and sweet potatoes
+?|Chinese five spice|sauce|1 tsp|2||five spice;five spice powder;5 spice||Mix of star anise, clove, cinnamon, fennel and pepper|Sweet, warm and like licorice|Duck, pork, chicken, beef and stir-fries
+?|Sichuan pepper|sauce|1/2 tsp|1||szechuan pepper;szechuan peppercorns;sichuan peppercorns||Dried husks of a citrus cousin|Lemony, and it makes your mouth tingle|Mapo tofu, noodles, chicken and beef
+?|Za'atar|sauce|1 tsp|2||zaatar;za atar|sesame,wheat,gluten|Middle Eastern mix of thyme, sumac and sesame|Herby, nutty and tangy|Pita, eggs, chicken, yogurt, hummus and vegetables
+?|Sumac|sauce|1 tsp|2||||Ground red berries from the Middle East|Sour and lemony|Salad, lamb, chicken, hummus and rice
+?|Tajin|sauce|1 tsp|4||chili lime seasoning;chile lime seasoning;tajin seasoning||Mexican mix of chili, lime and salt|Tangy, salty and lightly spicy|Mango, watermelon, cucumber, corn and shrimp
+?|Furikake|sauce|1 tsp|2||rice seasoning|sesame,fish,soy,wheat,gluten|Japanese mix of seaweed, sesame and often fish|Salty, nutty and savory|Rice, eggs, salmon, tofu and noodles
+?|MSG|sauce|1/4 tsp|1||monosodium glutamate;accent;ajinomoto||Savory salt made by fermenting|Makes food taste more savory|Soup, stir-fries, meat and eggs
+?|Nutritional yeast|sauce|2 tbsp|10||nooch||Dried yeast flakes|Cheesy and nutty|Popcorn, pasta, tofu, potatoes and vegetables
+18369|Baking powder|sauce|1 tsp|5||||White powder that makes dough rise|No taste you notice|Pancakes, biscuits and baking
+18372|Baking soda|sauce|1 tsp|5||bicarbonate of soda||White powder that makes dough rise with something sour|Salty and bitter by itself|Cookies, pancakes and baking
+18375|Yeast|sauce|1 packet|7||dry yeast;active dry yeast;instant yeast||Dried baker's yeast|Like fresh bread|Bread, pizza dough and rolls
+11972|Lemongrass|sauce|1 stalk|12||lemon grass||Woody Asian grass|Lemony and fresh|Thai soup, curry, chicken, shrimp and tea
+# --- vegetables
+11116|Bok choy|veg|1 cup|70|w|pak choi;pak choy;baby bok choy;chinese cabbage||Chinese cabbage with juicy white stems|Mild, fresh and a little peppery|Stir-fries, noodles, soup, beef, chicken and tofu
+11119|Napa cabbage|veg|1 cup|76|w|nappa cabbage||Soft long Chinese cabbage|Mild and sweet|Kimchi, dumplings, soup, stir-fries and salad
+11112|Red cabbage|veg|1 cup|89|w|purple cabbage||Purple crunchy cabbage|Peppery and a little sweet|Tacos, salad, pork and fish
+11118|Kimchi|veg|1/2 cup|75|w|||Korean fermented cabbage with chili|Sour, spicy and savory|Rice, eggs, pork, noodles and Korean barbecue
+11161|Collard greens|veg|1 cup|36|w|collards||Large sturdy green leaves|Earthy and a little bitter|Ham, beans, pork and cornbread
+11147|Swiss chard|veg|1 cup|36|w|chard;rainbow chard||Leafy green with thick colored stems|Earthy and mild|Eggs, pasta, beans and chicken
+11270|Mustard greens|veg|1 cup|56|w|||Peppery green leaves|Peppery and sharp|Pork, beans, soup and noodles
+11568|Turnip greens|veg|1 cup|55|w|||Leaves of the turnip|Peppery and a little bitter|Ham, beans and cornbread
+11959|Arugula|veg|2 cups|40|w|rocket;rucola||Small peppery salad leaves|Peppery and nutty|Salad, pizza, steak, pasta and sandwiches
+11591|Watercress|veg|1 cup|34|w|||Small water-loving salad leaves|Peppery and fresh|Salad, sandwiches, soup and steak
+11952|Radicchio|veg|1 cup|40|w|||Red Italian chicory|Bitter and crisp|Salad, pasta and steak
+11213|Endive|veg|1 cup|50|w|escarole;frisee;belgian endive||Crisp salad leaves|Lightly bitter|Salad, cheese, pears and soup
+11250|Butter lettuce|veg|2 cups|110|w|boston lettuce;bibb lettuce;butterhead lettuce||Soft round lettuce|Mild and sweet|Lettuce wraps, salad, chicken and shrimp
+11253|Leaf lettuce|veg|2 cups|72|w|green leaf lettuce;red leaf lettuce;spring mix;mixed greens;salad mix;baby greens;salad greens;mesclun||Loose tender salad leaves|Mild and fresh|Salad, burgers, sandwiches and tacos
+11291|Green onions|veg|2 tbsp|12|w|scallions;scallion;spring onion;spring onions;green onion||Young onions with green tops|Fresh, mild onion|Eggs, noodles, rice, tacos and soup
+11677|Shallots|veg|1 tbsp|10|w|shallot;crispy shallots||Small purple onions|Sweet, mild onion with a hint of garlic|Steak, dressings, pasta and fish
+11294|Sweet onion|veg|1/2 cup|80|w|vidalia onion;vidalia||Large mild onion|Sweet and mild|Burgers, sandwiches, salad and steak
+11246|Leeks|veg|1 cup|89|w|leek||Long mild member of the onion family|Sweet and mild|Soup, potatoes, chicken, fish and eggs
+11238|Shiitake mushrooms|veg|1 cup|72|w|shiitake||Brown Asian mushrooms|Savory, meaty and smoky|Stir-fries, noodles, soup, beef and tofu
+11265|Portobello mushroom|veg|1 cap|84|w|portobello;portabella;portabello mushroom;portabella mushroom;portobello mushrooms||Large flat brown mushroom|Meaty and earthy|Burgers, steak, pasta and sandwiches
+11266|Cremini mushrooms|veg|1 cup|72|w|crimini mushrooms;baby bella mushrooms;baby bella;brown mushrooms;chestnut mushrooms||Small brown mushrooms|Earthier than white ones|Steak, pasta, eggs and rice
+11987|Oyster mushrooms|veg|1 cup|86|w|oyster mushroom;king oyster mushroom||Soft fan-shaped mushrooms|Mild, a little like the sea|Stir-fries, noodles, eggs and pasta
+11950|Enoki mushrooms|veg|1 cup|65|w|enoki||Long thin white mushrooms|Mild and crunchy|Hot pot, soup, noodles and beef rolls
+11993|Maitake mushrooms|veg|1 cup|70|w|hen of the woods;maitake||Ruffled mushroom that grows in clusters|Rich and earthy|Steak, noodles, eggs and rice
+11239|Chanterelle mushrooms|veg|1 cup|54|w|chanterelles||Golden wild mushrooms|Fruity and peppery|Pasta, eggs, chicken and steak
+11240|Morel mushrooms|veg|1 cup|66|w|morels||Wild honeycomb mushrooms, always cook them|Nutty and earthy|Steak, pasta, eggs and cream sauces
+11988|Wood ear mushrooms|veg|1/4 cup|7|w|cloud ear;black fungus||Thin dark mushrooms, sold dried|Mild and crunchy|Hot and sour soup, noodles and stir-fries
+11977|Serrano pepper|veg|1 pepper|6|w|serrano;serranos;serrano peppers;habanero;habaneros;habanero pepper;thai chili;thai chilies;birds eye chili;scotch bonnet;ghost pepper||Small hot chili|Hot and fresh|Salsa, tacos, eggs, curry and marinades
+11819|Red chili pepper|veg|1 pepper|45|w|red chili;red chilies;fresno pepper;fresno chili;chili pepper;chili peppers;chile pepper||Ripe hot red chili|Hot and a little sweet|Stir-fries, curry, sauces, shrimp and noodles
+11670|Green chili pepper|veg|1 pepper|45|w|green chili;poblano;poblano pepper;poblanos;anaheim pepper;shishito peppers;green chilies;cubanelle pepper||Green chili, mild to hot|Fresh, grassy and sometimes hot|Tacos, eggs, pork, curry and stuffed peppers
+11980|Canned green chilies|veg|2 tbsp|30|w|diced green chiles;green chiles;canned green chiles||Mild green chili, roasted and canned|Mild, smoky and a little sweet|Eggs, tacos, enchiladas, chicken and cheese dips
+11632|Pickled jalapenos|veg|1/4 cup|26||jarred jalapenos;jalapeno slices|sulphite|Jalapeno in vinegar|Hot, salty and sour|Nachos, burgers, tacos, pizza and sandwiches
+11976|Banana pepper|veg|1 pepper|46|w|banana peppers;pepperoncini;yellow wax pepper||Long mild yellow pepper|Mild and tangy|Sandwiches, pizza, salad and sausage
+11333|Green bell pepper|veg|1 medium|119|w|green pepper;green peppers||Unripe bell pepper|Fresh and a little bitter|Fajitas, pizza, eggs, beef and rice
+11916|Roasted red peppers|veg|1/2 cup|70|w|roasted peppers;jarred red peppers;roasted red pepper;fire roasted peppers||Red peppers, roasted and jarred|Sweet and smoky|Sandwiches, pasta, chicken, eggs and hummus
+11943|Pimentos|veg|1 tbsp|12|w|pimento;pimiento||Small sweet red peppers in a jar|Sweet and mild|Cheese spread, olives, salad and sandwiches
+11978|Dried ancho chili|veg|1 chili|17|w|ancho chile;ancho;guajillo;guajillo chile;dried chiles;pasilla||Dried poblano chili|Sweet, smoky and mild|Mole, chili, beef, pork and beans
+11954|Tomatillo|veg|2 tomatillos|68|w|tomatillos||Green fruit in a paper husk|Tart and bright|Salsa verde, pork, chicken and tacos
+11955|Sun-dried tomatoes|veg|1/4 cup|14|w|sundried tomatoes;sun dried tomato||Dried tomatoes|Sweet, tangy and intense|Pasta, chicken, eggs, salad and sandwiches
+11529|Roma tomato|veg|1 tomato|62|w|roma tomatoes;plum tomato;plum tomatoes||Firm oval tomato|Mild and a bit sweet|Sauce, salsa, tacos, salad and sandwiches
+11529|Grape tomatoes|veg|1 cup|149|w|grape tomato;cherry tomato||Small oval tomatoes|Sweet and juicy|Salad, pasta, chicken and snacks
+11533|Stewed tomatoes|veg|1/2 cup|128|w|canned tomatoes;diced tomatoes;rotel;fire roasted tomatoes||Soft cooked tomatoes in a can|Sweet and mild|Soup, chili, rice, eggs and pasta
+11957|Fennel|veg|1 cup|87|w|fennel bulb||Crunchy white bulb|Sweet like licorice|Fish, sausage, salad and pork
+11141|Celery root|veg|1 cup|156|w|celeriac|celery|Knobby root of the celery plant|Mild celery and nutty|Soup, mash, steak and salad
+11298|Parsnips|veg|1 cup|133|w|parsnip||White root like a carrot|Sweet and nutty|Roasts, soup, chicken and mash
+11564|Turnips|veg|1 cup|130|w|turnip||Round white root|Mild and peppery|Stews, roasts, pork and mash
+11435|Rutabaga|veg|1 cup|140|w|swede||Yellow root, part turnip and part cabbage|Sweet and earthy|Stews, mash and roast beef
+11241|Kohlrabi|veg|1 cup|135|w|||Crunchy green bulb|Like a mild broccoli stem|Salad, slaw, soup and stir-fries
+11430|Daikon radish|veg|1/2 cup|58|w|daikon;pickled daikon;mooli||Long white Asian radish|Mild, juicy and a little peppery|Soup, pickles, noodles, beef and rice
+11603|Jicama|veg|1 cup|120|w|||Crunchy white Mexican root|Juicy, mild and sweet|Salad, tacos, slaw and chili with lime
+11226|Jerusalem artichokes|veg|1/2 cup|75|w|sunchokes;sunchoke||Knobby root of a sunflower|Nutty and sweet|Soup, roasts, chicken and salad
+11134|Cassava|veg|1/2 cup|103|w|yuca;yucca;manioc||Starchy tropical root, peel it and cook it well|Mild and nutty, like a dense potato|Pork, beef, chicken and garlic sauce
+11519|Taro|veg|1/2 cup|66|w|taro root||Starchy Asian root, always cooked|Mild, nutty and sweet|Curry, soup, pork and desserts
+11602|Yam|veg|1/2 cup|68|w|yams;nagaimo||Starchy tropical root|Earthy and mild|Stews, chicken, fish and mash
+11254|Lotus root|veg|1/2 cup|60|w|||Crunchy root with a lacy pattern|Mild and slightly sweet|Stir-fries, soup, pork and chips
+11026|Bamboo shoots|veg|1/2 cup|75|w|canned bamboo shoots||Young bamboo stems|Mild and crunchy|Curry, stir-fries, noodles and soup
+11590|Water chestnuts|veg|1/2 cup|70|w|waterchestnuts||Crunchy water vegetable, not a nut|Mild, juicy and crisp|Stir-fries, chicken, lettuce wraps and rice
+11043|Bean sprouts|veg|1 cup|104|w|mung bean sprouts;beansprouts||Young shoots of mung beans, best cooked|Fresh, mild and crunchy|Pho, pad thai, stir-fries and egg rolls
+11001|Alfalfa sprouts|veg|1 cup|33|w|sprouts;broccoli sprouts;microgreens||Tiny raw sprouts|Mild and grassy|Sandwiches, wraps and salad
+11300|Snow peas|veg|1 cup|63|w|snap peas;sugar snap peas;snowpeas;mangetout||Flat crunchy pea pods|Sweet and fresh|Stir-fries, shrimp, chicken, beef and noodles
+11096|Broccoli rabe|veg|1 cup|40|w|rapini;broccoli raab;broccolini||Leafy green with small buds|Bitter and nutty|Sausage, pasta, pork and beans
+11994|Chinese broccoli|veg|1 cup|88|w|gai lan||Chinese green with thick stems|Like broccoli, a little bitter|Oyster sauce, beef, noodles and rice
+11485|Butternut squash|veg|1 cup|140|w|||Orange winter squash|Sweet and nutty|Soup, pasta, chicken, pork and sage
+11482|Acorn squash|veg|1 cup|140|w|||Small ridged winter squash|Mild, sweet and nutty|Sausage, pork, rice and maple syrup
+11493|Spaghetti squash|veg|1 cup|155|w|||Squash that pulls into strings|Very mild|Pasta sauce, meatballs, chicken and cheese
+11467|Yellow squash|veg|1 cup|113|w|summer squash;crookneck squash||Soft summer squash|Mild and a little sweet|Chicken, pasta, grilled meat and eggs
+11149|Chayote|veg|1 cup|132|w|chayote squash||Pale green Mexican squash|Mild, like cucumber and zucchini|Soup, stir-fries, pork and chicken
+11024|Bitter melon|veg|1 cup|93|w|bitter gourd;ampalaya;karela||Bumpy Asian gourd|Very bitter|Eggs, pork, beef and stir-fries
+11963|Nopales|veg|1 cup|86|w|cactus;cactus paddles;nopal||Pads of the prickly pear cactus|Tart, like green beans with lemon|Tacos, eggs, beans and beef
+11961|Hearts of palm|veg|1/2 cup|73|w|heart of palm||Soft core of a palm tree, canned|Mild, like artichoke|Salad, rice, pasta and ceviche
+11495|Succotash|veg|1/2 cup|100|w|||Corn with lima beans|Sweet and mild|Chicken, pork and fish
+11174|Creamed corn|veg|1/2 cup|128||cream style corn||Soft corn in a thick sauce|Sweet and creamy|Chicken, pork, cornbread and soup
+20030|Hominy|veg|1/2 cup|80|w|pozole corn;posole||Corn soaked until puffy|Mild, like corn tortillas|Pozole, chili, pork and beans
+11669|Wakame|veg|2 tbsp|10|w|||Soft seaweed for soup|Salty and like the sea|Miso soup, salad, tofu and rice
+11445|Kelp|veg|2 tbsp|10|w|kombu;kombu kelp||Thick brown seaweed|Salty and savory|Broth, soup, beans and noodles
+11446|Nori|veg|2 sheets|5|w|nori sheets;roasted seaweed;seaweed snacks;sushi seaweed||Dried seaweed sheets|Toasty, salty and like the sea|Sushi, rice, eggs, noodles and snacks
+11974|Grape leaves|veg|5 leaves|15|w|vine leaves||Leaves of the grape vine, mostly jarred|Tangy and a little salty|Rice, lamb, beef and yogurt
+11995|Fiddleheads|veg|1/2 cup|70|w|fiddlehead ferns||Curled young ferns, always boil them well|Like asparagus and green beans|Butter, garlic, fish and pasta
+11609|Pickled beets|veg|1/2 cup|114|||sulphite|Beets in sweet vinegar|Sweet, sour and earthy|Salad, goat cheese, beef and sandwiches
+11945|Sweet relish|sauce|1 tbsp|15||relish;pickle relish;sweet pickle relish|sulphite,mustard|Chopped sweet pickles|Sweet and sour|Hot dogs, burgers, tuna and egg salad
+11940|Sweet pickles|veg|1/4 cup|40||bread and butter pickles;gherkins;sweet gherkins|sulphite,mustard|Cucumbers in sweet vinegar|Sweet, sour and crunchy|Burgers, sandwiches and potato salad
+09193|Black olives|veg|10 olives|32|h|olives;ripe olives||Ripe olives, usually canned|Mild and salty|Pizza, pasta, salad, tacos and nachos
+09195|Green olives|veg|10 olives|27|h|manzanilla olives;kalamata olives;castelvetrano olives;stuffed olives||Olives picked early and cured|Salty, firm and a little bitter|Salad, pasta, chicken, fish and cheese
+02054|Capers|sauce|1 tbsp|9|||sulphite|Pickled flower buds|Salty and lemony|Fish, salmon, chicken, pasta and eggs
+# --- fruit
+09021|Apricots|fruit|3 apricots|105|w|apricot||Small orange stone fruit|Sweet and a little tart|Yogurt, oatmeal, chicken and pork
+09078|Cranberries|fruit|1/2 cup|50|w|fresh cranberries;cranberry||Small red bog berries|Very tart|Sauce, turkey, oatmeal and baking
+09089|Figs|fruit|2 figs|100|w|fig;fresh figs||Soft fruit with tiny seeds|Honey-sweet and jammy|Cheese, yogurt, ham, pork and salad
+09139|Guava|fruit|2 guavas|110|w|guavas||Tropical fruit with pink or white flesh|Sweet and flowery|Yogurt, smoothies, pork and cream cheese
+09144|Jackfruit|fruit|1 cup|151|w|young jackfruit;green jackfruit||Huge tropical fruit|Ripe is sweet like banana and pineapple, young is mild|Tacos, curry, barbecue sauce and rice
+09164|Lychee|fruit|10 fruits|96|w|lychees;litchi;rambutan||Small white fruit in a rough shell|Sweet, juicy and flowery|Fruit salad, yogurt, shrimp and smoothies
+09231|Passion fruit|fruit|3 fruits|54|w|passionfruit||Purple fruit full of seeds|Tart, sweet and very fragrant|Yogurt, smoothies, fruit salad and fish
+09287|Prickly pear|fruit|1 fruit|103|w|cactus fruit;dragon fruit;dragonfruit;pitaya||Fruit of a cactus|Mild and sweet, like melon|Smoothies, yogurt and fruit salad
+09060|Star fruit|fruit|1 fruit|91|w|starfruit;carambola||Yellow fruit that cuts into stars|Crisp, sweet and tart|Fruit salad, fish, chicken and snacks
+09263|Persimmon|fruit|1 fruit|168|w|persimmons;fuyu persimmon||Orange autumn fruit|Honey-sweet|Yogurt, oatmeal, salad and cheese
+09340|Asian pear|fruit|1 fruit|122|w|korean pear;nashi pear||Round crunchy pear|Crisp, juicy and sweet|Korean barbecue marinades, salad, pork and snacks
+09422|Durian|fruit|1/2 cup|120|w|||Spiky tropical fruit with a strong smell|Rich, sweet and custardy|Snacks, sticky rice and smoothies
+09149|Kumquats|fruit|5 fruits|95|w|kumquat||Tiny citrus you eat with the peel|Sweet peel and sour inside|Salad, chicken, pork and snacks
+09307|Rhubarb|fruit|1 cup|122|w|||Red stalks, never eat the leaves|Very sour|Strawberries, yogurt, oatmeal and pork
+09063|Sour cherries|fruit|1 cup|155|w|tart cherries||Bright red tart cherries|Tart and juicy|Oatmeal, smoothies, pork and baking
+09184|Honeydew melon|fruit|1 cup|170|w|honeydew;melon||Pale green melon|Sweet and mild|Fruit salad, ham, yogurt and snacks
+09277|Plantain, raw|fruit|1 medium|179|w|plantains;plantain;green plantain||Starchy cooking banana|Mild when green, sweet when ripe|Rice, beans, chicken, pork and frying
+09295|Pomelo|fruit|1 cup|190|w|pummelo||Giant citrus fruit|Like a sweet mild grapefruit|Salad, shrimp, chicken and snacks
+09322|Tamarind|fruit|1/4 cup|30|w|tamarind pulp||Brown sticky pod fruit|Sour, sweet and like dates|Pad thai, chutney, curry and drinks
+09178|Dried mango|fruit|1/4 cup|40|||sulphite|Mango dried with sugar|Chewy, sweet and tangy|Snacks, trail mix, yogurt and oatmeal
+09044|Dried cherries|fruit|1/4 cup|40||dried tart cherries|sulphite|Cherries dried with sugar|Chewy, sweet and tart|Oatmeal, salad, trail mix and chicken
+09110|Goji berries|fruit|1/4 cup|28|w|goji;wolfberries||Small dried red berries|Chewy, a little sweet and herby|Oatmeal, yogurt, tea and soup
+09297|Golden raisins|fruit|1/4 cup|41|w|sultanas|sulphite|Light dried grapes|Sweet and plump|Rice, curry, salad, oatmeal and couscous
+09328|Maraschino cherries|sweet|5 cherries|20||||Cherries in bright red syrup|Very sweet|Ice cream, yogurt and drinks
+09159|Lime|fruit|1 lime|67|w|limes;key lime||Small green citrus|Sour and fresh|Tacos, fish, shrimp, curry, rice and avocado
+09156|Lemon zest|sauce|1 tbsp|6||lemon peel;lime zest;orange zest||Grated yellow peel|Bright lemon without the sour|Fish, chicken, pasta, yogurt and baking
+# --- beans and soy
+16053|Fava beans|beans|1 cup|170|w|broad beans;broad bean;fava||Large flat green beans|Earthy, nutty and buttery|Falafel, salad, pasta, lamb and eggs
+16063|Black-eyed peas|beans|1 cup|171|w|black eyed peas;blackeyed peas;cowpeas||Cream-colored bean with a black spot|Earthy and mild|Rice, ham, collard greens and cornbread
+16038|Navy beans|beans|1 cup|182|w|||Small white beans|Mild and creamy|Soup, baked beans, ham and rice
+16025|Great northern beans|beans|1 cup|177|w|great northern||Medium white beans|Mild and nutty|Soup, chicken chili, pasta and sausage
+16050|Cannellini beans|beans|1 cup|179|w|cannellini;white kidney beans||Large Italian white beans|Creamy and nutty|Pasta, soup, sausage, tuna and salad
+16020|Cranberry beans|beans|1 cup|177|w|borlotti beans;roman beans;borlotti;pinquito beans||Speckled Italian beans|Creamy and like chestnuts|Pasta, soup, pork and salad
+16002|Adzuki beans|beans|1 cup|230|w|azuki beans;red beans;adzuki||Small red Asian beans|Sweet and nutty|Rice, soup, mochi and desserts
+16081|Mung beans|beans|1 cup|202|w|moong dal;moong||Small green Asian beans|Mild and a little sweet|Curry, soup, rice and pancakes
+16072|Lima beans, large|beans|1 cup|188|w|butter beans;butterbeans||Large flat white beans|Creamy, buttery and mild|Ham, stews, rice and garlic
+16102|Pigeon peas|beans|1 cup|168|w|gandules;toor dal||Small beans of the Caribbean and India|Nutty and earthy|Rice, pork, curry and chicken
+16109|Soybeans|beans|1 cup|172|w|soy beans;soya beans||High protein beans|Nutty and firm|Rice, stir-fries, soup and salad
+16144|Red lentils, dry|beans|1/4 cup|48|w|red lentils;masoor dal;dal;daal;dhal;pink lentils||Small lentils that cook until soft|Mild, sweet and nutty|Curry, soup, rice and naan
+16069|Green lentils, dry|beans|1/4 cup|48|w|green lentils;black lentils;beluga lentils;french lentils;brown lentils;puy lentils||Firm lentils that keep their shape|Earthy and peppery|Salad, rice, sausage, salmon and soup
+16159|Tofu, extra firm|beans|1/2 block|126|w|extra firm tofu||Pressed soybean curd that holds its shape|Very mild, it takes on any sauce|Stir-fries, rice, noodles, curry and grilling
+16129|Fried tofu|beans|3 oz|85||tofu puffs;agedashi tofu;aburaage||Tofu fried until golden|Mild and crisp outside|Noodles, soup, curry and peanut sauce
+16113|Natto|beans|1/2 cup|88|w|||Japanese fermented soybeans|Strong, sticky and savory|Rice, eggs and green onions
+48052|Seitan|beans|3 oz|85||wheat gluten;wheat meat;vital wheat gluten|wheat,gluten,soy|Meat-like food made of wheat protein, dry weight here|Savory and chewy|Stir-fries, sandwiches, barbecue sauce and noodles
+16077|Lupini beans|beans|1/2 cup|83|w|lupin beans;lupini||Yellow beans kept in salt water|Salty, nutty and a little bitter|Snacks, salad and antipasto
+43128|Plant-based chicken|beans|3 oz|85||vegan chicken;meatless chicken;veggie chicken;vegan nuggets|soy,wheat,gluten|Chicken-like food made from plants|Savory and mild|Rice, wraps, salad, pasta and barbecue sauce
+16107|Plant-based sausage|beans|1 link|68||vegan sausage;veggie sausage;meatless sausage;beyond sausage|soy,wheat,gluten|Sausage made from plants|Savory and herby|Buns, eggs, pasta, rice and peppers
+16104|Plant-based bacon|beans|3 slices|15||vegan bacon;veggie bacon;meatless bacon;tempeh bacon|soy,wheat,gluten|Bacon-like strips made from plants|Smoky and salty|Sandwiches, eggs, salad and toast
+?|Plant-based ground beef|beans|4 oz|113||beyond meat;impossible meat;vegan ground beef;beyond beef;impossible beef;veggie crumbles;impossible burger;beyond burger;tvp;textured vegetable protein;soy curls|soy|Ground meat made from plants|Savory and close to beef|Burgers, tacos, pasta and chili
+16157|Chickpea flour|grain|1/4 cup|23|w|besan;gram flour;garbanzo flour||Flour of ground chickpeas|Nutty and earthy|Pancakes, batter and flatbread
+# --- nuts and seeds
+12147|Pine nuts|nuts|2 tbsp|17|wh|pinenuts;pignoli|treenut|Small soft seeds of pine trees|Buttery and sweet|Pesto, pasta, salad, lamb and rice
+12098|Chestnuts|nuts|5 nuts|42|w|roasted chestnuts||Starchy soft nuts|Sweet and mild, like sweet potato|Stuffing, pork, turkey, soup and snacks
+12023|Sesame seeds|nuts|1 tbsp|9|wh|sesame seed;toasted sesame seeds;black sesame seeds||Tiny flat seeds|Nutty, more so when toasted|Noodles, chicken, rice, salmon and salad
+12012|Hemp hearts|nuts|3 tbsp|30|wh|hemp seeds;hemp seed||Soft seeds of the hemp plant|Mild and nutty|Oatmeal, yogurt, salad and smoothies
+12588|Cashew butter|nuts|2 tbsp|32|wh|||Ground cashews|Creamy, mild and sweet|Toast, oatmeal, fruit and noodles
+12540|Sunflower seed butter|nuts|2 tbsp|32|wh|sunbutter;sunflower butter||Ground sunflower seeds, no nuts in it|Toasty and a little salty|Toast, apples, oatmeal and sandwiches
+12104|Fresh coconut|nuts|1/4 cup|20|w|coconut;coconut meat||White meat of the coconut|Sweet, nutty and rich|Curry, oatmeal, fruit salad and rice
+12179|Shredded coconut, sweetened|nuts|2 tbsp|12||shredded coconut;coconut flakes;sweetened coconut|sulphite|Dried coconut with sugar|Sweet and chewy|Yogurt, oatmeal, baking and shrimp
+12115|Coconut cream|sauce|2 tbsp|30||cream of coconut||Thick part of coconut milk|Rich and like sweet coconut|Curry, rice, soup and desserts
+# --- grains, noodles and breads
+20089|Wild rice|grain|1 cup|164|w|||Dark seed of a water grass|Nutty, earthy and chewy|Chicken, turkey, mushrooms, soup and salmon
+20053|Sushi rice|grain|1 cup|186||short grain rice;sticky rice;glutinous rice;calrose rice;sweet rice;japanese rice;arborio rice;arborio;risotto rice||Short round rice that sticks together|Mild and a little sweet|Sushi, rice bowls, eggs, salmon and Korean barbecue
+20141|Spelt|grain|1 cup|194|w|farro;freekeh;kamut;wheat berries|wheat,gluten|Chewy whole grain from the wheat family|Nutty and a little sweet|Salad, soup, chicken, mushrooms and vegetables
+20143|Teff|grain|1 cup|252|w|||Tiny Ethiopian grain|Earthy, like cocoa|Porridge, stews and flatbread
+20002|Amaranth|grain|1 cup|246|w|amaranth grain||Tiny grain of Central America|Earthy and nutty|Porridge, soup and salad
+20067|Sorghum, dry|grain|1/4 cup dry|48|w|||Round chewy grain|Mild and nutty|Salad, soup, chicken and vegetables
+08165|Polenta|grain|1 cup|240|w|cooked polenta;cornmeal mush||Soft cooked cornmeal|Mild, creamy and sweet|Beef, sausage, mushrooms, tomato sauce and cheese
+20020|Cornmeal|grain|1/4 cup dry|31|w|corn meal;polenta dry||Ground dried corn|Sweet and nutty|Cornbread, polenta, fish and baking
+20317|Masa harina|grain|1/4 cup dry|29|w|masa;corn masa;corn flour||Corn flour for tortillas|Like corn tortillas|Tortillas, tamales, pupusas and thickening chili
+20115|Soba noodles|grain|1 cup|114||soba;buckwheat noodles||Thin Japanese buckwheat noodles|Nutty and earthy|Salmon, tofu, chicken, vegetables and cold sauces
+20117|Somen noodles|grain|1 cup|176||somen|wheat,gluten|Very thin Japanese wheat noodles|Mild and smooth|Soup, cold dips, shrimp and vegetables
+20113|Chow mein noodles|grain|1/2 cup|22||crispy noodles;crunchy noodles||Crunchy fried noodles|Salty and crisp|Salad, soup, chicken and vegetables
+16082|Glass noodles, dry|grain|1 oz|28||glass noodles;cellophane noodles;bean thread noodles;sweet potato noodles;japchae noodles;vermicelli;dangmyeon||Clear noodles of bean or sweet potato starch|Almost no taste, smooth and springy|Japchae, soup, beef, shrimp and spring rolls
+?|Udon noodles|grain|1 cup|200||udon|wheat,gluten|Thick soft Japanese wheat noodles|Mild and chewy|Beef, chicken, shrimp, curry, soup and stir-fries
+?|Shirataki noodles|grain|1 cup|200||konjac noodles;miracle noodles;shirataki rice;konjac rice||Noodles of konjac root, mostly water|Almost no taste, bouncy|Stir-fries, soup, beef and peanut sauce
+?|Gnocchi|grain|1 cup|150||potato gnocchi;cauliflower gnocchi||Small Italian potato dumplings|Soft and mild|Pesto, tomato sauce, sausage, chicken and butter
+?|Rice paper|grain|3 sheets|30||rice paper wrappers;spring roll wrappers;summer roll wrappers||Thin sheets of rice starch|Almost no taste, soft and chewy|Spring rolls with shrimp, chicken, tofu and vegetables
+?|Rice cakes, Korean|grain|1 cup|150||tteok;tteokbokki;korean rice cakes;tteokbokki rice cakes||Chewy logs of rice flour|Mild and very chewy|Gochujang sauce, soup, beef and eggs
+18368|Wonton wrappers|grain|5 wrappers|40||dumpling wrappers;gyoza wrappers;potsticker wrappers;egg roll wrappers|wheat,gluten,egg|Thin squares of wheat dough|Mild, crisp when fried|Dumplings, pork, shrimp, chicken and soup
+18338|Phyllo dough|grain|2 sheets|38||filo;filo dough;phyllo;fillo dough|wheat,gluten|Paper-thin dough sheets|Mild and flaky when baked|Spinach pie, chicken, cheese and desserts
+18337|Puff pastry|grain|1 oz|28||puff pastry dough||Dough in many buttery layers|Rich and flaky|Pies, sausage rolls, cheese and fruit
+18334|Pie crust|grain|1 piece|24||||Dough for pies|Mild and crumbly|Pies and quiche
+18033|Italian bread|grain|1 slice|30||ciabatta;focaccia;ciabatta bread;french bread;baguette||Crusty white bread|Mild and a little salty|Pasta, soup, sandwiches, olive oil and garlic butter
+18027|Brioche|grain|1 slice|40||brioche bun;brioche buns;challah;challah bread;hawaiian roll;hawaiian rolls;king's hawaiian rolls;potato bread;potato bun;potato rolls|wheat,gluten,egg,milk|Soft bread with egg and butter|Rich, soft and a little sweet|Burgers, French toast, sandwiches and breakfast
+18044|Pumpernickel bread|grain|2 slices|64||pumpernickel||Dark German rye bread|Deep, sour and a little sweet|Cream cheese, salmon, ham and mustard
+18047|Raisin bread|grain|2 slices|52||cinnamon raisin bread||Soft bread with raisins|Sweet with cinnamon|Toast, butter, peanut butter and eggs
+28397|Multigrain bread|grain|2 slices|52|w|whole grain bread;seeded bread;ezekiel bread;sprouted bread;dave's killer bread||Bread with several grains and seeds|Nutty and hearty|Sandwiches, toast, eggs and avocado
+18342|Dinner rolls|grain|1 roll|28||dinner roll;bread rolls;kaiser roll;kaiser rolls;hoagie roll;sub roll;hoagie rolls;french rolls|wheat,gluten,milk,egg|Small soft rolls|Mild and buttery|Soup, roast meat, butter and small sandwiches
+18350|Hot dog buns|grain|1 bun|44||hot dog bun;hotdog buns;hotdog bun;sesame bun||Long soft buns|Mild and a little sweet|Hot dogs, sausage, chicken and pulled pork
+18360|Taco shells|grain|2 shells|26||hard taco shells;tostadas;tostada shells||Crisp fried corn tortillas|Toasty corn|Beef, chicken, beans, fish, cheese and salsa
+18242|Croutons|grain|1/2 cup|15||||Toasted bread cubes|Crunchy and salty|Salad and soup
+18079|Panko|grain|1/4 cup|15||panko breadcrumbs;panko bread crumbs||Light Japanese bread crumbs|Mild and very crisp|Chicken, fish, shrimp, pork and mac and cheese
+18217|Matzo|grain|1 sheet|28||matzah;matzo meal|wheat,gluten|Flat bread without yeast|Plain and crisp|Butter, cheese, egg salad and soup
+18216|Crispbread|grain|2 pieces|20|w|rye crispbread;wasa;melba toast;ryvita|gluten,wheat|Thin crunchy rye cracker|Toasty and earthy|Cheese, eggs, salmon and hummus
+18229|Butter crackers|grain|6 crackers|20||ritz;ritz crackers;club crackers||Rich round crackers|Buttery and salty|Cheese, peanut butter, soup and dips
+18232|Wheat crackers|grain|8 crackers|16||wheat thins;triscuits;triscuit||Thin wheat crackers|Toasty and salty|Cheese, tuna, hummus and turkey
+20003|Arrowroot|grain|1 tbsp|8||arrowroot powder;arrowroot starch;tapioca starch;tapioca flour;potato starch||White starch from roots|No taste|Thickening sauces and gluten-free baking
+20068|Tapioca pearls|grain|2 tbsp|19||tapioca;boba;boba pearls||Small balls of cassava starch|Almost no taste, chewy|Pudding and bubble tea
+20061|Rice flour|grain|1/4 cup|40||white rice flour;sweet rice flour;mochiko||Ground white rice|Mild|Batter, noodles, dumplings and baking
+20066|Semolina|grain|1/4 cup|42||semolina flour||Coarse wheat flour|Mild and a little sweet|Pasta, pizza dough and porridge
+20083|Bread flour|grain|1 cup|137||self rising flour;self-rising flour;cake flour|wheat,gluten|Strong wheat flour|Mild|Bread, pizza dough and rolls
+12061|Almond flour|nuts|1/4 cup|28|wh|almond meal||Finely ground almonds|Nutty and sweet|Baking, pancakes and breading
+08402|Steel cut oats|grain|1/4 cup dry|40|w|steel-cut oats;irish oats||Oats cut in small pieces|Nutty and chewy|Breakfast with milk, fruit, nuts and honey
+20077|Wheat bran|grain|2 tbsp|7|w||wheat,gluten|Outer layer of the wheat grain|Mild and nutty|Oatmeal, yogurt and baking
+08156|Rice cereal, puffed|grain|1 cup|14||rice krispies;puffed rice;rice chex;crispy rice cereal|gluten|Light crispy rice|Mild and toasty|Milk, yogurt, fruit and marshmallow treats
+# --- meat
+05333|Ground chicken|protein|4 oz|113||chicken mince;chicken crumbles;minced chicken||Ground chicken meat|Mild|Tacos, burgers, meatballs, rice and lettuce wraps
+05028|Chicken liver|protein|3 oz|85||chicken livers||Liver of chicken|Rich and a bit like iron|Onions, toast, rice and pate
+05024|Chicken gizzards|protein|3 oz|85||gizzards;chicken hearts||Small firm muscle of the chicken|Savory and chewy|Rice, gravy, stir-fries and frying
+05335|Chicken feet|protein|2 feet|68||||Feet of the chicken, for broth and dim sum|Mild and soft|Soup, broth and black bean sauce
+05308|Cornish hen|protein|1/2 hen|129||cornish game hen;game hen||Small young chicken|Mild and juicy|Rice, potatoes, herbs and roast vegetables
+05013|Whole chicken, roasted|protein|4 oz|113||whole chicken;chicken leg;chicken legs;chicken leg quarters;chicken quarters;shredded chicken;pulled chicken;leftover chicken||Roasted light and dark chicken|Savory and juicy|Rice, potatoes, salad, soup, tacos and sandwiches
+05722|Turkey thigh|protein|4 oz|113||turkey thighs;turkey leg;turkey legs;dark turkey meat;leftover turkey||Dark meat of the turkey|Richer than the breast|Gravy, stuffing, potatoes, rice and soup
+05149|Goose|protein|3 oz|85||roast goose|meat|Dark rich bird|Rich, like beef and duck|Potatoes, red cabbage, apples and gravy
+43282|Quail|protein|2 birds|150|||meat|Very small game bird|Delicate and a little gamey|Rice, polenta, grapes and salad
+43283|Pheasant|protein|4 oz|113|||meat|Lean game bird|Mild and a little gamey|Mushrooms, cream sauce, potatoes and bacon
+10220|Ground pork|protein|4 oz|113||pork mince;minced pork||Ground pork meat|Mild and a little sweet|Dumplings, meatballs, noodles, rice and tacos
+10089|Pork ribs|protein|4 oz|113||spare ribs;spareribs;baby back ribs;ribs;pork spare ribs;pork spareribs;st louis ribs||Ribs of the pig|Rich and savory|Barbecue sauce, coleslaw, corn and beans
+10005|Pork belly, raw|protein|3 oz|85||pork belly;samgyeopsal||Fatty cut that bacon is made from|Rich, juicy and a little sweet|Korean barbecue, ramen, rice and lettuce wraps
+10173|Pork feet|protein|3 oz|85||pig feet;pigs feet;trotters;ham hock;ham hocks;pork hocks||Feet and hocks of the pig|Rich and soft|Beans, greens, soup and stews
+10998|Canadian bacon|protein|3 slices|45||back bacon||Lean smoked pork loin|Salty, smoky and lean|Eggs, English muffins, pizza and sandwiches
+07019|Chorizo|protein|2 oz|56||mexican chorizo;spanish chorizo||Pork sausage with paprika or chili|Smoky, salty and spicy|Eggs, tacos, rice, potatoes and beans
+07089|Italian sausage|protein|1 link|75||sweet italian sausage;hot italian sausage||Pork sausage with fennel and garlic|Savory with a hint of licorice|Pasta, pizza, peppers, beans and polenta
+07013|Bratwurst|protein|1 link|85||brats;brat;bockwurst;weisswurst||German pork sausage|Mild, savory and peppery|Buns, sauerkraut, mustard and potatoes
+07970|Kielbasa|protein|2 oz|56||polish sausage;smoked sausage;andouille;andouille sausage;knockwurst;linguica|meat,milk,soy|Smoked Polish sausage|Smoky, salty and garlicky|Cabbage, potatoes, beans, rice and eggs
+07958|Turkey sausage|protein|2 links|56||chicken sausage;turkey breakfast sausage||Sausage made of turkey|Savory and herby|Eggs, pasta, rice, peppers and pancakes
+07005|Blood sausage|protein|2 oz|56||black pudding;morcilla;boudin||Sausage made with blood and fat|Rich, savory and earthy|Eggs, potatoes, apples and beans
+07041|Liverwurst|protein|1 oz|28||braunschweiger;liver sausage;pate;liver pate;foie gras|meat,milk|Soft sausage with liver|Rich, smooth and savory|Rye bread, mustard, onion and crackers
+07008|Bologna|protein|2 slices|56||baloney|meat,milk,soy,mustard|Smooth sliced sausage|Mild and salty|Sandwiches, cheese and crackers
+07050|Mortadella|protein|2 slices|30|||meat,treenut,milk|Italian sliced sausage, often with pistachios|Mild, rich and a little sweet|Sandwiches, pizza, bread and cheese
+07045|Luncheon meat, canned|protein|2 oz|56||spam;luncheon meat;potted meat|meat|Canned ham and pork|Salty and rich, crisp when fried|Rice, eggs, musubi, ramen and fried rice
+07083|Vienna sausages|protein|1 can|113||vienna sausage;cocktail sausages;lil smokies;little smokies||Small soft sausages|Mild and salty|Crackers, eggs and beans
+?|Prosciutto|protein|2 slices|30||parma ham;jamon;serrano ham;jamon serrano;speck;country ham;iberico ham|meat|Italian dry-cured ham|Salty, sweet and silky|Melon, mozzarella, pasta, pizza and figs
+?|Pancetta|protein|1 oz|28|||meat|Italian cured pork belly, not smoked|Salty, rich and peppery|Pasta, eggs, beans and Brussels sprouts
+?|Guanciale|protein|1 oz|28|||meat|Italian cured pork cheek|Rich, salty and strong|Carbonara, amatriciana and other pasta
+?|Nduja|protein|1 tbsp|15||'nduja|meat|Soft spreadable Italian chili salami|Spicy, salty and rich|Pasta, pizza, toast and eggs
+?|Capicola|protein|3 slices|30||capocollo;coppa;gabagool;soppressata;bresaola|meat|Italian cured sliced meat|Salty, savory and a little spicy|Sandwiches, pizza, cheese and olives
+?|Lap cheong|protein|1 link|40||chinese sausage;lap cheung|meat,soy|Dried Chinese pork sausage|Sweet, salty and smoky|Fried rice, sticky rice, eggs and vegetables
+13347|Corned beef|protein|3 oz|85||corned beef brisket|meat|Beef brisket cured in salt and spices|Salty and peppery|Cabbage, potatoes, rye bread, eggs and sandwiches
+13355|Pastrami|protein|3 oz|85||turkey pastrami|meat|Cured and smoked beef with pepper|Salty, smoky and peppery|Rye bread, mustard, pickles and sandwiches
+13367|Brisket|protein|4 oz|113||beef brisket;smoked brisket;bbq brisket||Slow-cooked beef from the chest|Rich and beefy|Barbecue sauce, tacos, potatoes, beans and sandwiches
+13948|Flank steak|protein|4 oz|113||bavette;flap steak;flat iron steak;tri tip;tri-tip||Lean beef with long fibers|Strong and beefy|Stir-fries, fajitas, chimichurri, rice and salad
+23541|Skirt steak|protein|4 oz|113||carne asada;hanger steak;fajita meat;fajita beef;shaved beef;shaved steak;philly steak meat||Thin, juicy beef steak|Very beefy and rich|Tacos, fajitas, chimichurri and rice
+23125|Short ribs, beef|protein|4 oz|113||short ribs;beef short ribs;kalbi;galbi;beef ribs;korean short ribs;oxtail;oxtails;beef cheeks||Fatty beef ribs|Very rich and beefy|Korean barbecue, mashed potatoes, polenta, noodles and rice
+13340|Beef tongue|protein|3 oz|85||tongue;lengua|meat|Tongue of the cow|Rich, soft and beefy|Tacos, sandwiches and mustard
+23640|Tripe|protein|3 oz|85||menudo tripe;honeycomb tripe|meat|Stomach lining of the cow|Mild and chewy|Pho, menudo, stews and tomato sauce
+13322|Beef heart|protein|3 oz|85||||Lean heart muscle|Beefy and a little like iron|Skewers, stews and tacos
+17424|Veal|protein|4 oz|113||ground veal;veal cutlet;veal chop;osso buco||Meat of young cattle|Mild and delicate|Pasta, lemon, mushrooms, cream sauce and breading
+17169|Goat meat|protein|4 oz|113||goat;cabrito;birria meat;birria|meat|Lean red meat of goat|Earthy, a little stronger than beef|Curry, stews, tacos and rice
+17178|Rabbit|protein|4 oz|113|||meat|Lean white meat|Mild, like chicken|Mustard, mushrooms, stews and pasta
+17167|Elk|protein|4 oz|113||elk steak;moose|meat|Very lean game meat|Beefy and a little sweet|Potatoes, mushrooms, berries and chili
+17159|Wild boar|protein|4 oz|113||boar|meat|Wild pig|Nutty and stronger than pork|Pasta, stews, polenta and mushrooms
+17344|Ground venison|protein|4 oz|113||ground deer;deer meat;ground deer meat;deer||Ground deer meat|Lean and earthy|Chili, burgers, pasta and tacos
+17225|Ground lamb|protein|4 oz|113||lamb mince||Ground lamb meat|Rich and earthy|Gyros, meatballs, tzatziki, rice and pita
+07972|Meatballs|protein|3 meatballs|85||frozen meatballs;italian meatballs||Balls of seasoned ground meat|Savory and herby|Pasta, tomato sauce, sub rolls and rice
+01140|Quail eggs|protein|5 eggs|45||quail egg||Tiny speckled eggs|Like chicken eggs, a little richer|Ramen, salad, toast and snacks
+01138|Duck egg|protein|1 egg|70||duck eggs||Larger egg with a big yolk|Richer than a chicken egg|Ramen, rice, toast and baking
+01226|Egg substitute, liquid|protein|1/2 cup|120||egg beaters;liquid egg whites;liquid eggs;egg substitute;egg white carton||Pasteurized egg whites in a carton|Mild|Omelets, scrambles, oatmeal and baking
+# --- fish and seafood
+15235|Catfish|fish|5 oz|143|h|catfish fillet;swai;basa||Soft freshwater fish|Mild and a little sweet|Cornmeal crust, Cajun seasoning, rice and coleslaw
+15034|Haddock|fish|5 oz|150|h|||White ocean fish|Mild and slightly sweet|Fish and chips, potatoes, butter and lemon
+15205|Pollock|fish|5 oz|151|h|||White ocean fish|Very mild|Tacos, fish sticks, rice and tartar sauce
+15029|Flounder|fish|1 fillet|127|h|sole;sole fillet;flatfish||Thin white fish|Delicate and mild|Lemon butter, rice, vegetables and potatoes
+15194|Mahi mahi|fish|5 oz|159|h|mahi;mahi-mahi;dorado|fish|Firm tropical fish|Mild and a little sweet|Tacos, mango salsa, rice and grilling
+15102|Red snapper|fish|5 oz|170|h|snapper||Firm pink ocean fish|Mild, sweet and nutty|Rice, lime, salsa and vegetables
+15092|Sea bass|fish|1 fillet|101|h|bass;branzino;chilean sea bass;striped bass||White fish with large flakes|Mild, rich and buttery|Lemon, miso, rice and vegetables
+15032|Grouper|fish|5 oz|150|h||fish|Firm white ocean fish|Mild and a little sweet|Sandwiches, tacos, rice and lemon butter
+15111|Swordfish|fish|5 oz|150|h|||Very firm ocean fish|Mild, meaty and a bit sweet|Grilling, lemon, tomatoes and potatoes
+15203|Monkfish|fish|5 oz|142|h|||Firm white fish|Mild and sweet, a bit like lobster|Garlic butter, rice, curry and stews
+15204|Walleye|fish|5 oz|124|h|||Freshwater fish|Mild and sweet|Frying, rice, potatoes and lemon
+15061|Perch|fish|3 fillets|138|h|lake perch;ocean perch;rockfish||Small white fish|Mild and a little sweet|Frying, potatoes, coleslaw and lemon
+15133|Whiting|fish|5 oz|142|h|hake|fish|Soft white fish|Very mild|Frying, rice, potatoes and lemon
+15086|Sockeye salmon|fish|5 oz|142|h|wild salmon;coho salmon;king salmon;chinook salmon;red salmon||Wild red salmon|Rich and strong|Rice, dill, lemon, potatoes and asparagus
+15208|Black cod|fish|5 oz|151|h|sablefish|fish|Very oily white fish|Rich, buttery and sweet|Miso, rice and bok choy
+15040|Herring|fish|1 fillet|143|h|pickled herring;kippers;kippered herring||Small oily fish|Rich and strong|Potatoes, rye bread, sour cream and onions
+15126|White tuna, canned|fish|1 can|142|h|albacore;albacore tuna;white tuna;chunk white tuna||Albacore tuna in water|Milder than light tuna|Sandwiches, salad, pasta and crackers
+15127|Ahi tuna, raw|fish|4 oz|113|h|ahi;ahi tuna;sushi grade tuna;poke;sashimi;yellowfin tuna;bluefin tuna||Fresh tuna, often eaten raw or seared|Mild and meaty|Poke bowls, rice, soy sauce, avocado and wasabi
+15179|Lox|fish|2 oz|56|h|nova lox;gravlax|fish|Salmon cured in salt|Salty, silky and rich|Bagels, cream cheese, capers and eggs
+15026|Eel|fish|3 oz|85|h|unagi;smoked eel|fish|Long oily fish|Rich and a little sweet|Eel sauce, rice and sushi
+15012|Caviar|fish|1 tbsp|16|h|salmon roe;ikura;tobiko;masago;roe;fish roe||Salted fish eggs|Salty and like the sea|Toast, eggs, sour cream, sushi and potatoes
+15138|Imitation crab|fish|3 oz|85||crab sticks;krab;surimi;crab stick;kani;fish cake;fish cakes;kamaboko;narutomaki|fish,shellfish,egg,wheat,gluten|Mild fish shaped like crab|Mild, sweet and a little salty|Sushi, salad, noodles and rice
+15137|King crab legs|fish|4 oz|113|h|crab legs;king crab;snow crab;snow crab legs|shellfish|Large crab legs|Sweet and a little salty|Butter, lemon, corn and potatoes
+15141|Crab meat, canned|fish|1/2 cup|68|h|crab meat;lump crab;crabmeat;lump crab meat||Cooked crab in a can|Sweet and delicate|Crab cakes, salad, pasta and dips
+15146|Crawfish|fish|3 oz|85|h|crayfish;crawdads;langostino;langoustine||Small freshwater cousin of lobster|Sweet and a little salty|Cajun seasoning, rice, corn and potatoes
+15159|Clams|fish|3 oz|85|h|clam;canned clams;littleneck clams||Shellfish that live in sand|Salty and a little sweet|Pasta, chowder, garlic butter and bread
+15165|Mussels|fish|3 oz|85|h|mussel||Dark shellfish|Sweet and like the sea|Garlic, tomato sauce, bread and fries
+15171|Oysters, raw|fish|3 oz|85|h|oysters;oyster;smoked oysters;canned oysters||Shellfish with rough shells|Salty, creamy and like the sea|Lemon, hot sauce, frying and stews
+15175|Squid, raw|fish|3 oz|85|h|calamari;calamari rings;cuttlefish||Soft sea animal with tentacles|Mild and chewy|Frying, garlic, pasta, rice and stir-fries
+15230|Octopus|fish|3 oz|85|h|baby octopus||Sea animal with eight arms|Mild, a little sweet and chewy|Grilling, potatoes, olive oil and lemon
+15177|Conch, raw|fish|3 oz|85|h|whelk;abalone;escargot;snails|mollusk|Large sea snail, raw weight|Sweet and firm|Fritters, salad, garlic butter and chowder
+15018|Salt cod|fish|2 oz|56|h|bacalao;bacalhau;saltfish||Dried salted cod, soak it first|Salty and firm|Potatoes, tomatoes, olives and eggs
+?|Bonito flakes|fish|2 tbsp|3||katsuobushi|fish|Shaved dried fish|Smoky and savory|Broth, tofu, okonomiyaki and rice
+?|Dried shrimp|fish|1 tbsp|5||shrimp paste;belacan|shellfish|Small shrimp dried in the sun|Very salty and savory|Curry, fried rice, noodles and sauces
+# --- milk, cheese and eggs
+01026|Fresh mozzarella|dairy|1 oz|28||buffalo mozzarella;mozzarella pearls;bocconcini;whole milk mozzarella||Soft white Italian cheese|Milky and mild|Tomatoes, basil, pizza, pasta and sandwiches
+01025|Monterey Jack|dairy|1 slice|28||pepper jack;jack cheese;pepperjack;monterey jack cheese;pepper jack cheese|milk|Mild white American cheese that melts well|Mild and buttery|Quesadillas, burgers, eggs and tacos
+01011|Colby cheese|dairy|1 slice|28||colby;colby jack;colby jack cheese||Mild orange cheese|Mild and creamy|Burgers, sandwiches, eggs and crackers
+01251|Mexican cheese blend|dairy|1/4 cup|28||shredded cheese;mexican cheese;taco cheese;fiesta blend;shredded mexican cheese||Shredded mix of melting cheeses|Mild and creamy|Tacos, quesadillas, chili, eggs and nachos
+01035|Provolone|dairy|1 slice|28||provolone cheese||Italian cheese for slicing|Mild and a little tangy|Sandwiches, burgers, steak and pizza
+01022|Gouda|dairy|1 oz|28||gouda cheese;smoked gouda||Dutch cheese|Mild, nutty and a little sweet|Sandwiches, burgers, crackers and pasta
+01018|Edam|dairy|1 oz|28||edam cheese|milk|Dutch cheese with a red coat|Mild and nutty|Sandwiches, crackers and fruit
+01023|Gruyere|dairy|1 oz|28||gruyere cheese;comte;emmental;raclette|milk|Swiss cheese for melting|Nutty, rich and a little sweet|Onion soup, fondue, ham, eggs and potatoes
+01006|Brie|dairy|1 oz|28||brie cheese;camembert||Soft French cheese with a white rind|Creamy, buttery and mild|Bread, apples, honey and crackers
+01004|Blue cheese|dairy|1 oz|28||bleu cheese;gorgonzola;roquefort;stilton;blue cheese crumbles||Cheese with blue veins|Strong, salty and tangy|Steak, burgers, salad, pears and wings
+01030|Muenster|dairy|1 slice|28||munster;havarti;muenster cheese;havarti cheese;fontina|milk|Soft cheese that melts well|Mild and buttery|Grilled sandwiches, burgers and eggs
+01038|Romano|dairy|2 tbsp|10||pecorino;pecorino romano;romano cheese;asiago;grana padano;manchego|milk|Hard salty Italian cheese|Sharp, salty and nutty|Pasta, salad, soup and vegetables
+01228|Queso fresco|dairy|1 oz|28||fresh cheese;queso blanco;panela cheese;farmer's cheese;farmers cheese||Fresh crumbly Mexican cheese|Mild, milky and a little salty|Tacos, beans, corn, eggs and enchiladas
+01267|Cotija|dairy|2 tbsp|10||cotija cheese||Hard crumbly Mexican cheese|Salty and strong|Corn, tacos, beans and salad
+01166|Oaxaca cheese|dairy|1 oz|28||queso oaxaca;asadero;queso quesadilla;chihuahua cheese||Stretchy Mexican melting cheese|Mild and buttery|Quesadillas, tacos and enchiladas
+01048|Cheese spread|dairy|2 tbsp|30||velveeta;cheez whiz;laughing cow;spray cheese|milk|Soft processed cheese|Mild, salty and creamy|Dips, sandwiches, pasta and crackers
+01013|Cottage cheese with fruit|dairy|1/2 cup|113||||Cottage cheese mixed with fruit|Creamy and sweet|Breakfast and snacks
+01012|Cottage cheese, full fat|dairy|1/2 cup|113||4% cottage cheese;whole milk cottage cheese;full fat cottage cheese||Soft cheese curds in cream|Mild, creamy and a little salty|Fruit, toast, eggs, pasta and baked potatoes
+01031|Neufchatel|dairy|2 tbsp|29||light cream cheese;low fat cream cheese;neufchatel cheese|milk|Soft cheese like cream cheese with less fat|Mild and tangy|Bagels, toast and dips
+?|Halloumi|dairy|2 oz|56||halloumi cheese;grilling cheese;haloumi||Firm cheese from Cyprus that does not melt|Salty, and squeaky when you bite it|Grilling, salad, eggs, pita and watermelon
+?|Paneer|dairy|2 oz|56||||Firm fresh Indian cheese|Mild and milky|Curry, spinach, tikka masala sauce, rice and naan
+?|Mascarpone|dairy|2 tbsp|30||mascarpone cheese||Very rich Italian cream cheese|Sweet, buttery and smooth|Pasta, berries, toast and desserts
+?|Burrata|dairy|2 oz|56||burrata cheese||Mozzarella filled with cream|Milky, rich and soft|Tomatoes, basil, pasta, bread and prosciutto
+?|Cheese curds|dairy|1 oz|28||cheese curd;poutine cheese||Fresh bites of young cheddar|Mild, salty and squeaky|Fries, gravy and snacks
+?|Boursin|dairy|2 tbsp|28||boursin cheese;herb cheese;garlic herb cheese;garlic and herb cheese|milk|Soft cheese with garlic and herbs|Creamy, garlicky and herby|Pasta, crackers, steak, eggs and chicken
+?|Skyr|dairy|1 tub|150||icelandic yogurt;siggi's||Thick strained Icelandic dairy|Thick, mild and tangy|Berries, oats, honey and shakes
+?|Labneh|dairy|2 tbsp|30||labne;yogurt cheese|milk|Strained Middle Eastern yogurt|Thick, tangy and a little salty|Pita, olive oil, za'atar, eggs and cucumber
+?|Creme fraiche|dairy|2 tbsp|30||||Thick French sour cream|Rich and gently sour|Salmon, soup, potatoes and berries
+?|Vegan cheese|sauce|1 slice|20||dairy free cheese;plant based cheese;non dairy cheese;cashew cheese|soy,treenut|Cheese-like slices or shreds made from plants|Mild and salty|Burgers, pizza, pasta and sandwiches
+?|Coconut yogurt|dairy|1 tub|150||dairy free yogurt;almond yogurt;vegan yogurt;oat yogurt;plant based yogurt|treenut|Yogurt made from plants|Creamy and mild|Berries, granola and smoothies
+?|Oat milk|dairy|1 cup|240||oatmilk;oat drink;oatly||Drink made from oats|Mild, creamy and a little sweet|Cereal, coffee, oatmeal and shakes
+?|Coconut milk drink|dairy|1 cup|240||coconut milk carton;cashew milk;rice milk;hemp milk;pea milk;macadamia milk;pistachio milk|treenut|Thin plant drink from a carton|Mild and light|Cereal, oatmeal, coffee and shakes
+01286|Greek yogurt, vanilla|dairy|1 tub|150||vanilla greek yogurt;flavored greek yogurt;vanilla yogurt||Strained yogurt with vanilla and sugar|Creamy, sweet and tangy|Fruit, granola and oats
+01287|Greek yogurt, 2%|dairy|1 tub|170||2% greek yogurt;low fat greek yogurt;fage;chobani||Strained yogurt with some fat|Thick, creamy and tangy|Fruit, oats, dips and sauces
+01088|Buttermilk|dairy|1 cup|245||||Sour cultured milk|Tangy and thick|Pancakes, biscuits, ranch dressing and chicken marinades
+01106|Goat milk|dairy|1 cup|244|m|goats milk;goat's milk||Milk of goats|Creamy, sweet and a bit earthy|Cereal, oatmeal and drinking
+01082|1% milk|dairy|1 cup|244|m|low fat milk;lowfat milk;low-fat milk||Milk with a little fat|Mild and light|Cereal, oatmeal and shakes
+01095|Condensed milk, sweetened|sweet|2 tbsp|38||condensed milk;sweetened condensed milk|milk|Thick milk cooked with sugar|Very sweet and creamy|Coffee, desserts, toast and fruit
+01225|Dulce de leche|sweet|1 tbsp|19||cajeta|milk|Milk and sugar cooked until brown|Sweet caramel and milk|Toast, pancakes, apples and ice cream
+01054|Whipped cream|dairy|2 tbsp|8||reddi wip;cool whip;whip cream||Cream beaten with air and sugar|Sweet, light and milky|Berries, pancakes, pie and hot chocolate
+01050|Light cream|dairy|2 tbsp|30||coffee cream;table cream;single cream;cream||Cream with less fat than heavy cream|Mild and smooth|Coffee, soup and sauces
+01069|Coffee creamer|sauce|1 tbsp|6||creamer;coffeemate;coffee mate;french vanilla creamer|milk,soy|Powder or liquid that whitens coffee|Sweet and creamy|Coffee and tea
+01057|Eggnog|drink|1 cup|254||||Milk drink with egg and sugar|Sweet, creamy and like nutmeg|Winter holidays and French toast
+01003|Ghee|fat|1 tbsp|13||clarified butter;butter oil||Butter with the milk parts taken out|Nutty and buttery|Curry, rice, eggs, steak and vegetables
+# --- oils and fats
+04058|Sesame oil|fat|1 tsp|5|h|toasted sesame oil||Oil pressed from sesame|Strong, toasty and nutty|Noodles, fried rice, stir-fries, dressings and Korean food
+04044|Vegetable oil|fat|1 tbsp|14|h|soybean oil;cooking oil;frying oil;oil|soy|Plain oil, mostly from soybeans|Almost no taste|Frying, baking and stir-fries
+04518|Corn oil|fat|1 tbsp|14|h|||Oil from corn|Almost no taste|Frying and baking
+04517|Grapeseed oil|fat|1 tbsp|14|h|grape seed oil;safflower oil;rice bran oil||Light oil from grape seeds|Almost no taste|Frying, dressings and mayonnaise
+04528|Walnut oil|fat|1 tbsp|14|h||treenut|Oil pressed from walnuts|Nutty|Salad, pasta and vegetables, not for high heat
+42231|Flaxseed oil|fat|1 tbsp|14|h|flax oil;linseed oil||Oil from flaxseed|Nutty and a little bitter|Salad, yogurt and smoothies, never for cooking
+04679|Cooking spray|fat|1 spray|1||pam;oil spray;nonstick spray;olive oil spray;avocado oil spray|soy|Oil in a spray can|Almost no taste|Pans, eggs, vegetables and baking
+04002|Lard|fat|1 tbsp|13||pork lard;manteca||Soft pork fat|Mild and rich|Tortillas, beans, pie crust and frying
+04001|Beef tallow|fat|1 tbsp|13||tallow;beef fat||Beef fat|Beefy and rich|Fries, steak and potatoes
+04609|Bacon grease|fat|1 tbsp|13||bacon fat;bacon drippings||Fat left from cooking bacon|Smoky and salty|Eggs, beans, greens, cornbread and potatoes
+04574|Duck fat|fat|1 tbsp|13||goose fat;chicken fat;schmaltz||Soft fat of a duck|Rich and savory|Potatoes, vegetables and eggs
+04615|Shortening|fat|1 tbsp|13||crisco;vegetable shortening||Solid vegetable fat|No taste|Pie crust, biscuits and frying
+# --- sweet things
+19304|Molasses|sweet|1 tbsp|20||blackstrap molasses;treacle|sulphite|Dark syrup from making sugar|Deep, bitter and sweet|Baked beans, barbecue sauce, oatmeal and gingerbread
+19912|Agave syrup|sweet|1 tbsp|21||agave;agave nectar;coconut nectar;date syrup||Syrup from a desert plant|Sweet and mild|Oatmeal, tea, yogurt and dressings
+19129|Pancake syrup|sweet|2 tbsp|40||syrup;table syrup;breakfast syrup;aunt jemima;log cabin syrup||Corn syrup with maple flavor|Very sweet|Pancakes, waffles and French toast
+19350|Corn syrup|sweet|1 tbsp|22||light corn syrup;karo||Thick syrup from corn|Sweet and plain|Candy, pies and glazes
+19348|Chocolate syrup|sweet|2 tbsp|39||hershey's syrup;hot fudge;chocolate sauce;fudge sauce||Thick chocolate sauce|Sweet and chocolatey|Milk, ice cream, pancakes and strawberries
+19364|Caramel sauce|sweet|2 tbsp|41||caramel;caramel syrup;butterscotch;caramel topping||Sauce of cooked sugar and cream|Sweet, buttery and toasty|Apples, ice cream, pancakes and yogurt
+19336|Powdered sugar|sweet|1 tbsp|8||confectioners sugar;icing sugar;confectioner's sugar||Sugar ground to dust|Very sweet|Baking, French toast and frosting
+19908|Raw sugar|sweet|1 tsp|4||turbinado sugar;cane sugar;demerara;coconut sugar;demerara sugar;white sugar||Golden sugar in large grains|Sweet with a hint of molasses|Coffee, oatmeal and baking
+19303|Marmalade|sweet|1 tbsp|20||orange marmalade||Jam of orange and peel|Sweet and a little bitter|Toast, yogurt, chicken and ham
+19300|Jelly|sweet|1 tbsp|21||grape jelly;strawberry jelly;apple jelly;pepper jelly||Clear set fruit juice and sugar|Sweet and fruity|Toast, peanut butter sandwiches and meatballs
+19294|Apple butter|sweet|1 tbsp|17||pumpkin butter||Apples cooked down to a spread, no butter in it|Sweet with cinnamon|Toast, oatmeal, pork and biscuits
+19080|Chocolate chips|sweet|1 tbsp|15||semi sweet chocolate chips;semisweet chocolate;dark chocolate chips;chocolate chunks;milk chocolate chips||Small drops of chocolate|Sweet and chocolatey|Oatmeal, pancakes, yogurt and baking
+19087|White chocolate|sweet|1 oz|28||white chocolate chips||Cocoa butter with milk and sugar|Very sweet and creamy|Berries, baking and snacks
+19078|Baking chocolate|sweet|1 oz|28||unsweetened chocolate;cacao nibs;bakers chocolate||Chocolate without sugar|Bitter and deep|Baking, mole and hot chocolate
+19230|Frosting|sweet|2 tbsp|38||icing;vanilla frosting;cake icing;chocolate frosting|milk,soy|Sweet spread of sugar and fat|Very sweet|Cakes and cookies
+?|Stevia|sauce|1 packet|1||splenda;sucralose;monk fruit;erythritol;sweetener;artificial sweetener;equal;sweet n low;truvia;monk fruit sweetener||Sweetener used in place of sugar|Very sweet, some notice an aftertaste|Coffee, tea, oatmeal and yogurt
+# --- drinks and the rest
+09442|Pomegranate juice|drink|1 glass|249||||Juice of pomegranate seeds|Tart and sweet|Drinking, smoothies and glazes for lamb or chicken
+09273|Pineapple juice|drink|1 glass|250||||Juice of pineapple|Sweet and tart|Smoothies, pork marinades and drinking
+09436|Mango juice|drink|1 glass|251||mango nectar;guava juice;guava nectar||Sweet drink of mango pulp|Sweet and thick|Smoothies and drinking
+11655|Carrot juice|drink|1 glass|236||||Juice of carrots|Sweet and earthy|Smoothies, soup and drinking
+09294|Prune juice|drink|1 glass|256||||Juice of dried plums|Sweet, dark and thick|Drinking and oatmeal
+?|Kombucha|drink|1 bottle|480||||Fizzy fermented tea|Sour, sweet and lightly fizzy|Drinking cold
+?|Pickle juice|sauce|1 tbsp|15||pickle brine;olive brine|sulphite,mustard|Salty water from a pickle jar|Salty and sour|Chicken marinades, potato salad and dressings
+?|Cooking wine|sauce|1 tbsp|15||shaoxing wine;shaohsing wine;rice wine;sake;marsala;cooking sherry;marsala wine|sulphite,wheat,gluten|Wine made for cooking|Savory, sweet and a little sharp|Chicken, pork, stir-fries, mushrooms and sauces
+?|Hot pot base|sauce|1 tbsp|20||hot pot soup base;hotpot base;mala sauce;tom yum paste;ramen base;pho broth;ramen broth|soy,wheat,gluten,sesame,shellfish,meat|Strong seasoned paste for Asian broths|Savory, salty and often spicy|Beef, shrimp, noodles, mushrooms and tofu
+?|Bouillon|sauce|1 tsp|5||better than bouillon;bouillon cubes;bouillon cube;stock cube;chicken bouillon;stock cubes|meat|Strong salty paste or cubes for broth|Salty and savory|Soup, rice, beans, gravy and stews
+?|Cream of mushroom soup|sauce|1/2 cup|126||cream of chicken soup;cream of celery soup;condensed soup|milk,wheat,gluten,soy,meat,celery|Thick canned soup used as a sauce|Creamy, salty and savory|Chicken, rice, pasta, green beans and casseroles
+?|Onion soup mix|sauce|1 tbsp|7||french onion soup mix;lipton onion soup||Dried onions with broth powder|Salty and oniony|Dips, pot roast, burgers and potatoes
+?|Fried onions|sauce|2 tbsp|7||crispy onions;french fried onions;crispy fried onions;fried shallots;fried garlic|wheat,gluten,soy|Crunchy fried onion pieces|Crunchy, salty and sweet|Green beans, burgers, rice, noodles and salad
+?|Bacon bits|protein|1 tbsp|7||real bacon bits|meat|Small crumbled bacon pieces|Smoky and salty|Salad, baked potatoes, eggs and soup

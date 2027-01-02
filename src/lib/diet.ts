@@ -27,7 +27,7 @@ const HAS: Record<Part, RegExp> = {
   honey: /\bhoney\b|\bgranola\b|\bgraham crackers\b|\bmuesli\b/,
 }
 /** The names our recipe files and labels use. */
-const TAGS: Record<string, Part> = { dairy: 'dairy', milk: 'dairy', egg: 'egg', eggs: 'egg', fish: 'fish', shellfish: 'fish', mollusk: 'fish', crustaceans: 'fish', molluscs: 'fish' }
+const TAGS: Record<string, Part> = { dairy: 'dairy', milk: 'dairy', egg: 'egg', eggs: 'egg', fish: 'fish', shellfish: 'fish', mollusk: 'fish', crustaceans: 'fish', molluscs: 'fish', meat: 'meat', honey: 'honey' }
 const PARTS = Object.keys(HAS) as Part[]
 const cache = new Map<string, readonly Part[]>()
 /** What animals gave to this food, read from its name or its ingredients. */

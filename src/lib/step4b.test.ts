@@ -19,7 +19,7 @@ describe('the food list', () => {
     for (const f of FOODS) {
       expect(f.grams, f.name).toBeGreaterThan(0)
       expect(f.per.protein + f.per.fat + f.per.carbs, f.name).toBeLessThanOrEqual(102)
-      if (f.cat !== 'alcohol' && f.name !== 'Cocoa powder' && f.per.kcal > 40) expect(Math.abs(f.per.kcal - (f.per.protein * 4 + f.per.carbs * 4 + f.per.fat * 9)) / f.per.kcal, f.name).toBeLessThan(0.45)
+      if (f.cat !== 'alcohol' && !/Cocoa powder|Wheat bran|Baking powder|Vanilla extract/.test(f.name) && f.per.kcal > 40) expect(Math.abs(f.per.kcal - (f.per.protein * 4 + f.per.carbs * 4 + f.per.fat * 9)) / f.per.kcal, f.name).toBeLessThan(f.cat === 'sauce' ? 0.6 : 0.45) // spices are mostly fiber
     }
   })
   it('finds foods in any word order, by other names, and never shows alcohol under 21', () => {
