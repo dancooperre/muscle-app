@@ -1,3 +1,4 @@
+import { hasBack } from '../lib/simple'
 import Tip from '../components/Tip'
 import { useRef, useState } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
@@ -200,7 +201,7 @@ function Builder({ p }: { p: Profile }) {
         <DishGrid label="More shakes">{extra.map((x) => <DishCard key={x.id} d={x} hide={hide} onOpen={() => nav(`/shake?r=${x.id}`)} onHide={() => {}} />)}</DishGrid>
       </div>}
       {scan && <ScanSheet title="Scan an ingredient" hide={hide} onClose={() => setScan(false)} onFood={scanned} />}
-      {recipe && <DishSheet key={recipe.id} d={recipe} p={p} date={eat.date} hide={hide} onClose={() => (window.history.state?.idx > 0 ? nav(-1) : nav('/shake', { replace: true }))} />}
+      {recipe && <DishSheet key={recipe.id} d={recipe} p={p} date={eat.date} hide={hide} onClose={() => (hasBack() ? nav(-1) : nav('/shake', { replace: true }))} />}
     </Screen>
   )
 }

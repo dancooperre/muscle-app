@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import Icon from '../components/Icon'
 import { Button, Card, IconButton, LinkButton, Screen, SectionTitle, Segmented, cx } from '../components/ui'
-import { ACCENTS, FONTS, PLAN_PARTS, SIZES, STYLES, TEXTS, canHide, isDefaultLook, loadFont, movePart, planOrder, styleName, textOf, textsOf, type AccentId, type FontId, type Look, type PartId, type SizeId, type StyleId } from '../lib/look'
+import { ACCENTS, FONTS, ON_PLAN, PLAN_PARTS, SIZES, STYLES, TEXTS, canHide, isDefaultLook, loadFont, movePart, planOrder, styleName, textOf, textsOf, type AccentId, type FontId, type Look, type PartId, type SizeId, type StyleId } from '../lib/look'
 import { season } from '../lib/holidays'
 import { useFestive } from '../lib/festive'
 import { loadChoice, resolveTheme, saveChoice, type ThemeChoice } from '../lib/theme'
@@ -14,7 +14,7 @@ export default function LookPage() {
   const { look, setLook } = useStore(), { now } = useFestive()
   const [choice, setChoice] = useState<ThemeChoice>(loadChoice)
   const [undo, setUndo] = useState<Look>()
-  const theme = resolveTheme(choice, matchMedia('(prefers-color-scheme: dark)').matches), order = planOrder(look), hidden = look.hidden ?? []
+  const theme = resolveTheme(choice, matchMedia('(prefers-color-scheme: dark)').matches), order = planOrder(look).filter((id) => ON_PLAN.includes(id)), hidden = look.hidden ?? []
   const style = look.style ?? 'black', text = textOf(look), today = now && season(now), accent = look.accent ?? 'lime', font = look.font ?? 'inter'
   // so every name in the list is shown in its own letters
   useEffect(() => { keys(FONTS).forEach((f) => void loadFont(f)) }, [])

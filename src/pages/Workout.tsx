@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 import { isComplete, useStore } from '../store'
-import { Badge, Button, Card, LinkButton, ProgressBar, Screen, Segmented, Stat, Why } from '../components/ui'
+import { Badge, Button, Card, IconButton, LinkButton, ProgressBar, Screen, Segmented, Stat, Why } from '../components/ui'
 import DayTable from '../components/DayTable'
 import GymMode from '../components/GymMode'
 import { TimeBanner } from '../components/TimeBanner'
@@ -65,6 +65,11 @@ import { bestVolume } from '../lib/rotation'
 import { canSwap, generateSession, isDeloadWeek, joinSessions, nextSwap, plan, programWeek, shrinkSets, type GenProfile, type PlannedExercise } from '../lib/program'
 import { isBadDay, trimDay } from '../lib/daycheck'
 import DayCheckCard from '../components/DayCheckCard'
+import { createPortal } from 'react-dom'
+import { Sheet } from '../components/food'
+import { Fold } from '../components/Simple'
+import WorkoutTime from '../components/WorkoutTime'
+import { STEP } from '../lib/simple'
 import PlateCalc from '../components/PlateCalc'
 import { pastLifts } from '../lib/best'
 import { toLog, finishSession, isStarted, nextSet, rateExercise, restSeconds, sessionProgress, sessionStats, startSession, undoSet, type ExerciseLog, type PickId, type SessionLog } from '../lib/session'
@@ -92,6 +97,7 @@ export default function Workout() {
   const [starting, setStarting] = useState<'gym' | 'list' | undefined>()
   const [liftOpen, setLiftOpen] = useState(false)
   const [calc, setCalc] = useState(false)
+  const [menu, setMenu] = useState(false) // the simple layout: what is not needed every day
   const [details, setDetails] = useState(false)
   const [before, setBefore] = useState<SessionLog | undefined>() // their own version, while they look at another recommendation
   const history = useMemo(() => withLiftLogs(sessions, logs), [sessions, logs])
@@ -133,7 +139,7 @@ export default function Workout() {
         <SeasonCard />
         {strip(rest.date)}
         {rest.date === todayStr && <BoostToday p={p} onGo={() => setNo(2)} />}
-        {rest.date === todayStr && <><RecoveryCard /><AbsCard /></>}
+        {!STEP.plan && rest.date === todayStr && <><RecoveryCard /><AbsCard /></>}
         <Card>
           <p className="font-semibold">{cardio ? `${cardio.mins} min: ${cardio.options.join(', ')}` : 'No workout planned'}</p>
           <p className="mt-1 text-sm text-muted">{cardio ? cardio.how : 'Muscle grows while you recover. Hit your calories and protein.'}</p>
@@ -146,6 +152,7 @@ export default function Workout() {
         {rest.date === todayStr && !rest.holiday && !asks && (liftOpen
           ? <ActivityLogCard lifting onSaved={() => setLiftOpen(false)} />
           : <div className="grid gap-2">{dayCap(p) > 1 && <Button variant="secondary" onClick={() => setNo(2)}>Do a workout anyway</Button>}<Button variant="ghost" size="sm" onClick={() => setLiftOpen(true)}>I already lifted today</Button></div>)}
+        {STEP.plan && rest.date === todayStr && <><RecoveryCard /><AbsCard /></>}
       </Screen>
     )
   }
@@ -394,12 +401,56 @@ export default function Workout() {
   const stats = session?.finishedAt ? sessionStats(session) : undefined
   const run = session ? runningOrder(session, layoutOf(session, lctx)) : undefined
   const activeIdx = run?.next ?? -1
+  const free = !session && !day.doneBy
+  const otherPicks = free && <>
+          {recs.length > 1 && <WorkoutPicks list={recs} pick={stored?.pick ?? 'first'} saved={!!kept} onPick={choosePick} onUndo={undoPick} />}
+          <SavedPicks list={keptOnes} now={kept?.id} onPick={useSaved} onUndo={recs.length > 1 ? undefined : undoPick} />
+  </>
+  const setsTable = free && preview.length > 0 && <div data-help="table">
+            <Button variant="secondary" block aria-expanded={details} icon={details ? 'up' : 'down'} onClick={() => setDetails(!details)}>Sets, rest and times</Button>
+            {details && <div className="mt-3"><DayTable session={view} layout={layout} prefs={prefs} units={units} live={false} locked={false} onEdit={editDay} onPrefs={setPrefs} onLogNext={logNext} /></div>}
+          </div>
+  const already = free && !extra && date === todayStr && (liftOpen
+            ? <ActivityLogCard lifting onSaved={() => setLiftOpen(false)} />
+            : <div className="grid gap-2"><Button variant="ghost" size="sm" onClick={() => setLiftOpen(true)}>I already lifted today</Button><SpentButton /></div>)
+  const moveCard = free && !extra && moveTargets.length > 0 && (
+            <Card>
+              <h3 className="font-bold">Move to another day</h3>
+              <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Move workout">
+                {moveTargets.map((d) => (
+                  <Button key={d.date} variant="secondary" size="sm" onClick={() => { moveWorkout(date, d.date); showDay(d.date) }}>
+                    {d.name}
+                  </Button>
+                ))}
+              </div>
+              {movedHere && <Button variant="ghost" size="sm" icon="undo" className="mt-1" onClick={() => { undoMove(date); showDay(movedHere[0]) }}>Undo move</Button>}
+              <Why>One tap moves the whole workout to a rest day this week.</Why>
+            </Card>
+          )
+  const maxAsk = !session && !day.doneBy && !customPlan && !easyDay && (!strength ? Object.keys(sessions).length > 0 && (
+        <Card tone="hero">
+          <h2 className="font-bold">Find your maxes?</h2>
+          <p className="mt-1 text-sm text-muted">A max is the heaviest weight you can lift once. This week you find it on your main lifts, and every weight after that fits you.</p>
+          <div className="mt-3 flex gap-2"><Button size="sm" onClick={() => setStrength({ since: todayStr })}>Yes, this week</Button><Button size="sm" variant="secondary" onClick={() => setStrength({})}>No thanks</Button></div>
+          <Why>You can start it any time later in Settings, under Training.</Why>
+        </Card>
+      ) : testWeekOn({ strength, date }) && (
+        <Card tone="hero">
+          <h2 className="font-bold">Find your max week</h2>
+          <p className="mt-1 text-sm text-muted">A max is the heaviest weight you can lift once. The start screen shows which main lifts you can test today.</p>
+          <Button size="sm" variant="ghost" className="mt-1" onClick={() => setStrength({})}>Skip it</Button>
+        </Card>
+      ))
+  const extraCards = date === todayStr && !making && (!session || !!session.finishedAt) && <><AbsCard /><RecoveryCard /></>
+  const install = !session && Object.keys(sessions).length === 0 && <InstallCard />
+  const timeBanner = !extra && <TimeBanner short={times !== normal ? times : undefined} />
+
   const when = day.date === todayStr ? 'Today' : `${day.name} ${day.date.slice(5)}`
   const restFor = session && lastLogged(session)
 
   return (
     <Screen title={making ? kept?.name ?? 'Your own workout' : `${day.label ?? `${day.focus} workout`}${day.light ? ' (light)' : ''}`} kicker={`${when} · ${greet(p.name)}`}
-      subtitle={deload ? `Deload week ${weekNo}` : `Week ${weekNo}`} action={making ? undefined : <MaxButton />}>
+      subtitle={deload ? `Deload week ${weekNo}` : `Week ${weekNo}`} action={STEP.plan ? <div className="flex gap-2">{!making && <MaxButton />}{free && <IconButton icon="more" label="More for this workout" data-help="wmore" onClick={() => setMenu(true)} />}</div> : making ? undefined : <MaxButton />}>
       {!making && !(session && isStarted(session)) && <SeasonCard />}
       {session && <RestTimer
         endsAt={session.restEndsAt}
@@ -437,7 +488,7 @@ export default function Workout() {
       )}
       {strip(date)}
       {date === todayStr && !extra && (!session || !!session.finishedAt) && <BoostToday p={p} onGo={session?.finishedAt || dayPlan.doneBy ? () => { setNo(2); window.scrollTo(0, 0) } : undefined} />}
-      {date === todayStr && !making && (!session || !!session.finishedAt) && <><AbsCard /><RecoveryCard /></>}
+      {!STEP.plan && extraCards}
       {(extra || extras.length > 0) && <Segmented label="Workout of the day" value={String(no)} onChange={(v) => setNo(Number(v))} options={[
         ...(dayPlan.focus !== 'Rest' ? [{ v: '1', label: dayTitle(dayPlan) }] : []), ...[...new Set([...extras.map((x) => x.no), ...(extra ? [no] : [])])].sort().map((n) => ({ v: String(n), label: nameNo(n) }))]} />}
       {more && more.planned.length > 0 && <Card><h2 className="font-bold">{more.muscles.join(', ')}</h2><p className="mt-1 text-sm text-muted">{more.why} Change anything you like below.</p></Card>}
@@ -450,8 +501,8 @@ export default function Workout() {
         </Card>
       )}
 
-      {!extra && <TimeBanner short={times !== normal ? times : undefined} />}
-      {!session && Object.keys(sessions).length === 0 && <InstallCard />}
+      {!STEP.plan && timeBanner}
+      {!STEP.plan && install}
 
       {!session && <HealthWait />}
       {starting && !mayStart(s.health, todayStr) && <HealthCheck minor={p.age < 18} onOk={() => toast('Thanks. Here is your workout.')} onClose={() => setStarting(undefined)} />}
@@ -460,20 +511,7 @@ export default function Workout() {
         me={p.name ?? ''} partners={partners}
         coach={{ gp, age: p.age, date, easyDay, history, progress, pushes, maxes, strength: s.health?.see ? undefined : strength, logFor: (id, from) => ({ ...toLog(plan(getExercise(id), gp, { focus: day.focus as Focus, deload, progress, loadout }), from.swappedFrom ?? from.exId), ...(from.alts ? { alts: from.alts } : {}), ...(from.home ? { home: from.home } : {}) }) }} />}
 
-      {!session && !day.doneBy && !customPlan && !easyDay && (!strength ? Object.keys(sessions).length > 0 && (
-        <Card tone="hero">
-          <h2 className="font-bold">Find your maxes?</h2>
-          <p className="mt-1 text-sm text-muted">A max is the heaviest weight you can lift once. This week you find it on your main lifts, and every weight after that fits you.</p>
-          <div className="mt-3 flex gap-2"><Button size="sm" onClick={() => setStrength({ since: todayStr })}>Yes, this week</Button><Button size="sm" variant="secondary" onClick={() => setStrength({})}>No thanks</Button></div>
-          <Why>You can start it any time later in Settings, under Training.</Why>
-        </Card>
-      ) : testWeekOn({ strength, date }) && (
-        <Card tone="hero">
-          <h2 className="font-bold">Find your max week</h2>
-          <p className="mt-1 text-sm text-muted">A max is the heaviest weight you can lift once. The start screen shows which main lifts you can test today.</p>
-          <Button size="sm" variant="ghost" className="mt-1" onClick={() => setStrength({})}>Skip it</Button>
-        </Card>
-      ))}
+      {!STEP.plan && maxAsk}
 
       {!session && day.doneBy && (
         <Card tone="hero">
@@ -485,8 +523,7 @@ export default function Workout() {
 
       {!session && !day.doneBy && (
         <>
-          {recs.length > 1 && <WorkoutPicks list={recs} pick={stored?.pick ?? 'first'} saved={!!kept} onPick={choosePick} onUndo={undoPick} />}
-          <SavedPicks list={keptOnes} now={kept?.id} onPick={useSaved} onUndo={recs.length > 1 ? undefined : undoPick} />
+          {!STEP.plan && otherPicks}
           <Card tone="hero">
             <div className="flex gap-3">
               <Stat label="Exercises" value={preview.length} />
@@ -494,37 +531,34 @@ export default function Workout() {
             </div>
             {preview.length === 0 && <p className="mt-3 text-sm">Add at least one exercise below, then start.</p>}
             <Button size="lg" block disabled={preview.length === 0} className="mt-4" icon="bolt" data-help="gym" onClick={() => { unlockAudio(); setStarting('gym') }}>Start gym mode</Button>
-            <Button variant="secondary" block disabled={preview.length === 0} className="mt-2" onClick={() => setStarting('list')}>Start in list view</Button>
+            {!STEP.plan && <Button variant="secondary" block disabled={preview.length === 0} className="mt-2" onClick={() => setStarting('list')}>Start in list view</Button>}
             {stored && <Button variant="ghost" block size="sm" className="mt-1" onClick={() => dropDraft(skey)}>Reset my changes</Button>}
             <Why>{making ? 'You choose the exercises. We fill in sets, reps and weights from your level and your equipment, and you can change those too. ' : ''}Built from your level ({p.level}), your equipment, your sore spots, and your times: {times.warmup} min warm-up, {times.workout} min workout, {times.cooldown} min cool-down. Smaller exercises drop first if time is short, and the big lifts stay.{hasRotations(layout) ? ' Exercises for different muscles rotate, so one muscle rests while the next one works.' : ''} Rep ranges: 6-10 on big lifts, 8-12 on the rest.</Why>
           </Card>
-          {!extra && date === todayStr && <DayCheckCard workout />}
+          {!STEP.plan && !extra && date === todayStr && <DayCheckCard workout />}
+          {STEP.plan && (recs.length > 1 || keptOnes.length > 0) && <Fold help="change" title="Change workout" note={making ? kept?.name ?? 'Your own workout' : recs.find((x) => x.id === (stored?.pick ?? 'first'))?.title} icon="list">{otherPicks}</Fold>}
           <div id="checklist" className="scroll-mt-4"><WorkoutChecklist key={`${date}-${stored?.pick ?? 'first'}-${kept?.id ?? ''}`} session={view} layout={layout} units={units} gp={gp} loadout={loadout} own={!!cday}
             onTick={tickExercises} onComplex={(id, on) => editDay((x, l) => setComplex(x, l, id, on, (exId) => toLog(planOne(exId))))} onEdit={editDay} onUntick={(i) => editDay((x, l) => tickOff(x, l, i, making))} onTrade={tradeExercise} onRotate={setRotate} onLack={lack} /></div>
           {stored && preview.length > 0 && <SaveWorkout key={`${skey}-${kept?.id ?? ''}`} all={keptOnes} saved={kept} changed={keptChanged} onNew={saveNew} onAgain={saveAgain} onUndo={() => kept && putSession(loadSaved(kept))} />}
-          {preview.length > 0 && <div data-help="table">
-            <Button variant="secondary" block aria-expanded={details} icon={details ? 'up' : 'down'} onClick={() => setDetails(!details)}>Sets, rest and times</Button>
-            {details && <div className="mt-3"><DayTable session={view} layout={layout} prefs={prefs} units={units} live={false} locked={false} onEdit={editDay} onPrefs={setPrefs} onLogNext={logNext} /></div>}
-          </div>}
-          {!extra && date === todayStr && (liftOpen
-            ? <ActivityLogCard lifting onSaved={() => setLiftOpen(false)} />
-            : <div className="grid gap-2"><Button variant="ghost" size="sm" onClick={() => setLiftOpen(true)}>I already lifted today</Button><SpentButton /></div>)}
-          {!extra && moveTargets.length > 0 && (
-            <Card>
-              <h3 className="font-bold">Move to another day</h3>
-              <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Move workout">
-                {moveTargets.map((d) => (
-                  <Button key={d.date} variant="secondary" size="sm" onClick={() => { moveWorkout(date, d.date); showDay(d.date) }}>
-                    {d.name}
-                  </Button>
-                ))}
-              </div>
-              {movedHere && <Button variant="ghost" size="sm" icon="undo" className="mt-1" onClick={() => { undoMove(date); showDay(movedHere[0]) }}>Undo move</Button>}
-              <Why>One tap moves the whole workout to a rest day this week.</Why>
-            </Card>
-          )}
+          {!STEP.plan && setsTable}
+          {!STEP.plan && already}
+          {!STEP.plan && moveCard}
         </>
       )}
+
+      {STEP.plan && maxAsk}
+      {STEP.plan && timeBanner}
+      {STEP.plan && install}
+      {STEP.plan && extraCards}
+      {STEP.plan && menu && free && createPortal(<Sheet title="More for this workout" onClose={() => setMenu(false)}>
+        <Button variant="secondary" block icon="list" disabled={preview.length === 0} onClick={() => { setMenu(false); setStarting('list') }}>Start in list view</Button>
+        {setsTable}
+        {!extra && date === todayStr && dayPlan.focus !== 'Rest' && <WorkoutTime p={p} date={date} />}
+        {moveCard}
+        {!extra && date === todayStr && <DayCheckCard workout />}
+        {already}
+        {(gp.equipment.includes('barbell') || loadout.platesKg.length > 0) && <Button variant="secondary" block onClick={() => setCalc(true)}>Plate calculator</Button>}
+      </Sheet>, document.body)}
 
       {session && (
         <DayTable session={session} layout={layoutOf(session, lctx)} prefs={prefs} units={units} live={tableMode(session) === 'live'} locked={tableMode(session) === 'done'}
@@ -581,7 +615,7 @@ export default function Workout() {
         />
       ))}
 
-      {!session?.finishedAt && !day.doneBy && (gp.equipment.includes('barbell') || loadout.platesKg.length > 0) && <Button variant="secondary" block onClick={() => setCalc(true)}>Plate calculator</Button>}
+      {!(STEP.plan && free) && !session?.finishedAt && !day.doneBy && (gp.equipment.includes('barbell') || loadout.platesKg.length > 0) && <Button variant="secondary" block onClick={() => setCalc(true)}>Plate calculator</Button>}
       {calc && <PlateCalc platesKg={loadout.platesKg} units={units} onClose={() => setCalc(false)} />}
 
       {session && !session.finishedAt && prog && prog.sets > 0 && (

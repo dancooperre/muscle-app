@@ -38,6 +38,7 @@ export default defineConfig({
   optimizeDeps: { exclude: ['@mediapipe/tasks-vision'] }, // so the plugin below sees it in development too
   define: { __APP_VERSION__: JSON.stringify(version) },
   base: './',
+  build: process.env.VITE_SIMPLE ? { rolldownOptions: { output: { codeSplitting: false } } } : {}, // the test version is one file (tools/simple-preview.cjs)
   worker: { format: 'es' },
   plugins: [
     react(),
@@ -50,7 +51,7 @@ export default defineConfig({
     } },
     // never kept offline, so the app can ask the site which version is the newest
     { name: 'version-file', generateBundle() { this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify(version) }) } },
-    VitePWA({
+    process.env.VITE_SIMPLE ? undefined : VitePWA({
       registerType: 'autoUpdate',
       injectRegister: false,
       includeAssets: ['icon.svg', 'apple-touch-icon-v2.png', 'favicon-v2-32.png', 'logo-v2.jpg'],

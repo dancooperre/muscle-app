@@ -9,6 +9,7 @@ import { GoalsCard, GoalsList, useGoals } from '../components/Goals'
 import { boostOn } from '../lib/goalhelp'
 import { goalName } from '../lib/mygoals'
 import SeasonCard from '../components/SeasonCard'
+import WorkPicture from '../components/WorkPicture'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { shownParts, type PartId } from '../lib/look'
 import { Navigate } from 'react-router-dom'
@@ -18,6 +19,7 @@ import { cardioGear } from '../lib/equipment'
 import { AllergyAsk, EatsAsk } from '../components/Allergy'
 import TonightCard from '../components/TonightCard'
 import DayCheckCard from '../components/DayCheckCard'
+import { asksFirst } from '../lib/daycheck'
 import SpentButton from '../components/SpentButton'
 import { customDayFor, summary, type DDay } from '../lib/plandraft'
 import { dayTitle } from '../lib/plan'
@@ -38,11 +40,17 @@ import { inWords } from '../lib/plain'
 import { isMinor } from '../lib/shakes'
 import { sportText } from '../lib/sportplan'
 import { trainedDays } from '../lib/history'
-import Tracker from '../components/Tracker'
+import Tracker, { MaxDue } from '../components/Tracker'
+import StreakRow from '../components/Streak'
+import { createPortal } from 'react-dom'
+import { Sheet } from '../components/food'
+import { AddButton, Fold, Inbox } from '../components/Simple'
+import { STEP } from '../lib/simple'
 import DayLine from '../components/DayLine'
 import GameCard from '../components/GameCard'
 import VestCard from '../components/VestCard'
 import CatchUp from '../components/CatchUp'
+import TickList from '../components/TickList'
 import TodayList from '../components/TodayList'
 import WorkoutTime from '../components/WorkoutTime'
 import { Badge, Button, Card, LinkButton, Screen, SectionTitle, Segmented, Stat, Why, WhyPanel, cx } from '../components/ui'
@@ -70,6 +78,7 @@ export default function Plan() {
   const [sel, setSel] = useState<number | undefined>()
   const [info, setInfo] = useState<'kcal' | 'protein' | undefined>()
   const [notesOpen, setNotesOpen] = useState(false)
+  const [dayOpen, setDayOpen] = useState(false) // the simple layout: behind the rings
   const today = useMemo(() => new Date(), [])
   useEffect(() => { ensureStart(weekKey(today)) }, [ensureStart, today])
   if (!isComplete(profile)) return <Navigate to="/quiz" replace />
@@ -132,6 +141,7 @@ export default function Plan() {
     today: (<>
       {which === 'this' && todayPlan && (
         <Card help="today" tone={restDay ? 'default' : 'hero'}>
+          {STEP.plan && !restDay && <WorkPicture p={p} day={todayPlan} />}
           <p className="text-xs font-semibold uppercase tracking-widest text-muted">Today</p>
           {restDay ? (
             <>
@@ -146,7 +156,7 @@ export default function Plan() {
               <h2 className="mt-1 text-2xl font-extrabold">{todayPlan.label ?? `${todayPlan.focus} workout`}{todayPlan.light ? ' (light)' : ''}</h2>
               <p className="mt-1 flex flex-wrap gap-1.5 text-sm text-muted">{todayPlan.custom ? <Badge tone="accent">{ownSummary(customDayFor(customPlan, todayPlan.custom))}</Badge> : Object.entries(todayPlan.sets).map(([r, n]) => <Badge key={r} tone="accent">{r} · {n} sets</Badge>)}{deload && <Badge>deload</Badge>}{todayPlan.busy && <Badge>+ sport</Badge>}</p>
               {cut && todayPlan.steps && <p className="mt-2 text-sm text-muted">Step goal: <b className="text-text">{todayPlan.steps.toLocaleString()} steps</b></p>}
-              <LinkButton to="/workout" variant="primary" size="lg" block icon="bolt" className="mt-4">Start workout</LinkButton>
+              <LinkButton to="/workout" variant="primary" size="lg" block icon="bolt" className="clear-both mt-4">Start workout</LinkButton>
             </>
           )}
         </Card>
@@ -283,11 +293,73 @@ export default function Plan() {
     </>),
   }
 
+  const checkin = needsCheckin && (
+        <Card tone={isSunday ? 'hero' : 'default'}>
+          <div className="flex items-start gap-3">
+            <Icon name="calendar" size={22} className="mt-0.5 text-accent" />
+            <div className="flex-1">
+              <h2 className="font-bold">{isSunday ? 'Sunday check-in' : 'Plan next week'}</h2>
+              <p className="mt-1 text-sm text-muted">Weigh in, see how your week went, and pick the days you are available next week.</p>
+              <LinkButton to="/checkin" variant={isSunday ? 'primary' : 'secondary'} size="sm" className="mt-3">Start the check-in</LinkButton>
+            </div>
+          </div>
+        </Card>
+      )
+  const joined = newHere && (
+        <Card tone="hero">
+          <h2 className="font-bold">Set up the rest of this week</h2>
+          <p className="mt-1 text-sm text-muted">Tell us which days you are available until Sunday, and your workouts go there.</p>
+          <div className="mt-3 flex gap-2"><LinkButton to="/checkin?week=this" variant="primary" size="sm">Pick my days</LinkButton><Button size="sm" variant="ghost" onClick={() => store.setPlanner((x) => ({ asked: { ...x.asked, firstweek: todayKey } }))}>It is fine as it is</Button></div>
+        </Card>
+      )
+  const gear = !p.gear && (
+        <Card tone="hero">
+          <h2 className="font-bold">Tell us what else you have</h2>
+          <p className="mt-1 text-sm text-muted">Bikes, benches, racks and more. Until then your warm-ups and cardio use no equipment.</p>
+          <LinkButton to="/quiz?edit=equipment" variant="primary" size="sm" className="mt-3">Update my equipment</LinkButton>
+        </Card>
+      )
+
+  if (STEP.plan) {
+    const now = which === 'this' && todayPlan
+    const blocks: Partial<Record<PartId, ReactNode>> = {
+      tracker: now && <Tracker p={p} days={days} onOpen={() => setDayOpen(true)} />,
+      today: parts.today,
+      list: now && <TickList p={p} day={todayPlan} />,
+      log: now && !store.sessions[todayPlan.date]?.finishedAt && <Fold title="How are you today?" note="Sleep, sore or spent" icon="moon" help="feel"><DayCheckCard workout={!restDay && !todayPlan.doneBy} /><div data-help="spent"><SpentButton /></div></Fold>,
+      week: parts.week,
+    }
+    const order = shownParts(store.look), put = (id: PartId) => <div key={id} className="space-y-4 empty:hidden">{blocks[id]}</div>
+    return (
+      <Screen title={greet(p.name)} kicker={dateLine} subtitle={`Week ${weekNo}${deload ? ' · deload' : ''} · ${split.name}`}>
+        <SeasonCard />
+        {order.slice(0, 2).map(put)}
+        <HolidayCard p={p} date={todayKey} />
+        <TodayBanner date={todayKey} />
+        <GoalsCard only="news" />
+        <Inbox>
+          {now && !restDay && !todayPlan.doneBy && !store.sessions[todayPlan.date]?.finishedAt && store.prefs.dayCheck !== false && asksFirst(store.checks[todayKey], p.age) && <DayCheckCard workout />}
+          {checkin}{joined}{now && <CatchUp p={p} today={todayKey} />}{now && <GameCard p={p} today={todayKey} />}{gear}<AllergyAsk p={p} /><EatsAsk p={p} />
+          <MaxDue p={p} /><BirthdayCard /><WelcomeBack /><TimeBanner compact /><HomeAsk /><GoalsCard only="ask" />
+        </Inbox>
+        <ReminderBanner p={p} />
+        {now && <TonightCard p={p} />}
+        {order.slice(2).map(put)}
+        {now && <VestCard p={p} today={todayKey} />}
+        <NotMedical />
+        <AddButton p={p} workout={!restDay} />
+        {dayOpen && createPortal(<Sheet title="Your day" onClose={() => setDayOpen(false)}>
+          <DayLine p={p} />{parts.targets}{store.prefs.streak !== false && <StreakRow days={days} today={todayKey} />}{parts.goal}
+        </Sheet>, document.body)}
+      </Screen>
+    )
+  }
+
   const [first, ...rest] = shownParts(store.look), part = (id: PartId) => <div key={id} className="space-y-4 empty:hidden">{parts[id]}</div>
 
   return (
     <Screen title={greet(p.name)} kicker={dateLine} subtitle={`Week ${weekNo}${deload ? ' · deload' : ''} · ${split.name}`}
-      action={<LinkButton to="/more" variant="secondary" size="sm" aria-label="Settings" icon="more">{''}</LinkButton>}>
+      action={!STEP.plan && <LinkButton to="/more" variant="secondary" size="sm" aria-label="Settings" icon="more">{''}</LinkButton>}>
       <HomeAsk />
       <HolidayCard p={p} date={todayKey} />
       <TodayBanner date={todayKey} />
@@ -304,34 +376,9 @@ export default function Plan() {
       <WelcomeBack />
       <TimeBanner compact />
 
-      {needsCheckin && (
-        <Card tone={isSunday ? 'hero' : 'default'}>
-          <div className="flex items-start gap-3">
-            <Icon name="calendar" size={22} className="mt-0.5 text-accent" />
-            <div className="flex-1">
-              <h2 className="font-bold">{isSunday ? 'Sunday check-in' : 'Plan next week'}</h2>
-              <p className="mt-1 text-sm text-muted">Weigh in, see how your week went, and pick the days you are available next week.</p>
-              <LinkButton to="/checkin" variant={isSunday ? 'primary' : 'secondary'} size="sm" className="mt-3">Start the check-in</LinkButton>
-            </div>
-          </div>
-        </Card>
-      )}
-
-      {newHere && (
-        <Card tone="hero">
-          <h2 className="font-bold">Set up the rest of this week</h2>
-          <p className="mt-1 text-sm text-muted">Tell us which days you are available until Sunday, and your workouts go there.</p>
-          <div className="mt-3 flex gap-2"><LinkButton to="/checkin?week=this" variant="primary" size="sm">Pick my days</LinkButton><Button size="sm" variant="ghost" onClick={() => store.setPlanner((x) => ({ asked: { ...x.asked, firstweek: todayKey } }))}>It is fine as it is</Button></div>
-        </Card>
-      )}
-
-      {!p.gear && (
-        <Card tone="hero">
-          <h2 className="font-bold">Tell us what else you have</h2>
-          <p className="mt-1 text-sm text-muted">Bikes, benches, racks and more. Until then your warm-ups and cardio use no equipment.</p>
-          <LinkButton to="/quiz?edit=equipment" variant="primary" size="sm" className="mt-3">Update my equipment</LinkButton>
-        </Card>
-      )}
+      {checkin}
+      {joined}
+      {gear}
 
       {rest.map(part)}
 

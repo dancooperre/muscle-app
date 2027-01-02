@@ -1,11 +1,14 @@
-import { useState, type ReactNode } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { createContext, useContext, useState, type ReactNode } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Fold, Tiles } from '../components/Simple'
+import { searchHelp } from '../data/help'
+import { hasBack, MORE_PARTS, STEP, findParts, partIn, whereIs } from '../lib/simple'
 import { isComplete, useStore } from '../store'
-import { Button, btn, Card, Chip, LinkButton, Row, Screen, SectionTitle, Segmented } from '../components/ui'
+import { Button, btn, Card, Chip, LinkButton, Row, Screen, SectionTitle, Segmented, inputCls } from '../components/ui'
 import { fmtHeight, fmtWeight } from '../lib/units'
 import { buildIcs, downloadIcs, testEvent } from '../lib/ics'
 import { isOk } from '../lib/connect'
-import { cleanName } from '../lib/name'
+import { cleanName, greet } from '../lib/name'
 import { LEVEL_INFO } from '../lib/plan'
 import { openGoals } from '../lib/goals'
 import { GOAL_LABEL } from '../lib/nutrition'
@@ -33,14 +36,21 @@ import AutoCalendar, { CalendarSetting, GoogleConnect } from '../components/Auto
 const LEVELS: Level[] = ['new', 'beginner', 'intermediate', 'advanced']
 
 /** Every part of this page goes through here, so a test can check that each one is explained in Help. */
-const Section = ({ id, children }: { id: SettingId; children: ReactNode }) => <div data-help={`set-${id}`}><SectionTitle>{SETTINGS[id]}</SectionTitle>{children}</div>
+function Section({ id, children }: { id: SettingId; children: ReactNode }) {
+  return <div data-help={`set-${id}`}>{useContext(Folded) ? <Fold title={SETTINGS[id]} keep={`set-${id}`}>{children}</Fold> : <><SectionTitle>{SETTINGS[id]}</SectionTitle>{children}</>}</div>
+}
+/** The simple layout shows the first part of a page, and the others as lines that open. */
+const Folded = createContext(false)
 
 export default function More() {
   const nav = useNavigate()
-  const { profile: p, units, unitsSet, setUnits, reset, connections, setAnswer, prefs, setPrefs, customPlan, strength, setStrength, vest } = useStore()
+  const { profile: p, units, unitsSet, setUnits, reset, connections, setAnswer, prefs, setPrefs, customPlan, strength, setStrength, vest, fullPlan } = useStore()
   const testing = testWeekOn({ strength, date: ymd(new Date()) })
   const equipStep = steps.find((x) => x.id === 'equipment')!
   const [confirm, setConfirm] = useState<0 | 1 | 2>(0)
+  const [params, setParams] = useSearchParams(), part = STEP.tabs ? partIn(MORE_PARTS, params.get('part')) : undefined, now = MORE_PARTS.find((x) => x.id === part), home = STEP.tabs && !now
+  const [q, setQ] = useState(''), found = q.trim() ? searchHelp(q, (p.age ?? 18) >= 18).slice(0, 8) : []
+  const open = (id: string) => { setParams({ part: id }); window.scrollTo(0, 0) }
   const [theme, setTheme] = useState<ThemeChoice>(loadChoice)
 
   const CAL: Record<string, string> = { google: 'Google Calendar', apple: 'Apple Calendar', outlook: 'Outlook Calendar', none: 'None', other: 'Other calendar' }
@@ -54,37 +64,24 @@ export default function More() {
     ? `${p.sex}, ${p.age}, ${p.heightCm ? fmtHeight(p.heightCm, units) : ''}, ${fmtWeight(p.weightKg, units)} · ${(p.goal ? GOAL_LABEL[p.goal] : '')} · ${p.daysPerWeek} days`
     : 'Quiz not finished yet.'
 
-  return (
-    <Screen title="Settings" kicker="More">
-      <Card tone="hero">
-        <div className="flex items-center gap-3">
-          <span className="flex size-12 items-center justify-center rounded-2xl bg-accent text-lg font-extrabold text-accent-ink" aria-hidden>{(cleanName(p.name) || '?')[0].toUpperCase()}</span>
-          <div className="min-w-0 flex-1">
-            <label htmlFor="name" className="text-xs font-semibold uppercase tracking-widest text-muted">Your name</label>
-            <input id="name" value={p.name ?? ''} maxLength={30} autoComplete="given-name" placeholder="First name"
-              onChange={(e) => setAnswer('name', e.target.value)} onBlur={(e) => setAnswer('name', cleanName(e.target.value))}
-              className="block min-h-11 w-full bg-transparent text-xl font-bold outline-none placeholder:text-muted" />
-          </div>
-        </div>
-        <p className="mt-1 text-xs text-muted">Used for greetings and reminders. Stored only on this phone.</p>
-      </Card>
-
-      <LinkButton to="/help" block icon="info">Help and walkthrough</LinkButton>
-      <LinkButton to="/look" block icon="edit">Change the colors of the app</LinkButton>
-
+  const parts: Record<SettingId, ReactNode> = {
+    plan: (
       <Section id="plan">
         <Card><Row title="Make me a plan, build my own, or import one" value={customPlan ? 'Using your own plan' : 'Using the plan we make'} onClick={() => nav('/mine')} />
           <Row title="My workouts" value="The ones you made and saved" onClick={() => nav('/workouts')} />
+          <Row title={fullPlan ? 'My full plan' : 'Make my full plan'} value="The months ahead: workouts, running and food" onClick={() => nav('/full-plan')} />
           <Row title="All plans" value="See them next to each other" onClick={() => nav('/plans')} />
           <Row title="On your home screen" value="Streak and today's list outside the app" onClick={() => nav('/home-screen')} />
           <Row title="Holidays" value="Off days and holiday looks" onClick={() => nav('/holidays')} />
           <Row title="Your sport" value={sportText(p.sport) ?? 'Pick your sport and position'} onClick={() => nav('/sport')} /></Card>
       </Section>
-
+    ),
+    times: (
       <Section id="times">
         <TimeSettings />
       </Section>
-
+    ),
+    gym: (
       <Section id="gym">
         <Card>
           <label className="flex min-h-11 items-center justify-between gap-3 text-sm"><span>Voice says what is next</span>
@@ -97,7 +94,8 @@ export default function More() {
           <p className="mt-1 text-xs text-muted">Sounds play only while the app is open. We cannot promise alerts while your phone is locked.</p>
         </Card>
       </Section>
-
+    ),
+    checks: (
       <Section id="checks">
         <Card>
           <label className="flex min-h-11 items-center justify-between gap-3 text-sm"><span>Ask how I slept and how sore I am</span>
@@ -108,15 +106,18 @@ export default function More() {
             <input type="checkbox" className="size-6 shrink-0 accent-[var(--color-accent)]" checked={prefs.streak !== false} onChange={(e) => setPrefs({ streak: e.target.checked })} /></label>
         </Card>
       </Section>
-
+    ),
+    data: (
       <Section id="data">
         <DataCard />
       </Section>
-
+    ),
+    updates: (
       <Section id="updates">
         <UpdateCard />
       </Section>
-
+    ),
+    training: (<>
       <Section id="training">
         <Card>
           <p className="text-sm text-muted">{summary}</p>
@@ -144,9 +145,9 @@ export default function More() {
           {!p.weightKg && <LinkButton to="/quiz" block className="mt-2">Start quiz</LinkButton>}
         </Card>
       </Section>
-
       {isMinor(p) && <PowderSetting p={p as Profile} />}
-
+    </>),
+    look: (
       <Section id="look">
         <Card>
           <Segmented label="Appearance" value={theme} onChange={(v) => { setTheme(v); saveChoice(v) }} options={[{ v: 'auto', label: 'Auto' }, { v: 'light', label: 'Light' }, { v: 'dark', label: 'Dark' }]} />
@@ -154,13 +155,15 @@ export default function More() {
           <LinkButton to="/look" size="sm" block icon="edit" className="mt-3">Make it yours: colors, letters, size, order</LinkButton>
         </Card>
       </Section>
-
+    ),
+    units: (
       <Section id="units">
         <Card>
           <Segmented label="Units" value={units} onChange={setUnits} options={[{ v: 'imperial', label: 'US (lb, ft, in)' }, { v: 'metric', label: 'Metric (kg, cm)' }]} />
         </Card>
       </Section>
-
+    ),
+    phone: (
       <Section id="phone">
         <Card className="divide-y divide-line py-1!">
           {rows.map((r) => (
@@ -180,18 +183,13 @@ export default function More() {
           <Button variant="secondary" block icon="download" className="mt-2" onClick={() => downloadIcs('muscle-app-test.ics', buildIcs([testEvent()]))}>Download a test calendar file</Button>
         )}
       </Section>
-
+    ),
+    reminders: (
       <Section id="reminders">
         <ReminderSettings />
       </Section>
-
-      <Testing />
-
-      <LinkButton to="/code" block>Enter a coupon code</LinkButton>
-      <LinkButton to="/safety" block>Health, safety and terms</LinkButton>
-      <LinkButton to="/credits" block>Sources and credits</LinkButton>
-      <a className={btn('secondary', 'md', true)} href="privacy.html">Privacy policy</a>
-
+    ),
+    erase: (
       <Section id="erase">
         <Card>
           <h2 className="font-bold">Erase all my data</h2>
@@ -211,6 +209,68 @@ export default function More() {
           )}
         </Card>
       </Section>
+    ),
+  }
+
+  return (
+    <Screen title={now?.label ?? 'Settings'} kicker={STEP.tabs ? greet(p.name) : 'More'} action={home ? <Button size="sm" variant="secondary" icon="back" onClick={() => (hasBack() ? nav(-1) : nav('/plan'))}>Back</Button> : now && <Button size="sm" variant="secondary" icon="back" onClick={() => (hasBack() ? nav(-1) : setParams({}, { replace: true }))}>Settings</Button>}>
+      {home && <>
+        <input type="search" aria-label="Search everything in the app" placeholder="Search, for example units or backup" className={inputCls} value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" />
+        {q.trim() ? <>
+          <Tiles parts={findParts(q)} onPick={open} />
+          {(found.length > 0 || !findParts(q).length) && <Card className="py-2!"><ul aria-label="Found" className="divide-y divide-line">{found.map((t) => <li key={t.id}><button type="button" className="block min-h-14 w-full py-2 text-left" onClick={() => nav(whereIs(t.path, t.target))}><span className="block font-semibold">{t.title}</span><span className="block text-sm text-muted">{t.text}</span></button></li>)}</ul>{!found.length && <p className="py-2 text-sm">Nothing found. Try another word.</p>}</Card>}
+        </> : <Tiles parts={MORE_PARTS} onPick={open} />}
+      </>}
+      {(!STEP.tabs || part === 'plan') && <Card tone="hero">
+        <div className="flex items-center gap-3">
+          <span className="flex size-12 items-center justify-center rounded-2xl bg-accent text-lg font-extrabold text-accent-ink" aria-hidden>{(cleanName(p.name) || '?')[0].toUpperCase()}</span>
+          <div className="min-w-0 flex-1">
+            <label htmlFor="name" className="text-xs font-semibold uppercase tracking-widest text-muted">Your name</label>
+            <input id="name" value={p.name ?? ''} maxLength={30} autoComplete="given-name" placeholder="First name"
+              onChange={(e) => setAnswer('name', e.target.value)} onBlur={(e) => setAnswer('name', cleanName(e.target.value))}
+              className="block min-h-11 w-full bg-transparent text-xl font-bold outline-none placeholder:text-muted" />
+          </div>
+        </div>
+        <p className="mt-1 text-xs text-muted">Used for greetings and reminders. Stored only on this phone.</p>
+      </Card>}
+
+      {!STEP.tabs && <LinkButton to="/help" block icon="info">Help and walkthrough</LinkButton>}
+      {!STEP.tabs && <LinkButton to="/look" block icon="edit">Change the colors of the app</LinkButton>}
+
+      {now?.sections.map((id, i) => <Folded.Provider key={id} value={i > 0}>{parts[id]}</Folded.Provider>)}
+      {!STEP.tabs && parts.plan}
+
+      {!STEP.tabs && parts.times}
+
+      {!STEP.tabs && parts.gym}
+
+      {!STEP.tabs && parts.checks}
+
+      {!STEP.tabs && parts.data}
+
+      {!STEP.tabs && parts.updates}
+
+      {!STEP.tabs && parts.training}
+
+      {!STEP.tabs && parts.look}
+
+      {!STEP.tabs && parts.units}
+
+      {!STEP.tabs && parts.phone}
+
+      {!STEP.tabs && parts.reminders}
+
+      {(!STEP.tabs || part === 'help') && <>
+      {STEP.tabs && <LinkButton to="/help" variant="primary" size="lg" block icon="info">Help and walkthrough</LinkButton>}
+      <Testing />
+
+      <LinkButton to="/code" block>Enter a coupon code</LinkButton>
+      <LinkButton to="/safety" block>Health, safety and terms</LinkButton>
+      <LinkButton to="/credits" block>Sources and credits</LinkButton>
+      <a className={btn('secondary', 'md', true)} href="privacy.html">Privacy policy</a>
+      </>}
+
+      {!STEP.tabs && parts.erase}
     </Screen>
   )
 }

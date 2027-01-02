@@ -28,3 +28,4 @@ playwright-report
 *.sln
 *.sw?
 __pycache__/
+dist-simple

@@ -1,7 +1,8 @@
 import { Suspense, lazy, useEffect } from 'react'
 import Toast from './components/Toast'
 import RoomCard from './components/RoomCard'
-import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { TEST } from './lib/simple'
+import { HashRouter, MemoryRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import ErrorBoundary from './components/ErrorBoundary'
 import TabBar from './components/TabBar'
 import Festive from './components/Festive'
@@ -63,6 +64,7 @@ const Plans = lazy(() => import('./pages/Plans'))
 const FullPlanPage = lazy(() => import('./pages/FullPlan'))
 const ResultsPage = lazy(() => import('./pages/Results'))
 const SportPage = lazy(() => import('./pages/Sport'))
+const TestPeople = lazy(() => import('./components/TestPeople'))
 const HomeScreen = lazy(() => import('./pages/HomeScreen'))
 const AddOnAsk = lazy(() => import('./components/AddOns'))
 const MenuKeeper = lazy(() => import('./components/MenuKeeper'))
@@ -167,5 +169,7 @@ function Shell() {
 }
 
 export default function App() {
+  // the test version runs inside another page, which does not pass addresses on
+  if (TEST) return <ErrorBoundary><MemoryRouter initialEntries={[location.hash.slice(1) || '/']}><Suspense fallback={null}><TestPeople /></Suspense><Shell /></MemoryRouter></ErrorBoundary>
   return <ErrorBoundary><HashRouter><Shell /></HashRouter></ErrorBoundary>
 }

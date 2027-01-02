@@ -6,12 +6,16 @@ import { GOAL_LABEL } from '../lib/nutrition'
 import { inWords } from '../lib/plain'
 import { STAGE_LABEL, isMinor } from '../lib/shakes'
 import { shortDate } from '../lib/timeset'
-import { applyChange, keepPlan, targetsFor, type Tuning } from '../lib/tuning'
+import { applyChange, keepPlan, quietWeeks, targetsFor, type Tuning } from '../lib/tuning'
 import { sundayPath } from '../lib/path'
 import { HARD, planSince, stallFix, type Check, type Choice, type Hard, type Offer } from '../lib/weekcheck'
 import { cardioDays } from '../lib/cardio'
 import { useCheck } from '../lib/useCheck'
-import { fmtWeight } from '../lib/units'
+import { fmtWeight, showWeight, weightUnit } from '../lib/units'
+import { STEP } from '../lib/simple'
+import { gainIn, periodAt, weightSeries } from '../lib/spans'
+import type { Daily } from '../lib/trend'
+import Spans from './Spans'
 import MeasureHow from './MeasureHow'
 import BodyInput from './BodyInput'
 import { Button, Card, Chip, Why } from './ui'
@@ -19,11 +23,12 @@ import { Button, Card, Chip, Why } from './ui'
 const WeightChart = lazy(() => import('./WeightChart'))
 
 /** "Up 0.8 lb this week. Your target is 0.4 to 0.9 lb." */
-export function resultLine(c: Check, units: Units): string {
-  const { change, before } = c.trend
+/** `week` is the change since last Sunday, for the simple layout: a week there runs from Monday to Sunday. */
+export function resultLine(c: Check, units: Units, week?: number): string {
+  const { before } = c.trend, change = week ?? c.trend.change, when = week !== undefined && new Date().getDay() !== 0 ? 'so far this week' : 'this week'
   if (c.trend.now === undefined) return 'Weigh in to see how your week went.'
   if (change === undefined || before === undefined) return 'That is a good start. Next week we can show how you are doing.'
-  const dir = Math.abs(change) < 0.05 ? 'About the same as last week.' : `${change > 0 ? 'Up' : 'Down'} ${fmtWeight(Math.abs(change), units)} this week.`
+  const dir = Math.abs(change) < 0.05 ? 'About the same as last week.' : `${change > 0 ? 'Up' : 'Down'} ${fmtWeight(Math.abs(change), units)} ${when}.`
   if (c.status === 'maint') return `${dir} You are at maintenance, so staying about the same is the goal.`
   if (c.status === 'young') return dir
   if (c.aim.min < 0 && c.aim.max > 0) return `${dir} Your target is to stay within ${fmtWeight((c.aim.max / 100) * before, units)} a week.`
@@ -37,6 +42,8 @@ const NOTE: Partial<Record<Check['status'], string>> = {
   quiet: 'You chose to keep your plan, so we will look at it again later.',
 }
 
+/** This week from Monday to Sunday, only in the simple layout. */
+export const weekGain = (w: Daily, today: string): number | undefined => (STEP.spans ? gainIn(weightSeries(w), periodAt('week', today, today), today) : undefined)
 /** The weekly weight question, what it means, and at most one offer to change the plan. */
 export default function WeightCheck({ p }: { p: Profile }) {
   const { weights, waists, units, setWeight, setWaist, tuning, setTuning, food, path: saved, setPath, programStart } = useStore()
@@ -71,14 +78,15 @@ export default function WeightCheck({ p }: { p: Profile }) {
       <label htmlFor="weigh" className="block text-lg font-bold leading-snug">What do you weigh today?</label>
       <p className="mb-3 mt-1 text-sm text-muted">Best in the morning, before you eat. You can skip this.</p>
       <BodyInput key={`w${units}`} id="weigh" name="Weight" kind="weight" units={units} value={weights[today]} hint={last ? weights[last] : p.weightKg} onSave={(v) => { setWeight(today, v); goOn('weight') }} />
-      {(check.trend.now !== undefined) && <p className="mt-2 font-semibold" role="status">{resultLine(check, units)}</p>}
+      {(check.trend.now !== undefined) && <p className="mt-2 font-semibold" role="status">{resultLine(check, units, weekGain(weights, today))}</p>}
       {NOTE[check.status] && !done && <p className="mt-1 text-sm text-muted">{NOTE[check.status]}</p>}
-      {chart && <div className="mt-3"><Suspense fallback={<div style={{ height: 170 }} />}><WeightChart weights={weights} from={from} to={today} aim={check.status === 'maint' || check.status === 'young' ? undefined : check.aim} units={units} height={170} /></Suspense></div>}
+      {STEP.spans && last && <div className="mt-3"><Spans series={weightSeries(weights)} today={today} name="Weight" unit={weightUnit(units)} round={(g) => showWeight(g, units)}>{(x) => <Suspense fallback={<div style={{ height: 170 }} />}><WeightChart weights={weights} from={x.from} to={x.to < today ? x.to : today} period={x} aim={check.status === 'maint' || check.status === 'young' ? undefined : check.aim} units={units} height={170} /></Suspense>}</Spans></div>}
+      {!STEP.spans && chart && <div className="mt-3"><Suspense fallback={<div style={{ height: 170 }} />}><WeightChart weights={weights} from={from} to={today} aim={check.status === 'maint' || check.status === 'young' ? undefined : check.aim} units={units} height={170} /></Suspense></div>}
 
       {check.doctor && <p className="mt-3 rounded-2xl bg-surface2 p-3 text-sm"><b>Your weight has dropped quickly for 3 weeks.</b> If you did not plan that, or you feel unwell, please talk to a doctor.</p>}
       {done && <p role="status" className="mt-3 rounded-2xl border border-accent/60 bg-accent/10 p-3 text-sm font-semibold">{done}</p>}
       {check.offer && !done && <OfferPanel key={check.offer.kind} offer={check.offer} p={p} tuning={tuning} input={input} date={today} hide={quiet}
-        onKeep={() => { setTuning(keepPlan(tuning, check.offer!.kind, today)); setDone('Okay, your plan stays the same. We will not ask again for 2 weeks.') }}
+        onKeep={() => { setTuning(keepPlan(tuning, check.offer!.kind, today)); setDone(`Okay, your plan stays the same. We will not ask again for ${quietWeeks(check.offer!.kind)} weeks.`) }}
         onTake={(c, pick) => { const o = check.offer!, r = applyChange(p, tuning, c.change, { date: today, kind: o.kind, title: quiet ? inWords(c.label) : c.label, pick, stage: o.stage }); setTuning(r.tuning, r.profile); setDone(Object.keys(c.change).length ? 'Done. Your plan is updated. You can bring the old one back on the Progress tab.' : 'Great. We look at it again in 2 weeks.') }} />}
 
       {waistDue && (

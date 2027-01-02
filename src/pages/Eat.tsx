@@ -1,5 +1,7 @@
 import { useState } from 'react'
-import { Navigate } from 'react-router-dom'
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
+import { Fold, Inbox, PartBar, Tiles } from '../components/Simple'
+import { EAT_PARTS, STEP, partIn } from '../lib/simple'
 import { AllergyAsk, AllergyInfo, EatsAsk, EatsInfo } from '../components/Allergy'
 import { safeLines } from '../lib/allergens'
 import MyShakes from '../components/MyShakes'
@@ -50,10 +52,8 @@ function EatToday({ p }: { p: Profile }) {
   const others = extrasOf(day), extras = sumOf(others)
   const drink = () => setFood((f) => drinkShake(f, p, date, { id: shake.from, name: shake.name, amounts: shake.amounts }))
   const left = food.shopping.filter((x) => !x.done && !x.gone).length
-  return (
-    <Screen title="Eat" kicker={greet(p.name)}>
-      <LinkButton to="/scan" variant="primary" size="lg" block icon="barcode">Scan a food</LinkButton>
-      {minor ? (
+  const [params, setParams] = useSearchParams(), nav = useNavigate(), part = partIn(EAT_PARTS, params.get('part')) ?? 'today'
+  const ring = minor ? (
         <Card tone="hero" help="eat"><h2 className="font-bold">Today</h2><p className="mt-1 text-sm text-muted">Eat {meals.length} good meals{cut ? '' : ' and your shake'}. Tick them off as you go.</p></Card>
       ) : (
         <Card tone="hero" help="eat">
@@ -72,18 +72,15 @@ function EatToday({ p }: { p: Profile }) {
           <p className="mt-3 text-sm font-semibold">{easy ? `Easy week until ${SHORT.format(parseYmd(food.easyUntil!))}. Only protein counts.` : hide ? '' : onTarget(week)}</p>
           {!hide && <Why>Protein fills up to 50, calories up to 30, and fruit, vegetables and fiber up to 20. Ticking a meal adds its share, so you never have to log food. Eating more than your target never takes any away. {extra > 0 ? `Today includes ${extra} extra kcal to make up for a low day.` : 'A day counts as on target from 80.'}</Why>}
         </Card>
-      )}
-      <DayLine p={p} />
-      <AllergyAsk p={p} />
-      <EatsAsk p={p} />
-      {!hasMenu(menu, week7) && food.seen.menu !== weekKey(parseYmd(date)) && (
+      )
+  const menuAsk = !hasMenu(menu, week7) && food.seen.menu !== weekKey(parseYmd(date)) && (
         <Card help="meal-plan"><h2 className="font-bold">Want a meal plan for the rest of this week?</h2><p className="mt-1 text-sm text-muted">Choose for me, or pick your own meals. It fills your shopping list too.</p><div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-2"><LinkButton to="/ahead" size="sm" variant="primary">Plan my meals</LinkButton><Button size="sm" variant="secondary" onClick={() => setFood((f) => ({ ...f, seen: { ...f.seen, menu: weekKey(parseYmd(date)) } }))}>Not now</Button></div></Card>
-      )}
+      )
+  const logButtons = <>
       <LinkButton to="/snacks" block icon="plus">Log a snack or dessert</LinkButton>
       {!minor && <LinkButton to="/log" block icon="plus">Add one food or a drink</LinkButton>}
-
-      <EatAgain p={p} date={date} hide={hide} />
-
+  </>
+  const kindWords = <>
       {care && (
         <Card><h2 className="font-bold">You may not be eating enough</h2><p className="mt-1 text-sm">The last 3 days look very low. If you ate more than you ticked off, that is fine. If food has been hard lately, small meals and shakes can help, and a doctor or dietitian is a good person to talk to.</p><Button size="sm" variant="secondary" className="mt-3" onClick={() => seen('care')}>Okay</Button></Card>
       )}
@@ -93,14 +90,14 @@ function EatToday({ p }: { p: Profile }) {
       {!care && !spread && tip && (
         <Card><p className="text-xs font-semibold uppercase tracking-widest text-muted">Tip of the day</p><h2 className="mt-1 font-bold">{tip.title}</h2><ul className="mt-2 space-y-1.5 text-sm">{tip.lines.map((t) => <li key={t} className="flex gap-2"><span aria-hidden className="text-accent">•</span>{t}</li>)}</ul><div className="mt-3 grid grid-cols-2 gap-2"><Button size="sm" variant="secondary" onClick={() => seen('tip')}>Got it</Button><Button size="sm" variant="ghost" onClick={() => setFood((f) => ({ ...f, tipsOff: true }))}>Turn tips off</Button></div></Card>
       )}
-
-      {planned.length > 0 && (
+  </>
+  const plannedToday = planned.length > 0 && (
         <div>
           <SectionTitle>Planned for today</SectionTitle>
           <Card className="py-2!"><ul className="divide-y divide-line">{planned.map((x) => <li key={x.id}><Tick on={false} title={x.name} note={hide ? undefined : `${x.kcal.toLocaleString()} kcal, ${x.protein} g protein`} onClick={() => setFood((f) => eatPlanned(f, date, x.id))} /></li>)}</ul></Card>
         </div>
-      )}
-
+      )
+  const mealList = <>
       <div>
         <SectionTitle action={hasMenu(menu, week7) ? <LinkButton to="/ahead" size="sm" variant="ghost">My week</LinkButton> : undefined}>Meals</SectionTitle>
         <Card className="py-2!">
@@ -118,8 +115,8 @@ function EatToday({ p }: { p: Profile }) {
           </ul>
         </Card>
       </div>
-
-      {others.length > 0 && (
+  </>
+  const extrasToday = others.length > 0 && (
         <div data-help="snacks-today">
           <SectionTitle>Snacks, desserts and extras</SectionTitle>
           <Card className="py-2!">
@@ -127,8 +124,8 @@ function EatToday({ p }: { p: Profile }) {
             <ul className="divide-y divide-line">{others.map((x) => <Logged key={x.id} x={x} date={date} hide={hide} />)}</ul>
           </Card>
         </div>
-      )}
-
+      )
+  const shakeCard = <>
       <DefaultAsk date={date} />
       <Card help="today-shake">
         <div className="flex items-start justify-between gap-2"><h2 className="font-bold">Today's shake: {made?.name ?? shake.name}</h2>{made ? <Badge tone="accent">You had it</Badge> : shake.from === food.main ? <Badge tone="accent">Your default</Badge> : shake.from === pick.id && <Badge tone="accent">Best for you</Badge>}</div>
@@ -143,25 +140,19 @@ function EatToday({ p }: { p: Profile }) {
         </div>
         {!made && <Why>{pick.why}</Why>}
       </Card>
-
-      <EatsInfo p={p} />
-      <AllergyInfo p={p} />
-      {minor && <PowderAsk p={p} />}
-
+  </>
+  const foodLinks = <>
       <div className="grid grid-cols-2 gap-2">
         <LinkButton to="/recipes" size="sm">My recipes</LinkButton>
         <LinkButton to="/shopping" size="sm">Shopping list{left ? ` (${left})` : ''}</LinkButton>
         <LinkButton to="/ahead" size="sm">Meal plan</LinkButton>
       </div>
-
-      {teen && ([['Good for energy', teen.energy], ['Good for protein', teen.protein]] as const).map(([t, l]) => <Card key={t}><h2 className="font-bold">{t}</h2><p className="mt-1 text-sm">{l.map((f) => f.name.replace(/,.*$/, '')).filter((n, i, a) => a.indexOf(n) === i).join(', ')}.</p></Card>)}
-
-      {p.appetite === 'small' && !cut && (
+  </>
+  const teenFoods = teen && ([['Good for energy', teen.energy], ['Good for protein', teen.protein]] as const).map(([t, l]) => <Card key={t}><h2 className="font-bold">{t}</h2><p className="mt-1 text-sm">{l.map((f) => f.name.replace(/,.*$/, '')).filter((n, i, a) => a.indexOf(n) === i).join(', ')}.</p></Card>)
+  const smallAppetite = p.appetite === 'small' && !cut && (
         <Card><h2 className="font-bold">When you get full fast</h2><ul className="mt-2 space-y-2 text-sm">{safeLines(SMALL_APPETITE_TIPS, p).map((t) => <li key={t} className="flex gap-2"><span aria-hidden className="text-accent">•</span>{t}</li>)}</ul></Card>
-      )}
-
-      <MealIdeas p={p} hide={hide} />
-      {!minor && (
+      )
+  const eatSettings = !minor && (
         <Card>
           <h2 className="font-bold">Eating settings</h2>
           <div className="mt-1 divide-y divide-line">
@@ -171,9 +162,68 @@ function EatToday({ p }: { p: Profile }) {
           </div>
           {easy && <label className="mt-1 block text-sm text-muted">Until<input type="date" className={`${inputCls} mt-1`} min={date} value={food.easyUntil} onChange={(e) => { const v = e.target.value; if (v >= date) setFood((f) => ({ ...f, easyUntil: v })) }} /></label>}
         </Card>
-      )}
-      {recipe && dish && <DishSheet d={mealFor(dish, p) ?? dish} p={p} date={date} hide={hide} make={toCook(menu, date, recipe.slot.id, food) || recipe.x.n} onClose={() => setRecipe(undefined)} plan={{ slot: recipe.slot.id, eat: () => setFood((f) => eatPick(f, date, recipe.slot, recipe.x, p, Date.now(), plantsIn(dish))) }} />}
-      {open && <FoodSheet food={open} p={p} date={date} hide={hide} onClose={() => setOpen(undefined)} />}
+      )
+  const recipeSheet = recipe && dish && <DishSheet d={mealFor(dish, p) ?? dish} p={p} date={date} hide={hide} make={toCook(menu, date, recipe.slot.id, food) || recipe.x.n} onClose={() => setRecipe(undefined)} plan={{ slot: recipe.slot.id, eat: () => setFood((f) => eatPick(f, date, recipe.slot, recipe.x, p, Date.now(), plantsIn(dish))) }} />
+  const foodSheet = open && <FoodSheet food={open} p={p} date={date} hide={hide} onClose={() => setOpen(undefined)} />
+
+  if (STEP.parts) return (
+    <Screen title="Eat" kicker={greet(p.name)}>
+      <PartBar parts={EAT_PARTS} now={part} onPick={(id) => { setParams(id === 'today' ? {} : { part: id }, { replace: true }); window.scrollTo(0, 0) }} />
+      {part === 'today' && <>
+        <Inbox><AllergyAsk p={p} /><EatsAsk p={p} />{minor && <PowderAsk p={p} />}{care || spread ? kindWords : null}<DefaultAsk date={date} /></Inbox>
+        <LinkButton to="/scan" variant="primary" size="lg" block icon="barcode">Scan a food</LinkButton>
+        {plannedToday}
+        {mealList}
+        {extrasToday}
+        <Fold title="Add something else" note={minor ? 'A meal, snack or dessert' : 'A meal, snack, dessert or drink'} icon="plus" keep="eat-add"><LinkButton to="/meal" block icon="plus">Log a meal</LinkButton>{logButtons}</Fold>
+        <Fold title="Eat it again" note="What you had before" icon="undo" keep="eat-again"><EatAgain p={p} date={date} hide={hide} /></Fold>
+        <Fold title={minor ? 'How today is going' : 'Daily Fuel'} note={minor || hide ? 'Your day so far' : `${Math.round(had.kcal).toLocaleString()} of ${target.kcal.toLocaleString()} kcal, ${Math.round(had.protein)} of ${target.protein} g protein`} icon="progress" keep="eat-day">{ring}<DayLine p={p} /></Fold>
+        {!care && !spread && tip && <Fold title={`Tip: ${tip.title}`} icon="info">{kindWords}</Fold>}
+      </>}
+      {part === 'meals' && <>
+        <Tiles parts={[{ id: '/meals', label: 'All meals', note: 'Breakfast to dessert', icon: 'eat' }, { id: '/ahead', label: 'Meal plan', note: 'Your week', icon: 'calendar' }, { id: '/shopping', label: 'Shopping list', note: left ? `${left} to buy` : 'Nothing to buy yet', icon: 'list' }, { id: '/recipes', label: 'My recipes', note: 'The ones you saved', icon: 'star' }]} onPick={(to) => { void nav(to) }} />
+        {menuAsk}
+        <MealIdeas p={p} hide={hide} />
+        {teenFoods}
+        {smallAppetite}
+      </>}
+      {part === 'shakes' && <>{shakeCard}{minor && <PowderAsk p={p} />}</>}
+      {part === 'you' && <>
+        <Tiles parts={[{ id: '/quiz?edit=allergies', label: 'Allergies', note: 'What we leave out', icon: 'info' }, { id: '/quiz?edit=eats', label: 'How I eat', note: 'All food, fish, no meat', icon: 'eat' }, { id: '/family', label: 'Family', note: 'Who eats with you', icon: 'user' }, { id: '/quiz?edit=dislikes', label: 'Dislikes', note: 'Foods you skip', icon: 'x' }]} onPick={(to) => { void nav(to) }} />
+        <EatsInfo p={p} /><AllergyInfo p={p} />
+        {eatSettings}
+      </>}
+      {recipeSheet}
+      {foodSheet}
+    </Screen>
+  )
+  return (
+    <Screen title="Eat" kicker={greet(p.name)}>
+      <LinkButton to="/scan" variant="primary" size="lg" block icon="barcode">Scan a food</LinkButton>
+      {ring}
+      <DayLine p={p} />
+      <AllergyAsk p={p} />
+      <EatsAsk p={p} />
+      {menuAsk}
+      {logButtons}
+      <EatAgain p={p} date={date} hide={hide} />
+
+      {kindWords}
+      {plannedToday}
+      {mealList}
+      {extrasToday}
+      {shakeCard}
+      <EatsInfo p={p} />
+      <AllergyInfo p={p} />
+      {minor && <PowderAsk p={p} />}
+
+      {foodLinks}
+      {teenFoods}
+      {smallAppetite}
+      <MealIdeas p={p} hide={hide} />
+      {eatSettings}
+      {recipeSheet}
+      {foodSheet}
     </Screen>
   )
 }

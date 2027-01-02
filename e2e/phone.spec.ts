@@ -21,6 +21,21 @@ async function open(page: Page, path: string, state?: object, now = NOW) {
   await page.goto(`/#${path}`)
 }
 const saved = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('muscle-app')!).state)
+// The simple Plan and Workout: one + for everything they log, one line for questions, and a ... menu for the rest of a workout.
+async function add(page: Page, ...steps: string[]) {
+  await page.getByRole('button', { name: 'Add something' }).click()
+  for (const s of steps) await page.getByRole('dialog').getByRole('button', { name: new RegExp(`^${s}`) }).first().click()
+}
+/** Opens "Needs your answer", and goes on with Later until the question with these words is there. */
+async function answer(page: Page, words?: string) {
+  await page.getByRole('button', { name: /^Needs your answer/ }).click()
+  if (!words) return
+  const it = page.getByRole('region', { name: 'Needs your answer' }).getByText(words).first()
+  for (let i = 0; i < 12 && !(await it.isVisible()); i++) await page.getByRole('button', { name: 'Later, show me the next one' }).click()
+  await expect(it).toBeVisible()
+}
+const own = async (page: Page) => { await page.getByRole('button', { name: /^Change workout/ }).click(); await page.getByRole('button', { name: /Create your own workout/ }).click() }
+const listView = async (page: Page) => { await page.getByRole('button', { name: 'More for this workout' }).click(); await page.getByRole('button', { name: 'Start in list view' }).click() }
 /** Nothing may be wider than the phone. */
 async function fits(page: Page) {
   const w = page.viewportSize()!.width
@@ -75,7 +90,7 @@ test('a new person finishes the quiz and keeps their answers', async ({ page }) 
 
 test('ticks several exercises on one screen, and they all go in together', async ({ page }) => {
   await open(page, '/workout', {})
-  await page.getByRole('button', { name: /Create your own workout/ }).click()
+  await own(page)
   await page.getByRole('button', { name: /^Rotation 1, place 1, empty/ }).click()
   const sheet = page.getByRole('dialog', { name: /^Add to rotation/ }), box = sheet.getByRole('checkbox')
   await expect(sheet.getByRole('button', { name: /Show all/ })).toHaveCount(0)
@@ -115,7 +130,7 @@ test('ticks several exercises on one screen, and they all go in together', async
 
 test('makes a kettlebell complex with one bell', async ({ page }) => {
   await open(page, '/workout', { profile: { ...person, equipment: ['kettlebells'], gear: ['kettlebells'], kettlebellsKg: [8, 16] } })
-  await page.getByRole('button', { name: /Create your own workout/ }).click()
+  await own(page)
   await page.getByRole('button', { name: 'Build a complex' }).click()
   const sheet = page.getByRole('dialog', { name: 'Build a kettlebell complex' })
   await expect(sheet.getByRole('button', { name: 'Kettlebell', exact: true })).toHaveAttribute('aria-pressed', 'true')
@@ -214,7 +229,7 @@ test('imports a circuit from a spreadsheet and runs it in gym mode', async ({ pa
 
 test('ends a workout early and makes one longer', async ({ page }) => {
   await open(page, '/workout', {})
-  await page.getByRole('button', { name: 'Start in list view' }).click()
+  await listView(page)
   const start = page.getByRole('dialog', { name: 'Before you start' })
   await start.getByRole('button', { name: /^Looks good/ }).click()
   const bars = start.getByRole('button', { name: /^Safety bars/ })
@@ -277,7 +292,7 @@ test('under 18, sharp pain means telling an adult', async ({ page }) => {
 
 test('closing the app during a rest loses nothing', async ({ page }) => {
   await open(page, '/workout', {})
-  await page.getByRole('button', { name: 'Start in list view' }).click()
+  await listView(page)
   const start = page.getByRole('dialog', { name: 'Before you start' })
   if (await start.isVisible()) {
     await start.getByRole('button', { name: /^Looks good/ }).click()
@@ -470,7 +485,7 @@ test('under 18 powder on a food counts for the day, and the next shake gets none
   await expect(sheet.getByText(/kcal/)).toHaveCount(0); await fits(page)
   // the tick on Plan makes the shake without powder
   await page.goto('/#/plan')
-  await page.getByRole('button', { name: /^Shake: / }).click()
+  await page.getByRole('checkbox', { name: /^Shake: / }).click()
   const log = (Object.values((await saved(page)).food.days)[0] as { log: { kind: string; powder?: number; adds?: { powder?: number }[] }[] }).log
   expect(log[0].adds![0].powder).toBe(3); expect(log[1].kind).toBe('shake'); expect(log[1].powder ?? 0).toBe(0)
 })
@@ -543,7 +558,7 @@ test('under 14 the parent step stays for protein powder', async ({ page }) => {
 })
 
 test('all maxes are in one place: type them in, then put in a better one', async ({ page }) => {
-  await open(page, '/plan', {})
+  await open(page, '/workout', {})
   await page.getByRole('link', { name: 'Maxes' }).first().click()
   await page.getByRole('button', { name: /^Barbell bench press/i }).click()
   await page.getByLabel('Weight for 1 rep in lb').fill('200')
@@ -871,7 +886,12 @@ test('a sport that is not in the list can be typed, found or asked for', async (
 for (const [who, state] of Object.entries({ 'under 18': { profile: { ...person, age: 15, goal: 'max' as const } }, 'with numbers hidden': { profile: person, food: { hideNumbers: true } } }))
 test(`${who} no page shows calories to reach`, async ({ page }) => {
   await open(page, '/plan', state)
-  await expect(page.getByRole('heading', { name: 'Eating today' })).toBeVisible()
+  await page.getByRole('button', { name: 'See your day' }).click()
+  const day = page.getByRole('dialog', { name: 'Your day' })
+  await expect(day.getByRole('heading', { name: 'Eating today' })).toBeVisible()
+  await expect(day).not.toContainText(/kcal|calories|\d g protein/i)
+  await day.getByRole('button', { name: 'Close' }).first().click()
+  await page.getByRole('button', { name: /^How are you today/ }).click()
   await page.getByRole('button', { name: "I'm spent today" }).click()
   await expect(page.locator('main')).not.toContainText(/kcal|calories|\d g protein/i)
   for (const path of ['/eat', '/ahead', '/plans', '/checkin', '/progress', '/workout']) { await page.goto(`/#${path}`); await expect(page.locator('h1').first()).toBeVisible(); await expect(page.locator('main')).not.toContainText(/\d kcal|calories a day/i) }
@@ -998,7 +1018,7 @@ test('school with practice before it and a late game', async ({ page }) => {
 
 test('the health check comes before the first workout, and one tick means asking a doctor first', async ({ page }) => {
   await open(page, '/workout', { health: undefined })
-  await page.getByRole('button', { name: 'Start in list view' }).click()
+  await listView(page)
   await expect(page.getByRole('heading', { name: 'Is any of this true for you?' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Continue' })).toBeDisabled()
   await page.getByRole('checkbox', { name: /An injury/ }).click()
@@ -1007,7 +1027,7 @@ test('the health check comes before the first workout, and one tick means asking
   await page.getByRole('button', { name: 'I will ask my doctor first' }).click()
   // the page stays usable, and starting asks again
   await expect(page.getByRole('heading', { name: 'Talk to your doctor first' })).toBeVisible()
-  await page.getByRole('button', { name: 'Start in list view' }).click()
+  await listView(page)
   await expect(page.getByRole('dialog', { name: 'Health check' })).toBeVisible()
   await page.getByRole('dialog', { name: 'Health check' }).getByRole('button', { name: 'My doctor said it is OK' }).click()
   await expect(page.getByRole('dialog', { name: 'Health check' })).toHaveCount(0)
@@ -1126,7 +1146,8 @@ test('all badges in one place: the earned ones on top, and how to earn the rest 
 })
 test('a workout can be logged as Hard, between Okay and Spent, and the plan stays', async ({ page }) => {
   await open(page, '/plan', {}, REST)
-  const card = page.locator('section').filter({ hasText: 'Log a workout or sport' }).first()
+  await add(page, 'Workout', 'Log a workout or sport')
+  const card = page.getByRole('dialog', { name: 'Log a workout or sport' })
   await card.getByRole('button', { name: 'Running', exact: true }).click()
   const feels = card.getByRole('group', { name: 'How hard was it' })
   await expect(feels.getByRole('button')).toHaveText([/^Fresh/, /^Okay/, /^HardBut I could do more/, /^Spent/])
@@ -1135,13 +1156,14 @@ test('a workout can be logged as Hard, between Okay and Spent, and the plan stay
   await card.screenshot({ path: test.info().outputPath('hard.png') })
   await card.getByRole('button', { name: 'Save', exact: true }).click()
   expect((await saved(page)).logs).toMatchObject([{ date: '2026-12-23', activity: 'Running', feel: 'hard', adjust: false }])
-  await expect(page.getByRole('button', { name: "I'm spent today" })).toBeVisible()
+  await expect(card).toHaveCount(0)
   await page.reload()
   expect((await saved(page)).logs).toMatchObject([{ feel: 'hard' }])
 })
 test('abs can be logged as an extra, and changed later', async ({ page }) => {
   await open(page, '/plan', {}, REST)
-  const card = page.locator('section').filter({ hasText: 'Log a workout or sport' }).first()
+  await add(page, 'Workout', 'Log a workout or sport')
+  const card = page.getByRole('dialog', { name: 'Log a workout or sport' })
   await card.getByRole('button', { name: 'Abs', exact: true }).click()
   await expect(card.getByRole('link', { name: 'Pick an ab workout' })).toHaveAttribute('href', /#\/abs$/)
   await expect(card.getByRole('checkbox')).toHaveCount(0) // never a workout of the week
@@ -1150,7 +1172,7 @@ test('abs can be logged as an extra, and changed later', async ({ page }) => {
   await fits(page)
   await card.screenshot({ path: test.info().outputPath('abs.png') })
   await card.getByRole('button', { name: 'Save', exact: true }).click()
-  await expect(card.getByText('Your abs are an extra')).toBeVisible()
+  await expect(page.getByText('Your abs are an extra')).toBeVisible()
   const [log] = (await saved(page)).logs
   expect(log).toMatchObject({ date: '2026-12-23', activity: 'Quick abs', mins: 10, feel: 'okay', adjust: false })
   expect(log).not.toHaveProperty('workout')
@@ -1207,14 +1229,14 @@ const ate = (n: number) => ({ food: { days: Object.fromEntries(Array.from({ leng
 test('one tap on a meal makes the streak a day longer', async ({ page }) => {
   await open(page, '/plan', ate(3))
   await expect(page.getByText('3-day streak')).toBeVisible()
-  await page.getByRole('button', { name: 'Breakfast', exact: true }).click()
+  await page.getByRole('checkbox', { name: 'Breakfast, done' }).click()
   await expect(page.getByText('4-day streak')).toBeVisible()
   await fits(page)
 })
 test('a weigh-in makes the streak a day longer', async ({ page }) => {
   await open(page, '/plan', ate(3))
   await expect(page.getByText('3-day streak')).toBeVisible()
-  await page.getByRole('button', { name: /^Weigh in/ }).first().click()
+  await add(page, 'Weight')
   const box = page.locator('#weigh-any')
   await box.fill('176'); await box.press('Enter')
   await expect(page.getByText('4-day streak')).toBeVisible()
@@ -1223,6 +1245,7 @@ test('a weigh-in makes the streak a day longer', async ({ page }) => {
 test('the installed app offers the home screen once, and the page explains it', async ({ page }) => {
   await page.addInitScript(() => { const real = window.matchMedia.bind(window); window.matchMedia = (q) => (q.includes('standalone') ? { ...real('all'), matches: true, addEventListener() {}, removeEventListener() {} } as unknown as MediaQueryList : real(q)) })
   await open(page, '/plan', ate(3))
+  await answer(page, 'See your streak without opening the app')
   await page.getByRole('link', { name: 'Show me how' }).click()
   await expect(page.getByRole('heading', { name: 'On your home screen', level: 1 })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'The Muscle calendar in a widget' })).toBeVisible()
@@ -1309,6 +1332,7 @@ test('the calendar: an imported file, a typed event, holidays and the plan toget
 test('a game in the calendar: is it yours, move the workout, food on the day', async ({ page }) => {
   const mine = [{ id: 'a', title: 'Hadley soccer game', date: '2026-11-03', start: '17:00' }, { id: 'b', title: 'Football game', date: '2026-11-06', start: '19:00' }]
   await open(page, '/plan', { programStart: '2026-10-26', profile: { ...person, age: 16, daysPerWeek: 3, level: 'beginner' }, planner: { mine } }, new Date('2026-11-02T09:00:00'))
+  await answer(page)
   await expect(page.getByText('Are you playing in “Hadley soccer game”?')).toBeVisible()
   await page.getByRole('button', { name: 'No', exact: true }).click()
   await page.getByRole('button', { name: 'Yes, I play' }).click()
@@ -1455,7 +1479,7 @@ test('quick ab workout: one tap on Workout starts it, and it saves an extra that
 
 test('quick ab workout on Plan asks the health check first, and shows every workout with its source', async ({ page }) => {
   await open(page, '/plan', { health: undefined, profile: { ...person, age: 13, level: 'new', injuries: ['lower back'] } })
-  await page.getByRole('button', { name: 'Quick abs' }).click()
+  await add(page, 'Workout', 'Quick abs')
   await expect(page.getByRole('dialog', { name: 'Health check' })).toBeVisible()
   await page.getByRole('checkbox', { name: 'None of these' }).click()
   await page.getByRole('button', { name: 'Continue' }).click()
@@ -1685,7 +1709,7 @@ test('a week with one weigh-in says so, and a longer time shows the chart', asyn
 test('saves a workout under a name, uses it another day, changes it and saves it again', async ({ page }) => {
   await open(page, '/workout', {})
   const sheet = page.getByRole('dialog', { name: /^Add to rotation/ }), mine = page.getByRole('group', { name: 'My workouts' })
-  await page.getByRole('button', { name: /Create your own workout/ }).click()
+  await own(page)
   await page.getByRole('button', { name: /^Rotation 1, place 1, empty/ }).click()
   await sheet.getByRole('checkbox').nth(0).click(); await sheet.getByRole('checkbox').nth(1).click()
   await sheet.getByRole('button', { name: 'Add 2 exercises' }).click()
@@ -1972,6 +1996,7 @@ test('new year: looks back at the goals of last year, then sets new ones', async
   const s = await saved(page)
   expect(s.goals.map((g: { due: string }) => g.due)).toEqual(['2026-12-31', '2027-12-31', '2026-12-31', '2026-12-31', '2027-12-31'])
   await page.goto('/#/plan')
+  await page.getByRole('button', { name: 'See your day' }).click()
   await expect(page.getByText('24 of 100 workouts')).toBeVisible()
   await expect(page.getByText('Your 2026 in review')).toHaveCount(0)
 })
@@ -1998,6 +2023,7 @@ const behind = () => {
 test('a goal that is behind: offers an extra workout, on a day they pick', async ({ page }) => {
   await open(page, '/plan', behind(), new Date('2027-01-04T09:00:00'))
   const card = page.locator('section', { hasText: 'Help with a goal' })
+  await answer(page, 'Help with a goal')
   await expect(card.getByText('had no pull-up in them')).toBeVisible()
   await fits(page)
   const day = card.getByRole('group', { name: 'Which day?' }).getByRole('button').last(), name = (await day.textContent())!
@@ -2154,6 +2180,7 @@ test('a watch: hidden at first, then connect, exact sleep, ask after a short nig
   await page.goto('/#/progress')
   await expect(page.getByText('8:32')).toBeVisible(); await fits(page)
   await page.goto('/#/plan')
+  await answer(page, 'Your tracker says you slept')
   await expect(page.getByText(/Your tracker says you slept 4 h 10 min/).first()).toBeVisible(); await fits(page)
   await page.getByRole('button', { name: 'No, keep it all' }).first().click()
   await expect(page.getByText(/Your tracker says you slept/)).toHaveCount(0)
@@ -2163,4 +2190,37 @@ test('a watch: hidden at first, then connect, exact sleep, ask after a short nig
   await page.getByRole('button', { name: 'Disconnect and delete it all' }).click()
   await expect(page.getByRole('button', { name: 'Agree and sign in with Google' })).toBeVisible()
   expect(sent).toContain('/stop'); expect(JSON.stringify(await saved(page))).not.toMatch(/8430|4\.1666/); expect(JSON.stringify(await saved(page))).toContain('6120') // what they typed stays
+})
+test('the simple Plan: a name opens it, a box checks it off, and one + logs the rest', async ({ page }) => {
+  await open(page, '/plan', { profile: { ...person, allergies: undefined, eats: undefined } })
+  const list = page.locator('section').filter({ hasText: "Today's list" })
+  const work = list.getByRole('checkbox').first()
+  await work.click()
+  await expect(work).toBeChecked()
+  await page.getByRole('button', { name: 'Keep going' }).click() // the badge for their first workout
+  await work.click()
+  await expect(work).not.toBeChecked()
+  await list.getByRole('link').first().click()
+  await expect(page).toHaveURL(/#\/workout/)
+  await page.goto('/#/plan')
+  // the questions wait behind one line, one at a time
+  await answer(page)
+  await expect(page.getByRole('region', { name: 'Needs your answer' }).locator('section:visible')).toHaveCount(1)
+  await fits(page)
+  await add(page, 'Food')
+  for (const name of ['Scan a food', 'Meal', 'Snack or dessert', 'Drink or one food', 'Shake']) await expect(page.getByRole('dialog').getByRole('button', { name })).toBeVisible()
+  await fits(page)
+  await page.getByRole('dialog').getByRole('button', { name: 'Shake' }).click()
+  await expect(page).toHaveURL(/#\/shake/)
+  // nobody has to scroll far
+  await page.goto('/#/plan')
+  await expect(list).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollHeight / innerHeight)).toBeLessThan(5)
+})
+test('what they moved or hid on Plan stays that way', async ({ page }) => {
+  await open(page, '/plan', { look: { hidden: ['list'], order: ['week', 'tracker', 'today'] } })
+  await expect(page.getByRole('button', { name: 'See your day' })).toBeVisible()
+  await expect(page.getByText("Today's list")).toHaveCount(0)
+  const y = async (s: string) => (await page.locator(`[data-help="${s}"]`).first().boundingBox())!.y
+  expect(await y('strip')).toBeLessThan(await y('today'))
 })

@@ -2,8 +2,9 @@ import { safeLines } from './allergens'
 import { CUT_STEP_KCAL, GOAL_LABEL } from './nutrition'
 import type { ShakeStage } from './shakes'
 import type { LiftTrend } from './records'
-import { canJudge, waistTrend, weekTrend, type Daily, type WeekTrend } from './trend'
-import { floorFor, targetsFor, type Change, type PlanChange, type Tuning } from './tuning'
+import { canJudge, waistTrend, weekAvg, weekTrend, type Daily, type WeekTrend } from './trend'
+import { tooLight } from './goals'
+import { BREAK_QUIET_DAYS, floorFor, targetsFor, type Change, type PlanChange, type Tuning } from './tuning'
 import type { Goal, Profile } from './types'
 import { addDays, parseYmd, ymd } from './week'
 
@@ -17,8 +18,12 @@ const RE_WEIGH_KG = 2.5
 const SETTLE_DAYS = 13
 /** An offer they took this recently, that did not fix it, leads to the next step. */
 const AGAIN_DAYS = 49
+/** Gaining for this long, or this much heavier, is when we ask an adult if they want a break from it (Dan, December 31, 2026). */
+const BREAK_AFTER_DAYS = 182
+const BREAK_AFTER_GAIN = 0.1
+const BREAK_WEEKS = 4
 
-export type Kind = 'fast' | 'slow' | 'stall' | 'fastloss' | 'weaker' | 'weight'
+export type Kind = 'fast' | 'slow' | 'stall' | 'fastloss' | 'weaker' | 'weight' | 'break'
 export interface Choice { id: string; label: string; note?: string; change: Change }
 export interface Offer { kind: Kind; title: string; why: string; choices: Choice[]; stage?: ShakeStage; /** ask "What was hardest?" before showing anything */ ask?: boolean; again: boolean }
 export interface CheckInput { p: Profile; tuning: Tuning; weights: Daily; waists: Daily; lifts?: LiftTrend; programStart?: string; week: number; date: string }
@@ -48,10 +53,13 @@ export function weeklyCheck(i: CheckInput): Check {
   if (p.age < 14) return { ...out, status: 'young' }
   if (trend.rate === undefined) return { ...out, status: 'nodata', stage }
   if (t.maintUntil && date <= t.maintUntil) return { ...out, status: 'maint' }
-  const since = planSince(i)
+  // eating at maintenance keeps the scale flat on purpose, so the 2 weeks after it are not judged either
+  const since = [planSince(i), t.maintUntil].filter((x): x is string => !!x).sort().pop()
   if (since && date < plus(since, SETTLE_DAYS)) return { ...out, status: 'early', stage }
   if (!canJudge(weights, date)) return { ...out, status: 'rough', stage }
-  const offer = findOffer(i, trend)
+  // they said no to a break today: one question a day is enough
+  if (t.quiet.break === plus(date, BREAK_QUIET_DAYS)) return { ...out, status: 'quiet' }
+  const offer = breakOffer(i, trend) ?? findOffer(i, trend)
   if (!offer) return { ...out, status: 'ok', stage }
   const quiet = t.quiet[offer.kind]
   return quiet && date < quiet ? { ...out, status: 'quiet' } : { ...out, status: 'offer', offer }
@@ -81,6 +89,28 @@ function switchTo(i: CheckInput, goal: Goal, dir: 1 | -1): Change {
   const now = targetsFor(i.p, i.tuning, i.date).kcal, next = targetsFor({ ...i.p, goal }, undefined, i.date).kcal
   const off = dir > 0 ? Math.max(0, now + 100 - next) : Math.min(0, now - 100 - next)
   return { goal, kcal: off, steps: 0, cardio: 0 }
+}
+
+/**
+ * Nobody should gain for years without being asked. Adults who gained for 6 months, or are 10% heavier, may take a few weeks at the same weight.
+ * It counts from the first weigh-in, or from the last time they were not gaining on purpose. After a "no" the other offers go on as always.
+ */
+function breakOffer(i: CheckInput, trend: WeekTrend): Offer | undefined {
+  const { p, tuning: t, weights, date } = i
+  if (p.age < 18 || p.goal === 'cut' || p.goal === 'same' || trend.now === undefined || tooLight({ ...p, weightKg: trend.now })) return undefined
+  if (t.quiet.break && date < t.quiet.break) return undefined
+  const from = [t.maintUntil, ...t.changes.map((c) => (c.kind === 'break' ? plus(c.date, BREAK_WEEKS * 7) : c.before.goal === 'cut' || c.before.goal === 'same' ? c.date : undefined))].filter((x): x is string => !!x).sort().pop() ?? ''
+  const first = Object.keys(weights).filter((d) => d >= from && d <= date).sort()[0]
+  const then = first && weekAvg(weights, plus(first, 6))?.kg
+  if (!first || !then) return undefined
+  const gain = trend.now / then - 1, long = date >= plus(first, BREAK_AFTER_DAYS) && gain >= 0.02
+  if (!long && gain < BREAK_AFTER_GAIN) return undefined
+  // what they burn has to come from what they weigh now, or a break would be a diet
+  const weight = Math.abs(trend.now - p.weightKg) >= RE_WEIGH_KG ? { weightKg: Math.round(trend.now * 10) / 10 } : {}
+  return { kind: 'break', again: false, title: 'A break from gaining', why: `${long ? 'You have been gaining for 6 months or more.' : 'You are a good bit heavier than when you started.'} Well done! The longer you gain, the more of it can be fat, so some people like a few weeks at the same weight. You keep lifting the same way. It is up to you.`, choices: [
+    { id: 'maint', label: `${BREAK_WEEKS} weeks at the same weight`, note: 'You eat what you burn for a while. After that your plan goes on by itself.', change: { maintUntil: plus(date, BREAK_WEEKS * 7), ...weight } },
+    { id: 'same', label: 'Stay at this weight', note: `This switches your goal to "${GOAL_LABEL.same}". You can go back to gaining any time.`, change: { goal: 'same', kcal: 0, steps: 0, cardio: 0, ...weight } },
+  ] }
 }
 
 function findOffer(i: CheckInput, trend: WeekTrend): Offer | undefined {

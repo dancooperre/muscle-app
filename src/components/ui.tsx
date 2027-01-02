@@ -1,5 +1,6 @@
 import { useState, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import { Link, useLocation, type LinkProps } from 'react-router-dom'
+import { GEAR_ON, STEP } from '../lib/simple'
 import { TABS } from '../data/tabs'
 import Logo from './Logo'
 import Icon, { type IconName } from './Icon'
@@ -38,6 +39,12 @@ const CalendarButton = ({ from }: { from: string }) => (
     <Icon name="calendar" size={20} className="text-accent" />Calendar
   </Link>
 )
+/** The settings have no tab: they are behind this button, next to the calendar, at the top right of every tab. */
+const Gear = () => (
+  <Link to="/more" aria-label="Settings" data-help="more" className="flex min-h-12 min-w-14 shrink-0 flex-col items-center justify-center gap-0.5 rounded-2xl border border-line bg-surface2 px-2 text-xs font-semibold transition active:scale-95">
+    <Icon name="gear" size={20} className="text-accent" />Settings
+  </Link>
+)
 /** Every screen uses this: same width, spacing and header, so new screens line up automatically. */
 export function Screen({ kicker, title, subtitle, action, children }: { kicker?: string; title: string; subtitle?: string; action?: ReactNode; children: ReactNode }) {
   const { pathname } = useLocation(), tab = TABS.some((t) => t.to === pathname)
@@ -57,6 +64,7 @@ export function Screen({ kicker, title, subtitle, action, children }: { kicker?:
           {action}
         </div>
         {tab && <CalendarButton from={pathname} />}
+        {STEP.tabs && GEAR_ON.includes(pathname) && <Gear />}
       </header>
       <div className="space-y-4">{children}</div>
     </main>

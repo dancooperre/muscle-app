@@ -10,6 +10,7 @@ import { trimCss } from './data/trims'
 import { applyTheme, loadChoice, onTheme, watchSystem } from './lib/theme'
 import { useStore } from './store'
 
+import { TEST } from './lib/simple'
 import { registerSW } from './lib/pwa'
 
 const paint = () => applyTheme(loadChoice())
@@ -18,7 +19,7 @@ paint()
 useStore.subscribe((s, old) => { if (s.look !== old.look) paint() })
 onTry(paint)
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') paint() }) // a holiday look comes and goes at midnight
-registerSW()
+if (!TEST) registerSW() // the test version is always the newest one
 watchSystem()
 
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>)

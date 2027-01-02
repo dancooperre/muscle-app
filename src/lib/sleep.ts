@@ -62,6 +62,17 @@ export function sleepWeek(checks: Record<string, DayCheck>, today: string, age?:
           : 'Your body could use more sleep. Try going to bed a little earlier each night this week.'
   return { nights, count: known.length, average, enough, text, often: two >= 8 }
 }
+/** Is their average enough for their age? Judged on the number they see, so 7 hours is never "close" to 7. Needs 3 nights. */
+export interface SleepWord { word: 'Good' | 'Almost enough' | 'Too little' | 'A lot'; good: boolean; text: string }
+export function sleepWord(average: number | undefined, nights: number, age?: number): SleepWord | undefined {
+  if (average === undefined || nights < 3) return undefined
+  const a = Math.round(average * 10) / 10, { min, max } = needFor(age), need = `People your age need ${needText(age)} a night.`
+  if (max && a > max) return { word: 'A lot', good: true, text: `${need} You sleep more than that. If you still feel tired, tell ${(age ?? 30) < 18 ? 'a parent or a doctor' : 'a doctor'}.` }
+  if (a >= min) return { word: 'Good', good: true, text: `${need} You are getting it, so your muscles get their time to repair.` }
+  const short = Math.max(5, Math.round(((min - a) * 60) / 5) * 5), by = short < 60 ? `${short} minutes` : `${Math.round(short / 6) / 10} ${short === 60 ? 'hour' : 'hours'}`
+  return a >= min - 1 ? { word: 'Almost enough', good: false, text: `${need} You are about ${by} short. Going to bed a little earlier gets you there.` }
+    : { word: 'Too little', good: false, text: `${need} You are about ${by} short. Start small: 15 to 30 minutes earlier tonight.` }
+}
 /** When to be in bed, in minutes of the day: the hours they need plus 15 minutes to fall asleep. Adults aim for 8 hours, so a normal night is still enough. */
 export const aimFor = (age?: number): number => { const n = needFor(age); return n.max ? (n.min + n.max) / 2 : n.min + 1 }
 export const bedtimeFor = (wake: string, age?: number): number => bedFor(wake, aimFor(age))

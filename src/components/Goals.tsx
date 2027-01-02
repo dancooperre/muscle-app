@@ -139,10 +139,11 @@ export function AddGoal({ onSaved, onClose }: { onSaved: () => void; onClose?: (
 }
 
 /** On the Plan tab: the look back in January, a goal they just reached, or the first question. One at a time. */
-export function GoalsCard() {
+export function GoalsCard({ only }: { /** the simple Plan: news stands on the page, and what asks something waits with the other questions */ only?: 'news' | 'ask' }) {
   const { planner, setPlanner, units, goals, profile } = useStore(), { source, today, list, done } = useGoals()
   const ask = (k: string) => setPlanner((x) => ({ asked: { ...x.asked, [k]: today } }))
   const year = reviewDue(list, source, planner.asked, today), fresh = done.filter((x) => !x.goal.seen && !x.goal.gone)
+  if (only === 'ask' && (year || fresh.length)) return null
   if (year) return (
     <Card tone="hero" help="year">
       <p className="text-xs font-semibold uppercase tracking-widest text-accent">New year</p>
@@ -163,7 +164,8 @@ export function GoalsCard() {
       </div>
     </Card>
   )
-  if (goals.length || planner.asked.goals || Object.keys(planner.asked).some((k) => k.startsWith('review:'))) return isComplete(profile) ? <GoalHelpCard p={profile} /> : null
+  if (goals.length || planner.asked.goals || Object.keys(planner.asked).some((k) => k.startsWith('review:'))) return isComplete(profile) ? <GoalHelpCard p={profile} only={only} /> : null
+  if (only === 'news') return null
   return (
     <Card tone="hero">
       <h2 className="font-bold">What do you want to reach in {goalYear(today)}?</h2>

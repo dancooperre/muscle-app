@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { markText, marks, type Period } from '../lib/spans'
+import { parseYmd } from '../lib/week'
 import { Area, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
 export interface ChartPoint { t: number; date: string; line?: number; dot?: number; /** where they are headed */ plan?: number; band?: [number, number] }
@@ -6,19 +8,19 @@ const DAY = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' })
 const axis = { fontSize: 12, fill: 'var(--color-muted)' }
 
 /** One line over time, with an optional shaded target range and a second, thinner line through the single measurements. Units are already in the values. */
-export default function TrendChart({ points, unit, lineName, dotName, bandName, planName, height = 200, label, curve = 'linear' }: { points: ChartPoint[]; unit: string; lineName: string; dotName?: string; bandName?: string; planName?: string; height?: number; label: string; curve?: 'linear' | 'monotone' }) {
+export default function TrendChart({ points, unit, lineName, dotName, bandName, planName, height = 200, label, curve = 'linear', period }: { points: ChartPoint[]; unit: string; lineName: string; dotName?: string; bandName?: string; planName?: string; height?: number; label: string; /** the whole week, month or year on the line below, also the days that still have to come */ period?: Period; curve?: 'linear' | 'monotone' }) {
   const [table, setTable] = useState(false)
   const nums = points.flatMap((p) => [p.line, p.dot, p.plan, ...(p.band ?? [])]).filter((x): x is number => x !== undefined)
   const lo = Math.min(...nums), hi = Math.max(...nums), pad = Math.max((hi - lo) * 0.12, hi * 0.005, 0.5)
   const val = (v: number) => `${Math.round(v * 10) / 10} ${unit}`
-  const few = points.length < 25
+  const few = points.length < 25, ticks = period && marks(period)?.map((d) => parseYmd(d).getTime())
   return (
     <figure>
       <div role="img" aria-label={label} style={{ height }} className="-ml-1">
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart data={points} margin={{ top: 8, right: 12, bottom: 0, left: 0 }} accessibilityLayer={false}>
             <CartesianGrid vertical={false} stroke="var(--color-line)" />
-            <XAxis dataKey="t" type="number" scale="time" domain={['dataMin', 'dataMax']} tickFormatter={(t: number) => DAY.format(t)} tick={axis} tickLine={false} axisLine={false} minTickGap={36} tickCount={4} />
+            <XAxis dataKey="t" type="number" scale="time" domain={ticks ? [parseYmd(period!.from).getTime(), parseYmd(period!.to).getTime()] : ['dataMin', 'dataMax']} ticks={ticks} tickFormatter={(t: number) => (period ? markText(period.span, t) : DAY.format(t))} tick={axis} tickLine={false} axisLine={false} minTickGap={ticks ? 4 : 36} interval={ticks ? 'preserveStart' : undefined} tickCount={4} />
             <YAxis width={44} domain={[Math.floor(lo - pad), Math.ceil(hi + pad)]} allowDecimals={false} tickCount={4} tick={axis} tickLine={false} axisLine={false} />
             <Tooltip isAnimationActive={false} cursor={{ stroke: 'var(--color-muted)', strokeWidth: 1 }} content={({ active, payload }) => {
               const p = active ? (payload?.[0]?.payload as ChartPoint | undefined) : undefined

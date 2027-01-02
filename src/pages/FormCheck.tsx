@@ -1,3 +1,4 @@
+import { hasBack } from '../lib/simple'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import Thumb from '../components/Thumb'
@@ -59,7 +60,7 @@ function Check({ ex, plan }: { ex: Exercise; plan: FormPlan }) {
 
   if (step === 'film') return <Film plan={plan} view={a.view} setup={plan.setup[a.view]!} friend={who === 'friend'} say={say} beeps={prefs.beep} onEnd={end} onStop={stop} />
   if (step === 'read' && file) return <ReadVideo file={file} onEnd={end} onStop={stop} />
-  const back = <Button size="sm" variant="secondary" icon="back" onClick={() => (window.history.state?.idx > 0 ? nav(-1) : nav(`/exercises/${ex.id}`, { replace: true }))}>Back</Button>
+  const back = <Button size="sm" variant="secondary" icon="back" onClick={() => (hasBack() ? nav(-1) : nav(`/exercises/${ex.id}`, { replace: true }))}>Back</Button>
   if (got) return <Screen title={ex.name} action={back}><Answer got={got} plan={plan} onAgain={start} onOther={() => { last.current = undefined; setGot(undefined) }} /></Screen>
   const note = form[ex.id], old = plan.rules.find((r) => r.id === note?.fix)
   return (

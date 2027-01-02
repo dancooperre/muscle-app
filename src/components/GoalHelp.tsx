@@ -40,9 +40,10 @@ function useHelp(p: Profile) {
 }
 
 /** On the Plan tab: the extra workout of today, or one offer. */
-export function GoalHelpCard({ p }: { p: Profile }) {
+export function GoalHelpCard({ p, only }: { p: Profile; only?: 'news' | 'ask' }) {
   const { s, gp, loadout, list, today, open } = useHelp(p)
-  if (boostOn(s.planner, list, today)) return <BoostToday p={p} />
+  if (boostOn(s.planner, list, today)) return only === 'ask' ? null : <BoostToday p={p} />
+  if (only === 'news') return null
   const o = nextOffer(open.map((x) => x.goal), s, p, gp, loadout, today)
   if (!o) return null
   return (

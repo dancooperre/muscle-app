@@ -1,3 +1,4 @@
+import { STEP } from './simple'
 import type { Theme } from './theme'
 
 // "Make it yours": the accent colour, the letters, the size of everything, and what is on the Plan tab.
@@ -95,6 +96,8 @@ export const PLAN_PARTS = {
 } satisfies Record<string, { label: string; note: string; keep?: boolean }>
 export type PartId = keyof typeof PLAN_PARTS
 const PARTS = Object.keys(PLAN_PARTS) as PartId[]
+/** The simple Plan (lib/simple.ts) has these. The others moved into "Your day" and the settings, and their place is kept. */
+export const ON_PLAN: readonly PartId[] = STEP.plan ? ['tracker', 'today', 'list', 'log', 'week'] : PARTS
 export const canHide = (id: PartId): boolean => !('keep' in PLAN_PARTS[id])
 
 export interface Look { /** the colour of the whole app */ style?: StyleId; /** and of the words */ text?: TextId; accent?: AccentId; font?: FontId; size?: SizeId; order?: PartId[]; hidden?: PartId[]; /** false = no holiday looks (lib/festive.ts) */ festive?: boolean }
@@ -106,9 +109,11 @@ export function planOrder(look: Look): PartId[] {
   PARTS.forEach((id, i) => { if (!out.includes(id)) out.splice(i ? out.indexOf(PARTS[i - 1]) + 1 : 0, 0, id) })
   return out
 }
-export const shownParts = (look: Look): PartId[] => planOrder(look).filter((id) => !(canHide(id) && look.hidden?.includes(id)))
+export const shownParts = (look: Look): PartId[] => planOrder(look).filter((id) => ON_PLAN.includes(id) && !(canHide(id) && look.hidden?.includes(id)))
 export function movePart(look: Look, id: PartId, by: -1 | 1): PartId[] {
-  const o = [...planOrder(look)], i = o.indexOf(id), j = i + by
+  const o = [...planOrder(look)], i = o.indexOf(id)
+  let j = i + by
+  while (o[j] && !ON_PLAN.includes(o[j])) j += by
   if (j < 0 || j >= o.length) return o
   ;[o[i], o[j]] = [o[j], o[i]]
   return o
