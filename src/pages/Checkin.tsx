@@ -26,7 +26,7 @@ import WeightCheck from '../components/WeightCheck'
 import { TimeBanner } from '../components/TimeBanner'
 import { defaultTimes, nextWeekOverride, shortDate, splitTotal, totalOf } from '../lib/timeset'
 import { ymd } from '../lib/week'
-import { hasMenu, menuDates, menuOf } from '../lib/menu'
+import { flows, hasMenu, menuDates, menuOf } from '../lib/menu'
 
 /** Sunday check-in for everyone: which days they can train, and how much time they have. `?week=this` changes the current week. */
 export default function Checkin() {
@@ -76,7 +76,7 @@ export default function Checkin() {
     if (asksTime && tsel !== 'usual') setTimeOverride(nextWeekOverride(suggested, today))
     // after the workouts come the meals, unless that week is planned already or they do not want the question
     const menu = menuOf(store.food)
-    nav(!thisWeek && !menu.off && !hasMenu(menu, menuDates(ymd(today), true)) ? '/ahead?week=next&from=check' : '/plan')
+    nav(!thisWeek && !menu.off && !flows(menu, menuDates(ymd(today), true)[0]) && !hasMenu(menu, menuDates(ymd(today), true)) ? '/ahead?week=next&from=check' : '/plan')
   }
 
   return (

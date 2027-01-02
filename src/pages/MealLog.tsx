@@ -11,6 +11,7 @@ import { aimText, minsOf, nowMins, standing } from '../lib/dayline'
 import { againFoods } from '../lib/again'
 import { asksFor, kindFor } from '../lib/addons'
 import { eaten, hadPowder, logMeal, newId, remember } from '../lib/food'
+import { flows, menuOf, sameDish } from '../lib/menu'
 import { isTime } from '../lib/freetime'
 import { allWays, withAmount } from '../lib/howmuch'
 import { overLimit } from '../lib/madeshake'
@@ -49,6 +50,7 @@ function Log({ p }: { p: Profile }) {
   const usual = mealTimes(meals.length, times.wake, times.sleep), free = meals.filter((m) => !eat.day.meals[m.id]?.what)
   const near = meals.map((m, k) => ({ m, far: Math.abs(minsOf(usual[k]) - minsOf(time)) })).filter((x) => x.far <= 120 && free.includes(x.m)).sort((a, b) => a.far - b.far)[0]?.m.id ?? ''
   const at = slot !== undefined && (slot === '' || free.some((m) => m.id === slot)) ? slot : near, meal = meals.find((m) => m.id === at)
+  const plan = menuOf(food), planned = at && !flows(plan, date) ? plan.days[date]?.[at] : undefined
   const own = [...food.recipes.map(recipeFood), ...food.products]
   const had = againFoods(food, p).filter((f) => f.plants === undefined) // recipes have their own row
   const total = mealTotal(lines), open = lines.filter((l) => !l.food && !l.own).length
@@ -143,6 +145,7 @@ function Log({ p }: { p: Profile }) {
         <Card>
           <p className="font-semibold" id="which-meal">Which meal was it?</p>
           <div role="group" aria-labelledby="which-meal" className="mt-2 flex flex-wrap gap-2">{free.map((m) => <Chip key={m.id} on={at === m.id} onClick={() => setSlot(m.id)}>{m.name}</Chip>)}<Chip on={at === ''} onClick={() => setSlot('')}>A snack, dessert or extra</Chip></div>
+          {planned && !sameDish(minor ? text : mealName(lines), planned.name) && <p className="mt-2 text-sm text-muted">Your plan had {planned.name}. This takes its place, and your shopping list follows.</p>}
           {!hide && at && eat.day.meals[at] && <p className="mt-2 text-sm text-muted">You ticked {meal?.name.toLowerCase()} already. This takes the place of our estimate, so nothing counts twice.</p>}
           <div className="mt-4"><Segmented label="Which day" value={day} onChange={(d) => { setDay(d); setSlot(undefined) }} options={[{ v: 'today', label: 'Today' }, { v: 'yesterday', label: 'Yesterday' }]} /></div>
           <div className="mt-3"><Field label="What time?"><input type="time" className={inputCls} value={time} onChange={(e) => { if (isTime(e.target.value)) setTime(e.target.value) }} /></Field></div>

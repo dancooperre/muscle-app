@@ -38,7 +38,7 @@ export const MORE_PARTS: (Part & { sections: SettingId[] })[] = [
 export const findParts = (q: string): Part[] => { const w = q.trim().toLowerCase(); return w ? MORE_PARTS.filter((x) => `${x.label} ${x.note} ${x.sections.map((s) => SETTINGS[s]).join(' ')}`.toLowerCase().includes(w)) : [] }
 export const partIn = (list: readonly Part[], id: string | null): string | undefined => list.find((x) => x.id === id)?.id
 
-const HOME: Record<string, string> = { 'meal-plan': 'meals', meals: 'meals', 'today-shake': 'shakes', 'default-shake': 'shakes', 'level-up': 'strength', sleep: 'body', goals: 'goals', powder: 'today' }
+const HOME: Record<string, string> = { 'meal-plan': 'meals', meals: 'meals', 'today-shake': 'shakes', 'default-shake': 'shakes', 'level-up': 'strength', sleep: 'body', goals: 'goals', powder: 'today', 'follow-plan': 'you' }
 /** The address of something Help or the walkthrough points at, now that a tab has parts. */
 export function whereIs(path: string, target?: string, step: { tabs: boolean; parts: boolean } = STEP): string {
   const part = path === '/more' ? step.tabs && (target === 'powder' ? 'plan' : MORE_PARTS.find((x) => x.sections.some((id) => `set-${id}` === target))?.id) : step.parts && (path === '/eat' || path === '/progress') ? HOME[target ?? ''] : undefined

@@ -29,7 +29,8 @@ export interface MenuPick {
 export type MenuDay = Record<string, MenuPick>
 export interface Menu { days: Record<string, MenuDay>; /** time to cook by weekday, 0 is Monday */ time: Record<string, CookTime>; /** no question about meals on Sundays */ off?: true
   /** what they can cook with. Nothing here means a full kitchen */ kitchen?: 'micro' | 'none'
-  /** no shopping for the meals of these days: they have food, or someone else buys it */ noShop?: { from: string; to: string } }
+  /** no shopping for the meals of these days: they have food, or someone else buys it */ noShop?: { from: string; to: string }
+  /** they go without a meal plan on these days: nothing planned shows, and the plan itself is kept */ flow?: { from: string; to: string } }
 /** Time to cook on a day. `none`: that day nothing goes on the stove. */
 /** 'none' is a pre-made day. */
 export type CookTime = 'none' | 'easy' | 'medium' | 'hard'
@@ -37,6 +38,30 @@ export type Kitchen = 'full' | 'micro' | 'none'
 export const KITCHEN: Record<Kitchen, string> = { full: 'Full kitchen', micro: 'Microwave only', none: 'No kitchen' }
 export const EMPTY_MENU: Menu = { days: {}, time: {} }
 export const menuOf = (f: Pick<FoodState, 'menu'>): Menu => f.menu ?? EMPTY_MENU
+
+// ---- following the plan, or not ------------------------------------------------------------------------------
+/** They go without a meal plan on this day: they said so, or they stopped the Sunday question and planned nothing. */
+export const flows = (m: Menu, date: string): boolean => (!!m.flow && date >= m.flow.from && date <= m.flow.to) || (!!m.off && !Object.entries(m.days).some(([d, x]) => d >= date && Object.keys(x).length > 0))
+/** Follow the plan, or go without one from this day on. */
+export function setFollow(m: Menu, on: boolean, today: string): Menu {
+  const { flow: _, off: __, ...rest } = m
+  return on ? rest : { ...m, flow: { from: today, to: ALWAYS } }
+}
+const words = (t: string): string[] => t.toLowerCase().split(/[^\p{L}\d]+/u).filter((w) => w.length > 2 && !/^(?:and|with|the|some|had|for)$/.test(w))
+/** What they logged is the planned meal, also in fewer words: "chili" for "Turkey chili". */
+export function sameDish(what: string, name: string): boolean {
+  const said = words(what), has = new Set(words(name))
+  return what === name || (said.length > 0 && said.every((w) => has.has(w)))
+}
+type Followed = Pick<FoodState, 'menu'> & Partial<Pick<FoodState, 'days'>>
+/** Places where they ate something else than planned, as "date/slot". */
+export const swapped = (f: Followed): string[] => Object.entries(menuOf(f).days).flatMap(([d, all]) => Object.entries(all).flatMap(([s, x]) => { const what = f.days?.[d]?.meals[s]?.what; return what && !sameDish(what, x.name) ? [`${d}/${s}`] : [] }))
+/** The plan as it really goes: without the days they go without one, and without a meal they had something else for. Its leftovers are cooked fresh then. */
+export function followed(f: Followed): Menu {
+  const m = menuOf(f), out = new Set(swapped(f))
+  if (!out.size && !m.flow) return m
+  return tidy({ ...m, days: Object.fromEntries(Object.entries(m.days).filter(([d]) => !flows(m, d)).map(([d, all]) => [d, Object.fromEntries(Object.entries(all).filter(([s]) => !out.has(`${d}/${s}`)))])) })
+}
 
 export const COOK: Record<CookTime, { label: string; hint: string }> = { none: { label: 'Pre-made', hint: 'no cooking' }, easy: { label: 'Little', hint: 'up to 15 min' }, medium: { label: 'Some', hint: 'up to 35 min' }, hard: { label: 'Lots', hint: 'more than 35 min' } }
 export const timeOn = (m: Menu, date: string): CookTime => m.time[weekdayIndex(parseYmd(date))] ?? 'medium'
@@ -269,7 +294,8 @@ export function pieceGrams(meals: readonly Meal[]): Map<string, number> {
 /** They do not shop for this day. */
 export const skipsShop = (m: Menu, date: string): boolean => !!m.noShop && date >= m.noShop.from && date <= m.noShop.to
 export const ALWAYS = '9999-12-31'
-export function menuNeeds(m: Menu, meals: readonly Meal[], p: Profile, from: string, f: Pick<FoodState, 'family'> = {}): Omit<ShopItem, 'id'>[] {
+export function menuNeeds(plan: Menu, meals: readonly Meal[], p: Profile, from: string, f: Partial<Pick<FoodState, 'family' | 'days'>> = {}): Omit<ShopItem, 'id'>[] {
+  const m = followed({ menu: plan, days: f.days })
   const out = new Map<string, Omit<ShopItem, 'id'>>()
   for (const [date, d] of Object.entries(m.days)) if (date >= from && !skipsShop(m, date)) for (const [slot, x] of Object.entries(d)) {
     const raw = x.left ? undefined : meals.find((y) => y.id === x.id), meal = raw && (mealFor(raw, p) ?? raw)
@@ -319,6 +345,6 @@ export function cleanMenu(v: unknown): Menu | undefined {
     if (Object.keys(day).length) days[date] = day
   }
   const time = Object.fromEntries(Object.entries(isObj(v.time) ? v.time : {}).filter(([k, t]) => /^[0-6]$/.test(k) && ['none', 'easy', 'medium', 'hard'].includes(t as string))) as Menu['time']
-  const no = isObj(v.noShop) ? v.noShop : {}, date = (x: unknown): x is string => typeof x === 'string' && DATE.test(x)
-  return { days, time, ...(v.off === true ? { off: true as const } : {}), ...(v.kitchen === 'micro' || v.kitchen === 'none' ? { kitchen: v.kitchen } : {}), ...(date(no.from) && date(no.to) ? { noShop: { from: no.from, to: no.to } } : {}) }
+  const no = isObj(v.noShop) ? v.noShop : {}, flow = isObj(v.flow) ? v.flow : {}, date = (x: unknown): x is string => typeof x === 'string' && DATE.test(x)
+  return { days, time, ...(v.off === true ? { off: true as const } : {}), ...(v.kitchen === 'micro' || v.kitchen === 'none' ? { kitchen: v.kitchen } : {}), ...(date(no.from) && date(no.to) ? { noShop: { from: no.from, to: no.to } } : {}), ...(date(flow.from) && date(flow.to) ? { flow: { from: flow.from, to: flow.to } } : {}) }
 }

@@ -7,6 +7,7 @@ import { safeLines } from '../lib/allergens'
 import MyShakes from '../components/MyShakes'
 import MadeShake from '../components/MadeShake'
 import EatAgain from '../components/EatAgain'
+import ChangeMeal from '../components/ChangeMeal'
 import DayLine from '../components/DayLine'
 import Icon from '../components/Icon'
 import Logged from '../components/Logged'
@@ -21,11 +22,12 @@ import MealIdeas from '../components/MealIdeas'
 import { SMALL_APPETITE_TIPS } from '../data/meals'
 import { eatPlanned, removeEntry, toggleMeal, type Meal as MealSlot } from '../lib/food'
 import { extrasOf, plantsIn, sumOf } from '../lib/bites'
-import { eatPick, hasMenu, menuDates, menuOf, servingsText, toCook, type MenuPick } from '../lib/menu'
+import { eatPick, flows, followed, hasMenu, menuDates, menuOf, servingsText, setFollow, toCook, type MenuPick } from '../lib/menu'
 import { mealFor } from '../lib/library'
 import { DishSheet, useLibrary } from '../components/Dish'
 import { teenIdeas } from '../lib/foods'
 import { onTarget } from '../lib/fuel'
+import { toast } from '../lib/toast'
 import { greet } from '../lib/name'
 import { drinkShake } from '../lib/shakebook'
 import type { Profile } from '../lib/types'
@@ -42,7 +44,8 @@ function EatToday({ p }: { p: Profile }) {
   const { food, setFood } = useStore()
   const { date, target, pick, shake, day, had, meals, gap, minor, hide, fuel, easy, week, bite, spread, care, tip, extra } = useEat(p)
   const [open, setOpen] = useState<Food>(), [recipe, setRecipe] = useState<{ slot: MealSlot; x: MenuPick }>()
-  const lib = useLibrary(), menu = menuOf(food), week7 = menuDates(date, false), dish = recipe && lib?.meals.find((m) => m.id === recipe.x.id)
+  const lib = useLibrary(), menu = followed(food), free = flows(menuOf(food), date), [change, setChange] = useState<MealSlot>(), week7 = menuDates(date, false), dish = recipe && lib?.meals.find((m) => m.id === recipe.x.id)
+  const follow = (on: boolean) => { setFood((f) => ({ ...f, menu: setFollow(menuOf(f), on, date) })); toast(on ? 'Your meals are back on Today.' : 'Planned meals are hidden. Log what you eat as you go.') }
   const seen = (k: string) => setFood((f) => ({ ...f, seen: { ...f.seen, [k]: date } }))
   const planned = food.planned[date] ?? []
   const teen = minor ? teenIdeas(p) : undefined
@@ -54,7 +57,7 @@ function EatToday({ p }: { p: Profile }) {
   const left = food.shopping.filter((x) => !x.done && !x.gone).length
   const [params, setParams] = useSearchParams(), nav = useNavigate(), part = partIn(EAT_PARTS, params.get('part')) ?? 'today'
   const ring = minor ? (
-        <Card tone="hero" help="eat"><h2 className="font-bold">Today</h2><p className="mt-1 text-sm text-muted">Eat {meals.length} good meals{cut ? '' : ' and your shake'}. Tick them off as you go.</p></Card>
+        <Card tone="hero" help="eat"><h2 className="font-bold">Today</h2><p className="mt-1 text-sm text-muted">{free ? 'Log what you eat as you go.' : `Eat ${meals.length} good meals${cut ? '' : ' and your shake'}. Tick them off as you go.`}</p></Card>
       ) : (
         <Card tone="hero" help="eat">
           <div className="flex flex-wrap items-center gap-4">
@@ -73,7 +76,7 @@ function EatToday({ p }: { p: Profile }) {
           {!hide && <Why>Protein fills up to 50, calories up to 30, and fruit, vegetables and fiber up to 20. Ticking a meal adds its share, so you never have to log food. Eating more than your target never takes any away. {extra > 0 ? `Today includes ${extra} extra kcal to make up for a low day.` : 'A day counts as on target from 80.'}</Why>}
         </Card>
       )
-  const menuAsk = !hasMenu(menu, week7) && food.seen.menu !== weekKey(parseYmd(date)) && (
+  const menuAsk = !free && !hasMenu(menuOf(food), week7) && food.seen.menu !== weekKey(parseYmd(date)) && (
         <Card help="meal-plan"><h2 className="font-bold">Want a meal plan for the rest of this week?</h2><p className="mt-1 text-sm text-muted">Choose for me, or pick your own meals. It fills your shopping list too.</p><div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-2"><LinkButton to="/ahead" size="sm" variant="primary">Plan my meals</LinkButton><Button size="sm" variant="secondary" onClick={() => setFood((f) => ({ ...f, seen: { ...f.seen, menu: weekKey(parseYmd(date)) } }))}>Not now</Button></div></Card>
       )
   const logButtons = <>
@@ -97,23 +100,38 @@ function EatToday({ p }: { p: Profile }) {
           <Card className="py-2!"><ul className="divide-y divide-line">{planned.map((x) => <li key={x.id}><Tick on={false} title={x.name} note={hide ? undefined : `${x.kcal.toLocaleString()} kcal, ${x.protein} g protein`} onClick={() => setFood((f) => eatPlanned(f, date, x.id))} /></li>)}</ul></Card>
         </div>
       )
-  const mealList = <>
+  const changeIt = (m: MealSlot) => <button aria-label={`Change ${m.name.toLowerCase()}`} className="flex size-11 shrink-0 items-center justify-center rounded-full border border-line bg-surface2" onClick={() => setChange(m)}><Icon name="swap" size={18} /></button>
+  const ate = meals.filter((m) => day.meals[m.id])
+  const mealList = free ? (
       <div>
-        <SectionTitle action={hasMenu(menu, week7) ? <LinkButton to="/ahead" size="sm" variant="ghost">My week</LinkButton> : undefined}>Meals</SectionTitle>
+        <SectionTitle>What you ate</SectionTitle>
+        <Card className="py-2!">
+          {ate.length + shakes.length === 0 ? <p className="py-3 text-sm text-muted">Nothing logged yet today.</p> : <ul className="divide-y divide-line">
+            {ate.map((m) => { const x = day.meals[m.id]; return <Had key={m.id} title={m.name} what={x.what} note={hide ? undefined : `${x.kcal.toLocaleString()} kcal, ${x.protein} g protein`} onRemove={() => setFood((f) => toggleMeal(f, date, m))} /> })}
+            {shakes.map((x) => <Logged key={x.id} x={x} date={date} hide={hide} />)}
+          </ul>}
+          <LinkButton to="/meal" block icon="plus" className="my-2">Log a meal</LinkButton>
+        </Card>
+        <Button size="sm" variant="ghost" block className="mt-1" onClick={() => follow(true)}>Follow a meal plan</Button>
+      </div>
+  ) : <>
+      <div>
+        <SectionTitle action={hasMenu(menuOf(food), week7) ? <LinkButton to="/ahead" size="sm" variant="ghost">My week</LinkButton> : undefined}>Meals</SectionTitle>
         <Card className="py-2!">
           <ul className="divide-y divide-line">
             {meals.map((m) => {
               const mine = day.meals[m.id], on = !!mine
               if (mine?.what) return <Had key={m.id} title={m.name} what={mine.what} note={hide ? undefined : `${mine.kcal.toLocaleString()} kcal, ${mine.protein} g protein`} onRemove={() => setFood((f) => toggleMeal(f, date, m))} />
               const x = menu.days[date]?.[m.id]
-              if (x && !on) return <li key={m.id} className="flex items-center gap-2"><div className="min-w-0 flex-1"><Tick on={false} title={`${m.name}: ${x.name}`} note={[x.left ? 'Leftovers' : `${x.mins} min`, ...(x.n === 1 ? [] : [servingsText(x.n)]), ...(hide ? [] : [`${Math.round(x.kcal * x.n).toLocaleString()} kcal, ${Math.round(x.protein * x.n)} g protein`])].join(', ')} onClick={() => setFood((f) => eatPick(f, date, m, x, p, Date.now(), lib && plantsOf(lib.meals, x.id)))} /></div><button aria-label={`Recipe for ${x.name}`} className="flex size-11 shrink-0 items-center justify-center rounded-full border border-line bg-surface2" onClick={() => setRecipe({ slot: m, x })}><Icon name="info" size={18} /></button></li>
-              return <li key={m.id}><Tick on={on} title={m.name} note={hide ? undefined : `about ${(on ? day.meals[m.id].kcal : m.kcal).toLocaleString()} kcal, ${on ? day.meals[m.id].protein : m.protein} g protein`} onClick={() => setFood((f) => toggleMeal(f, date, m, Date.now()))} /></li>
+              if (x && !on) return <li key={m.id} className="flex items-center gap-2"><div className="min-w-0 flex-1"><Tick on={false} title={`${m.name}: ${x.name}`} note={[x.left ? 'Leftovers' : `${x.mins} min`, ...(x.n === 1 ? [] : [servingsText(x.n)]), ...(hide ? [] : [`${Math.round(x.kcal * x.n).toLocaleString()} kcal, ${Math.round(x.protein * x.n)} g protein`])].join(', ')} onClick={() => setFood((f) => eatPick(f, date, m, x, p, Date.now(), lib && plantsOf(lib.meals, x.id)))} /></div><div className="flex shrink-0 flex-col gap-1 py-2"><button aria-label={`Recipe for ${x.name}`} className="flex size-11 shrink-0 items-center justify-center rounded-full border border-line bg-surface2" onClick={() => setRecipe({ slot: m, x })}><Icon name="info" size={18} /></button>{changeIt(m)}</div></li>
+              return <li key={m.id} className="flex items-center gap-2"><div className="min-w-0 flex-1"><Tick on={on} title={m.name} note={hide ? undefined : `about ${(on ? day.meals[m.id].kcal : m.kcal).toLocaleString()} kcal, ${on ? day.meals[m.id].protein : m.protein} g protein`} onClick={() => setFood((f) => toggleMeal(f, date, m, Date.now()))} /></div>{!on && changeIt(m)}</li>
             })}
             <li><Tick on={shakes.length > 0} title={`Shake: ${shakes[0]?.name ?? shake.name}`} note={hide ? undefined : `${(shakes[0]?.kcal ?? Math.round(shake.totals.kcal)).toLocaleString()} kcal, ${shakes[0]?.protein ?? Math.round(shake.totals.protein)} g protein`}
               onClick={() => (shakes.length ? setFood((f) => removeEntry(f, date, shakes[0].id)) : drink())} /></li>
             {shakes.slice(1).map((x) => <Logged key={x.id} x={x} date={date} hide={hide} />)}
           </ul>
         </Card>
+        <Button size="sm" variant="ghost" block className="mt-1" onClick={() => follow(false)}>I don't follow a meal plan</Button>
       </div>
   </>
   const extrasToday = others.length > 0 && (
@@ -164,6 +182,7 @@ function EatToday({ p }: { p: Profile }) {
         </Card>
       )
   const recipeSheet = recipe && dish && <DishSheet d={mealFor(dish, p) ?? dish} p={p} date={date} hide={hide} make={toCook(menu, date, recipe.slot.id, food) || recipe.x.n} onClose={() => setRecipe(undefined)} plan={{ slot: recipe.slot.id, eat: () => setFood((f) => eatPick(f, date, recipe.slot, recipe.x, p, Date.now(), plantsIn(dish))) }} />
+  const changeSheet = change && <ChangeMeal p={p} date={date} slot={change} hide={hide} onClose={() => setChange(undefined)} />
   const foodSheet = open && <FoodSheet food={open} p={p} date={date} hide={hide} onClose={() => setOpen(undefined)} />
 
   if (STEP.parts) return (
@@ -191,8 +210,10 @@ function EatToday({ p }: { p: Profile }) {
       {part === 'you' && <>
         <Tiles parts={[{ id: '/quiz?edit=allergies', label: 'Allergies', note: 'What we leave out', icon: 'info' }, { id: '/quiz?edit=eats', label: 'How I eat', note: 'All food, fish, no meat', icon: 'eat' }, { id: '/family', label: 'Family', note: 'Who eats with you', icon: 'user' }, { id: '/quiz?edit=dislikes', label: 'Dislikes', note: 'Foods you skip', icon: 'x' }]} onPick={(to) => { void nav(to) }} />
         <EatsInfo p={p} /><AllergyInfo p={p} />
+        <Card help="follow-plan"><Switch label="Follow a meal plan" note={free ? 'Off: Today only shows what you log.' : 'Your meals show on Today and on Plan.'} on={!free} onClick={() => follow(free)} /></Card>
         {eatSettings}
       </>}
+      {changeSheet}
       {recipeSheet}
       {foodSheet}
     </Screen>
@@ -222,6 +243,7 @@ function EatToday({ p }: { p: Profile }) {
       {smallAppetite}
       <MealIdeas p={p} hide={hide} />
       {eatSettings}
+      {changeSheet}
       {recipeSheet}
       {foodSheet}
     </Screen>
@@ -243,11 +265,11 @@ function Bar({ label, value, max, unit }: { label: string; value: number; max: n
 }
 /** Something they had besides the meals and the shake. */
 /** A meal they logged themselves: it is done, and it shows what it was. */
-function Had({ title, what, note, onRemove }: { title: string; what: string; note?: string; onRemove: () => void }) {
+function Had({ title, what, note, onRemove }: { title: string; what?: string; note?: string; onRemove: () => void }) {
   return (
     <li className="flex items-center gap-3 py-2">
       <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-xl border-2 border-accent bg-accent text-accent-ink"><Icon name="check" size={18} /></span>
-      <p className="min-w-0 flex-1"><span className="block font-semibold">{title}</span><span className="block break-words text-sm">{what}</span>{note && <span className="block text-sm text-muted">{note}</span>}</p>
+      <p className="min-w-0 flex-1"><span className="block font-semibold">{title}</span>{what && <span className="block break-words text-sm">{what}</span>}{note && <span className="block text-sm text-muted">{note}</span>}</p>
       <button aria-label={`Remove ${title}`} className="flex size-11 shrink-0 items-center justify-center text-muted" onClick={onRemove}><Icon name="x" size={18} /></button>
     </li>
   )
