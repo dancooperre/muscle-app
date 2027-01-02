@@ -46,10 +46,13 @@ export const takeCode = (code: string, now = Date.now()): boolean => { const [st
 // ---- what is kept ------------------------------------------------------------------------------------------------
 export interface Night { bed: string; up: string; /** minutes really asleep */ mins: number; deep?: number; light?: number; rem?: number; awake?: number }
 export interface Workout { at: string; name: string; mins: number; avg?: number }
-export interface TrackDay { night?: Night; rest?: number; hrv?: number; avg?: number; low?: number; high?: number; steps?: number; workouts?: Workout[] }
+export type Half = number | null
+export interface TrackDay { night?: Night; rest?: number; hrv?: number; avg?: number; low?: number; high?: number; steps?: number; workouts?: Workout[]; /** the day in 48 half hours: the average heart rate, and the steps. Nothing measured is null */ beats?: Half[]; walk?: Half[] }
 export interface Tracker { with: 'google'; /** when the numbers last came */ at?: number; days: Record<string, TrackDay>; /** the sign-in ended, they have to do it again */ out?: true; /** a parent said yes, for someone under 18 */ parent?: true }
 /** A phone has little room for the app, and two years of days is enough to look back on. The nights themselves stay in the daily check. */
 const KEEP = 730
+/** Half hours take room, so only the last 2 weeks keep them. */
+export const KEEP_LINES = 14
 const within = (x: unknown, lo: number, hi: number): number | undefined => (typeof x === 'number' && Number.isFinite(x) && x >= lo && x <= hi ? Math.round(x) : undefined)
 const some = <T extends object>(x: T): T | undefined => { const l = Object.entries(x).filter(([, v]) => v !== undefined); return l.length ? (Object.fromEntries(l) as T) : undefined }
 function cleanNight(x: any): Night | undefined {
@@ -57,13 +60,15 @@ function cleanNight(x: any): Night | undefined {
   return isTime(x?.bed) && isTime(x?.up) && mins !== undefined ? some<Night>({ bed: x.bed, up: x.up, mins, deep: within(x.deep, 0, 960), light: within(x.light, 0, 960), rem: within(x.rem, 0, 960), awake: within(x.awake, 0, 960) }) : undefined
 }
 const cleanWorkout = (x: any): Workout[] => { const mins = within(x?.mins, 1, 1440); return isTime(x?.at) && typeof x.name === 'string' && x.name && mins ? [some<Workout>({ at: x.at, name: x.name.slice(0, 40), mins, avg: within(x.avg, 25, 250) })!] : [] }
+const cleanLine = (x: any, lo: number, hi: number): Half[] | undefined => { if (!Array.isArray(x) || x.length !== 48) return undefined; const l = x.map((v) => within(v, lo, hi) ?? null); return l.some((v) => v !== null) ? l : undefined }
 function cleanDay(x: any): TrackDay | undefined {
   const workouts = (Array.isArray(x?.workouts) ? x.workouts.slice(0, 20) : []).flatMap(cleanWorkout)
-  return some<TrackDay>({ night: cleanNight(x?.night), rest: within(x?.rest, 25, 200), hrv: within(x?.hrv, 1, 400), avg: within(x?.avg, 25, 250), low: within(x?.low, 20, 250), high: within(x?.high, 25, 250), steps: within(x?.steps, 0, 200_000), workouts: workouts.length ? workouts : undefined })
+  return some<TrackDay>({ night: cleanNight(x?.night), rest: within(x?.rest, 25, 200), hrv: within(x?.hrv, 1, 400), avg: within(x?.avg, 25, 250), low: within(x?.low, 20, 250), high: within(x?.high, 25, 250), steps: within(x?.steps, 0, 200_000), workouts: workouts.length ? workouts : undefined, beats: cleanLine(x?.beats, 25, 250), walk: cleanLine(x?.walk, 0, 20_000) })
 }
 export function cleanTracker(v: any): Tracker | undefined {
   if (!v || v.with !== 'google') return undefined
-  const days = Object.entries(typeof v.days === 'object' && v.days ? v.days : {}).flatMap(([d, x]) => { const c = /^\d{4}-\d{2}-\d{2}$/.test(d) ? cleanDay(x) : undefined; return c ? [[d, c] as const] : [] }).sort((a, b) => (a[0] < b[0] ? -1 : 1)).slice(-KEEP)
+  const days = Object.entries(typeof v.days === 'object' && v.days ? v.days : {}).flatMap(([d, x]) => { const c = /^\d{4}-\d{2}-\d{2}$/.test(d) ? cleanDay(x) : undefined; return c ? [[d, c] as [string, TrackDay]] : [] }).sort((a, b) => (a[0] < b[0] ? -1 : 1)).slice(-KEEP)
+  for (const x of days.slice(0, -KEEP_LINES)) { const { beats: _b, walk: _w, ...rest } = x[1]; x[1] = rest }
   return { with: 'google', days: Object.fromEntries(days), ...(typeof v.at === 'number' && Number.isFinite(v.at) ? { at: v.at } : {}), ...(v.out === true ? { out: true as const } : {}), ...(v.parent === true ? { parent: true as const } : {}) }
 }
 
@@ -88,7 +93,7 @@ export function seenDays(t: Tracker | undefined, numbers: Record<string, Numbers
 }
 
 // ---- reading -----------------------------------------------------------------------------------------------------
-export interface Answer { nights?: (Night & { date: string })[]; days?: (TrackDay & { date: string })[]; workouts?: (Workout & { date: string })[]; missing?: string[] }
+export interface Answer { nights?: (Night & { date: string })[]; days?: (TrackDay & { date: string })[]; workouts?: (Workout & { date: string })[]; /** half hours, in real moments (seconds), and from when on they are whole */ parts?: { t: number; h?: number; s?: number }[]; since?: number; missing?: string[] }
 export type Got = { ok: true; data: Answer } | { ok: false; why: 'signin' | 'busy' }
 async function post(path: string, body: unknown, get: typeof fetch): Promise<Response | undefined> {
   try { return await get(`${pushServer()}/tracker/google${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }) } catch { return undefined }
@@ -121,6 +126,18 @@ export async function endTracker(get: typeof fetch = fetch): Promise<boolean> {
   try { return !!res?.ok && (await res.json() as { gone?: boolean }).gone === true } catch { return false }
 }
 
+/** Half hours on the clock of this phone. A day that only came in part is left out, so it never takes the place of a whole one. */
+export function linesOf(a: Pick<Answer, 'parts' | 'since'>): Record<string, Pick<TrackDay, 'beats' | 'walk'>> {
+  const out: Record<string, { beats: Half[]; walk: Half[] }> = {}
+  for (const p of Array.isArray(a.parts) ? a.parts : []) {
+    const d = new Date(p.t * 1000), date = Number.isNaN(d.getTime()) ? '' : ymd(d)
+    if (!date || parseYmd(date).getTime() / 1000 < (a.since ?? 0)) continue
+    const x = (out[date] ??= { beats: Array(48).fill(null), walk: Array(48).fill(null) }), k = d.getHours() * 2 + (d.getMinutes() >= 30 ? 1 : 0)
+    if (p.h !== undefined) x.beats[k] = p.h
+    if (p.s !== undefined) x.walk[k] = p.s
+  }
+  return out
+}
 /** New numbers go on top of what we had. Under 18 only the times of the night are kept, whatever comes in. */
 export function addAnswer(t: Tracker, a: Answer, minor: boolean, now = Date.now()): Tracker {
   const days: Record<string, any> = { ...t.days }
@@ -128,6 +145,7 @@ export function addAnswer(t: Tracker, a: Answer, minor: boolean, now = Date.now(
   for (const { date, ...n } of a.nights ?? []) put(date, { night: minor ? { bed: n.bed, up: n.up, mins: n.mins } : n })
   if (!minor) {
     for (const { date, ...d } of a.days ?? []) put(date, d)
+    for (const [date, l] of Object.entries(linesOf(a))) put(date, l)
     const by = new Map<string, Workout[]>()
     for (const { date, ...w } of a.workouts ?? []) by.set(date, [...(by.get(date) ?? []), w])
     for (const [date, workouts] of by) put(date, { workouts })

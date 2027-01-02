@@ -36,6 +36,8 @@ import { activeTimes, splitTotal, totalOf } from '../lib/timeset'
 import { gearKey } from '../lib/plandraft'
 import { customDayFor, mergeDays, toSession, uid } from '../lib/plandraft'
 import { dayTitle } from '../lib/plan'
+import { paceLine, paceOf, regularOf } from '../lib/heart'
+import { seenDays } from '../lib/tracker'
 import { cardioSession } from '../lib/cardio'
 import AnotherWorkout from '../components/AnotherWorkout'
 import { BoostToday } from '../components/GoalHelp'
@@ -160,7 +162,7 @@ export default function Workout() {
         {!STEP.plan && rest.date === todayStr && <><RecoveryCard /><AbsCard /></>}
         <Card>
           <p className="font-semibold">{cardio ? `${cardio.mins} min: ${cardio.options.join(', ')}` : 'No workout planned'}</p>
-          <p className="mt-1 text-sm text-muted">{cardio ? cardio.how : 'Muscle grows while you recover. Hit your calories and protein.'}</p>
+          <p className="mt-1 text-sm text-muted">{cardio && rest.cardio ? cardio.how + paceLine(rest.cardio, paceOf(regularOf(seenDays(s.tracker, s.numbers, s.checks), todayStr), { age: p.age, health: s.health })) : 'Muscle grows while you recover. Hit your calories and protein.'}</p>
           {asks && <RestAsk p={p} date={todayStr} next={next && !isStarted(sessions[next.date]) ? next.date : undefined} onTrain={dayCap(p) > 1 ? () => { setPicked(todayStr); setNo(2) } : undefined} />}
           {rest.movedTo !== undefined && <p className="mt-2 text-sm">This day's workout moved to {wk.days[rest.movedTo].name}.</p>}
           {next && <Button block variant={asks ? 'secondary' : 'primary'} className="mt-4" onClick={() => showDay(next.date)}>See {next.name}: {dayTitle(next)}</Button>}

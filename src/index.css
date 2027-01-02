@@ -71,6 +71,9 @@ body, .safe-x { padding-left: env(safe-area-inset-left); padding-right: env(safe
 @keyframes tick { 0% { transform: scale(.3); } 60% { transform: scale(1.25); } 100% { transform: scale(1); } }
 .tick { animation: tick .25s ease-out; }
 @media (prefers-reduced-motion: reduce) { .tick { animation: none; } }
+@keyframes heartbeat { 0%, 40%, 100% { transform: scale(1); } 15% { transform: scale(1.14); } 28% { transform: scale(1.03); } }
+.heartbeat { animation: heartbeat 1s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .heartbeat { animation: none; } }
 @keyframes side-in { from { transform: translateX(100%); } }
 .side-in { animation: side-in .2s ease-out; }
 @media (prefers-reduced-motion: reduce) { .side-in { animation: none; } .rise { animation: none; } * { scroll-behavior: auto !important; } }

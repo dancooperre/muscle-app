@@ -2250,7 +2250,7 @@ test('a watch: hidden at first, then connect, exact sleep, ask after a short nig
     sent.push(path)
     if (path === '/start') return r.fulfill({ contentType: 'text/html', body: `<script>location.replace(${JSON.stringify(`${baseURL}/#/tracker?state=${u.searchParams.get('state')}&key=locked`)})</script>` })
     if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers })
-    return r.fulfill({ headers, json: path === '/stop' ? { gone: true } : { missing: [], workouts: [{ date: day(-1), at: '18:00', name: 'Run', mins: 30, avg: 141 }], days: [{ date: day(-1), rest: 54, hrv: 48, avg: 71, low: 48, high: 152, steps: 8430 }],
+    return r.fulfill({ headers, json: path === '/stop' ? { gone: true } : { missing: [], since: 0, parts: Array.from({ length: 48 }, (_, k) => { const d = new Date(NOW); d.setDate(d.getDate() - 1); d.setHours(0, k * 30, 0, 0); return k === 20 || k === 21 ? { t: d.getTime() / 1000, s: 0 } : { t: d.getTime() / 1000, h: k < 17 ? 52 + (k % 3) : k === 36 ? 141 : 70 + (k % 7) * 3, s: k < 17 ? 0 : k * 21 } }), workouts: [{ date: day(-1), at: '18:00', name: 'Run', mins: 30, avg: 141 }], days: [{ date: day(-1), rest: 54, hrv: 48, avg: 71, low: 48, high: 152, steps: 8430 }],
       nights: [{ date: day(-1), bed: '23:42', up: '08:45', mins: 512, deep: 80, rem: 100, light: 332, awake: 31 }, { date: day(0), bed: '01:10', up: '06:00', mins: 250, deep: 50, rem: 50, light: 150, awake: 40 }] } })
   })
   await open(page, '/tracker', {})
@@ -2274,6 +2274,10 @@ test('a watch: hidden at first, then connect, exact sleep, ask after a short nig
   await expect(page.getByText(/Slept 8 h 32 min, from 11:42/)).toBeVisible()
   await expect(page.getByText('8,430 steps')).toBeVisible()
   expect(page.url()).not.toContain('key='); await fits(page)
+  // the day in half hours
+  await expect(page.getByRole('heading', { name: 'All day long' })).toBeVisible()
+  await page.getByRole('slider', { name: 'Time of the day' }).fill('36')
+  await expect(page.getByText('6:00 PM: heart rate 141, 756 steps')).toBeVisible()
   await page.screenshot({ path: 'test-results/tracker-connected.png', fullPage: true })
   await page.goto('/#/progress?part=body')
   await page.getByRole('button', { name: 'Earlier week' }).click()
@@ -2289,6 +2293,29 @@ test('a watch: hidden at first, then connect, exact sleep, ask after a short nig
   await page.getByRole('button', { name: 'Disconnect and delete it all' }).click()
   await expect(page.getByRole('button', { name: 'Agree and sign in with Google' })).toBeVisible()
   expect(sent).toContain('/stop'); expect(JSON.stringify(await saved(page))).not.toMatch(/8430|4\.1666/); expect(JSON.stringify(await saved(page))).toContain('6120') // what they typed stays
+})
+test('a regular heartbeat without a watch: tap a pulse, and get a pace for cardio', async ({ page }) => {
+  const day = (n: number) => { const d = new Date(NOW); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
+  await open(page, '/tracker', { numbers: Object.fromEntries([1, 2, 3, 4].map((n) => [day(-n), { rest: 60, steps: 7000 }])) })
+  await expect(page.getByText('1 more day with your resting heart rate')).toBeVisible(); await fits(page)
+  await page.getByRole('button', { name: 'Measure it now, no watch' }).click()
+  const beat = page.getByRole('button', { name: 'Tap with each beat' })
+  await beat.evaluate((el) => { for (let i = 0; i < 20; i++) { const e = new PointerEvent('pointerdown', { bubbles: true, button: 0 }); Object.defineProperty(e, 'timeStamp', { value: 1000 + i * 1000 }); el.dispatchEvent(e) } })
+  for (let i = 0; i < 20 && await page.getByText(/more taps/).count(); i++) await page.waitForTimeout(20)
+  await fits(page)
+  await page.screenshot({ path: 'test-results/heart-tap.png' })
+  await page.getByRole('button', { name: "Save as today's resting heart rate" }).click()
+  await expect(page.getByText('60 beats a minute')).toBeVisible(); await expect(page.getByText('Your pace for cardio')).toBeVisible(); await expect(page.getByText('7,000', { exact: true })).toBeVisible(); await fits(page)
+  await page.screenshot({ path: 'test-results/heart-regular.png', fullPage: true })
+})
+test('a faster heart this morning is a question on Plan, and changes nothing by itself', async ({ page }) => {
+  const day = (n: number) => { const d = new Date(NOW); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
+  await open(page, '/plan', { numbers: Object.fromEntries([0, 1, 2, 3, 4, 5].map((n) => [day(-n), { rest: n ? 60 : 72 }])) })
+  await answer(page, 'Your heart beats faster than normal today'); await fits(page)
+  await page.screenshot({ path: 'test-results/heart-ask.png' })
+  await page.getByRole('button', { name: 'Yes, one set less' }).click()
+  await expect(page.getByText('Your heart beats faster than normal today')).toHaveCount(0)
+  expect(JSON.stringify(await saved(page))).toContain('"heart":"easy"')
 })
 test('the simple Plan: a name opens it, a box checks it off, and one + logs the rest', async ({ page }) => {
   await open(page, '/plan', { profile: { ...person, allergies: undefined, eats: undefined } })

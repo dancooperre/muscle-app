@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Sheet } from '../components/food'
+import { DayCard, HeartCard, WalkCard } from '../components/Heart'
 import HoursPicker from '../components/HoursPicker'
 import NightTimes from '../components/NightTimes'
 import TrackedNight, { nightText } from '../components/TrackedNight'
@@ -44,11 +45,13 @@ export default function Tracker({ go = leave }: { go?: (url: string) => void }) 
 
   const top = { title: 'Sleep and heart rate', action: <LinkButton to="/progress?part=body" size="sm" icon="back">Progress</LinkButton> }
   if (copy) return <Screen {...top}><CopyCode code={copy} /></Screen>
-  if (!on) return <Screen {...top}><Days /></Screen>
+  if (!on) return <Screen {...top}><HeartCard /><WalkCard /><Days /></Screen>
   return (
     <Screen {...top}>
       {note && <Card tone="flat"><p role="status" className="font-semibold">{note}</p></Card>}
       {t && !t.out && trackerKey() ? <Connected busy={busy} onLoad={() => void load()} /> : <Connect again={!!t} go={go} onIn={connected} />}
+      {t && <DayCard />}
+      <HeartCard /><WalkCard />
       <Days />
       {t && <Disconnect />}
     </Screen>
@@ -66,12 +69,12 @@ function Connect({ again, go, onIn }: { again: boolean; go: (url: string) => voi
       <h3 className="mt-4 font-semibold">What we read</h3>
       <ul className="mt-1 list-disc space-y-1 pl-5 text-sm">
         <li><b>Sleep:</b> {young ? 'when you fell asleep, when you got up, and how long you slept.' : 'the times, how long you slept, and light, deep and REM sleep.'}</li>
-        {!young && <li><b>Heart rate:</b> your resting heart rate, the average, lowest and highest of the day, and how much the time between beats changes (HRV).</li>}
-        {!young && <li><b>Movement:</b> your steps and the workouts your watch saw.</li>}
+        {!young && <li><b>Heart rate:</b> your resting heart rate, the average through the day in half hours, the lowest and highest, and how much the time between beats changes (HRV).</li>}
+        {!young && <li><b>Movement:</b> your steps through the day, and the workouts your watch saw.</li>}
       </ul>
       <h3 className="mt-4 font-semibold">Where it goes</h3>
       <p className="mt-1 text-sm">It passes through our small server, which saves none of it, and is kept on this phone. It is also in a backup file if you make one. Nobody else gets it. We can only read, and you can disconnect and delete it at any time.</p>
-      <p className="mt-3 text-sm">It never changes your plan by itself. After a short night we ask first.</p>
+      <p className="mt-3 text-sm">It never changes your plan by itself. After a short night, or when your heart beats faster than is regular for you, we ask first.</p>
       {young && <label className="mt-4 flex min-h-11 items-start gap-3 rounded-2xl bg-surface2 p-3 text-sm font-semibold"><input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-accent" checked={parent} onChange={(e) => setParent(e.target.checked)} />My parent or guardian is here, read this, and says yes.</label>}
       <Button size="lg" block className="mt-4" disabled={young && !parent} onClick={() => { if (young && tracker) setTracker({ ...tracker, parent: true }); const url = connectUrl(young); setAsked(true); go(url) }}>Agree and sign in with Google</Button>
       <p className="mt-3 text-sm">No watch, or rather not? Type it in below. That always works.</p>
@@ -116,7 +119,7 @@ function Connected({ busy, onLoad }: { busy: boolean; onLoad: () => void }) {
 }
 const stages = (n: NonNullable<TrackDay['night']>) => ([['Deep', n.deep], ['REM', n.rem], ['Light', n.light], ['Awake', n.awake]] as const).filter((x) => x[1] !== undefined).map(([k, m]) => `${k} ${exactText(m! / 60)}`).join(', ')
 
-/** Everything they typed or a watch measured, as it is. No scores, no goals and no judging, at any age. */
+/** Everything they typed or a watch measured, as it is. What is regular for them is in HeartCard. */
 function Days() {
   const { tracker, numbers, checks } = useStore(), [n, setN] = useState(7), [edit, setEdit] = useState<string>(), list = seenDays(tracker, numbers, checks)
   return (

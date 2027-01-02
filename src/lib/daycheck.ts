@@ -8,11 +8,11 @@ import { cleanDaily } from './tuning'
 export type Sleep = 'good' | 'okay' | 'bad'
 export type Sore = 'none' | 'some' | 'very'
 /** How they feel today. `full` = they want the whole workout anyway. */
-export interface DayCheck { /** the day they first filled this in, which can be later than the day it is about */ on?: string; /** when they went to bed the evening before and when they got up, "23:15" */ bed?: string; up?: string; /** hours slept, in halves, or to the minute from a watch */ hours?: number; /** the night came from their watch, not typed */ by?: 'google'; /** they saw a short night of the watch and decided what to do with today */ ok?: true; sleep?: Sleep; sore?: Sore; full?: boolean }
+export interface DayCheck { /** the day they first filled this in, which can be later than the day it is about */ on?: string; /** when they went to bed the evening before and when they got up, "23:15" */ bed?: string; up?: string; /** hours slept, in halves, or to the minute from a watch */ hours?: number; /** the night came from their watch, not typed */ by?: 'google'; /** they saw a short night of the watch and decided what to do with today */ ok?: true; sleep?: Sleep; sore?: Sore; /** their heart beat faster than normal this morning, and what they decided (lib/heart.ts) */ heart?: 'easy' | 'keep'; full?: boolean }
 
 export const badReason = (c: DayCheck | undefined, age?: number): string | undefined => {
   const short = c?.hours !== undefined && ['short', 'tiny'].includes(nightOf(c.hours, age))
-  const why = [short ? `you slept ${hoursText(c!.hours!)}` : c?.sleep === 'bad' && 'you slept badly', c?.sore === 'very' && 'you are very sore'].filter(Boolean)
+  const why = [short ? `you slept ${hoursText(c!.hours!)}` : c?.sleep === 'bad' && 'you slept badly', c?.sore === 'very' && 'you are very sore', c?.heart === 'easy' && 'your resting heart rate is up'].filter(Boolean)
   return why.length ? why.join(' and ') : undefined
 }
 /** A short or bad night, or a very sore body makes today's workout one set shorter, unless they want it all. */
@@ -51,6 +51,6 @@ export const cleanMeasures = (v: unknown): Measures => Object.fromEntries(PARTS.
 export function cleanChecks(v: unknown): Record<string, DayCheck> {
   return Object.fromEntries(Object.entries(isObj(v) ? v : {}).flatMap(([k, c]) => (/^\d{4}-\d{2}-\d{2}$/.test(k) && isObj(c) ? [[k, {
     ...(typeof c.on === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(c.on) ? { on: c.on } : {}),
-    ...(okHours(c.hours) ? { hours: c.hours } : {}), ...(isTime(c.bed) ? { bed: c.bed } : {}), ...(isTime(c.up) ? { up: c.up } : {}), ...(['good', 'okay', 'bad'].includes(c.sleep as string) ? { sleep: c.sleep as Sleep } : {}), ...(['none', 'some', 'very'].includes(c.sore as string) ? { sore: c.sore as Sore } : {}), ...(c.full === true ? { full: true } : {}), ...(c.by === 'google' && okHours(c.hours) ? { by: 'google' as const, ...(c.ok === true ? { ok: true as const } : {}) } : {}),
+    ...(okHours(c.hours) ? { hours: c.hours } : {}), ...(isTime(c.bed) ? { bed: c.bed } : {}), ...(isTime(c.up) ? { up: c.up } : {}), ...(['good', 'okay', 'bad'].includes(c.sleep as string) ? { sleep: c.sleep as Sleep } : {}), ...(['none', 'some', 'very'].includes(c.sore as string) ? { sore: c.sore as Sore } : {}), ...(c.heart === 'easy' || c.heart === 'keep' ? { heart: c.heart as 'easy' | 'keep' } : {}), ...(c.full === true ? { full: true } : {}), ...(c.by === 'google' && okHours(c.hours) ? { by: 'google' as const, ...(c.ok === true ? { ok: true as const } : {}) } : {}),
   }]] : [])))
 }

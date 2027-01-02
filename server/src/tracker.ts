@@ -13,13 +13,17 @@ type Ready = TrackerSetup & { GOOGLE_HEALTH_ID: string; GOOGLE_HEALTH_SECRET: st
 export interface Night { date: string; bed: string; up: string; mins: number; deep?: number; light?: number; rem?: number; awake?: number }
 export interface Day { date: string; /** resting heart rate */ rest?: number; /** heart rate variability in ms */ hrv?: number; /** average, lowest and highest heart rate */ avg?: number; low?: number; high?: number; steps?: number }
 export interface Workout { date: string; at: string; name: string; mins: number; avg?: number }
-export interface Read { nights: Night[]; days: Day[]; workouts: Workout[]; /** what they did not allow, or what Google did not answer */ missing: string[] }
+/** Half an hour: the average heart rate and the steps in it. `t` is when it starts, in seconds. */
+export interface Part { t: number; h?: number; s?: number }
+export interface Read { /** the last days in half hours, and from when on they are whole */ parts: Part[]; since: number; nights: Night[]; days: Day[]; workouts: Workout[]; /** what they did not allow, or what Google did not answer */ missing: string[] }
 
 const SCOPE = 'https://www.googleapis.com/auth/googlehealth.'
 const SLEEP = `${SCOPE}sleep.readonly`, HEART = `${SCOPE}health_metrics_and_measurements.readonly`, MOVE = `${SCOPE}activity_and_fitness.readonly`
 const API = 'https://health.googleapis.com/v4/users/me/dataTypes', WHAT = 'tracker'
 const STATE = /^[A-Za-z0-9_-]{20,64}$/, YMD = /^\d{4}-\d{2}-\d{2}$/
 export const MAX_DAYS = 31
+/** Half hours are for the last days only: a phone has little room. */
+export const LINE_DAYS = 7
 const DAY = 864e5
 const wait = () => AbortSignal.timeout(15_000)
 class SignIn extends Error {}
@@ -97,6 +101,11 @@ async function daily(type: string, from: string, end: string, key: string, get: 
   const all = await Promise.all(parts.map(([a, b]) => call(`${API}/${type}/dataPoints:dailyRollUp`, key, get, { range: { start: civil(a), end: civil(b) }, windowSizeDays: 1 })))
   return all.flatMap((x) => (Array.isArray(x?.rollupDataPoints) ? x.rollupDataPoints : []))
 }
+/** Half hours from one moment to another. Google gives real moments here, and the phone puts them on its own clock. */
+async function halves(type: string, a: number, b: number, key: string, get: typeof fetch): Promise<any[]> {
+  const x = await call(`${API}/${type}/dataPoints:rollUp`, key, get, { range: { startTime: new Date(a).toISOString(), endTime: new Date(b).toISOString() }, windowSize: '1800s' })
+  return Array.isArray(x?.rollupDataPoints) ? x.rollupDataPoints : []
+}
 /** Everything from one day up to and with another. Only the kinds they allowed are asked for. */
 export async function readGoogle(key: string, scopes: string, from: string, to: string, get: typeof fetch): Promise<Read> {
   const end = shift(to, 1), may = (s: string) => scopes.split(' ').includes(s), missing: string[] = [], days = new Map<string, Day>()
@@ -105,6 +114,9 @@ export async function readGoogle(key: string, scopes: string, from: string, to: 
     if (!may(scope)) { missing.push(name); return }
     try { await f() } catch (e) { if (e instanceof SignIn) throw e; missing.push(name) }
   }
+  // a day longer on both sides, because we do not know their time zone
+  const first = Math.max(Date.parse(from), Date.parse(to) - (LINE_DAYS - 1) * DAY) - DAY, last = Date.parse(to) + 2 * DAY, parts = new Map<number, Part>()
+  const half = (at: unknown, x: Partial<Part>) => { const t = Date.parse(String(at)) / 1000; if (Number.isFinite(t) && Object.values(x).some((v) => v !== undefined)) parts.set(t, { ...parts.get(t), ...clean(x), t }) }
   let nights: Night[] = [], workouts: Workout[] = []
   const between = (field: string) => `${field} >= "${from}" AND ${field} < "${end}"`
   await Promise.all([
@@ -113,9 +125,11 @@ export async function readGoogle(key: string, scopes: string, from: string, to: 
     part('hrv', HEART, async () => { for (const p of await list('daily-heart-rate-variability', between('daily_heart_rate_variability.date'), 100, key, get)) put(dateOf(p?.dailyHeartRateVariability?.date), { hrv: whole(p.dailyHeartRateVariability?.averageHeartRateVariabilityMilliseconds, 1, 400) }) }),
     part('heart', HEART, async () => { for (const p of await daily('heart-rate', from, end, key, get)) put(dateOf(p?.civilStartTime?.date), { avg: whole(p.heartRate?.beatsPerMinuteAvg, 25, 250), low: whole(p.heartRate?.beatsPerMinuteMin, 20, 250), high: whole(p.heartRate?.beatsPerMinuteMax, 25, 250) }) }),
     part('steps', MOVE, async () => { for (const p of await daily('steps', from, end, key, get)) put(dateOf(p?.civilStartTime?.date), { steps: whole(p.steps?.countSum, 0, 200_000) }) }),
+    part('heart line', HEART, async () => { for (const p of await halves('heart-rate', first, last, key, get)) half(p?.startTime, { h: whole(p.heartRate?.beatsPerMinuteAvg, 25, 250) }) }),
+    part('step line', MOVE, async () => { for (const p of await halves('steps', first, last, key, get)) half(p?.startTime, { s: whole(p.steps?.countSum, 0, 20_000) }) }),
     part('workouts', MOVE, async () => { workouts = workoutsOf(await list('exercise', between('exercise.interval.civil_start_time'), 25, key, get)) }),
   ])
-  return { nights, days: [...days.values()].filter((d) => Object.keys(d).length > 1).sort((a, b) => (a.date < b.date ? -1 : 1)), workouts, missing }
+  return { nights, days: [...days.values()].filter((d) => Object.keys(d).length > 1).sort((a, b) => (a.date < b.date ? -1 : 1)), workouts, parts: [...parts.values()].sort((a, b) => a.t - b.t), since: first / 1000, missing }
 }
 
 export async function tracker(req: Request, setup: TrackerSetup, get: typeof fetch, headers: Record<string, string>, now = Date.now()): Promise<Response> {

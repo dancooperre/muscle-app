@@ -57,7 +57,7 @@ describe('the watch part of the server', () => {
     expect(await back(ALL.split(' ').slice(1).join(' '))).toContain('no=sleep')
   })
   it('gets everything of the days it was asked for', async () => {
-    const { calls, get } = fake(({ url }) => Response.json(url.includes('/sleep/') ? { dataPoints: [sleep('2027-01-02T05:42:30Z', '2027-01-02T14:45:00Z', 512)] }
+    const { calls, get } = fake(({ url }) => Response.json(url.endsWith(':rollUp') ? { rollupDataPoints: [{ startTime: '2027-01-02T18:30:00Z', ...(url.includes('/steps/') ? { steps: { countSum: '640' } } : { heartRate: { beatsPerMinuteAvg: 88.4 } }) }, { startTime: '2027-01-02T19:00:00Z' }] } : url.includes('/sleep/') ? { dataPoints: [sleep('2027-01-02T05:42:30Z', '2027-01-02T14:45:00Z', 512)] }
       : url.includes('/daily-resting') ? { dataPoints: [{ dailyRestingHeartRate: { date: date(2), beatsPerMinute: '54' } }] } : url.includes('/daily-heart') ? { dataPoints: [{ dailyHeartRateVariability: { date: date(2), averageHeartRateVariabilityMilliseconds: 48.6 } }] }
         : url.includes('/heart-rate/') ? { rollupDataPoints: [{ civilStartTime: { date: date(2) }, heartRate: { beatsPerMinuteAvg: 71.2, beatsPerMinuteMin: 48, beatsPerMinuteMax: 152 } }] } : url.includes('/steps/') ? { rollupDataPoints: [{ civilStartTime: { date: date(2) }, steps: { countSum: '8430' } }] } : {}))
     const x = await (await post('/read', { key: await key(), from: '2026-12-10', to: '2027-01-02' }, get)).json()
@@ -65,13 +65,17 @@ describe('the watch part of the server', () => {
     expect(x.days).toEqual([{ date: '2027-01-02', rest: 54, hrv: 49, avg: 71, low: 48, high: 152, steps: 8430 }])
     expect(x.missing).toEqual([]); expect(x.key).toBeUndefined()
     expect(new URL(calls.find((c) => c.url.includes('/sleep/'))!.url).searchParams.get('filter')).toBe('sleep.interval.civil_end_time >= "2026-12-10" AND sleep.interval.civil_end_time < "2027-01-03"')
+    // half hours of the last 7 days, and a day more on both sides for the time zone
+    expect(x.parts).toEqual([{ t: Date.parse('2027-01-02T18:30:00Z') / 1000, h: 88, s: 640 }])
+    expect(x.since).toBe(Date.parse('2026-12-26') / 1000)
+    expect(JSON.parse(calls.find((c) => c.url.endsWith('/heart-rate/dataPoints:rollUp'))!.o.body as string)).toEqual({ range: { startTime: '2026-12-26T00:00:00.000Z', endTime: '2027-01-04T00:00:00.000Z' }, windowSize: '1800s' })
     // at most 14 days at once
-    expect(calls.filter((c) => c.url.includes('/heart-rate/')).map((c) => JSON.parse(c.o.body as string).range.end.date)).toEqual([{ year: 2026, month: 12, day: 24 }, date(3)])
+    expect(calls.filter((c) => c.url.includes('/heart-rate/') && c.url.endsWith(':dailyRollUp')).map((c) => JSON.parse(c.o.body as string).range.end.date)).toEqual([{ year: 2026, month: 12, day: 24 }, date(3)])
   })
   it('asks only for what was allowed, renews an old key, and keeps going when one kind fails', async () => {
     const { calls, get } = fake(({ url }) => (url.includes('/token') ? Response.json({ access_token: 'NEW', expires_in: 3600 }) : url.includes('/sleep/') ? Response.json({ dataPoints: [sleep('2027-01-02T05:42:30Z', '2027-01-02T14:45:00Z', 512)] }) : new Response(null, { status: 500 })))
     const x = await (await post('/read', { key: await key(NOW - 1, `${S}sleep.readonly ${S}activity_and_fitness.readonly`), from: '2027-01-01', to: '2027-01-02' }, get)).json()
-    expect(x.nights).toHaveLength(1); expect([...x.missing].sort()).toEqual(['heart', 'hrv', 'rest', 'steps', 'workouts'])
+    expect(x.nights).toHaveLength(1); expect([...x.missing].sort()).toEqual(['heart', 'heart line', 'hrv', 'rest', 'step line', 'steps', 'workouts'])
     expect(calls.some((c) => c.url.includes('heart-rate'))).toBe(false)
     expect(await unlock(x.key, 'our-secret', 'tracker')).toMatchObject({ a: 'NEW', r: 'REFRESH' })
   })
