@@ -28,7 +28,7 @@ export default function Shopping() {
   const buy = list.filter((x) => rank(x) === 0), known = buy.flatMap((x) => priceOf(x) ?? []), sum = known.reduce((a, x) => a + x, 0)
   const live = useKrogerPrices(buy, gramsOne), [atKroger, setAtKroger] = useState<ShopItem>(), lineOf = (x: ShopItem) => live?.lines.find((l) => l.id === x.id)
   return (
-    <Screen title="Shopping list" action={<LinkButton to="/eat" size="sm" icon="back">Eat</LinkButton>}>
+    <Screen title="Shopping list" action={<LinkButton to="/eat?part=meals" size="sm" icon="back">Eat</LinkButton>}>
       <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); setFood((f) => addShopping(f, [{ name: text }])); setText('') }}>
         <input aria-label="Add to the list" placeholder="Add anything" maxLength={60} value={text} onChange={(e) => setText(e.target.value)} className={inputCls} /><Button type="submit" disabled={!text.trim()}>Add</Button>
       </form>

@@ -22,7 +22,7 @@ export default function Body() {
   const { profile: p, units, measures, setMeasure } = useStore()
   if (!isComplete(p)) return <Navigate to="/quiz" replace />
   return (
-    <Screen title="Body" subtitle="Measurements and photos, once a month is plenty." action={<LinkButton to="/progress" size="sm" icon="back">Progress</LinkButton>}>
+    <Screen title="Body" subtitle="Measurements and photos, once a month is plenty." action={<LinkButton to="/progress?part=body" size="sm" icon="back">Progress</LinkButton>}>
       <Measure units={units} measures={measures} onSave={setMeasure} />
       {/* photos of anyone under 18 are not something this app should ask for */}
       {p.age >= 18 && <Photos />}

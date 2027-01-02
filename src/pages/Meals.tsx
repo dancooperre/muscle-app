@@ -65,7 +65,7 @@ function All({ p }: { p: Profile }) {
         </>
   const only = <div className={row} role="group" aria-label="Show only"><Chip on={!!f.liked} onClick={() => put({ liked: !f.liked })}>Favorites</Chip>{!shakes && <Chip on={f.size === 'large'} onClick={() => put({ size: f.size ? undefined : 'large' })}>{SIZE.large}</Chip>}</div>
   return (
-    <Screen title={STEP.parts && group ? GROUPS[group] : STEP.parts && shakes ? 'Shakes' : 'Meals'} subtitle={home ? 'Pick a kind, or search' : 'Tap one for the whole recipe'} action={STEP.parts && !home ? <Button size="sm" variant="secondary" icon="back" onClick={start}>All kinds</Button> : <LinkButton to="/eat" size="sm" icon="back">Eat</LinkButton>}>
+    <Screen title={STEP.parts && group ? GROUPS[group] : STEP.parts && shakes ? 'Shakes' : 'Meals'} subtitle={home ? 'Pick a kind, or search' : 'Tap one for the whole recipe'} action={STEP.parts && !home ? <Button size="sm" variant="secondary" icon="back" onClick={start}>All kinds</Button> : <LinkButton to="/eat?part=meals" size="sm" icon="back">Eat</LinkButton>}>
       <input type="search" aria-label="Search meals" placeholder="Search, for example chicken or Mexican" className={inputCls} value={f.q ?? ''} onChange={(e) => put({ q: e.target.value })} />
       {STEP.parts ? home ? (
         <div className="grid grid-cols-2 gap-2" role="group" aria-label="What kind">

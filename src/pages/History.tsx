@@ -49,7 +49,7 @@ export default function History() {
         </section>
   )
   return (
-    <Screen title="My workouts" subtitle="Tap one to change it" action={<LinkButton to="/progress" size="sm" icon="back">Progress</LinkButton>}>
+    <Screen title="My workouts" subtitle="Tap one to change it" action={<LinkButton to="/progress?part=strength" size="sm" icon="back">Progress</LinkButton>}>
       <Card tone="hero"><p className="text-lg font-extrabold">{many(weekCount({ sessions, logs }, week), 'workout')} this week</p><p className="mt-1 text-sm text-muted">Planned, extra and logged workouts all count.</p>
         {!adding && <Button block icon="plus" className="mt-3" onClick={() => setAdding(true)}>Log a workout I did</Button>}</Card>
       {adding && <ActivityLogCard lifting onSaved={() => setAdding(false)} />}

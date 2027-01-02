@@ -36,7 +36,7 @@ function Schedule({ p }: { p: Profile }) {
   const must = usualNeed(planner.starts), better = must !== undefined && must < minsOf(times.wake) - 15 ? must : undefined
   const found = nights.filter((n) => n.cal).length
   return (
-    <Screen title="Sleep schedule" subtitle="When to go to bed and get up" action={<LinkButton to="/progress" size="sm" icon="back">Progress</LinkButton>}>
+    <Screen title="Sleep schedule" subtitle="When to go to bed and get up" action={<LinkButton to="/progress?part=body" size="sm" icon="back">Progress</LinkButton>}>
       <Card tone="hero">
         <p className="text-sm text-muted">{next.day ? 'Your next sleep' : 'Tonight'}</p>
         <p className="mt-1 text-2xl font-extrabold">Bed at {time(next.bed)}, up at {time(next.wake)}</p>

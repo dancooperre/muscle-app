@@ -19,6 +19,7 @@ import { cardioGear } from '../lib/equipment'
 import { AllergyAsk, EatsAsk } from '../components/Allergy'
 import TonightCard from '../components/TonightCard'
 import DayCheckCard from '../components/DayCheckCard'
+import { asksFirst } from '../lib/daycheck'
 import SpentButton from '../components/SpentButton'
 import { customDayFor, summary, type DDay } from '../lib/plandraft'
 import { dayTitle } from '../lib/plan'
@@ -337,6 +338,7 @@ export default function Plan() {
         <TodayBanner date={todayKey} />
         <GoalsCard only="news" />
         <Inbox>
+          {now && !restDay && !todayPlan.doneBy && !store.sessions[todayPlan.date]?.finishedAt && store.prefs.dayCheck !== false && asksFirst(store.checks[todayKey], p.age) && <DayCheckCard workout />}
           {checkin}{joined}{now && <CatchUp p={p} today={todayKey} />}{now && <GameCard p={p} today={todayKey} />}{gear}<AllergyAsk p={p} /><EatsAsk p={p} />
           <MaxDue p={p} /><BirthdayCard /><WelcomeBack /><TimeBanner compact /><HomeAsk /><GoalsCard only="ask" />
         </Inbox>

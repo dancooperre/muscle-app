@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { clock, minsOf } from '../lib/dayline'
 import { isBadDay, type DayCheck } from '../lib/daycheck'
 import { DEFAULT_REMIND } from '../lib/reminders'
-import { bedtimeFor, hhmm, hoursText, needFor, needText, sleepWeek, sleepWord, tipFor, realTimes, type NightLog } from '../lib/sleep'
+import { bedtimeFor, exactText, hhmm, hoursText, shortHours, needFor, needText, sleepWeek, sleepWord, tipFor, realTimes, type NightLog } from '../lib/sleep'
 import { STEP } from '../lib/simple'
 import { averageIn, lastSeries, periodAt, type Period } from '../lib/spans'
 import { shortDate } from '../lib/timeset'
@@ -10,7 +10,9 @@ import { toast } from '../lib/toast'
 import type { Profile } from '../lib/types'
 import { addDays, parseYmd, ymd } from '../lib/week'
 import { useStore } from '../store'
+import { trackerOn } from '../lib/tracker'
 import NightTimes from './NightTimes'
+import TrackedNight from './TrackedNight'
 import HoursPicker from './HoursPicker'
 import Spans from './Spans'
 import TrendChart from './TrendChart'
@@ -34,7 +36,7 @@ function SleepLine({ slept, x, today, need }: { slept: Record<string, number>; x
 
 /** The last 7 nights, and when to go to bed. */
 export default function SleepCard({ p }: { p: Profile }) {
-  const { checks, setCheck, planner, setPlanner, sessions, dropDraft } = useStore()
+  const { checks, setCheck, tracker, planner, setPlanner, sessions, dropDraft } = useStore()
   const today = ymd(new Date()), week = sleepWeek(checks, today, p.age), need = needFor(p.age).min
   const slept = Object.fromEntries(Object.entries(checks).flatMap(([d, c]) => (c.hours === undefined ? [] : [[d, c.hours]])))
   const [day, setDay] = useState<string>()
@@ -60,9 +62,9 @@ export default function SleepCard({ p }: { p: Profile }) {
           ))}
         </ul>
       </div>
-      <div aria-hidden className="mt-1 grid grid-cols-7 gap-1.5 text-center text-xs text-muted">{nights.map((x) => <span key={x.date}>{parseYmd(x.date).toLocaleDateString('en-US', { weekday: 'narrow' })}<span className="block font-semibold text-text">{x.hours ?? '·'}</span></span>)}</div>
+      <div aria-hidden className="mt-1 grid grid-cols-7 gap-1.5 text-center text-xs text-muted">{nights.map((x) => <span key={x.date}>{parseYmd(x.date).toLocaleDateString('en-US', { weekday: 'narrow' })}<span className="block font-semibold text-text">{x.hours === undefined ? '·' : shortHours(x.hours)}</span></span>)}</div>
       <p className="mt-2 text-xs text-muted">The dashed line is {need} hours. {day ? '' : 'Tap a day to fill it in or fix it.'}</p>
-      {day && nights.some((x) => x.date === day) && <div className="mt-3 rounded-2xl bg-surface2 p-3"><p className="font-semibold">The night before {shortDate(day)}</p><NightTimes date={day} c={checks[day]} onChange={save} /><p id="sleep-day" className="mt-3 text-sm font-semibold">Hours slept</p><HoursPicker labelledBy="sleep-day" value={checks[day]?.hours} onChange={(hours) => save({ ...checks[day], hours })} />{checks[day]?.hours !== undefined && <Button size="sm" block className="mt-3" onClick={() => { setDay(undefined); toast('Night saved.') }}>Done</Button>}</div>}
+      {day && nights.some((x) => x.date === day) && <div className="mt-3 rounded-2xl bg-surface2 p-3"><p className="font-semibold">The night before {shortDate(day)}</p><TrackedNight date={day} c={checks[day]} onChange={save} /><NightTimes date={day} c={checks[day]} onChange={save} /><p id="sleep-day" className="mt-3 text-sm font-semibold">Hours slept</p><HoursPicker labelledBy="sleep-day" value={checks[day]?.hours} onChange={(hours) => save({ ...checks[day], hours })} />{checks[day]?.hours !== undefined && <Button size="sm" block className="mt-3" onClick={() => { setDay(undefined); toast('Night saved.') }}>Done</Button>}</div>}
     </>
   )
   /** The average of this time in hours, and whether that is good for their age. */
@@ -74,11 +76,13 @@ export default function SleepCard({ p }: { p: Profile }) {
   return (
     <Card help="sleep">
       <h2 className="font-bold">Your sleep</h2>
-      {STEP.spans ? <div className="mt-3"><Spans series={lastSeries(slept)} average={slept} start="week" back={ymd(addDays(parseYmd(today), -7))} today={today} name="Sleep" unit="hours" round={(h) => Math.round(h * 10) / 10}>{(x) => <>{judge(x)}{x.span === 'week' ? bars(Array.from({ length: 7 }, (_, k) => { const date = ymd(addDays(parseYmd(x.from), k)); return { date, hours: slept[date] } })) : <SleepLine slept={slept} x={x} today={today} need={need} />}</>}</Spans></div> : <>
-      {week.average !== undefined && <p className="mt-1 text-2xl font-extrabold">{Math.round(week.average * 10) / 10} hours <span className="text-sm font-normal text-muted">a night this week</span></p>}
+      {STEP.spans ? <div className="mt-3"><Spans series={lastSeries(slept)} average={slept} start="week" back={ymd(addDays(parseYmd(today), -7))} today={today} name="Sleep" unit="hours" round={(h) => Math.round(h * 60) / 60} show={shortHours} say={exactText}>{(x) => <>{judge(x)}{x.span === 'week' ? bars(Array.from({ length: 7 }, (_, k) => { const date = ymd(addDays(parseYmd(x.from), k)); return { date, hours: slept[date] } })) : <SleepLine slept={slept} x={x} today={today} need={need} />}</>}</Spans></div> : <>
+      {week.average !== undefined && <p className="mt-1 text-2xl font-extrabold">{exactText(week.average)} <span className="text-sm font-normal text-muted">a night this week</span></p>}
       <p className="mt-1 text-sm">{week.text}</p>
       {bars(week.nights)}
       </>}
+
+      <LinkButton to="/tracker" size="sm" className="mt-3">{tracker?.out && trackerOn() ? 'Connect my watch again' : 'Sleep and heart rate, day by day'}</LinkButton>
 
       <h3 className="mt-5 font-semibold">Your bedtime</h3>
       <dl className="mt-2 grid grid-cols-2 gap-2 text-sm">

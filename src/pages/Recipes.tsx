@@ -48,7 +48,7 @@ function Mine({ p }: { p: Profile }) {
   }
   if (draft) return <Check draft={draft} p={p} hide={hide} onClose={() => setDraft(undefined)} onSave={(r) => { setFood((f) => ({ ...f, recipes: [r, ...f.recipes.filter((x) => x.id !== r.id)].slice(0, 200) })); setDraft(undefined); setMsg(`${r.name} is saved.`) }} />
   return (
-    <Screen title="My recipes" action={<LinkButton to="/eat" size="sm" icon="back">Eat</LinkButton>}>
+    <Screen title="My recipes" action={<LinkButton to="/eat?part=meals" size="sm" icon="back">Eat</LinkButton>}>
       <p role="status" className="text-sm font-semibold empty:hidden">{msg}</p>
       {adding ? (
         <Card>

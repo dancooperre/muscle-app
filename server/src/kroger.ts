@@ -8,7 +8,7 @@ import { b64u, unb64u } from './webpush'
  */
 export interface KrogerSetup { ALLOW_ORIGIN: string; APP_URL?: string; KROGER_CLIENT_ID?: string; KROGER_CLIENT_SECRET?: string; /** Kroger's practice server while testing */ KROGER_API?: string }
 type Ready = KrogerSetup & { KROGER_CLIENT_ID: string; KROGER_CLIENT_SECRET: string }
-interface Keys { a: string; r?: string; /** when `a` ends */ e: number }
+export interface Keys { a: string; r?: string; /** when `a` ends */ e: number }
 export interface Product { upc: string; name: string; brand?: string; size?: string; price?: number; /** on sale */ promo?: number; img?: string; out?: true; /** where it stands in this store */ aisle?: Aisle }
 /** `n` only for a numbered aisle. Kroger gives no map of the floor, only this. */
 export interface Aisle { name: string; n?: number; side?: 'L' | 'R'; bay?: number }
@@ -20,18 +20,19 @@ const enc = new TextEncoder()
 export const MAX_WORDS = 20, MAX_CART = 50
 
 // ---- the locked key --------------------------------------------------------------------------------------------
-const lockKey = async (secret: string) => crypto.subtle.importKey('raw', await crypto.subtle.digest('SHA-256', enc.encode(`muscle-app kroger ${secret}`)), 'AES-GCM', false, ['encrypt', 'decrypt'])
-export async function lock(k: Keys, secret: string): Promise<string> {
-  const iv = crypto.getRandomValues(new Uint8Array(12)), body = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await lockKey(secret), enc.encode(JSON.stringify(k))))
+/** `what` keeps the keys of each service apart (tracker.ts uses this too). */
+const lockKey = async (secret: string, what: string) => crypto.subtle.importKey('raw', await crypto.subtle.digest('SHA-256', enc.encode(`muscle-app ${what} ${secret}`)), 'AES-GCM', false, ['encrypt', 'decrypt'])
+export async function lock(k: Keys, secret: string, what = 'kroger'): Promise<string> {
+  const iv = crypto.getRandomValues(new Uint8Array(12)), body = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await lockKey(secret, what), enc.encode(JSON.stringify(k))))
   const all = new Uint8Array(12 + body.length)
   all.set(iv); all.set(body, 12)
   return b64u(all)
 }
-export async function unlock(t: unknown, secret: string): Promise<Keys | undefined> {
+export async function unlock(t: unknown, secret: string, what = 'kroger'): Promise<Keys | undefined> {
   if (typeof t !== 'string' || t.length < 40 || t.length > 12_000) return undefined
   try {
     const all = unb64u(t)
-    return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: all.slice(0, 12) }, await lockKey(secret), all.slice(12)))) as Keys
+    return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: all.slice(0, 12) }, await lockKey(secret, what), all.slice(12)))) as Keys
   } catch { return undefined }
 }
 

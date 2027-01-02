@@ -61,7 +61,7 @@ function Week({ p, next }: { p: Profile; next: boolean }) {
   const showTime = time || (!planned && !mine), gaps = planned || mine ? empties(menu).length : 0
   const done = () => nav('/plan')
   return (
-    <Screen title="Meal plan" kicker={check ? 'Sunday check-in' : undefined} subtitle={planned || mine ? 'Tap a meal for the recipe, or change it.' : next ? 'Want your meals for next week planned too?' : 'Your meals for the rest of this week.'} action={check ? undefined : <LinkButton to="/eat" size="sm" icon="back">Eat</LinkButton>}>
+    <Screen title="Meal plan" kicker={check ? 'Sunday check-in' : undefined} subtitle={planned || mine ? 'Tap a meal for the recipe, or change it.' : next ? 'Want your meals for next week planned too?' : 'Your meals for the rest of this week.'} action={check ? undefined : <LinkButton to="/eat?part=meals" size="sm" icon="back">Eat</LinkButton>}>
       {!check && <Segmented label="Which week" value={next ? 'next' : 'this'} options={[{ v: 'this', label: 'This week' }, { v: 'next', label: 'Next week' }]} onChange={(v) => nav(v === 'next' ? '/ahead?week=next' : '/ahead', { replace: true })} />}
       {check && !planned && !mine && (
         <Card tone="hero" help="skip-meals">

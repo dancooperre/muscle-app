@@ -2173,6 +2173,54 @@ test('a full phone says so, and old workouts get smaller without losing a set', 
   await fits(page)
 })
 
+test('a watch: hidden at first, then connect, exact sleep, ask after a short night, and disconnect', async ({ page, baseURL }) => {
+  const day = (n: number) => { const d = new Date(NOW); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
+  const sent: string[] = []
+  await page.route('https://muscle-app.dancooperre.workers.dev/tracker/**', async (r) => {
+    const u = new URL(r.request().url()), path = u.pathname.slice('/tracker/google'.length), headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type' }
+    sent.push(path)
+    if (path === '/start') return r.fulfill({ contentType: 'text/html', body: `<script>location.replace(${JSON.stringify(`${baseURL}/#/tracker?state=${u.searchParams.get('state')}&key=locked`)})</script>` })
+    if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers })
+    return r.fulfill({ headers, json: path === '/stop' ? { gone: true } : { missing: [], workouts: [{ date: day(-1), at: '18:00', name: 'Run', mins: 30, avg: 141 }], days: [{ date: day(-1), rest: 54, hrv: 48, avg: 71, low: 48, high: 152, steps: 8430 }],
+      nights: [{ date: day(-1), bed: '23:42', up: '08:45', mins: 512, deep: 80, rem: 100, light: 332, awake: 31 }, { date: day(0), bed: '01:10', up: '06:00', mins: 250, deep: 50, rem: 50, light: 150, awake: 40 }] } })
+  })
+  await open(page, '/tracker', {})
+  await expect(page.getByRole('button', { name: 'Agree and sign in with Google' })).toHaveCount(0)
+  // no watch: the same by hand, to the minute
+  await page.getByRole('button', { name: 'Type in a day' }).click()
+  await page.getByLabel('Day', { exact: true }).fill(day(-2))
+  await page.getByLabel('Went to bed').fill('22:41'); await page.getByLabel('Got up').fill('07:03')
+  await expect(page.getByLabel('Minutes', { exact: true })).toHaveValue('7')
+  await page.getByLabel('Minutes', { exact: true }).selectOption('2')
+  await page.getByLabel('Resting heart rate').fill('900'); await expect(page.getByRole('alert')).toContainText('between 25 and 200')
+  await page.getByLabel('Resting heart rate').fill('57'); await page.getByLabel('Steps').fill('6,120'); await fits(page)
+  await page.screenshot({ path: 'test-results/tracker-typed.png', fullPage: true })
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(page.getByText(/Slept 8 h 2 min, from 10:41/)).toBeVisible()
+  await expect(page.getByText('Resting heart rate 57')).toBeVisible(); await expect(page.getByText('6,120 steps')).toBeVisible(); await fits(page)
+  await page.goto('/#/tracker?test=1')
+  await expect(page.getByRole('heading', { name: 'What we read' })).toBeVisible(); await fits(page)
+  await page.getByRole('button', { name: 'Agree and sign in with Google' }).click()
+  await expect(page.getByText('4 h 10 min', { exact: true })).toBeVisible()
+  await expect(page.getByText(/Slept 8 h 32 min, from 11:42/)).toBeVisible()
+  await expect(page.getByText('8,430 steps')).toBeVisible()
+  expect(page.url()).not.toContain('key='); await fits(page)
+  await page.screenshot({ path: 'test-results/tracker-connected.png', fullPage: true })
+  await page.goto('/#/progress?part=body')
+  await page.getByRole('button', { name: 'Earlier week' }).click()
+  await expect(page.getByText('8:32')).toBeVisible(); await fits(page)
+  await page.goto('/#/plan')
+  await answer(page, 'Your tracker says you slept')
+  await expect(page.getByText(/Your tracker says you slept 4 h 10 min/).first()).toBeVisible(); await fits(page)
+  await page.getByRole('button', { name: 'No, keep it all' }).first().click()
+  await expect(page.getByText(/Your tracker says you slept/)).toHaveCount(0)
+  expect(JSON.stringify(await saved(page))).not.toContain('locked') // the key is never in what a backup holds
+  await page.goto('/#/tracker')
+  await page.getByRole('button', { name: 'Disconnect my watch' }).click()
+  await page.getByRole('button', { name: 'Disconnect and delete it all' }).click()
+  await expect(page.getByRole('button', { name: 'Agree and sign in with Google' })).toBeVisible()
+  expect(sent).toContain('/stop'); expect(JSON.stringify(await saved(page))).not.toMatch(/8430|4\.1666/); expect(JSON.stringify(await saved(page))).toContain('6120') // what they typed stays
+})
 test('the simple Plan: a name opens it, a box checks it off, and one + logs the rest', async ({ page }) => {
   await open(page, '/plan', { profile: { ...person, allergies: undefined, eats: undefined } })
   const list = page.locator('section').filter({ hasText: "Today's list" })

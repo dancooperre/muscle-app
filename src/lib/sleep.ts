@@ -8,8 +8,14 @@ export const needFor = (age = 30): { min: number; max?: number } => { const { mi
 export const needText = (age?: number): string => { const n = needFor(age); return n.max ? `${n.min} to ${n.max} hours` : `at least ${n.min} hours` }
 
 export const MAX_HOURS = 16
-export const okHours = (h: unknown): h is number => typeof h === 'number' && h >= 0 && h <= MAX_HOURS && h * 2 === Math.round(h * 2)
-export const hoursText = (h: number): string => `${h % 1 ? `${h >= 1 ? Math.floor(h) : ''}½` : h} ${h === 1 || h === 0.5 ? 'hour' : 'hours'}`
+/** Halves when people fill it in, to the minute when a watch does. */
+export const okHours = (h: unknown): h is number => typeof h === 'number' && h >= 0 && h <= MAX_HOURS && Math.abs(h * 60 - Math.round(h * 60)) < 1e-6
+const isHalf = (h: number) => h * 2 === Math.round(h * 2)
+/** To the minute: "8 h 32 min". */
+export const exactText = (h: number): string => { const m = Math.round(h * 60); return `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}` }
+/** Under a bar, where there is little room: "8:32" or "7.5". */
+export const shortHours = (h: number): string => (isHalf(h) ? String(h) : `${Math.floor(Math.round(h * 60) / 60)}:${String(Math.round(h * 60) % 60).padStart(2, '0')}`)
+export const hoursText = (h: number): string => !isHalf(h) ? exactText(h) : `${h % 1 ? `${h >= 1 ? Math.floor(h) : ''}½` : h} ${h === 1 || h === 0.5 ? 'hour' : 'hours'}`
 
 /** Up to an hour under is a normal night. More than that is short, and 3 hours or more under is very short. */
 export type Night = 'tiny' | 'short' | 'okay' | 'good'
@@ -91,7 +97,7 @@ const wrap = (m: number) => ((m % 1440) + 1440) % 1440
 export const FALL_ASLEEP = 15
 /** Hours asleep between two times: time in bed less 15 minutes to fall asleep, in halves. Undefined when it can not be right. */
 export function hoursBetween(bed: string, up: string): number | undefined {
-  const h = Math.round((wrap(mins(up) - mins(bed)) - FALL_ASLEEP) / 30) / 2
+  const h = (wrap(mins(up) - mins(bed)) - FALL_ASLEEP) / 60
   return h > 0 && okHours(h) ? h : undefined
 }
 /** A new time in the check. Once both are known the hours follow from them. */

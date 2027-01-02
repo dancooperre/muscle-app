@@ -13,11 +13,11 @@ export function Line({ days, val, period, today, unit, name }: { days: string[];
 }
 const BY: Record<Span, string> = { week: '', month: 'Week by week', year: 'Month by month', total: 'Year by year' }
 /** Week, month, year and total as four buttons with the gain on each, or the average (`average`, for sleep). A tap shows that time, and the arrows go back to earlier ones. */
-export default function Spans({ series, today, name, round, unit, children, average, start = 'month', back }: { series: Series; today: string; /** what it is, such as "Weight" */ name: string; /** a change in the unit people see, rounded */ round: (gain: number) => number; unit: string; children?: (p: Period) => ReactNode; /** show the average of these numbers and not what changed */ average?: Daily; /** the time that is open first */ start?: Span; /** the arrows always go back this far, to fill in days that are empty */ back?: string }) {
+export default function Spans({ series, today, name, round, unit, children, average, start = 'month', back, show = String, say = (v) => `${v} ${unit}` }: { series: Series; today: string; /** what it is, such as "Weight" */ name: string; /** a change in the unit people see, rounded */ round: (gain: number) => number; unit: string; children?: (p: Period) => ReactNode; /** show the average of these numbers and not what changed */ average?: Daily; /** the time that is open first */ start?: Span; /** the arrows always go back this far, to fill in days that are empty */ back?: string; /** an average on a button, such as "8:32" */ show?: (v: number) => string; /** and in words, such as "8 h 32 min" */ say?: (v: number) => string }) {
   const [span, setSpan] = useState<Span>(start), [shift, setShift] = useState(0)
   const first = series.days[0] ?? today, now = periodAt(span, today, first, shift), valueOf = (x: Period) => (average ? averageIn(average, x) : gainIn(series, x, today)), list = average ? piecesOf(now, today, valueOf) : pieces(series, now, today)
-  const num = (g: number) => { const v = round(g); return average ? String(v) : v === 0 ? '0' : `${v > 0 ? '+' : '−'}${Math.abs(v)}` }
-  const said = (g?: number) => { if (g === undefined) return average ? 'nothing filled in yet' : 'nothing to compare yet'; const v = round(g); return average ? `${v} ${unit} on average` : v === 0 ? 'the same' : `${v > 0 ? 'up' : 'down'} ${Math.abs(v)} ${unit}` }
+  const num = (g: number) => { const v = round(g); return average ? show(v) : v === 0 ? '0' : `${v > 0 ? '+' : '−'}${Math.abs(v)}` }
+  const said = (g?: number) => { if (g === undefined) return average ? 'nothing filled in yet' : 'nothing to compare yet'; const v = round(g); return average ? `${say(v)} on average` : v === 0 ? 'the same' : `${v > 0 ? 'up' : 'down'} ${Math.abs(v)} ${unit}` }
   const gain = valueOf(now)
   return (
     <div>

@@ -115,7 +115,7 @@ function Builder({ p }: { p: Profile }) {
   const book = shakeBook(food, p), mine = book.filter((x) => x.mine), tapped = ask ? shakeOf(food, ask, p) : undefined
   const ways = { p, date: eat.date, hide, onChange: change, onLogged: logged }
   return (
-    <Screen title="Shake builder" subtitle={fav ? `Changing ${fav.name}` : base && !once ? `Starting from ${base.name}` : undefined} action={params.get('back') ? <LinkButton to="/meals?size=shake" size="sm" icon="back">Meals</LinkButton> : <LinkButton to="/eat" size="sm" icon="back">Eat</LinkButton>}>
+    <Screen title="Shake builder" subtitle={fav ? `Changing ${fav.name}` : base && !once ? `Starting from ${base.name}` : undefined} action={params.get('back') ? <LinkButton to="/meals?size=shake" size="sm" icon="back">Meals</LinkButton> : <LinkButton to="/eat?part=shakes" size="sm" icon="back">Eat</LinkButton>}>
       <Tip ids={['shake']} />
       <div ref={top} tabIndex={-1} className="outline-none">{book.length > 0 && <MyShakes {...ways} />}</div>
       {drank !== undefined && <DrankCard shakes={shakes} had={eat.had} target={eat.target} hide={hide} note={drank || undefined} onUndo={() => { const x = shakes[shakes.length - 1]; setFood((f) => { const g = removeEntry(f, eat.date, x.id), y = f.favs.find((z) => z.name === x.name); return y ? undrank(g, y.id) : g }); if (shakes.length < 2) setDrank(undefined) }} onAnother={() => setDrank(undefined)} />}
