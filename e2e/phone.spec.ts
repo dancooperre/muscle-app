@@ -1449,7 +1449,7 @@ test('the Exercises tab lists every exercise, and Recommended has a tab of its o
   await page.getByRole('list', { name: 'Best for you' }).getByRole('link').first().click()
   await page.getByRole('button', { name: 'Back' }).click()
   await page.getByRole('button', { name: /^See all \d+ for chest/ }).click()
-  expect(await links.count()).toBeGreaterThan(6)
+  await expect.poll(() => links.count()).toBeGreaterThan(6)
   await page.getByRole('button', { name: 'Clear filters' }).click()
   await expect(links).toHaveCount(total)
 })
