@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { asksFirst, cleanChecks, isBadDay, type DayCheck } from './daycheck'
-import { exactText, hoursText, okHours, shortHours } from './sleep'
+import { exactText, hoursBetween, hoursText, okHours, shortHours } from './sleep'
 import { activeDays } from './streak'
-import { addAnswer, cleanTracker, connectUrl, endTracker, nightsInto, otherNight, rangeFor, readTracker, setTrackerTest, takeNight, takeTrackerKey, trackerKey, trackerOn, withoutTracker, type Answer, type Tracker } from './tracker'
+import { addAnswer, cleanAllNumbers, cleanTracker, seenDays, connectUrl, endTracker, nightsInto, otherNight, rangeFor, readTracker, setTrackerTest, takeNight, takeTrackerKey, trackerKey, trackerOn, withoutTracker, type Answer, type Tracker } from './tracker'
 import { useStore } from '../store'
 
 const box = new Map<string, string>()
@@ -91,5 +91,17 @@ describe('the connection', () => {
   it('drops what is damaged', () => {
     expect(cleanTracker({ with: 'x' })).toBeUndefined()
     expect(cleanTracker({ with: 'google', days: { '2027-01-01': { rest: 900, steps: 5 }, bad: { rest: 50 }, '2027-01-02': { night: { bed: '9', up: '07:00', mins: 3 } } } })).toEqual({ with: 'google', days: { '2027-01-01': { steps: 5 } } })
+  })
+})
+
+describe('typed by hand', () => {
+  it('needs no watch, and goes before the watch', () => {
+    const t = addAnswer(none, said, false, NOW), c = { '2027-01-02': { hours: 482 / 60, bed: '22:41', up: '07:03' } }
+    expect(seenDays(undefined, { '2027-01-01': { rest: 57 } }, c)).toEqual([{ date: '2027-01-02', ...c['2027-01-02'] }, { date: '2027-01-01', rest: 57 }])
+    expect(seenDays(t, { '2027-01-02': { rest: 57 } }, c)[0]).toMatchObject({ rest: 57, steps: 900, bed: '22:41', hours: 482 / 60 })
+  })
+  it('counts the night to the minute, less 15 minutes to fall asleep', () => expect(hoursBetween('22:41', '07:03')).toBeCloseTo(487 / 60, 9))
+  it('keeps only real numbers on real days', () => {
+    expect(cleanAllNumbers({ '2020-12-30': { rest: 900, steps: 10, x: 1 }, '2999-01-01': { rest: 60 }, '2020-12-31': { hrv: 'a' }, no: { rest: 60 } })).toEqual({ '2020-12-30': { steps: 10 } })
   })
 })

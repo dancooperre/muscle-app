@@ -86,7 +86,7 @@ const wrap = (m: number) => ((m % 1440) + 1440) % 1440
 export const FALL_ASLEEP = 15
 /** Hours asleep between two times: time in bed less 15 minutes to fall asleep, in halves. Undefined when it can not be right. */
 export function hoursBetween(bed: string, up: string): number | undefined {
-  const h = Math.round((wrap(mins(up) - mins(bed)) - FALL_ASLEEP) / 30) / 2
+  const h = (wrap(mins(up) - mins(bed)) - FALL_ASLEEP) / 60
   return h > 0 && okHours(h) ? h : undefined
 }
 /** A new time in the check. Once both are known the hours follow from them. */

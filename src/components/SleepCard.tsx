@@ -32,7 +32,7 @@ export default function SleepCard({ p }: { p: Profile }) {
   return (
     <Card help="sleep">
       <h2 className="font-bold">Your sleep</h2>
-      {week.average !== undefined && <p className="mt-1 text-2xl font-extrabold">{week.nights.some((x) => checks[x.date]?.by) ? exactText(week.average) : `${Math.round(week.average * 10) / 10} hours`} <span className="text-sm font-normal text-muted">a night this week</span></p>}
+      {week.average !== undefined && <p className="mt-1 text-2xl font-extrabold">{exactText(week.average)} <span className="text-sm font-normal text-muted">a night this week</span></p>}
       <p className="mt-1 text-sm">{week.text}</p>
       <div className="relative mt-4 h-32">
         <div aria-hidden className="absolute inset-x-0 border-t-2 border-dashed border-muted" style={{ bottom: `${(need / TOP) * 100}%` }} />
@@ -50,7 +50,7 @@ export default function SleepCard({ p }: { p: Profile }) {
       <p className="mt-2 text-xs text-muted">The dashed line is {need} hours. {day ? '' : 'Tap a day to fill it in or fix it.'}</p>
       {day && <div className="mt-3 rounded-2xl bg-surface2 p-3"><p className="font-semibold">The night before {shortDate(day)}</p><TrackedNight date={day} c={checks[day]} onChange={save} /><NightTimes date={day} c={checks[day]} onChange={save} /><p id="sleep-day" className="mt-3 text-sm font-semibold">Hours slept</p><HoursPicker labelledBy="sleep-day" value={checks[day]?.hours} onChange={(hours) => save({ ...checks[day], hours })} />{checks[day]?.hours !== undefined && <Button size="sm" block className="mt-3" onClick={() => { setDay(undefined); toast('Night saved.') }}>Done</Button>}</div>}
 
-      {trackerOn() && <LinkButton to="/tracker" size="sm" className="mt-3">{tracker ? (tracker.out ? 'Connect my watch again' : 'My watch or band') : 'Connect my watch'}</LinkButton>}
+      <LinkButton to="/tracker" size="sm" className="mt-3">{tracker?.out && trackerOn() ? 'Connect my watch again' : 'Sleep and heart rate, day by day'}</LinkButton>
 
       <h3 className="mt-5 font-semibold">Your bedtime</h3>
       <dl className="mt-2 grid grid-cols-2 gap-2 text-sm">

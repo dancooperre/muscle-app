@@ -1,12 +1,17 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Sheet } from '../components/food'
-import { nightText } from '../components/TrackedNight'
+import HoursPicker from '../components/HoursPicker'
+import NightTimes from '../components/NightTimes'
+import TrackedNight, { nightText } from '../components/TrackedNight'
 import { refreshTracker } from '../components/TrackerSync'
-import { Button, Card, LinkButton, Screen, Why, cx, inputCls } from '../components/ui'
+import { Button, Card, Field, LinkButton, Screen, Why, cx, inputCls } from '../components/ui'
+import { isBadDay } from '../lib/daycheck'
 import { exactText } from '../lib/sleep'
 import { toast } from '../lib/toast'
-import { careful, codeOf, connectUrl, dayName, endTracker, isWaiting, lastDays, setTrackerTest, takeCode, takeTrackerKey, trackerKey, trackerOn, type TrackDay } from '../lib/tracker'
+import { NUMBERS, careful, codeOf, connectUrl, dayName, endTracker, isWaiting, lastDays, seenDays, setTrackerTest, takeCode, takeTrackerKey, trackerKey, trackerOn, type Numbers, type TrackDay } from '../lib/tracker'
+import { okDay } from '../lib/typedmax'
+import { ymd } from '../lib/week'
 import { useStore } from '../store'
 
 const leave = (to: string) => { window.location.assign(to) }
@@ -37,14 +42,14 @@ export default function Tracker({ go = leave }: { go?: (url: string) => void }) 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q, setQ])
 
-  const top = { title: 'My watch or band', action: <LinkButton to="/progress" size="sm" icon="back">Progress</LinkButton> }
+  const top = { title: 'Sleep and heart rate', action: <LinkButton to="/progress" size="sm" icon="back">Progress</LinkButton> }
   if (copy) return <Screen {...top}><CopyCode code={copy} /></Screen>
-  if (!on) return <Screen {...top}><Card><h2 className="font-bold">Not open yet</h2><p className="mt-1 text-sm text-muted">Connecting a watch is still being tested. You can type in your sleep for now.</p><LinkButton to="/progress" block className="mt-3">My sleep</LinkButton></Card></Screen>
+  if (!on) return <Screen {...top}><Days /></Screen>
   return (
     <Screen {...top}>
       {note && <Card tone="flat"><p role="status" className="font-semibold">{note}</p></Card>}
       {t && !t.out && trackerKey() ? <Connected busy={busy} onLoad={() => void load()} /> : <Connect again={!!t} go={go} onIn={connected} />}
-      {t && <Days />}
+      <Days />
       {t && <Disconnect />}
     </Screen>
   )
@@ -69,7 +74,7 @@ function Connect({ again, go, onIn }: { again: boolean; go: (url: string) => voi
       <p className="mt-3 text-sm">It never changes your plan by itself. After a short night we ask first.</p>
       {young && <label className="mt-4 flex min-h-11 items-start gap-3 rounded-2xl bg-surface2 p-3 text-sm font-semibold"><input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-accent" checked={parent} onChange={(e) => setParent(e.target.checked)} />My parent or guardian is here, read this, and says yes.</label>}
       <Button size="lg" block className="mt-4" disabled={young && !parent} onClick={() => { if (young && tracker) setTracker({ ...tracker, parent: true }); const url = connectUrl(young); setAsked(true); go(url) }}>Agree and sign in with Google</Button>
-      <LinkButton to="/progress" block variant="ghost" className="mt-2">No thanks, I will type it in</LinkButton>
+      <p className="mt-3 text-sm">No watch, or rather not? Type it in below. That always works.</p>
       <Why label="Another watch or ring?">Oura, Garmin, Whoop, Withings, Polar and others are not connected yet. Apple Watch and Samsung can only be read by an app from the App Store or Google Play, and we are a website for now. Typing in your sleep always works.</Why>
     </Card>
     {asked && <Card>
@@ -111,25 +116,70 @@ function Connected({ busy, onLoad }: { busy: boolean; onLoad: () => void }) {
 }
 const stages = (n: NonNullable<TrackDay['night']>) => ([['Deep', n.deep], ['REM', n.rem], ['Light', n.light], ['Awake', n.awake]] as const).filter((x) => x[1] !== undefined).map(([k, m]) => `${k} ${exactText(m! / 60)}`).join(', ')
 
-/** Everything it measured, as it is. No scores, no goals and no judging, at any age. */
+/** Everything they typed or a watch measured, as it is. No scores, no goals and no judging, at any age. */
 function Days() {
-  const t = useStore((s) => s.tracker)!, [n, setN] = useState(7), all = Object.keys(t.days).length, list = lastDays(t, n)
-  if (!list.length) return null
+  const { tracker, numbers, checks } = useStore(), [n, setN] = useState(7), [edit, setEdit] = useState<string>(), list = seenDays(tracker, numbers, checks)
   return (
     <Card>
-      <h2 className="font-bold">Day by day</h2>
-      <ul className="mt-2 divide-y divide-line">{list.map((d) => (
-        <li key={d.date} className="py-3 text-sm">
-          <p className="font-semibold">{dayName(d.date)}</p>
-          {d.night && <p>Slept {nightText(d.night)}</p>}
-          {(d.rest !== undefined || d.avg !== undefined || d.hrv !== undefined) && <p>{[d.rest !== undefined && `Resting heart rate ${d.rest}`, d.avg !== undefined && `average ${d.avg}`, d.low !== undefined && d.high !== undefined && `from ${d.low} to ${d.high}`, d.hrv !== undefined && `HRV ${d.hrv} ms`].filter(Boolean).join(', ').replace(/^./, (x) => x.toUpperCase())}</p>}
-          {d.steps !== undefined && <p>{d.steps.toLocaleString('en-US')} steps</p>}
-          {d.workouts?.map((w, i) => <p key={i}>{w.name}, {w.mins} min{w.avg ? `, heart rate ${w.avg}` : ''}</p>)}
+      <h2 className="text-lg font-bold">Day by day</h2>
+      <p className="mt-1 text-sm">No watch needed. Type in when you slept, your heart rate and your steps, and change any day later.</p>
+      <Button block className="mt-3" onClick={() => setEdit(ymd(new Date()))}>Type in a day</Button>
+      <ul className="mt-2 divide-y divide-line">{list.slice(0, n).map((d) => (
+        <li key={d.date} className="flex items-start justify-between gap-3 py-3 text-sm">
+          <div className="min-w-0">
+            <p className="font-semibold">{dayName(d.date)}</p>
+            {d.hours !== undefined && <p>Slept {d.bed && d.up ? nightText({ bed: d.bed, up: d.up, mins: d.hours * 60 }) : exactText(d.hours)}</p>}
+            {heart(d) && <p>{heart(d)}</p>}
+            {d.steps !== undefined && <p>{d.steps.toLocaleString('en-US')} steps</p>}
+            {d.workouts?.map((w, i) => <p key={i}>{w.name}, {w.mins} min{w.avg ? `, heart rate ${w.avg}` : ''}</p>)}
+          </div>
+          <Button size="sm" variant="ghost" aria-label={`Change ${dayName(d.date)}`} onClick={() => setEdit(d.date)}>Change</Button>
         </li>
       ))}</ul>
-      {all > n && <Button size="sm" variant="ghost" block onClick={() => setN(n + 14)}>Show more days</Button>}
+      {list.length > n && <Button size="sm" variant="ghost" block onClick={() => setN(n + 14)}>Show more days</Button>}
       <p className="mt-2 text-xs text-muted">A watch makes a good guess, it is not a medical device. If a number worries you, ask a doctor.</p>
+      {edit && <TypeIn first={edit} onClose={() => setEdit(undefined)} />}
     </Card>
+  )
+}
+const heart = (d: Numbers): string => [d.rest !== undefined && `resting heart rate ${d.rest}`, d.avg !== undefined && `average ${d.avg}`, d.low !== undefined && `lowest ${d.low}`, d.high !== undefined && `highest ${d.high}`, d.hrv !== undefined && `HRV ${d.hrv} ms`].filter(Boolean).join(', ').replace(/^./, (x) => x.toUpperCase())
+
+/** One day by hand: the night to the minute, and any number they know. Nothing is saved before Save. */
+function TypeIn({ first, onClose }: { first: string; onClose: () => void }) {
+  const [date, setDate] = useState(first), today = ymd(new Date())
+  return (
+    <Sheet title="Type in a day" onClose={onClose}>
+      <Field label="Day"><input type="date" className={inputCls} max={today} value={date} onChange={(e) => { if (okDay(e.target.value)) setDate(e.target.value) }} /></Field>
+      <DayForm key={date} date={date} onClose={onClose} />
+    </Sheet>
+  )
+}
+function DayForm({ date, onClose }: { date: string; onClose: () => void }) {
+  const { checks, setCheck, tracker, numbers, setNumbers, sessions, dropDraft, profile } = useStore(), had = checks[date]
+  const sent = tracker?.days[date], [c, setC] = useState(had), [text, setText] = useState<Record<string, string>>(() => Object.fromEntries(NUMBERS.map(({ id }) => [id, String(numbers[date]?.[id] ?? '')])))
+  const value = (id: string) => (text[id].trim() ? Number(text[id].replace(/[, ]/g, '')) : undefined)
+  const wrong = NUMBERS.filter(({ id, lo, hi }) => { const v = value(id); return v !== undefined && !(v >= lo && v <= hi) })
+  const save = () => {
+    if (c && c !== had) {
+      if (date === ymd(new Date()) && sessions[date]?.trimmed && isBadDay(had, profile.age) !== isBadDay(c, profile.age)) dropDraft(date)
+      setCheck(date, c)
+    }
+    setNumbers(date, Object.fromEntries(NUMBERS.map(({ id }) => [id, value(id)])))
+    onClose(); toast(`${dayName(date)} saved.`)
+  }
+  return (
+    <form noValidate onSubmit={(e) => { e.preventDefault(); if (!wrong.length) save() }}>
+      <h3 className="mt-5 font-bold">The night before</h3>
+      <TrackedNight date={date} c={c} onChange={setC} />
+      <NightTimes date={date} c={c} onChange={setC} />
+      <p id="typed-hours" className="mt-3 text-sm font-semibold">How long you slept</p>
+      <HoursPicker labelledBy="typed-hours" value={c?.hours} onChange={(hours) => setC({ ...c, hours, full: undefined })} />
+      <h3 className="mt-5 font-bold">Heart rate and steps</h3>
+      <p className="mt-1 text-sm text-muted">Only what you know. Leave the rest empty.</p>
+      <div className="mt-2 grid grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] gap-3">{NUMBERS.map(({ id, label }) => <Field key={id} label={label}><input inputMode="numeric" autoComplete="off" className={inputCls} placeholder={sent?.[id] === undefined ? undefined : `${sent[id]} from your watch`} value={text[id]} onChange={(e) => setText({ ...text, [id]: e.target.value })} /></Field>)}</div>
+      {wrong.length > 0 && <p role="alert" className="mt-3 text-sm font-semibold text-danger">{wrong.map((w) => `${w.label}: between ${w.lo} and ${w.hi.toLocaleString('en-US')}.`).join(' ')}</p>}
+      <Button type="submit" size="lg" block className="mt-5" disabled={wrong.length > 0}>Save</Button>
+    </form>
   )
 }
 

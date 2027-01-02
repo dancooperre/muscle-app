@@ -2,6 +2,7 @@ import type { DayCheck } from './daycheck'
 import { isTime } from './freetime'
 import { pushServer } from './pushsync'
 import { okHours } from './sleep'
+import { okDay } from './typedmax'
 import { addDays, parseYmd, ymd } from './week'
 
 /**
@@ -64,6 +65,26 @@ export function cleanTracker(v: any): Tracker | undefined {
   if (!v || v.with !== 'google') return undefined
   const days = Object.entries(typeof v.days === 'object' && v.days ? v.days : {}).flatMap(([d, x]) => { const c = /^\d{4}-\d{2}-\d{2}$/.test(d) ? cleanDay(x) : undefined; return c ? [[d, c] as const] : [] }).sort((a, b) => (a[0] < b[0] ? -1 : 1)).slice(-KEEP)
   return { with: 'google', days: Object.fromEntries(days), ...(typeof v.at === 'number' && Number.isFinite(v.at) ? { at: v.at } : {}), ...(v.out === true ? { out: true as const } : {}), ...(v.parent === true ? { parent: true as const } : {}) }
+}
+
+// ---- typed by hand -------------------------------------------------------------------------------------------------
+/** What people copy from a watch we can not connect, or measure themselves (Dan, January 2, 2027: "give people chance for a manual input"). The night itself is in the daily check. */
+export type Numbers = Pick<TrackDay, 'rest' | 'avg' | 'low' | 'high' | 'hrv' | 'steps'>
+export const NUMBERS: { id: keyof Numbers; label: string; lo: number; hi: number }[] = [
+  { id: 'rest', label: 'Resting heart rate', lo: 25, hi: 200 }, { id: 'avg', label: 'Average heart rate', lo: 25, hi: 250 },
+  { id: 'low', label: 'Lowest heart rate', lo: 20, hi: 250 }, { id: 'high', label: 'Highest heart rate', lo: 25, hi: 250 },
+  { id: 'hrv', label: 'HRV, in ms', lo: 1, hi: 400 }, { id: 'steps', label: 'Steps', lo: 0, hi: 200_000 },
+]
+export const cleanNumbers = (x: any): Numbers | undefined => some<Numbers>(Object.fromEntries(NUMBERS.map((n) => [n.id, within(x?.[n.id], n.lo, n.hi)])))
+export const cleanAllNumbers = (v: any): Record<string, Numbers> => Object.fromEntries(Object.entries(typeof v === 'object' && v ? v : {}).flatMap(([d, x]) => { const c = okDay(d) ? cleanNumbers(x) : undefined; return c ? [[d, c] as const] : [] }).sort((a, b) => (a[0] < b[0] ? -1 : 1)).slice(-KEEP))
+export type Seen = Omit<TrackDay, 'night'> & { date: string; bed?: string; up?: string; hours?: number }
+/** Every day with a night or a number, the newest first. What they typed goes before what a watch sent. */
+export function seenDays(t: Tracker | undefined, numbers: Record<string, Numbers>, checks: Record<string, DayCheck>): Seen[] {
+  const dates = new Set([...Object.keys(t?.days ?? {}), ...Object.keys(numbers), ...Object.keys(checks).filter((d) => checks[d].hours !== undefined)])
+  return [...dates].sort().reverse().map((date) => {
+    const { night, ...d } = t?.days[date] ?? {}, c = checks[date]
+    return { date, ...d, ...numbers[date], ...(c?.hours !== undefined ? { bed: c.bed, up: c.up, hours: c.hours } : night ? fromNight(night) : {}) }
+  })
 }
 
 // ---- reading -----------------------------------------------------------------------------------------------------

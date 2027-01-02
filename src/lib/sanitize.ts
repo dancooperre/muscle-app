@@ -1,4 +1,4 @@
-import { cleanTracker } from './tracker'
+import { cleanAllNumbers, cleanTracker } from './tracker'
 import { cleanSore } from './sore'
 import { cleanFeels, cleanRecoveryRun } from './recovery'
 import { cleanVest } from './vest'
@@ -227,6 +227,7 @@ export function sanitizeState(raw: unknown): Obj {
   if ('typedMax' in raw) s.typedMax = cleanTyped(raw.typedMax)
   if ('checks' in raw) s.checks = cleanChecks(raw.checks)
   if ('tracker' in raw) { const t = cleanTracker(raw.tracker); if (t) s.tracker = t; else delete s.tracker }
+  if ('numbers' in raw) s.numbers = cleanAllNumbers(raw.numbers)
   if ('measures' in raw) s.measures = cleanMeasures(raw.measures)
   if ('goals' in raw) s.goals = cleanGoals(raw.goals)
   if ('vest' in raw) { const v = cleanVest(raw.vest); if (v) s.vest = v; else delete s.vest }

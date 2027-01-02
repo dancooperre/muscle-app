@@ -1,5 +1,5 @@
 import { forgetKroger } from './lib/kroger'
-import { addAnswer, careful, forgetTracker, nightsInto, withoutTracker, type Answer, type Tracker } from './lib/tracker'
+import { addAnswer, careful, cleanNumbers, forgetTracker, nightsInto, withoutTracker, type Answer, type Numbers, type Tracker } from './lib/tracker'
 import type { Book } from './lib/history'
 import type { FormNote } from './lib/form'
 import { create } from 'zustand'
@@ -121,6 +121,9 @@ export interface State {
   addTracked: (a: Answer) => void
   /** disconnected: with everything it brought, or only the connection */
   dropTracker: (all: boolean) => void
+  /** heart rate, HRV and steps they typed themselves, by day */
+  numbers: Record<string, Numbers>
+  setNumbers: (date: string, n: Numbers) => void
   measures: Measures
   setMeasure: (id: PartId, date: string, cm: number) => void
   /** notes to help build the app. They leave the phone only when the person shares them. */
@@ -254,6 +257,7 @@ const initial = {
   typedMax: [] as TypedMax[],
   checks: {} as Record<string, DayCheck>,
   tracker: undefined as Tracker | undefined,
+  numbers: {} as Record<string, Numbers>,
   measures: {} as Measures,
   tuning: NO_TUNING,
   path: undefined as Path | undefined,
@@ -347,6 +351,7 @@ export const useStore = create<State>()(
       // never `on`: what a watch sends is not something they did in the app, so it does not count for the streak
       addTracked: (a) => set((s) => { if (!s.tracker) return s; const tracker = addAnswer(s.tracker, a, careful(s.profile)); return { tracker, checks: nightsInto(s.checks, tracker, ymd(new Date())) } }),
       dropTracker: (all) => set((s) => ({ tracker: undefined, checks: all ? withoutTracker(s.checks) : Object.fromEntries(Object.entries(s.checks).map(([d, { by: _b, ok: _o, ...c }]) => [d, c])) })),
+      setNumbers: (date, n) => set((s) => { if (!okDay(date)) return s; const { [date]: _old, ...rest } = s.numbers, c = cleanNumbers(n); return { numbers: c ? { ...rest, [date]: c } : rest } }),
       setMeasure: (id, date, cm) => set((s) => ({ measures: { ...s.measures, [id]: put(s.measures[id] ?? {}, date, cm) } })),
       setTuning: (tuning, profile = {}) => set((s) => ({ ...changed(s, profile), tuning })),
       setHelp: (h) => set((s) => ({ help: { ...s.help, ...h } })),
