@@ -13,7 +13,7 @@ export default function Answers() {
   const sections = [...new Set(visible.map((s) => sectionOf(s.id)))]
   return (
     <Screen kicker="Settings" title="Your answers" subtitle="Tap an answer to change it. Your plan updates right away."
-      action={<LinkButton to="/more" variant="secondary" size="sm">Done</LinkButton>}>
+      action={<LinkButton to="/more?part=plan" variant="secondary" size="sm">Done</LinkButton>}>
       {news.length > 0 && (
         <Card tone="hero">
           <div role="status">

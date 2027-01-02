@@ -16,7 +16,7 @@ export default function Safety() {
   const { health, profile: p } = useStore()
   const [open, setOpen] = useState(false)
   return (
-    <Screen title="Health and safety" action={<LinkButton to="/more" size="sm" icon="back">Settings</LinkButton>}>
+    <Screen title="Health and safety" action={<LinkButton to="/more?part=help" size="sm" icon="back">Settings</LinkButton>}>
       <Card tone="hero"><h2 className="font-bold">Not medical advice</h2><p className="mt-1 text-sm">{NOT_MEDICAL} It is not a medical device, and it does not find or treat any illness. Its numbers are estimates.</p></Card>
       <Card><h2 className="font-bold">Talk to a doctor before you train if you have</h2><List items={HEALTH.map((x) => x.label.replace(/^A doctor told me/, 'A doctor who told you'))} />
         {isComplete(p) && <><p className="mt-3 text-sm text-muted">{health ? `Your last health check: ${DAY.format(parseYmd(health.at))}. ${!health.see ? 'Nothing to ask a doctor about.' : health.ok ? 'Your doctor said it is OK.' : 'Ask your doctor before you train.'}` : 'You have not done the health check yet.'}</p>

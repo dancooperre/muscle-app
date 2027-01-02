@@ -36,6 +36,8 @@ async function answer(page: Page, words?: string) {
 }
 const own = async (page: Page) => { await page.getByRole('button', { name: /^Change workout/ }).click(); await page.getByRole('button', { name: /Create your own workout/ }).click() }
 const listView = async (page: Page) => { await page.getByRole('button', { name: 'More for this workout' }).click(); await page.getByRole('button', { name: 'Start in list view' }).click() }
+/** Opens one of the folded lines in Settings. */
+const unfold = (page: Page, title: string) => page.getByRole('button', { name: title, exact: true }).click()
 /** Nothing may be wider than the phone. */
 async function fits(page: Page) {
   const w = page.viewportSize()!.width
@@ -531,7 +533,7 @@ for (const [answer, value] of [['Yes', true], ['No', false]] as const) test(`${a
   await page.reload()
   await expect(shake).toBeVisible(); await expect(ask).toHaveCount(0)
   expect((await saved(page)).profile.teenPowder).toBe(value)
-  await page.goto('/#/more')
+  await page.goto('/#/more?part=plan')
   const group = page.getByRole('group', { name: 'Protein powder' }), use = group.getByRole('button', { name: 'I use it' }), not = group.getByRole('button', { name: 'I do not use it' })
   await expect(value ? use : not).toHaveAttribute('aria-pressed', 'true')
   for (const [b, v] of [[not, false], [use, true], [not, false]] as const) { await b.click(); await expect(b).toHaveAttribute('aria-pressed', 'true'); expect((await saved(page)).profile.teenPowder).toBe(v) }
@@ -549,7 +551,7 @@ test('under 14 the parent step stays for protein powder', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Food comes first' })).toHaveCount(0); await expect(page.getByRole('heading', { name: 'Do you use protein powder?' })).toHaveCount(0)
   expect((await saved(page)).profile.teenPowder).toBe(true)
   // stopped, then started again in Settings: the parent step comes back
-  await page.goto('/#/more')
+  await page.goto('/#/more?part=plan')
   await expect(page.getByText('One scoop a day is the most at your age')).toBeVisible()
   await page.getByRole('button', { name: 'I do not use it' }).click()
   await page.getByRole('button', { name: 'I use it', exact: true }).click()
@@ -647,12 +649,12 @@ test('a mistake in a workout can be fixed, and a logged one counts this week', a
 })
 
 test('settings save, and every page fits the screen', async ({ page }) => {
-  await open(page, '/more', {})
+  await open(page, '/more?part=look', {})
   await page.getByRole('button', { name: 'Light', exact: true }).click()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
   await page.reload()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
-  for (const path of ['/plan', '/workout', '/eat', '/ahead', '/family', '/progress', '/help', '/checkin', '/mine', '/log', '/scan', '/exercises', '/body', '/credits', '/recipes', '/meals', '/snacks', '/form', '/code', '/sport', '/results', '/full-plan', '/history', '/more']) {
+  for (const path of ['/plan', '/workout', '/eat', '/ahead', '/family', '/progress', '/help', '/more', '/more?part=plan', '/more?part=workouts', '/more?part=look', '/more?part=reminders', '/more?part=data', '/more?part=help', '/checkin', '/mine', '/log', '/scan', '/exercises', '/body', '/credits', '/recipes', '/meals', '/snacks', '/form', '/code', '/sport', '/results', '/full-plan', '/history', '/more']) {
     await page.goto(`/#${path}`)
     await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
     await fits(page)
@@ -691,7 +693,8 @@ for (const calendar of ['google', 'apple', 'none', undefined] as const) test(`th
   await page.route('https://accounts.google.com/gsi/client', (r) => r.fulfill({ contentType: 'text/javascript', body: "window.deny=true;window.google={accounts:{oauth2:{initTokenClient:(c)=>({requestAccessToken(){window.deny?c.error_callback({type:'popup_closed'}):c.callback({access_token:'t'})}})}}}" }))
   let n = 0
   await page.route('https://www.googleapis.com/**', (r) => r.fulfill({ json: r.request().method() === 'GET' ? { items: [] } : { id: r.request().url().endsWith('/calendars') ? 'ours' : `e${++n}` } }))
-  await open(page, '/more', { profile: { ...person, age: 14, calendar } })
+  await open(page, '/more?part=reminders', { profile: { ...person, age: 14, calendar } })
+  await unfold(page, 'Phone and calendar')
   const go = page.getByRole('button', { name: 'Connect Google Calendar' })
   await expect(go).toBeVisible()
   await page.goto('/#/calendar')
@@ -720,7 +723,8 @@ test('one yes, and the week goes in Google Calendar without a button', async ({ 
     return m === 'DELETE' ? r.fulfill({ status: 204 }) : r.fulfill({ json: m === 'GET' ? { items: [] } : { id: u.split('/events/')[1] ?? `e${++n}` } })
   })
   const quiet = page.getByText('Your Muscle App calendar is up to date in Google Calendar.')
-  await open(page, '/more', { profile: { ...person, calendar: 'google' } })
+  await open(page, '/more?part=reminders', { profile: { ...person, calendar: 'google' } })
+  await unfold(page, 'Phone and calendar')
   // the yes itself saves this week and next week
   await page.getByLabel('Keep my Muscle App calendar in Google Calendar up to date').check()
   await expect(page.getByText('8 workouts added to your Google Calendar.')).toBeVisible()
@@ -1091,7 +1095,7 @@ test('a snack that is not on the list is typed in, estimated, and one tap away n
 
 test('Maxes is not in the bar at the bottom, but in the box at the top of Workout', async ({ page }) => {
   await open(page, '/workout', {})
-  await expect(page.getByRole('navigation').getByRole('link')).toHaveText(['Plan', 'Workout', 'Exercises', 'Eat', 'Progress', 'More'])
+  await expect(page.getByRole('navigation').getByRole('link')).toHaveText(['Plan', 'Workout', 'Exercises', 'Eat', 'Progress'])
   await page.getByRole('link', { name: 'Maxes' }).first().click()
   await expect(page.getByRole('heading', { name: 'Maxes', exact: true })).toBeVisible()
   await expect(page.getByRole('navigation').getByRole('link', { name: 'Workout' })).toHaveAttribute('aria-current', 'page')
@@ -1256,8 +1260,8 @@ test('the installed app offers the home screen once, and the page explains it', 
 })
 
 test('the whole app can be blue, with a text color that suits it, and back again', async ({ page }) => {
-  await open(page, '/more', {}, new Date('2026-12-28T09:00:00'))
-  await page.getByRole('link', { name: 'Change the colors of the app' }).click()
+  await open(page, '/more?part=look', {}, new Date('2026-12-28T09:00:00'))
+  await page.getByRole('link', { name: /^Make it yours/ }).click()
   const bg = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--color-bg').trim())
   const before = await bg()
   await page.getByRole('group', { name: 'Color of the app' }).getByRole('button', { name: 'Blue' }).click()
@@ -1286,14 +1290,15 @@ test('Default follows the holidays, and a picked color stays', async ({ page }) 
 })
 
 test('at 14, Google Calendar and reminders can be switched on', async ({ page }) => {
-  await open(page, '/more', { profile: { ...person, age: 14, calendar: 'google' }, planner: { autoCal: true } })
+  await open(page, '/more?part=reminders', { profile: { ...person, age: 14, calendar: 'google' }, planner: { autoCal: true } })
+  await unfold(page, 'Phone and calendar')
   await expect(page.getByRole('button', { name: 'Connect Google Calendar' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Test reminder' })).toBeVisible()
 })
 
 test('the calendar is one tap from every tab, and leads back to it', async ({ page }) => {
   await open(page, '/plan', {})
-  for (const [path, name] of [['/plan', 'Plan'], ['/workout', 'Workout'], ['/exercises', 'Exercises'], ['/eat', 'Eat'], ['/progress', 'Progress'], ['/more', 'More']]) {
+  for (const [path, name] of [['/plan', 'Plan'], ['/workout', 'Workout'], ['/exercises', 'Exercises'], ['/eat', 'Eat'], ['/progress', 'Progress'], ['/more', 'Settings']]) {
     await page.goto(`/#${path}`)
     const go = page.locator('header').getByRole('link', { name: 'My calendar' })
     await expect(go).toBeInViewport()
@@ -2138,7 +2143,8 @@ test('a full phone says so, and old workouts get smaller without losing a set', 
   expect((await saved(page)).sessions['2026-09-01'].exercises[0].sets).toMatchObject([{ reps: 8, kg: 61.235 }])
   await expect(page.getByText('Your phone has no room left for this app')).toHaveCount(0)
   await page.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError') } })
-  await page.goto('/#/more')
+  await page.goto('/#/more?part=look')
+  await unfold(page, 'Units')
   await page.getByRole('button', { name: /^Metric/ }).first().click()
   await expect(page.getByText('Your phone has no room left for this app')).toBeVisible()
   await fits(page)
@@ -2176,4 +2182,25 @@ test('what they moved or hid on Plan stays that way', async ({ page }) => {
   await expect(page.getByText("Today's list")).toHaveCount(0)
   const y = async (s: string) => (await page.locator(`[data-help="${s}"]`).first().boundingBox())!.y
   expect(await y('strip')).toBeLessThan(await y('today'))
+})
+
+test('the settings: behind the gear on every tab, in 6 buttons, with a search that finds anything', async ({ page }) => {
+  await open(page, '/plan', {})
+  for (const path of ['/plan', '/workout', '/exercises', '/eat', '/progress']) {
+    await page.goto(`/#${path}`)
+    await page.locator('header').getByRole('link', { name: 'Settings' }).click()
+    await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible()
+    await page.getByRole('button', { name: 'Back', exact: true }).click()
+    await expect(page).toHaveURL(new RegExp(`#${path}$`))
+  }
+  await page.goto('/#/more')
+  for (const [name, inside] of [['My plan', 'Your name'], ['Workouts', 'Gym mode'], ['Look', 'Appearance'], ['Reminders', 'Test reminder'], ['My data', 'Export'], ['Help', 'Privacy policy']]) {
+    await page.getByRole('button', { name: new RegExp(`^${name}`) }).click()
+    await expect(page.getByText(inside).first()).toBeVisible()
+    await fits(page)
+    await page.getByRole('button', { name: 'Settings', exact: true }).or(page.getByRole('button', { name: 'Back', exact: true })).first().click()
+  }
+  await page.getByRole('searchbox').fill('backup')
+  await page.getByRole('button', { name: /^My data/ }).click()
+  await expect(page.getByRole('button', { name: /Export/ }).first()).toBeVisible()
 })

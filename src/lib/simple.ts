@@ -7,7 +7,7 @@ export const TEST: boolean = import.meta.env.VITE_SIMPLE === '1'
  * The simple layout (Dan, January 1, 2027: "start implementing the better test app"). It goes live one step at a time, and only moves things: every feature stays.
  * 1 Plan and Workout, 2 five tabs with the settings behind a gear, 3 parts and buttons on the other tabs, 4 week, month, year and total.
  */
-const LIVE: number = TEST ? 4 : 1
+const LIVE: number = TEST ? 4 : 2
 export const STEP = { plan: LIVE >= 1, tabs: LIVE >= 2, parts: LIVE >= 3, spans: LIVE >= 4 }
 
 /** Which of the questions is on the screen. After an answer the next one moves up, and after the last one it starts again. */

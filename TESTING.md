@@ -13,7 +13,7 @@ App: https://dancooperre.github.io/muscle-app/
 | Open it from the home screen. It fills the whole screen, with no browser bar. | [ ] | [ ] |
 | Finish the quiz. It takes under 2 minutes. | [ ] | [ ] |
 
-If you already used the app in Safari, first tap More, Your data, Export there. Then import that file in the installed app.
+If you already used the app in Safari, first tap Settings (top right), My data, Export there. Then import that file in the installed app.
 
 ## 2. Workout
 
@@ -63,11 +63,11 @@ Do each one with a squat, a dumbbell curl and a push-up, and then a Romanian dea
 
 | Check | iPhone | Android |
 | --- | --- | --- |
-| More, Reminders, Calendar alerts. Add the file to your calendar. The workouts show up at the right times with an alert. | [ ] | [ ] |
+| Settings, Reminders, Calendar alerts. Add the file to your calendar. The workouts show up at the right times with an alert. | [ ] | [ ] |
 | "Test reminder" shows a reminder. | [ ] | [ ] |
 | Later, once the reminder service is running: the morning notification arrives with the app closed. | [ ] | [ ] |
 | Connect Google Calendar. A calendar named Muscle App appears next to your own, and your own events did not change. | [ ] | [ ] |
-| Tick "Keep my Muscle App calendar in Google Calendar up to date" under More. This week, next week and your food plan are in it, once. Change a day with "Change my days": the calendar follows. | [ ] | [ ] |
+| Tick "Keep my Muscle App calendar in Google Calendar up to date" in Settings, Reminders, Phone and calendar. This week, next week and your food plan are in it, once. Change a day with "Change my days": the calendar follows. | [ ] | [ ] |
 | Plan, My calendar: import a file from your own Google or Apple Calendar. The events are at the right times, also the ones that repeat. | [ ] | [ ] |
 | Add the calendar widget to your home screen. It shows the Muscle App calendar. | [ ] | [ ] |
 
@@ -76,7 +76,7 @@ Do each one with a squat, a dumbbell curl and a push-up, and then a Romanian dea
 | Check | iPhone | Android |
 | --- | --- | --- |
 | Make the text larger in your phone's settings, then open the app. The text grows and nothing is cut off. (On Android this needs a new Chrome.) | [ ] | [ ] |
-| Switch between Light and Dark in More, Appearance. | [ ] | [ ] |
+| Switch between Light and Dark in Settings, Look. | [ ] | [ ] |
 | Hold the phone sideways. You can still reach every button. | [ ] | [ ] |
 
 ## 7. Other browsers (Android)
@@ -85,7 +85,7 @@ Do each one with a squat, a dumbbell curl and a push-up, and then a Romanian dea
 - [ ] It opens and works in Firefox.
 
 ## Outside the app (Update 90)
-- [ ] iPhone, installed app: More, On your home screen, Switch it on. The app icon shows how many things are left today. Log a meal, go back to the home screen, and the number is one lower.
+- [ ] iPhone, installed app: Settings, search "home screen", Switch it on. The app icon shows how many things are left today. Log a meal, go back to the home screen, and the number is one lower.
 - [ ] Android, installed app: the same page shows a card in the notifications with your streak. Log food changes it. Next morning, look if a new card is there before you open the app.
 - [ ] Android: hold the app icon. Log a meal, My shake and Workout show, and each can be dragged onto the home screen.
 
@@ -97,4 +97,4 @@ Do each one with a squat, a dumbbell curl and a push-up, and then a Romanian dea
 - [ ] Your music keeps playing the whole time.
 
 ## Holiday looks (Update 92)
-- [ ] More, Holidays, try Christmas on. Snow falls, piles up above the bottom bar and stops after about a minute. Scrolling and tapping stay quick the whole time.
+- [ ] Settings, search "holidays", try Christmas on. Snow falls, piles up above the bottom bar and stops after about a minute. Scrolling and tapping stay quick the whole time.

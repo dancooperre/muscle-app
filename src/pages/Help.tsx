@@ -19,7 +19,7 @@ export default function Help() {
   const show = (s: Omit<Stop, 'id'>) => nav(s.path, { state: { show: { id: 'show', ...s } } })
   const asked = FAQ.filter((f) => !q || `${f.q} ${f.a}`.toLowerCase().includes(q.trim().toLowerCase()))
   return (
-    <Screen title="Help" kicker="More" action={<LinkButton to="/more" size="sm" icon="back">Settings</LinkButton>}>
+    <Screen title="Help" action={<LinkButton to="/more?part=help" size="sm" icon="back">Settings</LinkButton>}>
       <Card tone="hero">
         <h2 className="font-bold">What can this app do for me?</h2>
         <ul className="mt-2 space-y-1.5 text-sm">{SUMMARY.map((s) => <li key={s} className="flex gap-2"><Icon name="check" size={16} className="mt-0.5 shrink-0 text-accent" />{s}</li>)}</ul>

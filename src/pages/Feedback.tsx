@@ -32,7 +32,7 @@ export default function Feedback() {
   }
   const open = notes.filter((n) => !n.sent)
   return (
-    <Screen kicker="Still in testing" title="Help make it better" subtitle="This app changes over time, and your notes decide what comes next." action={<LinkButton to="/more" size="sm" icon="back">Settings</LinkButton>}>
+    <Screen kicker="Still in testing" title="Help make it better" subtitle="This app changes over time, and your notes decide what comes next." action={<LinkButton to="/more?part=help" size="sm" icon="back">Settings</LinkButton>}>
       <Card help="feedback">
         <div role="group" aria-label="What is it about?" className="grid grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))] gap-2">
           {(Object.keys(KINDS) as Kind[]).map((k) => (

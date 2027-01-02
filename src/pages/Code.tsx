@@ -5,7 +5,7 @@ import { Button, Card, Field, LinkButton, Screen, inputCls } from '../components
 export default function Code() {
   const [code, setCode] = useState(''), [tried, setTried] = useState(false)
   return (
-    <Screen title="Enter a coupon code" action={<LinkButton to="/more" size="sm" icon="back">More</LinkButton>}>
+    <Screen title="Enter a coupon code" action={<LinkButton to="/more?part=help" size="sm" icon="back">Settings</LinkButton>}>
       <Card>
         <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); if (code.trim()) setTried(true) }}>
           <Field label="Coupon code"><input className={inputCls} value={code} maxLength={40} autoComplete="off" autoCapitalize="characters" spellCheck={false} onChange={(e) => { setCode(e.target.value); setTried(false) }} /></Field>
