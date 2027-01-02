@@ -106,6 +106,11 @@ async function halves(type: string, a: number, b: number, key: string, get: type
   const x = await call(`${API}/${type}/dataPoints:rollUp`, key, get, { range: { startTime: new Date(a).toISOString(), endTime: new Date(b).toISOString() }, windowSize: '1800s' })
   return Array.isArray(x?.rollupDataPoints) ? x.rollupDataPoints : []
 }
+/** The heart rate of one day, minute by minute. The phone asks for each day on its own, so one answer never gets too big to read. */
+export async function readMinutes(key: string, a: number, b: number, get: typeof fetch): Promise<[number, number][]> {
+  const x = await call(`${API}/heart-rate/dataPoints:rollUp`, key, get, { range: { startTime: new Date(a).toISOString(), endTime: new Date(b).toISOString() }, windowSize: '60s', pageSize: 1600 })
+  return (Array.isArray(x?.rollupDataPoints) ? x.rollupDataPoints : []).flatMap((p: any): [number, number][] => { const t = Date.parse(String(p?.startTime)) / 1000, h = whole(p?.heartRate?.beatsPerMinuteAvg, 25, 250); return Number.isFinite(t) && h !== undefined ? [[t, h]] : [] })
+}
 /** Everything from one day up to and with another. Only the kinds they allowed are asked for. */
 export async function readGoogle(key: string, scopes: string, from: string, to: string, get: typeof fetch): Promise<Read> {
   const end = shift(to, 1), may = (s: string) => scopes.split(' ').includes(s), missing: string[] = [], days = new Map<string, Day>()
@@ -173,6 +178,13 @@ export async function tracker(req: Request, setup: TrackerSetup, get: typeof fet
   if (path === '/stop') {
     // takes the permission away at Google too
     try { const res = await get('https://oauth2.googleapis.com/revoke', { method: 'POST', signal: wait(), headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ token: k.r ?? k.a }).toString() }); return json({ gone: res.ok }) } catch { return json({ gone: false }) }
+  }
+  if (path === '/minutes') {
+    const { a, b } = body
+    if (!Number.isInteger(a) || !Number.isInteger(b) || a < 0 || b <= a || b - a > 26 * 3600 || b > 4e9) return no(400)
+    if (!(k.s ?? '').split(' ').includes(HEART)) return no(403)
+    // the phone asks right after /read, which renews an old key, so an old one here is only skipped
+    try { return json({ beats: await readMinutes(k.a, a * 1000, b * 1000, get) }) } catch { return no(502) }
   }
   if (path !== '/read') return no(404)
   const { from, to } = body

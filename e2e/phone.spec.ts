@@ -1449,7 +1449,7 @@ test('the Exercises tab lists every exercise, and Recommended has a tab of its o
   await page.getByRole('list', { name: 'Best for you' }).getByRole('link').first().click()
   await page.getByRole('button', { name: 'Back' }).click()
   await page.getByRole('button', { name: /^See all \d+ for chest/ }).click()
-  expect(await links.count()).toBeGreaterThan(6)
+  await expect.poll(() => links.count()).toBeGreaterThan(6) // the list needs a moment
   await page.getByRole('button', { name: 'Clear filters' }).click()
   await expect(links).toHaveCount(total)
 })
@@ -2293,7 +2293,7 @@ test('a full phone says so, and old workouts get smaller without losing a set', 
   await fits(page)
 })
 
-test('a watch: hidden at first, then connect, exact sleep, ask after a short night, and disconnect', async ({ page, baseURL }) => {
+test('a watch: who can connect, every minute, exact sleep, ask after a short night, and disconnect', async ({ page, baseURL }) => {
   const day = (n: number) => { const d = new Date(NOW); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
   const sent: string[] = []
   await page.route('https://muscle-app.dancooperre.workers.dev/tracker/**', async (r) => {
@@ -2301,11 +2301,11 @@ test('a watch: hidden at first, then connect, exact sleep, ask after a short nig
     sent.push(path)
     if (path === '/start') return r.fulfill({ contentType: 'text/html', body: `<script>location.replace(${JSON.stringify(`${baseURL}/#/tracker?state=${u.searchParams.get('state')}&key=locked`)})</script>` })
     if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers })
-    return r.fulfill({ headers, json: path === '/stop' ? { gone: true } : { missing: [], since: 0, parts: Array.from({ length: 48 }, (_, k) => { const d = new Date(NOW); d.setDate(d.getDate() - 1); d.setHours(0, k * 30, 0, 0); return k === 20 || k === 21 ? { t: d.getTime() / 1000, s: 0 } : { t: d.getTime() / 1000, h: k < 17 ? 52 + (k % 3) : k === 36 ? 141 : 70 + (k % 7) * 3, s: k < 17 ? 0 : k * 21 } }), workouts: [{ date: day(-1), at: '18:00', name: 'Run', mins: 30, avg: 141 }], days: [{ date: day(-1), rest: 54, hrv: 48, avg: 71, low: 48, high: 152, steps: 8430 }],
+    return r.fulfill({ headers, json: path === '/stop' ? { gone: true } : path === '/minutes' ? { beats: Array.from({ length: 1440 }, (_, m) => m).filter((m) => m < 600 || m > 660).map((m) => { const d = new Date(JSON.parse(r.request().postData()!).a * 1000); d.setMinutes(m); return [d.getTime() / 1000, m === 1083 ? 151 : m < 510 ? 52 + (m % 4) : 72 + Math.round(9 * Math.sin(m / 25)) + (m % 5)] }) } : { missing: [], since: 0, parts: Array.from({ length: 48 }, (_, k) => { const d = new Date(NOW); d.setDate(d.getDate() - 1); d.setHours(0, k * 30, 0, 0); return k === 20 || k === 21 ? { t: d.getTime() / 1000, s: 0 } : { t: d.getTime() / 1000, h: k < 17 ? 52 + (k % 3) : k === 36 ? 141 : 70 + (k % 7) * 3, s: k < 17 ? 0 : k * 21 } }), workouts: [{ date: day(-1), at: '18:00', name: 'Run', mins: 30, avg: 141 }], days: [{ date: day(-1), rest: 54, hrv: 48, avg: 71, low: 48, high: 152, steps: 8430 }],
       nights: [{ date: day(-1), bed: '23:42', up: '08:45', mins: 512, deep: 80, rem: 100, light: 332, awake: 31 }, { date: day(0), bed: '01:10', up: '06:00', mins: 250, deep: 50, rem: 50, light: 150, awake: 40 }] } })
   })
   await open(page, '/tracker', {})
-  await expect(page.getByRole('button', { name: 'Agree and sign in with Google' })).toHaveCount(0)
+  await expect(page.getByText('Still in testing.')).toBeVisible(); await expect(page.getByText('How often you get a new heart rate')).toBeVisible()
   // no watch: the same by hand, to the minute
   await page.getByRole('button', { name: 'Type in a day' }).click()
   await page.getByLabel('Day', { exact: true }).fill(day(-2))
@@ -2318,17 +2318,18 @@ test('a watch: hidden at first, then connect, exact sleep, ask after a short nig
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page.getByText(/Slept 8 h 2 min, from 10:41/)).toBeVisible()
   await expect(page.getByText('Resting heart rate 57')).toBeVisible(); await expect(page.getByText('6,120 steps')).toBeVisible(); await fits(page)
-  await page.goto('/#/tracker?test=1')
+  await page.goto('/#/tracker')
   await expect(page.getByRole('heading', { name: 'What we read' })).toBeVisible(); await fits(page)
   await page.getByRole('button', { name: 'Agree and sign in with Google' }).click()
   await expect(page.getByText('4 h 10 min', { exact: true })).toBeVisible()
   await expect(page.getByText(/Slept 8 h 32 min, from 11:42/)).toBeVisible()
   await expect(page.getByText('8,430 steps')).toBeVisible()
   expect(page.url()).not.toContain('key='); await fits(page)
-  // the day in half hours
+  // the day by the minute
   await expect(page.getByRole('heading', { name: 'All day long' })).toBeVisible()
-  await page.getByRole('slider', { name: 'Time of the day' }).fill('36')
-  await expect(page.getByText('6:00 PM: heart rate 141, 756 steps')).toBeVisible()
+  await page.getByRole('button', { name: 'Earlier day' }).click()
+  await page.getByRole('slider', { name: 'Time of the day' }).fill('1083')
+  await expect(page.getByText('6:03 PM: heart rate 151, 756 steps this half hour')).toBeVisible()
   await page.screenshot({ path: 'test-results/tracker-connected.png', fullPage: true })
   await page.goto('/#/progress?part=body')
   await page.getByRole('button', { name: 'Earlier week' }).click()
@@ -2345,11 +2346,26 @@ test('a watch: hidden at first, then connect, exact sleep, ask after a short nig
   await expect(page.getByRole('button', { name: 'Agree and sign in with Google' })).toBeVisible()
   expect(sent).toContain('/stop'); expect(JSON.stringify(await saved(page))).not.toMatch(/8430|4\.1666/); expect(JSON.stringify(await saved(page))).toContain('6120') // what they typed stays
 })
+test('a watch can not be connected under 18 yet, typing can', async ({ page }) => {
+  await open(page, '/tracker', { profile: { ...person, age: 16, birth: undefined } })
+  await expect(page.getByText('Connecting a watch is open from 18 for now')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Agree and sign in with Google' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Type in a day' })).toBeVisible(); await fits(page)
+})
 test('a regular heartbeat without a watch: tap a pulse, and get a pace for cardio', async ({ page }) => {
   const day = (n: number) => { const d = new Date(NOW); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
   await open(page, '/tracker', { numbers: Object.fromEntries([1, 2, 3, 4].map((n) => [day(-n), { rest: 60, steps: 7000 }])) })
   await expect(page.getByText('1 more day with your resting heart rate')).toBeVisible(); await fits(page)
   await page.getByRole('button', { name: 'Measure it now, no watch' }).click()
+  // just moved: saved on its own, never as the regular one
+  await expect(page.getByText('Did you just move, or are you moving now?')).toBeVisible(); await fits(page)
+  await page.screenshot({ path: 'test-results/heart-moved.png' })
+  await page.getByRole('button', { name: /^I just finished/ }).click()
+  await expect(page.getByText('does not count for your regular heartbeat')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Save as heart rate while active' })).toBeVisible()
+  await page.getByRole('button', { name: 'Close' }).click()
+  await page.getByRole('button', { name: 'Measure it now, no watch' }).click()
+  await page.getByRole('button', { name: /^No, I am resting/ }).click()
   const beat = page.getByRole('button', { name: 'Tap with each beat' })
   await beat.evaluate((el) => { for (let i = 0; i < 20; i++) { const e = new PointerEvent('pointerdown', { bubbles: true, button: 0 }); Object.defineProperty(e, 'timeStamp', { value: 1000 + i * 1000 }); el.dispatchEvent(e) } })
   for (let i = 0; i < 20 && await page.getByText(/more taps/).count(); i++) await page.waitForTimeout(20)

@@ -4,6 +4,7 @@
  */
 export interface Update { n: number; name: string; /** YYYY-MM-DD */ date: string; lines: string[] }
 export const UPDATES: Update[] = [
+  { n: 162, name: 'Connect Your Watch', date: '2027-01-02', lines: ['Fitbit or Pixel Watch? Tap Sleep and heart rate on Progress to connect it, from 18.', 'Still in testing: for now Google only lets in people on our test list.', 'Measuring your pulse? We first ask if you just moved, so a run never counts as rest.'] },
   { n: 161, name: 'Meal Plan, Your Choice', date: '2027-01-02', lines: ["No plan for you? Tap I don't follow a meal plan on Eat, and the planned meals are hidden.", 'Ate something else? Tap the arrows next to a meal to say what, or to pick another.', 'Your day, your week and your shopping list follow.'] },
   { n: 160, name: 'Your Regular Heartbeat', date: '2027-01-02', lines: ['Tap Sleep and heart rate on Progress. After 5 days it shows what is normal for you.', 'No watch? Feel your pulse and tap along, and the app counts it for you.', 'Heart faster than normal today? The app asks if you want a shorter workout.'] },
   { n: 159, name: 'More From Your Scale', date: '2027-01-02', lines: ['Tap + on Plan, then Weight and more: body fat, muscle, BMI, visceral fat and water.', "Fill in what you have, or pick a screenshot of your scale's app and check what it read.", 'See it over time under Progress. These numbers never change your plan.'] },

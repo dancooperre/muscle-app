@@ -72,6 +72,15 @@ describe('the watch part of the server', () => {
     // at most 14 days at once
     expect(calls.filter((c) => c.url.includes('/heart-rate/') && c.url.endsWith(':dailyRollUp')).map((c) => JSON.parse(c.o.body as string).range.end.date)).toEqual([{ year: 2026, month: 12, day: 24 }, date(3)])
   })
+  it('gives the heart rate of every minute of one day', async () => {
+    const a = Date.parse('2027-01-02T06:00:00Z') / 1000, { calls, get } = fake(() => Response.json({ rollupDataPoints: [{ startTime: '2027-01-02T06:01:00Z', heartRate: { beatsPerMinuteAvg: 61.6 } }, { startTime: '2027-01-02T06:02:00Z' }] }))
+    expect(await (await post('/minutes', { key: await key(), a, b: a + 86400 }, get)).json()).toEqual({ beats: [[a + 60, 62]] })
+    expect(JSON.parse(calls[0].o.body as string)).toMatchObject({ windowSize: '60s', range: { startTime: '2027-01-02T06:00:00.000Z', endTime: '2027-01-03T06:00:00.000Z' } })
+    expect((await post('/minutes', { key: await key(), a, b: a + 3 * 86400 }, get)).status).toBe(400)
+    expect((await post('/minutes', { key: await key(NOW + 3e6, `${S}sleep.readonly`), a, b: a + 60 }, get)).status).toBe(403)
+    expect((await post('/minutes', { key: 'x', a, b: a + 60 }, get)).status).toBe(401)
+    expect(calls).toHaveLength(1)
+  })
   it('asks only for what was allowed, renews an old key, and keeps going when one kind fails', async () => {
     const { calls, get } = fake(({ url }) => (url.includes('/token') ? Response.json({ access_token: 'NEW', expires_in: 3600 }) : url.includes('/sleep/') ? Response.json({ dataPoints: [sleep('2027-01-02T05:42:30Z', '2027-01-02T14:45:00Z', 512)] }) : new Response(null, { status: 500 })))
     const x = await (await post('/read', { key: await key(NOW - 1, `${S}sleep.readonly ${S}activity_and_fitness.readonly`), from: '2027-01-01', to: '2027-01-02' }, get)).json()

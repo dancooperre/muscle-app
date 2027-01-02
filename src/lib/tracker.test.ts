@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { asksFirst, cleanChecks, isBadDay, type DayCheck } from './daycheck'
 import { exactText, hoursBetween, hoursText, okHours, shortHours } from './sleep'
 import { activeDays } from './streak'
-import { addAnswer, cleanAllNumbers, cleanTracker, seenDays, connectUrl, endTracker, nightsInto, otherNight, rangeFor, readTracker, setTrackerTest, takeNight, takeTrackerKey, trackerKey, trackerOn, withoutTracker, type Answer, type Tracker } from './tracker'
+import { addAnswer, cleanAllNumbers, cleanTracker, seenDays, connectUrl, endTracker, isDue, mayConnect, minuteDays, nightsInto, otherNight, readMinutes, rangeFor, readTracker, setTrackerTest, takeNight, takeTrackerKey, trackerKey, trackerOn, withoutTracker, type Answer, type Tracker } from './tracker'
+import { parseYmd } from './week'
 import { useStore } from '../store'
 
 const box = new Map<string, string>()
@@ -59,7 +60,24 @@ describe('the store', () => {
 })
 
 describe('the connection', () => {
-  it('is off until someone switches the test on', () => { expect(trackerOn()).toBe(false); setTrackerTest(true); expect(trackerOn()).toBe(true) })
+  it('is open from 18, and under 18 only with the test link', () => { expect([trackerOn(), mayConnect({ age: 18 }), mayConnect({ age: 17 }), mayConnect({})]).toEqual([true, true, false, false]); setTrackerTest(true); expect(mayConnect({ age: 17 })).toBe(true) })
+  it('looks again after 15 minutes', () => { expect([isDue({ ...none, at: NOW - 14 * 6e4 }, NOW), isDue({ ...none, at: NOW - 16 * 6e4 }, NOW), isDue({ ...none, at: 0, out: true }, NOW)]).toEqual([false, true, false]) })
+  it('gets every minute of one day at a time, on the clock of the phone', async () => {
+    signIn()
+    const day = parseYmd('2027-01-02').getTime(), now = day + 10 * 36e5 + 5000, asked: any[] = []
+    const get = (async (_u: string, o: RequestInit) => { const b = JSON.parse(o.body as string); asked.push(b); return Response.json({ beats: [[day / 1000 + 61 * 60, 58], [day / 1000 + 9 * 3600, 90]] }) }) as unknown as typeof fetch
+    const got = await readMinutes(['2027-01-02', '2027-01-03'], now, get)
+    expect(asked).toEqual([{ key: expect.any(String), a: day / 1000, b: day / 1000 + 36000 }])
+    expect([got['2027-01-02'].length, got['2027-01-02'][61], got['2027-01-02'][540], got['2027-01-02'][0]]).toEqual([1440, 58, 90, null])
+    const t = addAnswer(none, { fine: got }, false, now)
+    expect(t.days['2027-01-02'].fine![61]).toBe(58); expect(addAnswer(none, { fine: got }, true, now).days).toEqual({})
+    expect(minuteDays(t, new Date(now))).toHaveLength(7) // today and yesterday are always asked again
+    expect(await readMinutes(['2027-01-02'], now, (async () => new Response(null, { status: 502 })) as unknown as typeof fetch)).toEqual({})
+  })
+  it('keeps the minutes of 7 days', () => {
+    const days = Object.fromEntries(Array.from({ length: 12 }, (_, n) => [`2027-01-${String(n + 1).padStart(2, '0')}`, { fine: Array(1440).fill(60) }])), c = cleanTracker({ with: 'google', days: { ...days, '2027-01-20': { fine: [60] } } })!
+    expect(Object.values(c.days).filter((d) => d.fine)).toHaveLength(7); expect(c.days['2027-01-20']).toBeUndefined()
+  })
   it('asks for sleep only under 18, and keeps only the times', () => {
     expect(connectUrl(true, NOW)).toContain('only=sleep'); expect(connectUrl(false, NOW)).not.toContain('only=')
     expect(addAnswer(none, said, true, NOW).days).toEqual({ '2027-01-02': { night: { bed: '23:42', up: '08:45', mins: 512 } } })

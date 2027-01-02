@@ -10,7 +10,7 @@ import { Button, Card, Field, LinkButton, Screen, Why, cx, inputCls } from '../c
 import { isBadDay } from '../lib/daycheck'
 import { exactText } from '../lib/sleep'
 import { toast } from '../lib/toast'
-import { NUMBERS, careful, codeOf, connectUrl, dayName, endTracker, isWaiting, lastDays, seenDays, setTrackerTest, takeCode, takeTrackerKey, trackerKey, trackerOn, type Numbers, type TrackDay } from '../lib/tracker'
+import { NUMBERS, TESTERS_ONLY, careful, codeOf, connectUrl, dayName, endTracker, isWaiting, lastDays, mayConnect, seenDays, setTrackerTest, takeCode, takeTrackerKey, trackerKey, type Numbers, type TrackDay } from '../lib/tracker'
 import { okDay } from '../lib/typedmax'
 import { ymd } from '../lib/week'
 import { useStore } from '../store'
@@ -25,7 +25,7 @@ const NO: Record<string, string> = {
 /** Connect a Fitbit or Pixel Watch, see what it measured, and disconnect with everything it brought. */
 export default function Tracker({ go = leave }: { go?: (url: string) => void }) {
   const [q, setQ] = useSearchParams(), { tracker: t, setTracker } = useStore()
-  const [on, setOn] = useState(trackerOn), [note, setNote] = useState<string>(), [copy, setCopy] = useState<string>(), [busy, setBusy] = useState(false)
+  const profile = useStore((s) => s.profile), [, again] = useState(0), on = mayConnect(profile), [note, setNote] = useState<string>(), [copy, setCopy] = useState<string>(), [busy, setBusy] = useState(false)
   const load = async () => {
     setBusy(true)
     const r = await refreshTracker(true), now = useStore.getState().tracker
@@ -36,7 +36,7 @@ export default function Tracker({ go = leave }: { go?: (url: string) => void }) 
   // back from Google, with a key or a no. The address is cleaned at once, so the key does not stay in it
   useEffect(() => {
     const test = q.get('test'), state = q.get('state'), key = q.get('key'), no = q.get('no')
-    if (test) { setTrackerTest(test === '1'); setOn(trackerOn()) }
+    if (test) { setTrackerTest(test === '1'); again((n) => n + 1) }
     if (no) setNote(NO[no] ?? NO.failed)
     else if (state && key) { if (takeTrackerKey(state, key) === 'in') connected(); else setCopy(codeOf(state, key)) }
     if (test || state) setQ({}, { replace: true })
@@ -45,7 +45,7 @@ export default function Tracker({ go = leave }: { go?: (url: string) => void }) 
 
   const top = { title: 'Sleep and heart rate', action: <LinkButton to="/progress?part=body" size="sm" icon="back">Progress</LinkButton> }
   if (copy) return <Screen {...top}><CopyCode code={copy} /></Screen>
-  if (!on) return <Screen {...top}><HeartCard /><WalkCard /><Days /></Screen>
+  if (!on) return <Screen {...top}>{careful(profile) && <Card tone="flat"><p className="text-sm">Connecting a watch is open from 18 for now. Typing it in works at every age.</p></Card>}<HeartCard /><WalkCard /><Days /></Screen>
   return (
     <Screen {...top}>
       {note && <Card tone="flat"><p role="status" className="font-semibold">{note}</p></Card>}
@@ -69,12 +69,14 @@ function Connect({ again, go, onIn }: { again: boolean; go: (url: string) => voi
       <h3 className="mt-4 font-semibold">What we read</h3>
       <ul className="mt-1 list-disc space-y-1 pl-5 text-sm">
         <li><b>Sleep:</b> {young ? 'when you fell asleep, when you got up, and how long you slept.' : 'the times, how long you slept, and light, deep and REM sleep.'}</li>
-        {!young && <li><b>Heart rate:</b> your resting heart rate, the average through the day in half hours, the lowest and highest, and how much the time between beats changes (HRV).</li>}
+        {!young && <li><b>Heart rate:</b> your resting heart rate, the average of every minute of the day, the lowest and highest, and how much the time between beats changes (HRV).</li>}
         {!young && <li><b>Movement:</b> your steps through the day, and the workouts your watch saw.</li>}
       </ul>
       <h3 className="mt-4 font-semibold">Where it goes</h3>
       <p className="mt-1 text-sm">It passes through our small server, which saves none of it, and is kept on this phone. It is also in a backup file if you make one. Nobody else gets it. We can only read, and you can disconnect and delete it at any time.</p>
+      <HowOften />
       <p className="mt-3 text-sm">It never changes your plan by itself. After a short night, or when your heart beats faster than is regular for you, we ask first.</p>
+      {TESTERS_ONLY && <p className="mt-3 rounded-2xl bg-surface2 p-3 text-sm"><b>Still in testing.</b> For now Google only lets in people on our test list, with the Gmail of their watch, and asks them to sign in again every 7 days. If Google says you have no access, you are not on the list yet. You can type in your numbers below.</p>}
       {young && <label className="mt-4 flex min-h-11 items-start gap-3 rounded-2xl bg-surface2 p-3 text-sm font-semibold"><input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-accent" checked={parent} onChange={(e) => setParent(e.target.checked)} />My parent or guardian is here, read this, and says yes.</label>}
       <Button size="lg" block className="mt-4" disabled={young && !parent} onClick={() => { if (young && tracker) setTracker({ ...tracker, parent: true }); const url = connectUrl(young); setAsked(true); go(url) }}>Agree and sign in with Google</Button>
       <p className="mt-3 text-sm">No watch, or rather not? Type it in below. That always works.</p>
@@ -112,11 +114,13 @@ function Connected({ busy, onLoad }: { busy: boolean; onLoad: () => void }) {
       {last?.night ? <><p className="mt-1 text-3xl font-extrabold">{exactText(last.night.mins / 60)}</p><p className="text-sm">{dayName(last.date)}: {nightText(last.night)}.</p></> : <p className="mt-1 text-sm">{busy ? 'Getting your nights.' : 'No nights yet.'}</p>}
       {last?.night?.deep !== undefined && <p className="mt-1 text-sm text-muted">{stages(last.night)}</p>}
       <div className="mt-3 flex flex-wrap items-center gap-3"><Button size="sm" variant="secondary" disabled={busy} onClick={onLoad}>{busy ? 'Looking' : 'Look again'}</Button>{t.at && <span className="text-xs text-muted">Last looked {new Date(t.at).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' })}</span>}</div>
-      <p className="mt-3 text-sm">It looks by itself when you open the app. A new night shows up after your watch has sent it to the Google Health app.</p>
+      <HowOften />
       <LinkButton to="/progress?part=body" size="sm" className="mt-3">My sleep</LinkButton>
     </Card>
   )
 }
+/** Dan, January 2, 2027: "you can tell them how often they can get an updated heart rate". The times are Google's own. */
+const HowOften = () => <div className="mt-4 text-sm"><h3 className="font-semibold">How often you get a new heart rate</h3><p className="mt-1">Your watch sends it to Google about every 15 minutes, and on an iPhone it can take up to an hour. We get it when you open the app, or tap Look again. You see every minute of your day, but it is not live. In a hurry? Open the Google Health app first, so your watch sends the newest.</p></div>
 const stages = (n: NonNullable<TrackDay['night']>) => ([['Deep', n.deep], ['REM', n.rem], ['Light', n.light], ['Awake', n.awake]] as const).filter((x) => x[1] !== undefined).map(([k, m]) => `${k} ${exactText(m! / 60)}`).join(', ')
 
 /** Everything they typed or a watch measured, as it is. What is regular for them is in HeartCard. */
@@ -145,7 +149,7 @@ function Days() {
     </Card>
   )
 }
-const heart = (d: Numbers): string => [d.rest !== undefined && `resting heart rate ${d.rest}`, d.avg !== undefined && `average ${d.avg}`, d.low !== undefined && `lowest ${d.low}`, d.high !== undefined && `highest ${d.high}`, d.hrv !== undefined && `HRV ${d.hrv} ms`].filter(Boolean).join(', ').replace(/^./, (x) => x.toUpperCase())
+const heart = (d: Numbers): string => [d.rest !== undefined && `resting heart rate ${d.rest}`, d.avg !== undefined && `average ${d.avg}`, d.low !== undefined && `lowest ${d.low}`, d.high !== undefined && `highest ${d.high}`, d.move !== undefined && `while active ${d.move}`, d.hrv !== undefined && `HRV ${d.hrv} ms`].filter(Boolean).join(', ').replace(/^./, (x) => x.toUpperCase())
 
 /** One day by hand: the night to the minute, and any number they know. Nothing is saved before Save. */
 function TypeIn({ first, onClose }: { first: string; onClose: () => void }) {
@@ -178,7 +182,7 @@ function DayForm({ date, onClose }: { date: string; onClose: () => void }) {
       <p id="typed-hours" className="mt-3 text-sm font-semibold">How long you slept</p>
       <HoursPicker labelledBy="typed-hours" value={c?.hours} onChange={(hours) => setC({ ...c, hours, full: undefined })} />
       <h3 className="mt-5 font-bold">Heart rate and steps</h3>
-      <p className="mt-1 text-sm text-muted">Only what you know. Leave the rest empty.</p>
+      <p className="mt-1 text-sm text-muted">Only what you know. Resting means sitting still, an hour or two after you last trained. Just ran? Use "while active".</p>
       <div className="mt-2 grid grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] gap-3">{NUMBERS.map(({ id, label }) => <Field key={id} label={label}><input inputMode="numeric" autoComplete="off" className={inputCls} placeholder={sent?.[id] === undefined ? undefined : `${sent[id]} from your watch`} value={text[id]} onChange={(e) => setText({ ...text, [id]: e.target.value })} /></Field>)}</div>
       {wrong.length > 0 && <p role="alert" className="mt-3 text-sm font-semibold text-danger">{wrong.map((w) => `${w.label}: between ${w.lo} and ${w.hi.toLocaleString('en-US')}.`).join(' ')}</p>}
       <Button type="submit" size="lg" block className="mt-5" disabled={wrong.length > 0}>Save</Button>

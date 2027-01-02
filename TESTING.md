@@ -103,3 +103,10 @@ Do each one with a squat, a dumbbell curl and a push-up, and then a Romanian dea
 ## Scale numbers (Update 159, if you have a smart scale)
 - [ ] On Plan tap +, "Weight and more", then "Fill in from a screenshot". Pick a screenshot of your scale's app. Every number that is filled in is right, and the rest stays empty.
 - [ ] Do it once more in airplane mode: it still reads the picture.
+
+## Connect a watch (Update 162, with a Fitbit or Pixel Watch and a Gmail on the test list)
+- [ ] Progress, Sleep and heart rate, "Agree and sign in with Google". You come back to the app and it says connected.
+- [ ] Your last night has the same times as the Google Health app.
+- [ ] "All day long" shows a heart rate for every minute when you slide over it, and the steps look right.
+- [ ] Wait 15 minutes (up to an hour on iPhone), tap Look again, and newer minutes show.
+- [ ] Disconnect and delete it all: the numbers of the watch are gone, and what you typed stays.
