@@ -13,7 +13,7 @@ export function Line({ days, val, period, today, unit, name }: { days: string[];
 }
 const BY: Record<Span, string> = { week: '', month: 'Week by week', year: 'Month by month', total: 'Year by year' }
 /** Week, month, year and total as four buttons with the gain on each, or the average (`average`, for sleep). A tap shows that time, and the arrows go back to earlier ones. */
-export default function Spans({ series, today, name, round, unit, children, average, start = 'month' }: { series: Series; today: string; /** what it is, such as "Weight" */ name: string; /** a change in the unit people see, rounded */ round: (gain: number) => number; unit: string; children?: (p: Period) => ReactNode; /** show the average of these numbers and not what changed */ average?: Daily; /** the time that is open first */ start?: Span }) {
+export default function Spans({ series, today, name, round, unit, children, average, start = 'month', back }: { series: Series; today: string; /** what it is, such as "Weight" */ name: string; /** a change in the unit people see, rounded */ round: (gain: number) => number; unit: string; children?: (p: Period) => ReactNode; /** show the average of these numbers and not what changed */ average?: Daily; /** the time that is open first */ start?: Span; /** the arrows always go back this far, to fill in days that are empty */ back?: string }) {
   const [span, setSpan] = useState<Span>(start), [shift, setShift] = useState(0)
   const first = series.days[0] ?? today, now = periodAt(span, today, first, shift), valueOf = (x: Period) => (average ? averageIn(average, x) : gainIn(series, x, today)), list = average ? piecesOf(now, today, valueOf) : pieces(series, now, today)
   const num = (g: number) => { const v = round(g); return average ? String(v) : v === 0 ? '0' : `${v > 0 ? '+' : '−'}${Math.abs(v)}` }
@@ -32,7 +32,7 @@ export default function Spans({ series, today, name, round, unit, children, aver
         )
       })}</div>
       <div className="mt-3 flex items-center gap-2">
-        {span !== 'total' && <IconButton icon="back" label={`Earlier ${span}`} disabled={now.from <= first} onClick={() => setShift(shift - 1)} />}
+        {span !== 'total' && <IconButton icon="back" label={`Earlier ${span}`} disabled={now.from <= (back && back < first ? back : first)} onClick={() => setShift(shift - 1)} />}
         <p role="status" className="min-w-0 flex-1 text-center text-sm"><b className="block">{now.days}</b><span className="text-muted">{gain === undefined ? (average ? 'Nothing filled in yet' : 'Not enough numbers in this time yet') : average ? `${name}: ${said(gain)}` : round(gain) === 0 ? 'About the same' : `${name} ${said(gain)}`}</span></p>
         {span !== 'total' && <IconButton icon="chevron" label={`Later ${span}`} disabled={shift === 0} onClick={() => setShift(shift + 1)} />}
       </div>

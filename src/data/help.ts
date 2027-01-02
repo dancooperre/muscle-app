@@ -1,4 +1,3 @@
-import { STEP } from '../lib/simple'
 import { SETTINGS, type SettingId } from './tabs'
 
 /**
@@ -154,11 +153,12 @@ export const TOPICS: Topic[] = [
   { id: 'easy', group: 'Eat', title: 'Eating settings', text: 'Under My food. Hide all numbers, switch off the daily tip, or start an easy week where only protein counts.', path: '/eat?part=you', words: 'holiday travel hide numbers', adult: true },
 
   { id: 'progress', group: 'Progress', title: 'Progress tab', text: 'Four parts at the top: Weight, Strength with your records, Goals with your next badge, and Body with sleep and measurements.', path: '/progress', target: 'progress' },
+  { id: 'spans', group: 'Progress', title: 'This week, month, year and total', text: 'Four buttons show how much your weight, lifts, waist or sleep changed in each time. Tap one to see it, and use the arrows to go back.', path: '/progress', target: 'progress', words: 'gain lost change chart graph compare history' },
   { id: 'path', group: 'Progress', title: 'Your path', text: 'The dashed line shows where your weight is headed at the pace of your plan, and each lift shows its next weights. Every Sunday the path is checked. It moves up with you, never back.', path: '/progress', words: 'trajectory projection goal future target line' },
   { id: 'weigh', group: 'Progress', title: 'Weigh in', text: 'Type your weight in the morning, before you eat. We look at the average of the week, because one day can jump around.', path: '/progress', target: 'progress', words: 'scale weight trend' },
   { id: 'quickmax', group: 'Progress', title: 'Maxes', text: 'All your maxes in one place. Type in the ones you know, or a better one later. It shows what to use for 3, 5, 8 or 10 reps, and sets your next weight.', path: '/maxes', words: 'new max add pr 1rm strength record' },
   { id: 'anyweigh', group: 'Progress', title: 'Weigh in any day', text: 'Tap the + button on Plan, then Weight. You can also add or fix an earlier day, but never one that has not come yet.', path: '/plan', target: 'plus', words: 'scale weight date' },
-  { id: 'sleep', group: 'Progress', title: 'Your sleep', text: STEP.spans ? 'Your average sleep this week, this month, this year and in total, and if that is good for your age. Tap a night of a week to fix it.' : 'Your last 7 nights next to what your age needs. Tap a day to fix it. Pick when you wake up, then choose from the bedtimes that give you enough sleep.', path: '/progress', target: 'sleep', words: 'hours night bedtime tired rest wake up time schedule remind' },
+  { id: 'sleep', group: 'Progress', title: 'Your sleep', text: 'Your average sleep this week, this month, this year and in total, and if that is good for your age. Tap a night of a week to fix it. The arrow goes back a week.', path: '/progress', target: 'sleep', words: 'hours night bedtime tired rest wake up time schedule remind' },
   { id: 'sleepplan', group: 'Progress', title: 'Sleep schedule', text: 'Add work, school, and sports before or after it. You get a bedtime and wake time for each night. We help you find school times, and early events in your calendar count too.', path: '/sleep', words: 'wake up early shift night work school practice game alarm bedtime' },
   { id: 'records', group: 'Progress', title: 'Records and strength', text: 'Your best lift for each exercise, and a chart of how it grows.', path: '/progress?part=strength', words: 'pr max chart' },
   { id: 'tape', group: 'Progress', title: 'How to measure', text: 'Next to every measurement. It shows where the tape goes and how to hold it, so your numbers can be compared.', path: '/body', words: 'tape waist arm chest thigh calf hips' },

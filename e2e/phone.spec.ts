@@ -1414,6 +1414,7 @@ test('filling in sleep for earlier nights does not make the streak longer', asyn
   await open(page, '/plan', ate(1))
   await expect(page.getByText('1-day streak')).toBeVisible()
   await page.goto('/#/progress?part=body')
+  await page.getByRole('button', { name: 'Earlier week' }).click()
   const nights = page.getByRole('button', { name: /: not filled in$/ })
   for (let i = 0; i < 3; i++) {
     await nights.first().click()
@@ -1696,29 +1697,33 @@ test('running with a vest is not there at 16', async ({ page }) => {
   await page.goto('./#/buy'); await expect(page.getByRole('heading', { name: 'What to buy', exact: true })).toBeVisible(); await expect(page.getByText('Weighted vest')).toHaveCount(0)
 })
 
-test('the weight trend shows 1 week, 30 days, 90 days or everything', async ({ page }) => {
+test('the weight trend shows this week, this month, this year and the total', async ({ page }) => {
   // a weigh-in every 2 days for 200 days, up to today
   const weights = Object.fromEntries(Array.from({ length: 101 }, (_, i) => [new Date(Date.UTC(2026, 11, 21 - 2 * i)).toISOString().slice(0, 10), 82 - i * 0.05]))
   await open(page, '/progress', { weights })
-  const pick = page.getByRole('group', { name: 'Time shown' }), chart = page.getByRole('img', { name: /^Body weight, from/ })
-  await expect(pick.getByRole('button')).toHaveText(['1 week', '30 days', '90 days', 'All'])
+  const pick = page.getByRole('group', { name: 'Weight: time shown' }), chart = page.getByRole('img', { name: /^Body weight, from/ })
+  await expect(pick.getByRole('button')).toHaveCount(4)
   const seen = new Set<string>()
-  for (const name of ['1 week', '30 days', '90 days', 'All']) {
-    await pick.getByRole('button', { name }).click()
-    await expect(pick.getByRole('button', { name })).toHaveAttribute('aria-pressed', 'true')
-    await expect(chart).toBeVisible()
-    seen.add((await chart.getAttribute('aria-label'))!)
+  for (const [i, chartThere] of [false, true, true, true].entries()) {
+    await pick.getByRole('button').nth(i).click()
+    await expect(pick.getByRole('button').nth(i)).toHaveAttribute('aria-pressed', 'true')
+    if (chartThere) { await expect(chart).toBeVisible(); seen.add((await chart.getAttribute('aria-label'))!) }
     await fits(page)
   }
-  expect(seen.size).toBe(4) // each one starts on another day
+  expect(seen.size).toBe(2) // the month starts later. All of it was this year, so year and total are the same
+  await pick.getByRole('button').nth(1).click()
+  const now = await chart.getAttribute('aria-label')
+  await page.getByRole('button', { name: 'Earlier month' }).click()
+  await expect(chart).not.toHaveAttribute('aria-label', now!)
+  await fits(page)
 })
 
 test('a week with one weigh-in says so, and a longer time shows the chart', async ({ page }) => {
   await open(page, '/progress', { weights: { '2026-12-01': 80, '2026-12-05': 80.4, '2026-12-21': 81 } })
-  const pick = page.getByRole('group', { name: 'Time shown' })
-  await pick.getByRole('button', { name: '1 week' }).click()
+  const pick = page.getByRole('group', { name: 'Weight: time shown' })
+  await pick.getByRole('button').nth(0).click()
   await expect(page.getByText('Not enough weigh-ins in this time.')).toBeVisible()
-  await pick.getByRole('button', { name: '30 days' }).click()
+  await pick.getByRole('button').nth(1).click()
   await expect(page.getByRole('img', { name: /^Body weight, from/ })).toBeVisible()
 })
 

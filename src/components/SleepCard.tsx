@@ -74,7 +74,7 @@ export default function SleepCard({ p }: { p: Profile }) {
   return (
     <Card help="sleep">
       <h2 className="font-bold">Your sleep</h2>
-      {STEP.spans ? <div className="mt-3"><Spans series={lastSeries(slept)} average={slept} start="week" today={today} name="Sleep" unit="hours" round={(h) => Math.round(h * 10) / 10}>{(x) => <>{judge(x)}{x.span === 'week' ? bars(Array.from({ length: 7 }, (_, k) => { const date = ymd(addDays(parseYmd(x.from), k)); return { date, hours: slept[date] } })) : <SleepLine slept={slept} x={x} today={today} need={need} />}</>}</Spans></div> : <>
+      {STEP.spans ? <div className="mt-3"><Spans series={lastSeries(slept)} average={slept} start="week" back={ymd(addDays(parseYmd(today), -7))} today={today} name="Sleep" unit="hours" round={(h) => Math.round(h * 10) / 10}>{(x) => <>{judge(x)}{x.span === 'week' ? bars(Array.from({ length: 7 }, (_, k) => { const date = ymd(addDays(parseYmd(x.from), k)); return { date, hours: slept[date] } })) : <SleepLine slept={slept} x={x} today={today} need={need} />}</>}</Spans></div> : <>
       {week.average !== undefined && <p className="mt-1 text-2xl font-extrabold">{Math.round(week.average * 10) / 10} hours <span className="text-sm font-normal text-muted">a night this week</span></p>}
       <p className="mt-1 text-sm">{week.text}</p>
       {bars(week.nights)}

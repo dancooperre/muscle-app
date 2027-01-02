@@ -4,6 +4,7 @@
  */
 export interface Update { n: number; name: string; /** YYYY-MM-DD */ date: string; lines: string[] }
 export const UPDATES: Update[] = [
+  { n: 154, name: 'Week, Month, Year', date: '2027-01-01', lines: ['See what you gained this week, this month, this year and in total, in four buttons.', 'It works the same for your weight, your lifts, your waist and every muscle you measure.', 'Sleep shows your average, and if it is good for your age.'] },
   { n: 153, name: 'Less Scrolling', date: '2027-01-01', lines: ['Eat and Progress now have four buttons at the top. Each opens its own short part.', 'On Exercises, tap a muscle on the body to see its exercises, the best ones first.', 'Meals, snacks, abs and your old workouts are grouped, so you find things faster.'] },
   { n: 152, name: 'Settings On Top', date: '2027-01-01', lines: ['The More tab is gone. Settings is now at the top right of every tab, next to Calendar.', 'Six buttons hold everything: My plan, Workouts, Look, Reminders, My data and Help.', 'Looking for something? The search box there finds any setting or feature.'] },
   { n: 151, name: 'A Simpler Plan', date: '2027-01-01', lines: ['Plan and Workout are much shorter now, with one big button to start. Nothing is gone.', 'The + on Plan adds food, workouts, weight and sleep. Tap the rings to see your day.', 'On Workout, the three dots hold list view, sets and rest, workout time and plates.'] },
