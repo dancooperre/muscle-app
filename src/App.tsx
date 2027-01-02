@@ -66,6 +66,7 @@ const FullPlanPage = lazy(() => import('./pages/FullPlan'))
 const ResultsPage = lazy(() => import('./pages/Results'))
 const SportPage = lazy(() => import('./pages/Sport'))
 const TestPeople = lazy(() => import('./components/TestPeople'))
+const MakeMeal = lazy(() => import('./pages/MakeMeal'))
 const HomeScreen = lazy(() => import('./pages/HomeScreen'))
 const AddOnAsk = lazy(() => import('./components/AddOns'))
 const MenuKeeper = lazy(() => import('./components/MenuKeeper'))
@@ -125,6 +126,7 @@ function Shell() {
         <Route path="/tracker" element={<TrackerPage />} />
         <Route path="/checks" element={<Checks />} />
         <Route path="/meal" element={<MealLog />} />
+        <Route path="/make" element={<MakeMeal />} />
         <Route path="/log" element={<Log />} />
         <Route path="/scan" element={<Scan />} />
         <Route path="/compare" element={<Compare />} />

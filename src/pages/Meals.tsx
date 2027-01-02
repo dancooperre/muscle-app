@@ -67,6 +67,7 @@ function All({ p }: { p: Profile }) {
   return (
     <Screen title={STEP.parts && group ? GROUPS[group] : STEP.parts && shakes ? 'Shakes' : 'Meals'} subtitle={home ? 'Pick a kind, or search' : 'Tap one for the whole recipe'} action={STEP.parts && !home ? <Button size="sm" variant="secondary" icon="back" onClick={start}>All kinds</Button> : <LinkButton to="/eat?part=meals" size="sm" icon="back">Eat</LinkButton>}>
       <input type="search" aria-label="Search meals" placeholder="Search, for example chicken or Mexican" className={inputCls} value={f.q ?? ''} onChange={(e) => put({ q: e.target.value })} />
+      {(home || !STEP.parts) && <LinkButton to="/make" block icon="eat">Make a meal from what I have</LinkButton>}
       {STEP.parts ? home ? (
         <div className="grid grid-cols-2 gap-2" role="group" aria-label="What kind">
           {kinds.map((k) => <button key={k} type="button" className={tile} onClick={() => { setGroup(k); setN(PAGE); window.scrollTo(0, 0) }}><Picture d={faces.get(k)!} className="aspect-[5/2]!" /><span className="block px-3 py-2"><span className="block font-bold">{GROUPS[k]}</span><span className="block text-xs text-muted">{cols[k].length} meals</span></span></button>)}

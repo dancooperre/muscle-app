@@ -182,6 +182,7 @@ function EatToday({ p }: { p: Profile }) {
       </>}
       {part === 'meals' && <>
         <Tiles parts={[{ id: '/meals', label: 'All meals', note: 'Breakfast to dessert', icon: 'eat' }, { id: '/ahead', label: 'Meal plan', note: 'Your week', icon: 'calendar' }, { id: '/shopping', label: 'Shopping list', note: left ? `${left} to buy` : 'Nothing to buy yet', icon: 'list' }, { id: '/recipes', label: 'My recipes', note: 'The ones you saved', icon: 'star' }]} onPick={(to) => { void nav(to) }} />
+        <LinkButton to="/make" block icon="eat">Make a meal from what I have</LinkButton>
         {menuAsk}
         <MealIdeas p={p} hide={hide} />
         {teenFoods}
@@ -205,6 +206,7 @@ function EatToday({ p }: { p: Profile }) {
       <AllergyAsk p={p} />
       <EatsAsk p={p} />
       {menuAsk}
+      <LinkButton to="/make" block icon="eat">Make a meal from what I have</LinkButton>
       {logButtons}
       <EatAgain p={p} date={date} hide={hide} />
 
