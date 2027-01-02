@@ -4,6 +4,7 @@
  */
 export interface Update { n: number; name: string; /** YYYY-MM-DD */ date: string; lines: string[] }
 export const UPDATES: Update[] = [
+  { n: 160, name: 'Your Regular Heartbeat', date: '2027-01-02', lines: ['Tap Sleep and heart rate on Progress. After 5 days it shows what is normal for you.', 'No watch? Feel your pulse and tap along, and the app counts it for you.', 'Heart faster than normal today? The app asks if you want a shorter workout.'] },
   { n: 159, name: 'More From Your Scale', date: '2027-01-02', lines: ['Tap + on Plan, then Weight and more: body fat, muscle, BMI, visceral fat and water.', "Fill in what you have, or pick a screenshot of your scale's app and check what it read.", 'See it over time under Progress. These numbers never change your plan.'] },
   { n: 158, name: 'All Exercises Are Back', date: '2027-01-02', lines: ['The Exercises tab opens with every exercise in one list again. Nothing is hidden.', 'Tap Recommended at the top for your plan, the best ones for a muscle, and new ideas.', 'The body you can tap is there too.'] },
   { n: 157, name: 'Your Own Workout', date: '2027-01-02', lines: ['Already know what you want to do? Tap "Use my own workout" on Plan or Workout.', 'Pick a day, type your exercises, like "bench 3x10, squats, curls", and save.', 'On that day it is ready: tap Start. Use it once, or every week.'] },
