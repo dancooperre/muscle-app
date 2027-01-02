@@ -60,3 +60,7 @@ export function like(id: string, p: GenProfile, loadout: Loadout): Exercise[] {
   const all = tab ? ranked(tab.id, p, loadout).filter((e) => e.id !== id) : []
   return [...all.filter((e) => partOf(e) === partOf(me)), ...all.filter((e) => partOf(e) !== partOf(me))].slice(0, 4)
 }
+/** One good exercise for each muscle that is not in their plan yet. Only what they can do now, and never one the app does not plan by itself. */
+export function ideasFor(p: GenProfile, loadout: Loadout, planned: readonly string[]): Exercise[] {
+  return MUSCLE_TABS.flatMap((t) => ranked(t.id, p, loadout).filter((e) => !e.extra && !planned.includes(e.id) && !caution(e, p, loadout)).slice(0, 1))
+}

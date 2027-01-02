@@ -1430,9 +1430,25 @@ test('running and the other cardio have their animation on the Exercises tab', a
   await page.getByRole('button', { name: 'Cardio', exact: true }).click()
   await page.getByRole('button', { name: /^Running/ }).click()
   await expect(page.getByText('Land with your foot under your hips')).toBeVisible()
-  await page.getByRole('button', { name: 'All muscles' }).click()
+  await page.getByRole('button', { name: 'Cardio', exact: true }).click()
   await page.getByLabel('Search exercises').fill('mountain climber')
   await expect(page.getByText('Mountain climber', { exact: true })).toBeVisible()
+})
+
+test('the Exercises tab lists every exercise, and Recommended has a tab of its own', async ({ page }) => {
+  await open(page, '/exercises', {})
+  const total = Number(/All (\d+)/.exec(await page.getByText(/^All \d+, with a demo/).innerText())![1]), links = page.locator('main a[href*="/exercises/"]')
+  await expect(links).toHaveCount(total); await fits(page)
+  await page.getByRole('button', { name: 'Recommended' }).click()
+  await expect(page.getByRole('list', { name: 'Ideas for you' })).toBeVisible(); await fits(page)
+  await page.getByRole('button', { name: 'Chest', exact: true }).click()
+  await expect(page.getByRole('list', { name: 'Best for you' }).getByRole('listitem')).toHaveCount(6); await fits(page)
+  await page.getByRole('list', { name: 'Best for you' }).getByRole('link').first().click()
+  await page.getByRole('button', { name: 'Back' }).click()
+  await page.getByRole('button', { name: /^See all \d+ for chest/ }).click()
+  expect(await links.count()).toBeGreaterThan(6)
+  await page.getByRole('button', { name: 'Clear filters' }).click()
+  await expect(links).toHaveCount(total)
 })
 
 test('eat it again has Recent, Most common and All, and one tap adds it', async ({ page }) => {

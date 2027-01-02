@@ -4,6 +4,7 @@
  */
 export interface Update { n: number; name: string; /** YYYY-MM-DD */ date: string; lines: string[] }
 export const UPDATES: Update[] = [
+  { n: 158, name: 'All Exercises Are Back', date: '2027-01-02', lines: ['The Exercises tab opens with every exercise in one list again. Nothing is hidden.', 'Tap Recommended at the top for your plan, the best ones for a muscle, and new ideas.', 'The body you can tap is there too.'] },
   { n: 157, name: 'Your Own Workout', date: '2027-01-02', lines: ['Already know what you want to do? Tap "Use my own workout" on Plan or Workout.', 'Pick a day, type your exercises, like "bench 3x10, squats, curls", and save.', 'On that day it is ready: tap Start. Use it once, or every week.'] },
   { n: 156, name: "I'm at the Gym", date: '2027-01-01', lines: ["Just walked in? Tap I'm at the gym on Plan, and your workout is ready to start.", 'Already started? The same button takes you right back into it.', 'It works at every gym and never uses your location.'] },
   { n: 155, name: 'Week, Month, Year', date: '2027-01-01', lines: ['See what you gained this week, this month, this year and in total, in four buttons.', 'It works the same for your weight, your lifts, your waist and every muscle you measure.', 'Sleep shows your average, and if it is good for your age.'] },

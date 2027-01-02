@@ -21,7 +21,7 @@ export const TOUR: Stop[] = [
   { id: 'calendar', path: '/plan', target: 'calbutton', title: 'My calendar', text: 'This button is at the top of every tab. It opens your events, workouts, meals and holidays in one place.' },
   { id: 'workout', path: '/workout', target: 'week', title: 'Workout', text: 'Your whole week, Monday to Sunday. Tap a day to see its exercises.' },
   { id: 'gym', path: '/workout', target: 'gym', title: 'Gym mode', text: 'Tap this button at the gym. It leads you through every set, saves as you go, and asks at the end if you are sore.' },
-  { id: 'library', path: '/exercises', target: 'library', title: 'Exercises', text: 'Tap a muscle on the body, or search. Every exercise shows how it is done.' },
+  { id: 'library', path: '/exercises', target: 'library', title: 'Exercises', text: 'Every exercise, each with how it is done. Tap Recommended for the ones that fit you best.' },
   { id: 'maxes', path: '/maxes', title: 'Maxes', text: 'The most you can lift once on each main lift. Open them with the Maxes box at the top of Workout.' },
   { id: 'eat', path: '/eat', target: 'eat', title: 'Eat', text: 'Tick off your meals here, and open this line to see how your day is going. The buttons at the top hold meals, shakes and your food settings.' },
   { id: 'progress', path: '/progress', target: 'progress', title: 'Progress', text: 'Weigh in here, in the morning before you eat. The buttons at the top open your strength, goals, body and sleep.' },
@@ -101,7 +101,7 @@ export const TOPICS: Topic[] = [
   { id: 'plates', group: 'Workout', title: 'Plate calculator', text: 'Type a weight and see which plates go on each side of the bar.', path: '/workout', words: 'barbell' },
   { id: 'sore', group: 'Workout', title: 'Are you sore?', text: 'After a workout, tap what is sore and see easy moves, stretches and foam rolling for it. Sore a day later? Tap that day at the top of Workout.', path: '/workout', words: 'soreness pain hurt ache recovery recover foam roller rolling stretch stretching massage' },
   { id: 'fix', group: 'Workout', title: 'Change what I did', text: 'Fix the exercises, sets, reps, weight or day of any workout, also an old one. Your targets, records and counts follow.', path: '/history', words: 'edit mistake wrong date delete history my workouts forgot' },
-  { id: 'library', group: 'Workout', title: 'Exercises tab', text: 'Every exercise with a demo and how to do it. Tap a muscle on the body or search, then filter by part, equipment and level.', path: '/exercises', target: 'library', words: 'exercise library video how to form' },
+  { id: 'library', group: 'Workout', title: 'Exercises tab', text: 'Every exercise with a demo and how to do it. Search, or filter by muscle, equipment and level. Recommended has your plan, a body to tap and ideas that fit you.', path: '/exercises', target: 'library', words: 'exercise library video how to form' },
   { id: 'cardio-list', group: 'Workout', title: 'Cardio list', text: 'Running, bike, rower, jump rope and more, each with an animation and what to watch. Tap Cardio on the Exercises tab.', path: '/exercises', words: 'run running treadmill swim elliptical stairs bike' },
   { id: 'own', group: 'Workout', title: 'Build or import your own plan', text: 'Pick exercises yourself, or paste a plan or spreadsheet you already have. It is read on your phone and never uploaded.', path: '/mine', words: 'custom excel csv' },
 

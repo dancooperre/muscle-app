@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { EXERCISES, getExercise } from '../data/exercises'
 import { partOf } from '../data/parts'
-import { KIT, VISITOR, VISITOR_LOADOUT, browse, like, partsOf, readBrowse, skillOf, writeBrowse, type Browse } from './browse'
+import { KIT, VISITOR, VISITOR_LOADOUT, browse, ideasFor, like, partsOf, readBrowse, skillOf, writeBrowse, type Browse } from './browse'
 
 const go = (f: Partial<Browse>, p = VISITOR) => browse({ q: '', ...f }, p, VISITOR_LOADOUT)
 const ids = (f: Partial<Browse>, p = VISITOR) => go(f, p).flatMap((g) => g.list.map((e) => e.id))
@@ -43,5 +43,11 @@ describe('the exercise library', () => {
     const l = like('lateral-raise', VISITOR, VISITOR_LOADOUT)
     expect(l.map((e) => e.id)).not.toContain('lateral-raise')
     expect(partOf(l[0])).toBe('side shoulders')
+  })
+  it('has one new idea for a muscle: never in the plan, never without the equipment, never one we do not plan', () => {
+    const first = ideasFor(HOME, VISITOR_LOADOUT, []), next = ideasFor(HOME, VISITOR_LOADOUT, first.map((e) => e.id))
+    expect(first.length).toBeGreaterThan(5)
+    for (const e of [...first, ...next]) { expect(['dumbbells', 'bodyweight']).toContain(e.equipment); expect(e.extra).toBeFalsy() }
+    expect(next.some((e) => first.includes(e))).toBe(false)
   })
 })

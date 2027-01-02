@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useNavigationType, useParams, useSearchParams } from 'react-router-dom'
 import BodyPick from '../components/BodyPick'
 import BuyInfo from '../components/BuyInfo'
@@ -7,13 +7,13 @@ import { Fold } from '../components/Simple'
 import Icon from '../components/Icon'
 import { planLifts } from '../lib/inplan'
 import Thumb from '../components/Thumb'
-import { hasBack, STEP } from '../lib/simple'
-import { Badge, Button, Card, Chip, LinkButton, Screen, SectionTitle, inputCls } from '../components/ui'
+import { hasBack } from '../lib/simple'
+import { Badge, Button, Card, Chip, LinkButton, Screen, SectionTitle, Segmented, inputCls } from '../components/ui'
 import { findCardio } from '../data/cardio'
 import { clipFor } from '../data/demos'
 import { EXERCISES, EXERCISE_BY_ID, type Exercise } from '../data/exercises'
 import { partOf } from '../data/parts'
-import { KIT, SKILL, VISITOR, VISITOR_LOADOUT, browse, gearText, like, partsOf, readBrowse, skillOf, writeBrowse, type Browse, type Skill } from '../lib/browse'
+import { KIT, SKILL, VISITOR, VISITOR_LOADOUT, browse, gearText, ideasFor, like, partsOf, readBrowse, skillOf, writeBrowse, type Browse, type Skill } from '../lib/browse'
 import type { Loadout } from '../lib/loading'
 import { MUSCLE_TABS, caution } from '../lib/picker'
 import type { GenProfile } from '../lib/program'
@@ -100,21 +100,15 @@ let place = 0
 export default function Exercises() {
   const { id } = useParams()
   const one = id ? EXERCISE_BY_ID[id] : undefined
-  return one ? <One key={one.id} ex={one} /> : <All />
+  return one ? <One key={one.id} ex={one} /> : <Library />
 }
-function All() {
+
+/** Two tabs (Dan, January 2, 2027): everything there is, and what we recommend. The tab is in the address, so Back returns to it. */
+type View = 'all' | 'you'
+const VIEWS: { v: View; label: string }[] = [{ v: 'all', label: 'All exercises' }, { v: 'you', label: 'Recommended' }]
+function Library() {
   const [params, setParams] = useSearchParams(), how = useNavigationType()
-  const { p, loadout, known } = useMe()
-  const f = readBrowse(params)
-  const [q, setQ] = useState(f.q) // kept here too, so typing never waits for the address
-  const groups = useMemo(() => browse({ ...readBrowse(params), q }, p, loadout), [params, q, p, loadout])
-  const count = groups.reduce((n, g) => n + g.list.length, 0), parts = partsOf(f.muscle)
-  const store = useStore(), planned = params.get('plan') === '1'
-  const mine = useMemo(() => (STEP.parts && isComplete(store.profile) ? planLifts(store.profile, { ...store, rotate: store.prefs.rotate !== false }, new Date()) : []), [store])
-  const filtered = !!(q.trim() || f.muscle || f.kit || f.skill || f.mine)
-  const onlyCardio = q.trim().toLowerCase() === 'cardio'
-  const cardio = !(f.muscle || f.kit || f.skill || f.mine)
-  const put = (x: Partial<Browse>) => setParams(writeBrowse({ ...f, q, ...x }), { replace: true })
+  const view: View = params.get('for') === 'you' ? 'you' : 'all'
   useEffect(() => {
     const y = how === 'POP' ? place : 0
     place = 0
@@ -124,68 +118,85 @@ function All() {
     // only when the page opens: filtering later is not going back
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [])
-  if (STEP.parts) {
-    const muscle = MUSCLE_TABS.find((t) => t.id === f.muscle), kettle = f.kit === 'kettlebells' && !muscle, home = !filtered && !planned
-    const row = (e: Exercise) => <Row key={e.id} e={e} p={p} loadout={loadout} onOpen={() => { place = window.scrollY }} />
-    const open = (x: Partial<Browse>) => { setQ(x.q ?? ''); setParams(writeBrowse({ q: '', ...x })); window.scrollTo(0, 0) }
-    const tile = (label: string, go: () => void) => <button key={label} type="button" onClick={go} className="min-h-11 min-w-0 rounded-2xl border border-line bg-surface px-1 text-sm font-bold active:scale-[.97]">{label}</button>
-    /** The best ones first, the rest one tap away. */
-    const short = (list: Exercise[], key: string) => {
-      const can = known ? list.filter((e) => !caution(e, p, loadout)) : list, rest = known ? list.filter((e) => caution(e, p, loadout)) : [], more = can.slice(6)
-      return <div className="space-y-3">
-        {can.length > 0 && <ul className={LIST} aria-label="Best for you">{can.slice(0, 6).map(row)}</ul>}
-        {more.length > 0 && <Fold title={`${more.length} more`} keep={`${key}-more`}><ul className={LIST}>{more.map(row)}</ul></Fold>}
-        {rest.length > 0 && <Fold title={`${rest.length} that do not fit you now`} note="Other equipment, or a sore spot" keep={`${key}-rest`}><ul className={LIST}>{rest.map(row)}</ul></Fold>}
+  const tabs = <Segmented label="Exercises to show" value={view} options={VIEWS} onChange={(v) => { setParams(v === 'you' ? { for: 'you' } : {}, { replace: true }); window.scrollTo(0, 0) }} />
+  return view === 'you' ? <ForYou tabs={tabs} /> : <All tabs={tabs} />
+}
+const keepPlace = () => { place = window.scrollY }
+
+function All({ tabs }: { tabs: ReactNode }) {
+  const [params, setParams] = useSearchParams()
+  const { p, loadout, known } = useMe()
+  const f = readBrowse(params)
+  const [q, setQ] = useState(f.q) // kept here too, so typing never waits for the address
+  const groups = useMemo(() => browse({ ...readBrowse(params), q }, p, loadout), [params, q, p, loadout])
+  const count = groups.reduce((n, g) => n + g.list.length, 0), parts = partsOf(f.muscle)
+  const filtered = !!(q.trim() || f.muscle || f.kit || f.skill || f.mine)
+  const onlyCardio = q.trim().toLowerCase() === 'cardio'
+  const cardio = !(f.muscle || f.kit || f.skill || f.mine)
+  const put = (x: Partial<Browse>) => setParams(writeBrowse({ ...f, q, ...x }), { replace: true })
+  return (
+    <Screen title="Exercises" subtitle={`All ${EXERCISES.length}, with a demo and how to do each one`}>
+      <div data-help="library" className="space-y-3">
+        {tabs}
+        <input type="search" aria-label="Search exercises" placeholder="Search a name, muscle or equipment" className={inputCls} value={q} onChange={(e) => { setQ(e.target.value); put({ q: e.target.value }) }} autoComplete="off" />
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Muscle">{MUSCLE_TABS.map((m) => <Chip key={m.id} on={f.muscle === m.id} onClick={() => { const n = onlyCardio ? '' : q; setQ(n); put({ q: n, muscle: f.muscle === m.id ? undefined : m.id, part: undefined }) }} className="px-3!">{m.label}</Chip>)}
+          <Chip on={f.kit === 'kettlebells'} onClick={() => { const n = onlyCardio ? '' : q; setQ(n); put({ q: n, kit: f.kit === 'kettlebells' ? undefined : 'kettlebells' }) }} className="px-3!">Kettlebell</Chip>
+          <Chip on={onlyCardio} onClick={() => { const n = onlyCardio ? '' : 'Cardio'; setQ(n); put({ q: n, muscle: undefined, part: undefined, kit: undefined, skill: undefined, mine: undefined }) }} className="px-3!">Cardio</Chip></div>
+        {parts.length > 0 && <div className="flex flex-wrap gap-1.5" role="group" aria-label="Part of the muscle">{parts.map((x) => <Chip key={x} on={f.part === x} onClick={() => put({ part: f.part === x ? undefined : x })} className="px-3!">{x === f.muscle ? `Whole ${x}` : cap(x)}</Chip>)}</div>}
+        {!onlyCardio && <Fold title="Filter" note={[KIT.find((k) => k.id === f.kit)?.label, f.skill && SKILL[f.skill], f.mine && 'What I can do now'].filter(Boolean).join(', ') || 'Equipment and level'} keep="filter">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-2">
+            <select aria-label="Equipment" className={inputCls} value={f.kit ?? ''} onChange={(e) => put({ kit: (e.target.value || undefined) as Equipment | undefined })}><option value="">Any equipment</option>{KIT.map((k) => <option key={k.id} value={k.id}>{k.label}</option>)}</select>
+            <select aria-label="Level" className={inputCls} value={f.skill ?? ''} onChange={(e) => put({ skill: (e.target.value || undefined) as Skill | undefined })}><option value="">Any level</option>{(Object.keys(SKILL) as Skill[]).map((k) => <option key={k} value={k}>{SKILL[k]}</option>)}</select>
+          </div>
+          {known && <Chip on={!!f.mine} onClick={() => put({ mine: !f.mine })}>Only what I can do now</Chip>}
+        </Fold>}
+        {!onlyCardio && <div className="flex min-h-11 flex-wrap items-center justify-between gap-2"><p role="status" className="text-sm font-semibold">{count} {count === 1 ? 'exercise' : 'exercises'}</p>{filtered && <Button size="sm" variant="ghost" onClick={() => { setQ(''); setParams({}, { replace: true }) }}>Clear filters</Button>}</div>}
       </div>
-    }
-    const key = `${f.muscle ?? ''}${f.part ?? ''}${f.kit ?? ''}${f.skill ?? ''}`
+      {!onlyCardio && groups.map((g) => <section key={g.label ?? 'found'}>{g.label && <SectionTitle>{g.label}</SectionTitle>}<ul className={LIST} aria-label={g.label ?? 'Search results'}>{g.list.map((e) => <Row key={e.id} e={e} p={p} loadout={loadout} onOpen={keepPlace} />)}</ul></section>)}
+      {cardio && <Cardio q={q} />}
+      {!filtered && <section><SectionTitle>More ways to move</SectionTitle><div className="grid gap-2"><LinkButton to="/abs" variant="secondary" block>Ab workouts</LinkButton><LinkButton to="/recovery" variant="secondary" block>Stretches and foam rolling</LinkButton></div></section>}
+      {count === 0 && !(cardio && findCardio(q).length) && <Card><p className="text-sm">Nothing fits all of that. Try one filter less, or a shorter word.</p></Card>}
+    </Screen>
+  )
+}
+
+/** Their plan, the best ones for a muscle they tap, and one new idea for each muscle. */
+function ForYou({ tabs }: { tabs: ReactNode }) {
+  const [params, setParams] = useSearchParams(), store = useStore()
+  const { p, loadout, known } = useMe(), f = readBrowse(params), planned = params.get('plan') === '1'
+  const mine = useMemo(() => (isComplete(store.profile) ? planLifts(store.profile, { ...store, rotate: store.prefs.rotate !== false }, new Date()) : []), [store])
+  const ideas = useMemo(() => ideasFor(p, loadout, mine.map((e) => e.id)), [p, loadout, mine])
+  const row = (e: Exercise) => <Row key={e.id} e={e} p={p} loadout={loadout} onOpen={keepPlace} />
+  const go = (x: Record<string, string>) => { setParams(x); window.scrollTo(0, 0) }
+  const open = (x: Partial<Browse>) => go({ ...writeBrowse({ q: '', ...x }), for: 'you' })
+  const tile = (label: string, tap: () => void) => <button key={label} type="button" onClick={tap} className="min-h-11 min-w-0 rounded-2xl border border-line bg-surface px-1 text-sm font-bold active:scale-[.97]">{label}</button>
+  const back = <Button size="sm" variant="secondary" icon="back" onClick={() => { setParams({ for: 'you' }, { replace: true }); window.scrollTo(0, 0) }}>All muscles</Button>
+  if (planned) return <Screen title="In your plan" action={back}>{tabs}<ul className={LIST} aria-label="In your plan">{mine.map(row)}</ul></Screen>
+  if (f.muscle || f.kit) {
+    const name = MUSCLE_TABS.find((t) => t.id === f.muscle)?.label ?? KIT.find((k) => k.id === f.kit)!.label
+    const every = browse({ q: '', muscle: f.muscle, kit: f.kit }, p, loadout).flatMap((g) => g.list), best = every.filter((e) => !known || !caution(e, p, loadout)).slice(0, 6)
     return (
-      <Screen title={planned && !filtered ? 'In your plan' : onlyCardio ? 'Cardio' : muscle?.label ?? (kettle ? 'Kettlebell' : 'Exercises')} subtitle={home ? `${EXERCISES.length} moves, with a demo for each` : undefined} action={!home && <Button size="sm" variant="secondary" icon="back" onClick={() => { setQ(''); setParams({}, { replace: true }); window.scrollTo(0, 0) }}>All muscles</Button>}>
-        <div data-help="library" className="space-y-3">
-          {!onlyCardio && <input type="search" aria-label="Search exercises" placeholder="Search a name, muscle or equipment" className={inputCls} value={q} onChange={(e) => { setQ(e.target.value); put({ q: e.target.value }) }} autoComplete="off" />}
-          {home && mine.length > 0 && <button type="button" onClick={() => { setParams({ plan: '1' }); window.scrollTo(0, 0) }} className="flex min-h-16 w-full items-center gap-3 rounded-2xl border border-line bg-surface p-2 pr-3 text-left active:scale-[.98]"><Thumb ex={mine[0]} /><span className="min-w-0 flex-1"><span className="block font-bold">In your plan</span><span className="block text-sm text-muted">{mine.length} exercises in a usual week</span></span><Icon name="chevron" size={18} className="shrink-0 text-muted" /></button>}
-          {home && <>
-            <BodyPick onPick={(id) => open({ muscle: id })} />
-            <p className="text-center text-sm text-muted">Tap a muscle on the body, or pick one here.</p>
-            <div className="grid grid-cols-3 gap-2" role="group" aria-label="Muscle">
-              {MUSCLE_TABS.map((m) => tile(m.label, () => open({ muscle: m.id })))}
-              {tile('Kettlebell', () => open({ kit: 'kettlebells' }))}
-              {tile('Cardio', () => open({ q: 'Cardio' }))}
-            </div>
-          </>}
-          {parts.length > 0 && <div className="flex flex-wrap gap-1.5" role="group" aria-label="Part of the muscle">{parts.map((x) => <Chip key={x} on={f.part === x} onClick={() => put({ part: f.part === x ? undefined : x })} className="px-3!">{x === f.muscle ? `Whole ${x}` : cap(x)}</Chip>)}</div>}
-          {!onlyCardio && !home && !(planned && !filtered) && <Fold title="Filter" note={[KIT.find((k) => k.id === f.kit)?.label, f.skill && SKILL[f.skill]].filter(Boolean).join(', ') || 'Equipment and level'} keep="filter">
-            <div className="grid grid-cols-2 gap-2">
-              <select aria-label="Equipment" className={inputCls} value={f.kit ?? ''} onChange={(e) => put({ kit: (e.target.value || undefined) as Equipment | undefined })}><option value="">Any equipment</option>{KIT.map((k) => <option key={k.id} value={k.id}>{k.label}</option>)}</select>
-              <select aria-label="Level" className={inputCls} value={f.skill ?? ''} onChange={(e) => put({ skill: (e.target.value || undefined) as Skill | undefined })}><option value="">Any level</option>{(Object.keys(SKILL) as Skill[]).map((k) => <option key={k} value={k}>{SKILL[k]}</option>)}</select>
-            </div>
-          </Fold>}
-        </div>
-        {planned && !filtered && <ul className={LIST} aria-label="In your plan">{mine.map(row)}</ul>}
-        {filtered && !onlyCardio && (groups.length === 1 ? short(groups[0].list, `${key}${q.trim()}`) : groups.map((g) => <Fold key={g.label} title={g.label ?? ''} note={`${g.list.length} exercises`} keep={`${key}-${g.label}`}>{short(g.list, `${key}-${g.label}`)}</Fold>))}
-        {filtered && cardio && <Cardio q={q} />}
-        {!home && count === 0 && !(cardio && findCardio(q).length) && <Card><p className="text-sm">Nothing fits all of that. Try one filter less, or a shorter word.</p></Card>}
+      <Screen title={name} subtitle="The best ones for you" action={back}>
+        {tabs}
+        {best.length > 0 ? <ul className={LIST} aria-label="Best for you">{best.map(row)}</ul> : <Card><p className="text-sm">None of these fit your equipment or sore spots now. You can still look at all of them.</p></Card>}
+        <Button block variant="secondary" onClick={() => go(writeBrowse({ q: '', muscle: f.muscle, kit: f.kit }))}>{`See all ${every.length} for ${name.toLowerCase()}`}</Button>
       </Screen>
     )
   }
   return (
-    <Screen title="Exercises" subtitle={`All ${EXERCISES.length}, with a demo and how to do each one`}>
+    <Screen title="Exercises" subtitle="Picked for you">
       <div data-help="library" className="space-y-3">
-        <input type="search" aria-label="Search exercises" placeholder="Search a name, muscle or equipment" className={inputCls} value={q} onChange={(e) => { setQ(e.target.value); put({ q: e.target.value }) }} autoComplete="off" />
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Muscle">{MUSCLE_TABS.map((m) => <Chip key={m.id} on={f.muscle === m.id} onClick={() => put({ muscle: f.muscle === m.id ? undefined : m.id, part: undefined })} className="px-3!">{m.label}</Chip>)}
-          <Chip on={f.kit === 'kettlebells'} onClick={() => put({ kit: f.kit === 'kettlebells' ? undefined : 'kettlebells' })} className="px-3!">Kettlebell</Chip>
-          <Chip on={onlyCardio} onClick={() => { const n = onlyCardio ? '' : 'Cardio'; setQ(n); put({ q: n, muscle: undefined, part: undefined, kit: undefined, skill: undefined, mine: undefined }) }} className="px-3!">Cardio</Chip></div>
-        {parts.length > 0 && <div className="flex flex-wrap gap-1.5" role="group" aria-label="Part of the muscle">{parts.map((x) => <Chip key={x} on={f.part === x} onClick={() => put({ part: f.part === x ? undefined : x })} className="px-3!">{x === f.muscle ? `Whole ${x}` : cap(x)}</Chip>)}</div>}
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-2">
-          <select aria-label="Equipment" className={inputCls} value={f.kit ?? ''} onChange={(e) => put({ kit: (e.target.value || undefined) as Equipment | undefined })}><option value="">Any equipment</option>{KIT.map((k) => <option key={k.id} value={k.id}>{k.label}</option>)}</select>
-          <select aria-label="Level" className={inputCls} value={f.skill ?? ''} onChange={(e) => put({ skill: (e.target.value || undefined) as Skill | undefined })}><option value="">Any level</option>{(Object.keys(SKILL) as Skill[]).map((k) => <option key={k} value={k}>{SKILL[k]}</option>)}</select>
+        {tabs}
+        {mine.length > 0 && <button type="button" onClick={() => go({ for: 'you', plan: '1' })} className="flex min-h-16 w-full items-center gap-3 rounded-2xl border border-line bg-surface p-2 pr-3 text-left active:scale-[.98]"><Thumb ex={mine[0]} /><span className="min-w-0 flex-1"><span className="block font-bold">In your plan</span><span className="block text-sm text-muted">{mine.length} exercises in a usual week</span></span><Icon name="chevron" size={18} className="shrink-0 text-muted" /></button>}
+        <BodyPick onPick={(id) => open({ muscle: id })} />
+        <p className="text-center text-sm text-muted">Tap a muscle on the body, or pick one here.</p>
+        <div className="grid grid-cols-3 gap-2" role="group" aria-label="Muscle">
+          {MUSCLE_TABS.map((m) => tile(m.label, () => open({ muscle: m.id })))}
+          {tile('Kettlebell', () => open({ kit: 'kettlebells' }))}
+          {tile('Cardio', () => go({ q: 'Cardio' }))}
         </div>
-        {known && <Chip on={!!f.mine} onClick={() => put({ mine: !f.mine })}>Only what I can do now</Chip>}
-        <div className="flex min-h-11 flex-wrap items-center justify-between gap-2"><p role="status" className="text-sm font-semibold">{count} {count === 1 ? 'exercise' : 'exercises'}</p>{filtered && <Button size="sm" variant="ghost" onClick={() => { setQ(''); setParams({}, { replace: true }) }}>Clear filters</Button>}</div>
       </div>
-      {groups.map((g) => <section key={g.label ?? 'found'}>{g.label && <SectionTitle>{g.label}</SectionTitle>}<ul className={LIST} aria-label={g.label ?? 'Search results'}>{g.list.map((e) => <Row key={e.id} e={e} p={p} loadout={loadout} onOpen={() => { place = window.scrollY }} />)}</ul></section>)}
-      {cardio && <Cardio q={q} />}
-      {count === 0 && !(cardio && findCardio(q).length) && <Card><p className="text-sm">Nothing fits all of that. Try one filter less, or a shorter word.</p></Card>}
+      {ideas.length > 0 && <section><SectionTitle>{mine.length ? 'Something new for you' : 'Good ones to start with'}</SectionTitle><ul className={LIST} aria-label="Ideas for you">{ideas.map(row)}</ul></section>}
     </Screen>
   )
 }
