@@ -16,6 +16,8 @@ export interface SavedWorkout extends DDay {
   at: number
   /** changes they did not save yet, kept so closing the app loses nothing */
   edit?: DDay
+  /** we made up the name, for a day they typed in (ownday.ts). Gone once they name or change it here. */
+  auto?: boolean
 }
 export const NAME_MAX = 40
 const MAX_SAVED = 100
@@ -103,6 +105,6 @@ export function cleanSaved(raw: unknown, lib: (id: string) => boolean): SavedWor
     if (!id || seen.has(id)) return []
     seen.add(id)
     const at = main && Number.isFinite(x.at) && x.at > 0 ? x.at as number : main ? 1 : 0
-    return [{ ...(main ?? { id, name: '', blocks: [] }), at, ...(edit ? { edit: { ...edit, id } } : {}) }]
+    return [{ ...(main ?? { id, name: '', blocks: [] }), at, ...(x.auto === true ? { auto: true } : {}), ...(edit ? { edit: { ...edit, id } } : {}) }]
   })
 }

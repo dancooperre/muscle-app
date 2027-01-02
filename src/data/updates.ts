@@ -4,6 +4,7 @@
  */
 export interface Update { n: number; name: string; /** YYYY-MM-DD */ date: string; lines: string[] }
 export const UPDATES: Update[] = [
+  { n: 157, name: 'Your Own Workout', date: '2027-01-02', lines: ['Already know what you want to do? Tap "Use my own workout" on Plan or Workout.', 'Pick a day, type your exercises, like "bench 3x10, squats, curls", and save.', 'On that day it is ready: tap Start. Use it once, or every week.'] },
   { n: 156, name: "I'm at the Gym", date: '2027-01-01', lines: ["Just walked in? Tap I'm at the gym on Plan, and your workout is ready to start.", 'Already started? The same button takes you right back into it.', 'It works at every gym and never uses your location.'] },
   { n: 155, name: 'Week, Month, Year', date: '2027-01-01', lines: ['See what you gained this week, this month, this year and in total, in four buttons.', 'It works the same for your weight, your lifts, your waist and every muscle you measure.', 'Sleep shows your average, and if it is good for your age.'] },
   { n: 154, name: 'Less Scrolling', date: '2027-01-01', lines: ['Eat and Progress now have four buttons at the top. Each opens its own short part.', 'On Exercises, tap a muscle on the body to see its exercises, the best ones first.', 'Meals, snacks, abs and your old workouts are grouped, so you find things faster.'] },

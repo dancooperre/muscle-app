@@ -1776,6 +1776,56 @@ test('saves a workout under a name, uses it another day, changes it and saves it
   await expect(page.getByText('Save a workout once, then start it with one tap.')).toBeVisible(); expect((await saved(page)).myWorkouts).toEqual([])
 })
 
+test('their own workout: tap a day, type it, save, and it is ready to start', async ({ page }) => {
+  await open(page, '/plan', {})
+  await page.getByRole('link', { name: 'Use my own workout' }).click()
+  await expect(page.getByRole('heading', { name: 'What will you do?' })).toBeVisible()
+  const box = page.getByRole('textbox', { name: /^Your exercises for/ }), list = page.getByRole('list', { name: /^Your list for/ })
+  // today, in their own words
+  await box.fill('bench 3x10, squats and curls')
+  await box.press('Enter')
+  await expect(list.getByRole('button', { name: /Change$/ })).toHaveCount(3)
+  await expect(list.getByText('3 sets of 10', { exact: true })).toBeVisible()
+  // a move we only think we know: it asks. One we do not know is kept.
+  await box.fill('tricep extensions 3x12, tire flips')
+  await page.getByRole('button', { name: 'Add', exact: true }).click()
+  await page.getByRole('button', { name: 'Overhead triceps extension', exact: true }).click()
+  await expect(list.getByText('Tire flips')).toBeVisible()
+  await list.getByRole('button', { name: /^Barbell back squat/ }).click()
+  await page.getByRole('button', { name: 'More sets' }).click()
+  await fits(page)
+  await page.reload() // not saved yet, and still there
+  await expect(list.getByText(/^4 sets of/)).toBeVisible()
+  // what is still in the box goes in too
+  await box.fill('push-ups')
+  await page.getByRole('button', { name: 'Save for today' }).click()
+  await expect(page.getByRole('heading', { name: 'Today is ready' })).toBeVisible()
+  await fits(page)
+  // another day, every week, and rest on the days they leave empty
+  await page.getByRole('button', { name: 'Fill in Tuesday too' }).click()
+  await box.fill('deadlifts')
+  await page.getByRole('button', { name: 'Every Tuesday' }).click()
+  await page.getByRole('button', { name: 'Rest', exact: true }).click()
+  await page.getByRole('button', { name: 'Save for Tuesday' }).click()
+  await expect(page.getByText('Every Tuesday')).toBeVisible()
+  await page.getByRole('button', { name: 'I am done' }).click()
+  await expect(page.getByRole('heading', { name: 'Monday workout' })).toBeVisible()
+  await page.getByRole('link', { name: 'See the workout first' }).click()
+  await expect(page.getByText('Tire flips').first()).toBeVisible()
+  await fits(page)
+  // the one button on Plan starts their list too
+  await page.getByRole('link', { name: 'Plan', exact: true }).click()
+  await page.getByRole('link', { name: "I'm at the gym" }).click()
+  await page.getByRole('button', { name: /^Skip warm-up/ }).first().click()
+  const start = page.getByRole('dialog', { name: 'Before you start' }), bars = start.getByRole('button', { name: 'Safety bars' })
+  if (await bars.isVisible()) await bars.click()
+  await start.getByRole('button', { name: /^Looks good/ }).click()
+  await expect(start).toBeHidden()
+  const s = await saved(page)
+  expect(s.sessions['2026-12-21'].exercises.map((e: { exId: string }) => e.exId)).toEqual(['bench-press', 'back-squat', 'db-curl', 'overhead-triceps-extension', 'own:tire-flip', 'push-up'])
+  expect(s.planner.own.weekly['1'].from).toBe('2026-12-22')
+})
+
 test('quick abs: recommends ours for today with a reason', async ({ page }) => {
   await open(page, '/abs', { profile: { ...person, injuries: ['wrist'] } }, new Date('2026-12-28T09:00:00'))
   const rec = page.getByRole('region', { name: 'Recommended for you' })

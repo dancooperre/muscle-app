@@ -3,6 +3,7 @@ import { Navigate, useLocation, useSearchParams } from 'react-router-dom'
 import { isComplete, useStore } from '../store'
 import { Badge, Button, Card, IconButton, LinkButton, ProgressBar, Screen, Segmented, Stat, Why } from '../components/ui'
 import DayTable from '../components/DayTable'
+import OwnDayButton from '../components/OwnDayButton'
 import GymMode from '../components/GymMode'
 import { TimeBanner } from '../components/TimeBanner'
 import { ExerciseFinder, WorkoutChecklist, WorkoutPicks } from '../components/WorkoutPicker'
@@ -130,6 +131,7 @@ export default function Workout() {
       <Screen title="Workout" kicker={greet(p.name)}>
         <Card><p className="font-semibold">No lifting planned</p><p className="mt-1 text-sm text-muted">Your plan is sports only. Change it in Settings, then Your answers.</p>
           <LinkButton to="/answers" className="mt-3" block>Your answers</LinkButton></Card>
+        <OwnDayButton date={todayStr} />
         <RecoveryCard />
         <AbsCard />
       </Screen>
@@ -153,6 +155,7 @@ export default function Workout() {
         {rest.date === todayStr ? <HolidayCard p={p} date={todayStr} /> : null}
         <SeasonCard />
         {strip(rest.date)}
+        {rest.date >= todayStr && !did.has(rest.date) && <OwnDayButton date={rest.date} />}
         {rest.date === todayStr && <BoostToday p={p} onGo={() => setNo(2)} />}
         {!STEP.plan && rest.date === todayStr && <><RecoveryCard /><AbsCard /></>}
         <Card>
@@ -199,6 +202,8 @@ export default function Workout() {
     const e = ref?.exercises.find((x) => x.exId === exId || getExercise(x.exId).name === name)
     return e?.sets.length ? Math.max(...e.sets.map((x) => x.kg)) : undefined
   }
+  // a workout they typed in for this day (lib/ownday.ts). It runs like any workout they saved.
+  const keptOnes = readyOnes(myWorkouts), typed = extra ? undefined : keptOnes.find((w) => w.id === day.custom)
   const startKg = (id: string) => plan(getExercise(id), gp, { focus: 'Full body', deload: false, progress: {}, loadout }).target.kg
   const custom = cday ? toSession(cday, { loadout, progress, deload, startKg, refKg, asked: (eq, kg) => !!gearAsked[gearKey(eq, kg)] }, date) : undefined
 
@@ -218,7 +223,7 @@ export default function Workout() {
       return withSuggestion(x, suggestSets(x.exId, n, pastWith(x.exId, history, date), { loadable: loadableOf(x.exId), easyDay, fits: room((n - n0 + 1) * one) }))
     })
   }
-  const appFocus = cday ? focusOfGroups(groupsOfDay(day)) : (day.focus as Focus)
+  const appFocus = cday || typed ? focusOfGroups(groupsOfDay(day)) : (day.focus as Focus)
   const build = (o: { count?: number; avoid?: ReadonlySet<string> }) => suggested(bestVolume(gp, (gp) => {
     const make = (focus: Focus, sessionIndex: number) => generateSession(gp, { focus, sessionIndex, deload, swaps, progress, loadout, ...o })
     // two workouts on one day: the big lifts of both come first, and 8 exercises is plenty
@@ -236,8 +241,10 @@ export default function Workout() {
   const ownDay: SessionLog | undefined = custom && { ...custom.session, exercises: suggested(custom.planned).map((x, i) => ({ ...custom.session.exercises[i], ...(x.sugg ? { sugg: x.sugg } : {}) })), startedAt: Date.now() }
   // three workouts to choose from. With their own plan, that plan is always the first.
   const appPicks = extra || session || day.doneBy ? [] : recommend({ gp, mins: times.workout, rotate, make: build, sport: sportWork(p) ? sportText(p.sport) : undefined })
-  const recs: Recommendation[] = custom
-    ? [{ id: 'first' as const, title: 'Your own plan', why: 'This is the workout you built or imported.', planned: custom.planned }, ...appPicks.slice(0, 2).map((x, i) => ({ ...x, id: (['second', 'third'] as const)[i], ...(i ? {} : { title: 'Made by the app' }) }))]
+  const toCtx = { loadout, progress, deload, startKg, asked: (eq: 'kettlebells' | 'dumbbells', kg: number) => !!gearAsked[gearKey(eq, kg)] }
+  const mine = custom ? { title: 'Your own plan', why: 'This is the workout you built or imported.', planned: custom.planned } : typed && { title: typed.name, why: 'This is the workout you put on this day.', planned: toSession(typed, { ...toCtx, refKg }, date).planned }
+  const recs: Recommendation[] = mine
+    ? [{ id: 'first' as const, ...mine }, ...appPicks.slice(0, 2).map((x, i) => ({ ...x, id: (['second', 'third'] as const)[i], ...(i ? {} : { title: 'Made by the app' }) }))]
     : appPicks
   const todays = [sessions[date], ...extrasOn(sessions, date)].filter((x): x is SessionLog => isStarted(x) && (x.no ?? 1) !== no)
   const nextNo = Math.max(1, ...extrasOn(sessions, date).filter(isStarted).map((x) => x.no)) + 1
@@ -250,8 +257,8 @@ export default function Workout() {
     groups: logs.filter((l) => l.date === date && l.lift).flatMap((l) => l.lift!.groups), yesterday: around(-1), tomorrow: around(1),
   }) : undefined
   // the day as a list and a table: the saved draft if there is one, otherwise built fresh
-  const keptOnes = readyOnes(myWorkouts), kept = keptOnes.find((w) => w.id === stored?.saved?.id)
-  const loadSaved = (w: SavedWorkout): SessionLog => fromSaved(w, { loadout, progress, deload, startKg, asked: (eq, kg) => !!gearAsked[gearKey(eq, kg)] }, lctx, date, no)
+  const kept = keptOnes.find((w) => w.id === (stored ? stored.saved?.id : typed?.id))
+  const loadSaved = (w: SavedWorkout): SessionLog => fromSaved(w, toCtx, lctx, date, no)
   // they edited the saved workout after this draft was made from it: use the newest version
   const newest = !session && kept && kept.at !== stored?.saved?.at ? loadSaved(kept) : undefined
   const made: SessionLog = newest ?? stored ?? ownDay ?? (more ? drafted(more.planned) : undefined) ?? drafted(recs[0]?.planned ?? build({}))
@@ -502,6 +509,7 @@ export default function Workout() {
           onAdd={(ids) => { updateSession(skey, (x) => { const l = layoutOf(x, lctx); return extend(x, l, addMoves(x, l, ids, moreCtx)) }); toast(ids.length === 1 ? 'Added 1 exercise.' : `Added ${ids.length} exercises.`) }} />
       )}
       {strip(date)}
+      {!extra && !session && !day.doneBy && date >= todayStr && <OwnDayButton date={date} />}
       {date === todayStr && !extra && (!session || !!session.finishedAt) && <BoostToday p={p} onGo={session?.finishedAt || dayPlan.doneBy ? () => { setNo(2); window.scrollTo(0, 0) } : undefined} />}
       {!STEP.plan && extraCards}
       {(extra || extras.length > 0) && <Segmented label="Workout of the day" value={String(no)} onChange={(v) => setNo(Number(v))} options={[

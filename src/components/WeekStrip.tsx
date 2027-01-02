@@ -23,7 +23,7 @@ export default function WeekStrip({ days, selected, today, done, extra, onPick }
               {party && !ok ? <Sticker id={holiday(party).sticker} size={28} tilt={-6} /> : <span className={cx('flex size-7 shrink-0 items-center justify-center rounded-full', lift || ok ? 'bg-accent text-accent-ink' : d.cardio ? 'border border-accent text-accent' : 'text-muted')}>
                 <Icon name={ok ? 'check' : lift ? 'workout' : d.cardio ? 'flame' : 'moon'} size={14} />
               </span>}
-              <span className={cx('line-clamp-3 w-full text-center text-[0.625rem] min-[380px]:text-[0.6875rem] leading-tight [overflow-wrap:anywhere]', lift || ok ? 'font-semibold' : 'text-muted')}>{ok && !lift ? 'Workout' : dayWords(d)}</span>
+              <span className={cx('line-clamp-3 w-full text-center text-[0.625rem] min-[380px]:text-[0.6875rem] leading-tight [overflow-wrap:anywhere]', lift || ok ? 'font-semibold' : 'text-muted')}>{ok && !lift ? 'Workout' : /^\w+day workout( \d+)?$/.test(dayWords(d)) ? 'My own' : dayWords(d)}</span>
               {extra?.(d) && <span className="text-[0.625rem] font-semibold leading-tight text-accent">+ Extra</span>}
               {party && <span className="sr-only">, {holiday(party).name}</span>}
               {(ok || d.busy) && <span className="sr-only">{ok ? ', done' : ''}{d.busy ? ', sport logged' : ''}</span>}

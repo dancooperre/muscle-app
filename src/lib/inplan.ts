@@ -1,6 +1,7 @@
 import { EXERCISE_BY_ID, type Exercise } from '../data/exercises'
 import { workWeek, type WorkSource } from './fullplan'
-import { customDayFor, type DDay } from './plandraft'
+import { listOf } from './ownday'
+import type { DDay } from './plandraft'
 import type { Profile } from './types'
 import { ymd, type DayPlan } from './week'
 
@@ -13,7 +14,7 @@ export function planLifts(p: Profile, s: WorkSource, today: Date): Exercise[] {
 }
 /** The picture for the workout of this day. `sure` is only true when the list of the day is already made, so we never name an exercise that is not in it. */
 export function dayPicture(p: Profile, s: WorkSource, day: DayPlan, today: Date): { ex: Exercise; sure: boolean } | undefined {
-  const made = known(s.sessions[day.date]?.exercises.map((x) => x.exId) ?? []), own = day.custom ? known(ofDay(customDayFor(s.customPlan, day.custom))) : []
+  const made = known(s.sessions[day.date]?.exercises.map((x) => x.exId) ?? []), own = day.custom ? known(ofDay(listOf(s.customPlan, s.myWorkouts ?? [], day.custom))) : []
   if (made.length || own.length) return { ex: made[0] ?? own[0], sure: true }
   if (day.custom) return undefined
   const usual = workWeek(p, { ...s, customPlan: undefined }, undefined, ymd(today)).find((d) => d.name === day.name)

@@ -1,3 +1,4 @@
+import { cleanOwnDays, type OwnDays } from './ownday'
 import { cleanLinks, type CalLink } from './callinks'
 import { weekDays, type PlanSource } from './daytarget'
 import { isMinor } from './shakes'
@@ -49,6 +50,8 @@ export interface PlannerState {
   hideDays?: GroupId[]
   /** which holidays are days off, and the ones they train on anyway */
   holidays?: HolidayPrefs
+  /** the workouts they typed in for a day: which one is on which day */
+  own?: OwnDays
 }
 const cleanSent = (v: unknown): PlannerState['gx'] => {
   const list = Object.entries(typeof v === 'object' && v !== null ? v : {}).filter((x): x is [string, { id: string; sig: string }] => typeof x[1]?.id === 'string' && typeof x[1]?.sig === 'string')
@@ -154,6 +157,7 @@ function cleanAsked(raw: unknown): Record<string, string> {
   return Object.fromEntries([...all.filter(([k]) => !k.startsWith('missed:')).slice(-200), ...missed.slice(-60)])
 }
 export function cleanPlanner(raw: unknown): PlannerState {
+  const own = cleanOwnDays(obj(raw).own)
   const r = obj(raw), starts = cleanStarts(r.starts), nights = cleanNights(r.nights), holidays = cleanHolidays(r.holidays), mine = cleanMine(r.mine), file = cleanFile(r.file), links = cleanLinks(r.links), hideDays = cleanGroups(r.hideDays), gx = cleanSent(r.gx), t = obj(r.times), times: Partial<ReminderTimes> = {}
   for (const k of ['morning', 'shake', 'checkin', 'quietFrom', 'quietTo', 'wake', 'sleep'] as const) if (isTime(t[k])) times[k] = t[k]
   if (typeof t.lead === 'number' && t.lead >= 0 && t.lead <= 180) times.lead = Math.round(t.lead)
@@ -164,7 +168,7 @@ export function cleanPlanner(raw: unknown): PlannerState {
   }))
   const boosts = Object.fromEntries(Object.entries(obj(r.boosts)).filter((x): x is [string, string] => isDate(x[0]) && typeof x[1] === 'string').sort(([a], [b]) => (a < b ? -1 : 1)).slice(-60).map(([d, id]) => [d, id.slice(0, 40)]))
   return {
-    times, slots, asked: cleanAsked(r.asked),
+    times, slots, asked: cleanAsked(r.asked), ...(own ? { own } : {}),
     ...(Array.isArray(r.doubles) ? { doubles: [0, 1, 2, 3, 4, 5, 6].filter((d) => (r.doubles as unknown[]).includes(d)) } : {}),
     ...(Object.keys(boosts).length ? { boosts } : {}),
     ...(isDate(r.since) ? { since: r.since } : {}), ...(r.push === true ? { push: true } : {}), ...(r.autoCal === true ? { autoCal: true } : {}),

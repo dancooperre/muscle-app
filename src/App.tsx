@@ -34,6 +34,7 @@ const Plan = lazy(() => import('./pages/Plan'))
 const More = lazy(() => import('./pages/More'))
 const Checkin = lazy(() => import('./pages/Checkin'))
 const Workout = lazy(() => import('./pages/Workout'))
+const OwnDay = lazy(() => import('./pages/OwnDay'))
 const MyPlan = lazy(() => import('./pages/MyPlan'))
 const Eat = lazy(() => import('./pages/Eat'))
 const ShakeBuilder = lazy(() => import('./pages/ShakeBuilder'))
@@ -113,6 +114,7 @@ function Shell() {
         <Route path="/sport" element={<SportPage />} />
         <Route path="/full-plan" element={<FullPlanPage />} />
         <Route path="/results" element={<ResultsPage />} />
+        <Route path="/day" element={<OwnDay />} />
         <Route path="/mine" element={<MyPlan />} />
         <Route path="/workouts" element={<MyWorkouts />} />
         <Route path="/eat" element={<Eat />} />

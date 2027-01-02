@@ -4,7 +4,7 @@ import { STEP } from '../lib/simple'
 import { TABS } from '../data/tabs'
 
 /** Pages that belong to a tab without being its first page. */
-const UNDER: Record<string, string> = { '/shake': '/eat', '/shopping': '/eat', '/log': '/eat', '/meal': '/eat', '/scan': '/eat', '/compare': '/eat', '/recipes': '/eat', '/ahead': '/eat', '/family': '/eat', '/credits': '/more', '/checks': '/more', '/help': '/more', '/answers': '/more', '/checkin': '/plan', '/calendar': '/plan', '/mine': '/workout', '/maxes': '/workout', '/abs': '/workout', '/body': '/progress' }
+const UNDER: Record<string, string> = { '/shake': '/eat', '/shopping': '/eat', '/log': '/eat', '/meal': '/eat', '/scan': '/eat', '/compare': '/eat', '/recipes': '/eat', '/ahead': '/eat', '/family': '/eat', '/credits': '/more', '/checks': '/more', '/help': '/more', '/answers': '/more', '/checkin': '/plan', '/calendar': '/plan', '/mine': '/workout', '/day': '/workout', '/workouts': '/workout', '/maxes': '/workout', '/abs': '/workout', '/body': '/progress' }
 
 export default function TabBar() {
   const { pathname } = useLocation()

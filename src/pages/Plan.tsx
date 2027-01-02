@@ -22,7 +22,9 @@ import TonightCard from '../components/TonightCard'
 import DayCheckCard from '../components/DayCheckCard'
 import { asksFirst } from '../lib/daycheck'
 import SpentButton from '../components/SpentButton'
-import { customDayFor, summary, type DDay } from '../lib/plandraft'
+import { listOf } from '../lib/ownday'
+import OwnDayButton from '../components/OwnDayButton'
+import { summary, type DDay } from '../lib/plandraft'
 import { dayTitle } from '../lib/plan'
 import { GENTLE_WEEKS, GOAL_LABEL, carbTarget, deficitFor, isHeavyBeginner, maintenanceKcal, proteinPerKg, proteinTarget, surplusFor, weeklyGainRange, weeklyLossRange } from '../lib/nutrition'
 import { targetsFor } from '../lib/tuning'
@@ -156,11 +158,12 @@ export default function Plan() {
           ) : (
             <>
               <h2 className="mt-1 text-2xl font-extrabold">{todayPlan.label ?? `${todayPlan.focus} workout`}{todayPlan.light ? ' (light)' : ''}</h2>
-              <p className="mt-1 flex flex-wrap gap-1.5 text-sm text-muted">{todayPlan.custom ? <Badge tone="accent">{ownSummary(customDayFor(customPlan, todayPlan.custom))}</Badge> : Object.entries(todayPlan.sets).map(([r, n]) => <Badge key={r} tone="accent">{r} · {n} sets</Badge>)}{deload && <Badge>deload</Badge>}{todayPlan.busy && <Badge>+ sport</Badge>}</p>
+              <p className="mt-1 flex flex-wrap gap-1.5 text-sm text-muted">{todayPlan.custom ? <Badge tone="accent">{ownSummary(listOf(customPlan, store.myWorkouts, todayPlan.custom))}</Badge> : Object.entries(todayPlan.sets).map(([r, n]) => <Badge key={r} tone="accent">{r} · {n} sets</Badge>)}{deload && <Badge>deload</Badge>}{todayPlan.busy && <Badge>+ sport</Badge>}</p>
               {cut && todayPlan.steps && <p className="mt-2 text-sm text-muted">Step goal: <b className="text-text">{todayPlan.steps.toLocaleString()} steps</b></p>}
               <GymButton p={p} date={todayKey} />
             </>
           )}
+          {!did.has(todayKey) && !isStarted(store.sessions[todayKey]) && <OwnDayButton date={todayKey} className="mt-2" />}
         </Card>
       )}
     </>),
@@ -248,7 +251,7 @@ export default function Plan() {
           <div className="rise mt-3 rounded-2xl bg-surface2 p-3" aria-live="polite">
             <p className="flex items-baseline justify-between"><span className="font-bold">{shown.name}</span><span className={cx('font-semibold', shown.focus === 'Rest' && !shown.cardio ? 'text-muted' : 'text-accent')}>{shown.focus === 'Rest' && shown.cardio ? 'Cardio' : dayTitle(shown)}{shown.light ? ' (light)' : ''}</span></p>
             <p className="mt-1 text-sm text-muted">
-              {shown.focus !== 'Rest' ? `${shown.custom ? ownSummary(customDayFor(customPlan, shown.custom)) : setsText(shown)}${shown.shrunk ? ' · shrunk' : ''}. ` : ''}
+              {shown.focus !== 'Rest' ? `${shown.custom ? ownSummary(listOf(customPlan, store.myWorkouts, shown.custom)) : setsText(shown)}${shown.shrunk ? ' · shrunk' : ''}. ` : ''}
               {cardioOf(shown) ? `${cardioOf(shown)!.title}, ${cardioOf(shown)!.mins} min: ${cardioOf(shown)!.options.join(', ')}. ` : ''}
               {cut && shown.steps ? `${shown.steps.toLocaleString()} steps. ` : ''}
               {shown.focus !== 'Rest' && isDouble(store.planner, p, shown.date) ? 'Plus a second workout for other muscles. ' : ''}

@@ -1,5 +1,6 @@
 import { liftDays, weeklySchedule, type PlanDay, type Split } from './plan'
 import type { CustomDay } from './plandraft'
+import type { OwnDay } from './ownday'
 import { IN_SEASON_SETS, deloadSets } from './program'
 import { volumeFor } from './season'
 import type { SportPick } from './sportplan'
@@ -105,6 +106,10 @@ export interface WeekInput {
   /** fat loss, from the weekly check: cardio days more or fewer, and extra daily steps */
   cardioAdj?: number
   stepsAdj?: number
+  /** workouts they typed in for a day (ownday.ts). They take the place of what was planned there. */
+  own?: OwnDay[]
+  /** weekdays that are rest, because they only do their own workouts */
+  ownRest?: number[]
   /** weekdays (0 = Monday) that are off because of a holiday */
   holidays?: number[]
 }
@@ -135,7 +140,7 @@ export const blockedFrom = (available: readonly number[]): number[] => (availabl
 export interface RestPreview { slots: Slot[]; n: number; clash: boolean; short: number; open: number }
 /** Where the week's workouts go with these rest days. Used by the picker, and saved when the person accepts. */
 export function previewRest(i: Omit<WeekInput, 'rest'>, blocked: number[], mode: RestChoice['mode'], from = 0, current?: RestChoice): RestPreview {
-  const plain = planWeek({ ...i, rest: { blocked: [] }, moves: [], logs: [], holidays: [] })
+  const plain = planWeek({ ...i, rest: { blocked: [] }, moves: [], logs: [], holidays: [], own: [], ownRest: [] })
   const work = plain.days.filter(hasLift)
   const base = work.map((d) => d.day)
   const groups = work.map(groupsOfDay)
@@ -196,8 +201,13 @@ export function planWeek(i: WeekInput): { split: Split; days: DayPlan[]; notes: 
     if (slots.some((s) => s.src.length > 1)) notes.push(`Your ${n} workouts fit into ${slots.length} this week. The big lifts of each one stay, and smaller exercises are dropped.`)
     else if (slots.length < n) notes.push(`This week has ${slots.length} of your ${n} workouts, because you are available on fewer days. The others are not missed.`)
   }
+  // a workout they typed in for a day goes on that day. A weekly one stays away from days they said they can not train this week.
+  const put = (i.own ?? []).filter((o) => o.once || !i.rest?.blocked.includes(o.day))
+  for (const d of i.ownRest ?? []) Object.assign(days[d], { ...NO_WORK, movedFrom: undefined, movedTo: undefined })
+  for (const o of put) Object.assign(days[o.day], { ...NO_WORK, focus: 'Full body' as const, sets: { upper: 3, lower: 3 }, cardio: undefined, label: o.name, custom: o.id, groups: o.groups, off: undefined, movedFrom: undefined, movedTo: undefined })
+  const fixed = new Set(put.filter((o) => o.once).map((o) => o.day))
   // a holiday is a day off. Its workout goes to a later free day of the week, or is left out, and never counts as missed.
-  const party = (i.holidays ?? []).filter((d) => !i.moves?.some((m) => m.to === d || m.from === d) && !i.doneDates?.includes(days[d].date) && !i.logs.some((l) => l.date === days[d].date && l.lift?.counts))
+  const party = (i.holidays ?? []).filter((d) => !fixed.has(d) && !i.moves?.some((m) => m.to === d || m.from === d) && !i.doneDates?.includes(days[d].date) && !i.logs.some((l) => l.date === days[d].date && l.lift?.counts))
   for (const d of party) Object.assign(days[d], { off: true, holiday: true, cardio: undefined })
   for (const d of party) {
     const day = days[d]

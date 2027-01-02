@@ -120,6 +120,7 @@ export function AddButton({ p, workout }: { p: Profile; workout: boolean }) {
             <Big icon="bolt" title="Shake" onClick={() => to('/shake')} />
           </>}
           {step === 'workout' && <>
+            <Big icon="workout" title="Use my own workout" note="Pick a day and type what you will do" onClick={() => to('/day')} />
             <Big icon="edit" title="Log a workout or sport" note="Something you did outside this plan" onClick={() => setStep('log')} />
             <Card><AbsButton /><p className="mt-2 text-center text-sm text-muted">Starts right away, no equipment.</p></Card>
           </>}

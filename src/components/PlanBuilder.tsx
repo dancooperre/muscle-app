@@ -18,17 +18,17 @@ import { addToPlanRow, canPlanComplex, movePlanCell, movePlanRow, planCellTarget
 const PART_LABEL = { warmup: 'Warm-up', workout: 'Workout', cooldown: 'Cool-down' } as const
 
 /** Small number stepper with 44 px buttons. */
-function Stepper({ label, value, min, max, onChange, suffix = '' }: { label: string; value: number; min: number; max: number; onChange: (n: number) => void; suffix?: string }) {
+export function Stepper({ label, value, min, max, step = 1, onChange, suffix = '' }: { label: string; value: number; min: number; max: number; step?: number; onChange: (n: number) => void; suffix?: string }) {
   return (
     <div className="flex items-center gap-1" role="group" aria-label={label}>
-      <button aria-label={`Fewer ${label}`} disabled={value <= min} onClick={() => onChange(value - 1)} className="flex size-11 items-center justify-center rounded-xl border border-line bg-surface2 disabled:opacity-30"><Icon name="minus" size={16} /></button>
+      <button aria-label={`Fewer ${label}`} disabled={value <= min} onClick={() => onChange(Math.max(min, value - step))} className="flex size-11 items-center justify-center rounded-xl border border-line bg-surface2 disabled:opacity-30"><Icon name="minus" size={16} /></button>
       <span className="min-w-[3.25rem] text-center text-sm font-semibold" aria-live="polite">{value}{suffix} <span className="block text-[0.7rem] font-normal text-muted">{label}</span></span>
-      <button aria-label={`More ${label}`} disabled={value >= max} onClick={() => onChange(value + 1)} className="flex size-11 items-center justify-center rounded-xl border border-line bg-surface2 disabled:opacity-30"><Icon name="plus" size={16} /></button>
+      <button aria-label={`More ${label}`} disabled={value >= max} onClick={() => onChange(Math.min(max, value + step))} className="flex size-11 items-center justify-center rounded-xl border border-line bg-surface2 disabled:opacity-30"><Icon name="plus" size={16} /></button>
     </div>
   )
 }
 
-function WeightField({ lift, units, onChange }: { lift: DLift; units: Units; onChange: (kg: number | undefined) => void }) {
+export function WeightField({ lift, units, onChange }: { lift: DLift; units: Units; onChange: (kg: number | undefined) => void }) {
   const w = lift.weight
   const shown = w.kind === 'fixed' ? String(showWeight(w.kg, units)) : ''
   const [text, setText] = useState(shown)

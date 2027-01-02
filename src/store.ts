@@ -25,7 +25,7 @@ import { registerCustomExercises, type Exercise } from './data/exercises'
 import { equipmentFrom } from './lib/equipment'
 import type { MaxEst, StrengthState } from './lib/strength'
 import type { PushMemory } from './lib/coach'
-import { addDays, parseYmd, ymd } from './lib/week'
+import { addDays, parseYmd, weekdayIndex, ymd } from './lib/week'
 import { EMPTY_FOOD, type FoodState } from './lib/food'
 import type { Note } from './lib/feedback'
 import type { Path } from './lib/path'
@@ -40,7 +40,8 @@ import type { FullPlan } from './lib/fullplan'
 import { NO_TUNING, resetForGoal, type Tuning } from './lib/tuning'
 import type { DayCheck, Measures, PartId } from './lib/daycheck'
 import type { Daily } from './lib/trend'
-import type { CustomPlan } from './lib/plandraft'
+import type { CustomPlan, DDay } from './lib/plandraft'
+import { putOnDay, takeOff } from './lib/ownday'
 import type { SavedWorkout } from './lib/myworkouts'
 import { LATEST } from './data/updates'
 import type { Look } from './lib/look'
@@ -74,6 +75,11 @@ export interface State {
   /** workouts they put together, named and kept to use again */
   myWorkouts: SavedWorkout[]
   setMyWorkouts: (f: (l: SavedWorkout[]) => SavedWorkout[]) => void
+  /** a workout they typed in, on a date or every week on that weekday. `was` is the saved one the list came from. */
+  putOwn: (x: { date: string; day: DDay; every: boolean; was?: string }) => void
+  /** take it off that date, or off every week */
+  dropOwn: (date: string, every: boolean) => void
+  addOwnExercises: (own: Exercise[]) => void
   /** the person's own exercises from imported plans. Kept even if the plan is removed, so old workouts still show. */
   ownExercises: Record<string, Exercise>
   /** equipment questions already answered ("kettlebells:15.9"), so each is asked once */
@@ -368,6 +374,12 @@ export const useStore = create<State>()(
       setTimeOverride: (timeOverride) => set({ timeOverride }),
       markGearAsked: (key) => set((s) => ({ gearAsked: { ...s.gearAsked, [key]: true } })),
       setCustomPlan: (customPlan, own = []) => set((s) => ({ customPlan, ownExercises: { ...s.ownExercises, ...Object.fromEntries(own.map((e) => [e.id, e])) } })),
+      putOwn: (x) => set((s) => {
+        const r = putOnDay(s.planner.own, s.myWorkouts, { ...x, now: Date.now(), today: ymd(new Date()) })
+        return { myWorkouts: r.list, ...clearDay(s, x.date, x.every), planner: { ...s.planner, own: r.own } }
+      }),
+      dropOwn: (date, every) => set((s) => ({ ...clearDay(s, date, every), planner: { ...s.planner, own: takeOff(s.planner.own, date, every) } })),
+      addOwnExercises: (own) => set((s) => ({ ownExercises: { ...s.ownExercises, ...Object.fromEntries(own.map((e) => [e.id, e])) } })),
       setMyWorkouts: (f) => set((s) => ({ myWorkouts: f(s.myWorkouts) })),
       setPrefs: (p) => set((s) => ({ prefs: { ...s.prefs, ...p } })),
       savePartners: (p) => set((s) => ({ partners: { ...s.partners, ...Object.fromEntries(Object.entries(p).map(([n, kg]) => [n, { ...s.partners[n], ...kg }])) } })),
@@ -426,6 +438,12 @@ export const useStore = create<State>()(
     },
   ),
 )
+
+/** What was prepared or moved on a day gives way to what they just put there. Started workouts never change. */
+function clearDay(s: Pick<State, 'sessions' | 'moves'>, date: string, every: boolean): Pick<State, 'sessions' | 'moves'> {
+  const hit = (d: string) => d === date || (every && d > date && weekdayIndex(parseYmd(d)) === weekdayIndex(parseYmd(date)))
+  return { sessions: Object.fromEntries(Object.entries(s.sessions).filter(([k, x]) => x.started !== false || !hit(k))), moves: Object.fromEntries(Object.entries(s.moves).filter(([a, b]) => !hit(a) && !hit(b))) }
+}
 
 // the person's own exercises and shake ingredients must be known before anything draws a workout
 let mine: unknown, exact: unknown

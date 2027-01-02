@@ -123,6 +123,11 @@ export default function MyPlan() {
         <Card><h2 className="font-bold">Your plan needs things you do not have</h2><p className="mt-1 text-sm">{lacking.map((x) => nameOfGear(x.gear)).join(', ')}. You can swap those exercises, or see what to look for if you buy it.</p>
           {lacking.slice(0, 3).map((x) => <BuyInfo key={x.gear} gear={x.gear} />)}<LinkButton to="/buy" size="sm" className="mt-2">What to buy for home</LinkButton></Card>
       )}
+      <Card tone={customPlan ? 'default' : 'hero'}>
+        <h2 className="text-lg font-bold">Type in my own workout</h2>
+        <p className="mt-1 text-sm text-muted">The quick way: tap a day, type what you do, and save.</p>
+        <LinkButton to="/day" variant={customPlan ? 'secondary' : 'primary'} className="mt-3">Use my own workout</LinkButton>
+      </Card>
       <Card>
         <h2 className="text-lg font-bold">Make me a plan</h2>
         <p className="mt-1 text-sm text-muted">We build it from your quiz answers and change it as you progress.{!customPlan && ' This is what you are using now.'}</p>
@@ -132,12 +137,12 @@ export default function MyPlan() {
           : <Button className="mt-3" variant="secondary" onClick={() => setConfirmReset(true)}>Use the plan you make</Button>)}
       </Card>
       <Card>
-        <h2 className="text-lg font-bold">Build my own</h2>
-        <p className="mt-1 text-sm text-muted">Pick a day, search the exercise library, add exercises and put them in order. Join exercises into rotations. Everything works with buttons, and you can drag too.</p>
-        <Button className="mt-3" onClick={() => { if (!days.length) addDay(); setMode('build') }}>{customPlan ? 'Edit my plan' : 'Build my own'}</Button>
+        <h2 className="text-lg font-bold">Build a whole week</h2>
+        <p className="mt-1 text-sm text-muted">For more control: rotations, warm-ups and notes, for every day of your week.</p>
+        <Button className="mt-3" onClick={() => { if (!days.length) addDay(); setMode('build') }}>{customPlan ? 'Edit my plan' : 'Build my week'}</Button>
       </Card>
       <Card>
-        <h2 className="text-lg font-bold">I already have one</h2>
+        <h2 className="text-lg font-bold">I have my plan in a file</h2>
         <p className="mt-1 text-sm text-muted">Paste it or upload a spreadsheet (.xlsx or .csv). It is read on this phone and never uploaded. You check it before anything is saved.</p>
         <Button className="mt-3" onClick={() => setMode('import')}>Import my plan</Button>
       </Card>
