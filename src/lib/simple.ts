@@ -7,7 +7,7 @@ export const TEST: boolean = import.meta.env.VITE_SIMPLE === '1'
  * The simple layout (Dan, January 1, 2027: "start implementing the better test app"). It goes live one step at a time, and only moves things: every feature stays.
  * 1 Plan and Workout, 2 five tabs with the settings behind a gear, 3 parts and buttons on the other tabs, 4 week, month, year and total.
  */
-const LIVE: number = TEST ? 4 : 2
+const LIVE: number = TEST ? 4 : 3
 export const STEP = { plan: LIVE >= 1, tabs: LIVE >= 2, parts: LIVE >= 3, spans: LIVE >= 4 }
 
 /** Which of the questions is on the screen. After an answer the next one moves up, and after the last one it starts again. */
@@ -41,7 +41,7 @@ export const partIn = (list: readonly Part[], id: string | null): string | undef
 const HOME: Record<string, string> = { 'meal-plan': 'meals', meals: 'meals', 'today-shake': 'shakes', 'default-shake': 'shakes', 'level-up': 'strength', sleep: 'body', goals: 'goals', powder: 'today' }
 /** The address of something Help or the walkthrough points at, now that a tab has parts. */
 export function whereIs(path: string, target?: string, step: { tabs: boolean; parts: boolean } = STEP): string {
-  const part = path === '/more' ? step.tabs && MORE_PARTS.find((x) => x.sections.some((id) => `set-${id}` === target))?.id : step.parts && (path === '/eat' || path === '/progress') ? HOME[target ?? ''] : undefined
+  const part = path === '/more' ? step.tabs && (target === 'powder' ? 'plan' : MORE_PARTS.find((x) => x.sections.some((id) => `set-${id}` === target))?.id) : step.parts && (path === '/eat' || path === '/progress') ? HOME[target ?? ''] : undefined
   return part ? `${path}?part=${part}` : path
 }
 /** Is there a page of ours to go back to? The test version keeps its own list of pages, outside the browser's. */

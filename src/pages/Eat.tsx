@@ -176,8 +176,8 @@ function EatToday({ p }: { p: Profile }) {
         {mealList}
         {extrasToday}
         <Fold title="Add something else" note={minor ? 'A meal, snack or dessert' : 'A meal, snack, dessert or drink'} icon="plus" keep="eat-add"><LinkButton to="/meal" block icon="plus">Log a meal</LinkButton>{logButtons}</Fold>
-        <Fold title="Eat it again" note="What you had before" icon="undo" keep="eat-again"><EatAgain p={p} date={date} hide={hide} /></Fold>
-        <Fold title={minor ? 'How today is going' : 'Daily Fuel'} note={minor || hide ? 'Your day so far' : `${Math.round(had.kcal).toLocaleString()} of ${target.kcal.toLocaleString()} kcal, ${Math.round(had.protein)} of ${target.protein} g protein`} icon="progress" keep="eat-day">{ring}<DayLine p={p} /></Fold>
+        <Fold help="again" title="Eat it again" note="What you had before" icon="undo" keep="eat-again"><EatAgain p={p} date={date} hide={hide} /></Fold>
+        <Fold help="eat" title={minor ? 'How today is going' : 'Daily Fuel'} note={minor || hide ? 'Your day so far' : `${Math.round(had.kcal).toLocaleString()} of ${target.kcal.toLocaleString()} kcal, ${Math.round(had.protein)} of ${target.protein} g protein`} icon="progress" keep="eat-day">{ring}<DayLine p={p} /></Fold>
         {!care && !spread && tip && <Fold title={`Tip: ${tip.title}`} icon="info">{kindWords}</Fold>}
       </>}
       {part === 'meals' && <>

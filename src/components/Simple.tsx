@@ -17,8 +17,8 @@ import { Button, Card, cx } from './ui'
 
 /** One quiet line. What is behind it shows after a tap. */
 const opened = new Set<string>()
-export function Fold({ title, note, icon, keep, help, children }: { title: string; note?: string; icon?: IconName; /** a name, to be open again after they come back */ keep?: string; /** its name in Help */ help?: string; children: ReactNode }) {
-  const [open, setNow] = useState(!!keep && opened.has(keep))
+export function Fold({ title, note, icon, keep, help, start = false, children }: { title: string; note?: string; icon?: IconName; /** a name, to be open again after they come back */ keep?: string; /** its name in Help */ help?: string; /** open from the start, when it is the only one */ start?: boolean; children: ReactNode }) {
+  const [open, setNow] = useState(start || (!!keep && opened.has(keep)))
   const setOpen = (on: boolean) => { if (keep) { if (on) opened.add(keep); else opened.delete(keep) } setNow(on) }
   return (
     <div data-help={help}>

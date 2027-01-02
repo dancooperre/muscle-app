@@ -37,7 +37,7 @@ async function answer(page: Page, words?: string) {
 const own = async (page: Page) => { await page.getByRole('button', { name: /^Change workout/ }).click(); await page.getByRole('button', { name: /Create your own workout/ }).click() }
 const listView = async (page: Page) => { await page.getByRole('button', { name: 'More for this workout' }).click(); await page.getByRole('button', { name: 'Start in list view' }).click() }
 /** Opens one of the folded lines in Settings. */
-const unfold = (page: Page, title: string) => page.getByRole('button', { name: title, exact: true }).click()
+const unfold = (page: Page, title: string | RegExp) => page.getByRole('button', { name: title, exact: true }).click()
 /** Nothing may be wider than the phone. */
 async function fits(page: Page) {
   const w = page.viewportSize()!.width
@@ -359,7 +359,7 @@ test('a shake they drink is saved, the glass is empty again, and one question lo
   const log = (Object.values(s.food.days)[0] as { log: { kcal: number }[] }).log
   expect(log).toHaveLength(3); expect(log[0].kcal).toBe(log[1].kcal); expect(log[2].kcal).toBeGreaterThan(log[1].kcal)
   // the panel on the side, also from the Eat tab
-  await page.goto('/#/eat')
+  await page.goto('/#/eat?part=shakes')
   await page.getByRole('button', { name: 'My shakes' }).click()
   const side = page.getByRole('dialog', { name: 'My shakes' })
   await expect(side.getByRole('list', { name: 'Most made' })).toContainText('3 times')
@@ -392,11 +392,12 @@ test('a shake gets a name, and one tap has it again', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Budget' })).toBeVisible()
   await page.getByRole('link', { name: 'Meals' }).click()
   await expect(shakes).toBeVisible()
-  await page.goto('/#/eat')
+  await page.goto('/#/eat?part=shakes')
   await expect(page.getByText('Drink it again')).toHaveCount(0) // no list of past shakes
   await page.getByRole('button', { name: 'Pick a different shake today' }).click()
   await page.getByRole('list', { name: 'Shakes for today' }).getByRole('button', { name: /^Morning shake/ }).click()
   await expect(page.getByRole('heading', { name: "Today's shake: Morning shake" })).toBeVisible()
+  await page.goto('/#/eat')
   await page.getByRole('checkbox', { name: /^Shake: Morning shake/ }).click()
   await expect(page.getByRole('checkbox', { name: /Shake: Morning shake/ })).toHaveAttribute('aria-checked', 'true')
   await fits(page)
@@ -405,7 +406,9 @@ test('a shake gets a name, and one tap has it again', async ({ page }) => {
 test('the same shake again and again becomes the default when they say yes, and another one still fits in', async ({ page }) => {
   const log = (d: string) => ({ [d]: { meals: {}, log: [{ id: `s${d}`, name: 'Lean bulk', kind: 'shake', kcal: 650, protein: 60 }] } })
   await open(page, '/eat', { food: { days: { ...log('2026-12-26'), ...log('2026-12-27'), ...log('2026-12-28') }, favs: [], shopping: [] } }, new Date('2026-12-28T10:00:00'))
+  await answer(page, 'as your default shake?')
   await page.getByRole('button', { name: 'Yes, make it my default' }).click()
+  await page.getByRole('button', { name: 'Shakes', exact: true }).click()
   await expect(page.getByRole('heading', { name: "Today's shake: Lean bulk" })).toBeVisible()
   await page.getByRole('button', { name: 'Pick a different shake today' }).click()
   await page.getByRole('list', { name: 'Shakes for today' }).getByRole('button', { name: /^Budget/ }).click()
@@ -444,7 +447,7 @@ test('a barcode in a chosen photo is read, and the food is found', async ({ page
 })
 
 test('a shake from the store is scanned, counts as the shake of today, and is one tap the next time', async ({ page }) => {
-  await open(page, '/eat', {})
+  await open(page, '/eat?part=shakes', {})
   await page.route('**/world.openfoodfacts.org/**', (r) => r.fulfill({ json: { product: { product_name: 'Vanilla nutrition shake', serving_size: '1 bottle (237 ml)', serving_quantity: 237, nutriments: { 'energy-kcal_100g': 93, proteins_100g: 3.8, carbohydrates_100g: 14, fat_100g: 2.5 } } } }) )
   await page.getByRole('button', { name: 'Log already made shake' }).click()
   await fits(page)
@@ -454,10 +457,11 @@ test('a shake from the store is scanned, counts as the shake of today, and is on
   await expect(got.getByText('220 kcal, 9 g protein')).toBeVisible()
   await fits(page)
   await got.getByRole('button', { name: 'I drank this' }).click()
-  await expect(page.getByRole('checkbox', { name: /^Shake: Vanilla nutrition shake/ })).toHaveAttribute('aria-checked', 'true')
   await expect(page.getByRole('heading', { name: "Today's shake: Vanilla nutrition shake" })).toBeVisible()
   await page.getByRole('button', { name: 'Log already made shake' }).click()
   await page.getByRole('button', { name: 'Log Vanilla nutrition shake again' }).click()
+  await page.goto('/#/eat')
+  await expect(page.getByRole('checkbox', { name: /^Shake: Vanilla nutrition shake/ })).toHaveAttribute('aria-checked', 'true')
   const day = Object.values((await saved(page)).food.days)[0] as { log: { kind: string; kcal: number }[] }
   expect(day.log.map((x) => [x.kind, x.kcal])).toEqual([['shake', 220], ['shake', 220]])
   await expect(page.getByRole('region', { name: 'Drink it again' })).toHaveCount(0)
@@ -520,13 +524,13 @@ test('from 14 protein powder goes into a shake with one tap, under 14 a parent s
   const day = Object.values((await saved(page)).food.days)[0] as { log: { powder?: number }[] }
   expect(day.log.map((x) => x.powder ?? 0)).toEqual([1, 1, 0])
   // using it in a shake is a yes, so the Eat tab does not ask
-  await page.goto('/#/eat')
+  await page.goto('/#/eat?part=shakes')
   await expect(page.getByRole('heading', { name: /^Today's shake/ })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Do you use protein powder?' })).toHaveCount(0)
 })
 for (const [answer, value] of [['Yes', true], ['No', false]] as const) test(`${answer} takes the protein powder question away for good, and Settings changes it both ways`, async ({ page }) => {
   const ask = page.getByRole('heading', { name: 'Do you use protein powder?' }), shake = page.getByRole('heading', { name: /^Today's shake/ })
-  await open(page, '/eat', { profile: { ...person, age: 15 } })
+  await open(page, '/eat?part=shakes', { profile: { ...person, age: 15 } })
   await expect(ask).toBeVisible(); await fits(page)
   await page.getByRole('button', { name: answer, exact: true }).click()
   await expect(ask).toHaveCount(0)
@@ -538,11 +542,11 @@ for (const [answer, value] of [['Yes', true], ['No', false]] as const) test(`${a
   await expect(value ? use : not).toHaveAttribute('aria-pressed', 'true')
   for (const [b, v] of [[not, false], [use, true], [not, false]] as const) { await b.click(); await expect(b).toHaveAttribute('aria-pressed', 'true'); expect((await saved(page)).profile.teenPowder).toBe(v) }
   await expect(page.getByText('Two scoops a day is the most at your age')).toBeVisible(); await fits(page)
-  await page.goto('/#/eat')
+  await page.goto('/#/eat?part=shakes')
   await expect(shake).toBeVisible(); await expect(ask).toHaveCount(0) // a changed answer never brings the question back
 })
 test('under 14 the parent step stays for protein powder', async ({ page }) => {
-  await open(page, '/eat', { profile: { ...person, age: 13 } })
+  await open(page, '/eat?part=shakes', { profile: { ...person, age: 13 } })
   await page.getByRole('button', { name: 'Yes', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Turn it on' })).toBeDisabled()
   await page.getByLabel('None of these is true for me').check()
@@ -1043,8 +1047,9 @@ test('the health check comes before the first workout, and one tick means asking
 
 test('someone who eats vegan gets vegan shakes and meals after one tap', async ({ page }) => {
   await open(page, '/eat', { profile: { ...person, allergies: [] } })
-  await expect(page.getByRole('heading', { name: 'How do you eat?' })).toBeVisible()
+  await answer(page, 'How do you eat?')
   await page.getByRole('button', { name: 'Vegan', exact: true }).click()
+  await page.getByRole('button', { name: 'My food', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'You eat vegan' })).toBeVisible()
   await page.goto('/#/meals?size=regular')
   const cards = page.getByRole('list').getByRole('listitem')
@@ -1408,7 +1413,7 @@ for (const age of [30, 14, 13]) test(`a calendar link at ${age}: a wrong one, a 
 test('filling in sleep for earlier nights does not make the streak longer', async ({ page }) => {
   await open(page, '/plan', ate(1))
   await expect(page.getByText('1-day streak')).toBeVisible()
-  await page.goto('/#/progress')
+  await page.goto('/#/progress?part=body')
   const nights = page.getByRole('button', { name: /: not filled in$/ })
   for (let i = 0; i < 3; i++) {
     await nights.first().click()
@@ -1424,7 +1429,7 @@ test('running and the other cardio have their animation on the Exercises tab', a
   await page.getByRole('button', { name: 'Cardio', exact: true }).click()
   await page.getByRole('button', { name: /^Running/ }).click()
   await expect(page.getByText('Land with your foot under your hips')).toBeVisible()
-  await page.getByRole('button', { name: 'Cardio', exact: true }).click()
+  await page.getByRole('button', { name: 'All muscles' }).click()
   await page.getByLabel('Search exercises').fill('mountain climber')
   await expect(page.getByText('Mountain climber', { exact: true })).toBeVisible()
 })
@@ -1437,6 +1442,7 @@ test('eat it again has Recent, Most common and All, and one tap adds it', async 
     '2026-12-21': { meals: { lunch: { kcal: 700, protein: 40, what: '2 tacos and rice', at: at('2026-12-21') } }, log: [one('b', '2026-12-21', 'Turkey sandwich', {})] },
   }
   await open(page, '/eat', { profile: { ...person, meals: 3, allergies: [], eats: 'all' }, food: { days } })
+  await unfold(page, /^Eat it again/)
   const box = page.getByRole('region', { name: 'Eat it again' })
   await expect(box.getByText('Turkey sandwich')).toBeVisible()
   await box.getByRole('button', { name: 'Most common' }).click()
@@ -1493,6 +1499,11 @@ test('quick ab workout on Plan asks the health check first, and shows every work
   await box.getByRole('button', { name: 'End' }).click()
   await expect(page.getByRole('heading', { name: 'All ab workouts' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Hard', exact: true })).toHaveCount(0)
+  const list = page.getByRole('region', { name: 'All ab workouts' })
+  await list.getByRole('button', { name: /\d+ workouts?\./ }).first().click()
+  // each one shows its source when it is open
+  const mayo = list.getByRole('link', { name: /Mayo Clinic/ }).first(), rows = list.getByRole('list').getByRole('button', { expanded: false })
+  for (let i = 0; i < await rows.count() && !(await mayo.count()); i++) await rows.nth(i).click()
   await expect(page.getByRole('link', { name: /Mayo Clinic/ }).first()).toBeVisible()
   expect((await saved(page)).logs ?? []).toEqual([])
   await fits(page)
@@ -1529,7 +1540,7 @@ test('the Sunday check-in goes on to the meals, and choose for me fills the week
 })
 
 test('a teen starts in the middle of a week, picks meals and ticks one, without numbers', async ({ page }) => {
-  await open(page, '/eat', { profile: { ...person, age: 15, birth: '2011-05-05', goal: 'hard', allergies: [], eats: 'all' } }, new Date('2026-12-31T07:00:00'))
+  await open(page, '/eat?part=meals', { profile: { ...person, age: 15, birth: '2011-05-05', goal: 'hard', allergies: [], eats: 'all' } }, new Date('2026-12-31T07:00:00'))
   await page.getByRole('link', { name: 'Plan my meals' }).click()
   await page.getByRole('button', { name: 'Only some' }).click()
   const foods = page.getByRole('dialog', { name: 'Which foods do you like?' })
@@ -1647,7 +1658,7 @@ for (const age of [30, 15]) test(`someone who is ready is asked about the next l
     const d = new Date(Date.UTC(2026, 8, 28 + Math.floor(k / 2) * 7 + (k % 2) * 3)).toISOString().slice(0, 10), kg = 40 + k
     sessions[d] = { date: d, name: 'Full body', startedAt: 1, finishedAt: 2, started: true, exercises: ['bench-press', 'back-squat'].map((exId) => ({ exId, range: [6, 10], target: { kg, reps: 8 }, plan: [{ reps: 8, kg, kind: 'work' }], sets: [{ reps: 8, kg, at: 1 }], rating: 'ideal' })) }
   }
-  await open(page, '/progress', { programStart: '2026-09-28', profile: { ...person, age, level: 'new', daysPerWeek: 3 }, sessions }, new Date('2027-01-01T09:00:00'))
+  await open(page, '/progress?part=strength', { programStart: '2026-09-28', profile: { ...person, age, level: 'new', daysPerWeek: 3 }, sessions }, new Date('2027-01-01T09:00:00'))
   await page.getByRole('button', { name: 'Keep going' }).click()
   await expect(page.getByRole('heading', { name: 'You are ready for Beginner' })).toBeVisible(); await fits(page)
   await expect(page.getByText('What changes in your eating')).toBeVisible()
@@ -1757,7 +1768,7 @@ test('saves a workout under a name, uses it another day, changes it and saves it
   await page.screenshot({ path: test.info().outputPath('workout.png'), fullPage: true })
   await page.goto('./#/workouts')
   await page.getByRole('button', { name: 'Delete Home day' }).click(); await page.getByRole('button', { name: 'Yes, delete it' }).click()
-  await expect(page.getByText('Nothing saved yet')).toBeVisible(); expect((await saved(page)).myWorkouts).toEqual([])
+  await expect(page.getByText('Save a workout once, then start it with one tap.')).toBeVisible(); expect((await saved(page)).myWorkouts).toEqual([])
 })
 
 test('quick abs: recommends ours for today with a reason', async ({ page }) => {
@@ -1789,22 +1800,26 @@ test('quick abs: on a rough day the recommended ones are easy, and the first one
 test('quick abs: change a workout, save it under a name, edit it later and run it', async ({ page }) => {
   await open(page, '/abs', { prefs: { abs: { count: 3 } } }, new Date('2026-12-28T09:00:00'))
   const moves = page.getByRole('list', { name: 'Moves in this workout' }).getByRole('listitem').filter({ has: page.getByRole('button', { name: /^Swap/ }) }), sheet = page.getByRole('dialog')
+  const group = (name: string) => page.getByRole('region', { name: 'All ab workouts' }).getByRole('button', { name: new RegExp(`^${name} ?\\d+ workout`) })
   const kinds = (name: string) => page.getByRole('group', { name, exact: true })
   if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/abs.png`, fullPage: true })
   // a body part and a level together, one of them alone, and sorted
   await kinds('Level').getByRole('button', { name: /^Challenge/ }).click()
-  await expect(page.getByRole('region', { name: 'Side abs', exact: true })).toBeVisible()
+  await expect(group('Side abs')).toBeVisible()
   await kinds('Body part').getByRole('button', { name: /^Whole core/ }).click()
   await expect(page.getByText(/^\d+ workouts: Whole core, Challenge$/)).toBeVisible()
-  await expect(page.getByRole('region', { name: 'Challenge' }).getByRole('heading', { name: 'The full test' })).toBeVisible()
-  await expect(page.getByRole('region', { name: 'Side abs', exact: true })).toHaveCount(0); await fits(page)
+  await expect(page.getByRole('button', { name: 'Start The full test' })).toBeVisible()
+  await expect(group('Side abs')).toHaveCount(0); await fits(page)
   if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/picked.png`, fullPage: true })
   await kinds('Level').getByRole('button', { name: 'All', exact: true }).click()
-  await expect(page.getByRole('region', { name: 'Beginner' })).toBeVisible(); await expect(page.getByRole('region', { name: 'Challenge' })).toBeVisible()
-  await page.getByRole('button', { name: 'Longest first' }).click(); await expect(page.getByRole('region', { name: 'Beginner' })).toHaveCount(0); await fits(page)
+  await expect(group('Beginner')).toBeVisible(); await expect(group('Challenge')).toBeVisible()
+  await page.getByRole('button', { name: 'Longest first' }).click(); await expect(group('Beginner')).toHaveCount(0); await fits(page)
   await page.getByRole('button', { name: 'Show all', exact: true }).first().click()
   await page.getByRole('button', { name: 'Pick a style too' }).click()
   await kinds('Style').getByRole('button', { name: /^Standing/ }).click()
+  const list = page.getByRole('region', { name: 'All ab workouts' }), standing = list.getByRole('button', { name: /^Standing abs/ }), folds = list.getByRole('button', { name: /\d+ workouts?\./ })
+  for (let i = 0; i < await folds.count() && !(await standing.count()); i++) await folds.nth(i).click()
+  await standing.click()
   await page.getByRole('button', { name: 'Change Standing abs', exact: true }).click()
   await expect(moves).toHaveCount(5); await fits(page)
   // see how it goes, swap one, take one out, add two
@@ -1891,15 +1906,18 @@ test('groceries can be skipped, and the list is easy to change', async ({ page }
 
 test('the meals stand in columns from A to Z', async ({ page }) => {
   await open(page, '/meals', { profile: { ...person, allergies: [], eats: 'all' } })
+  await page.getByRole('button', { name: 'See all meals side by side' }).click()
   const all = page.getByRole('region', { name: 'Meals by column' })
   await expect(all.getByRole('heading', { level: 2 })).toHaveText([/^Breakfast/, /^Lunch/, /^Dinner/, /^Sides/, /^Snacks/, /^Desserts/])
   await fits(page)
+  await unfold(page, /^Filter/)
   await page.getByRole('group', { name: 'How hard to make' }).getByRole('button', { name: 'Pre-made' }).click()
   await expect(all.getByText(/^Pre-made, /).first()).toBeVisible()
   await expect(all.getByText(/^Easy, /)).toHaveCount(0)
   await fits(page)
   await page.getByRole('group', { name: 'How hard to make' }).getByRole('button', { name: 'Pre-made' }).click()
-  await page.getByRole('group', { name: 'What kind' }).getByRole('button', { name: 'Sides' }).click()
+  await page.getByRole('button', { name: 'All kinds' }).click()
+  await page.getByRole('group', { name: 'What kind' }).getByRole('button', { name: /^Sides/ }).click()
   await expect(all).toHaveCount(0)
   await expect(page.getByRole('list', { name: 'Sides' }).getByRole('listitem').first()).toBeVisible()
   await fits(page)
@@ -2203,4 +2221,17 @@ test('the settings: behind the gear on every tab, in 6 buttons, with a search th
   await page.getByRole('searchbox').fill('backup')
   await page.getByRole('button', { name: /^My data/ }).click()
   await expect(page.getByRole('button', { name: /Export/ }).first()).toBeVisible()
+})
+
+test('the walkthrough finds everything it points at, from the first tab to the last setting', async ({ page }) => {
+  await open(page, '/help', {})
+  await page.getByRole('button', { name: /walkthrough/i }).first().click()
+  const box = page.getByRole('dialog'), ring = box.locator('div.border-accent')
+  const count = Number((await box.getByText(/^\d+ of \d+$/).textContent())!.split(' of ')[1])
+  for (let i = 1; i <= count; i++) {
+    await expect(box.getByText(`${i} of ${count}`, { exact: true })).toBeVisible()
+    const title = await box.getByRole('heading').textContent()
+    if (title !== 'Maxes') await expect(ring, `${title} is not on the screen`).toBeVisible()
+    if (i < count) await box.getByRole('button', { name: 'Next' }).click()
+  }
 })
