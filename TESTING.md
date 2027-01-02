@@ -99,3 +99,7 @@ Do each one with a squat, a dumbbell curl and a push-up, and then a Romanian dea
 
 ## Holiday looks (Update 92)
 - [ ] Settings, search "holidays", try Christmas on. Snow falls, piles up above the bottom bar and stops after about a minute. Scrolling and tapping stay quick the whole time.
+
+## Scale numbers (Update 159, if you have a smart scale)
+- [ ] On Plan tap +, "Weight and more", then "Fill in from a screenshot". Pick a screenshot of your scale's app. Every number that is filled in is right, and the rest stays empty.
+- [ ] Do it once more in airplane mode: it still reads the picture.

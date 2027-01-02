@@ -1,5 +1,6 @@
 import { isFull, isLabel, readLabel, together, type Label } from './labelread'
 import type { Read } from './ocr'
+import type { Spot } from './scaleread'
 
 /** The words and the numbers on a photo of a pack. Phones that can not run the good reader get the older, slower one. */
 export async function readPack(img: ImageBitmap, tell: (part: number) => void): Promise<{ first: Read; label: Label }> {
@@ -15,4 +16,9 @@ export async function readPack(img: ImageBitmap, tell: (part: number) => void): 
     }
     return { first, label: together(reads) }
   }
+}
+/** The words on a screenshot with their places, for the numbers of a scale. */
+export async function readSpots(img: ImageBitmap, tell: (part: number) => void): Promise<Spot[]> {
+  try { return (await (await import('./reader')).readPhoto(img, tell)).spots }
+  catch { const m = await import('./ocr'); return (await m.readWords(m.toGrey(img), tell)).spots }
 }

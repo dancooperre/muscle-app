@@ -658,7 +658,7 @@ test('settings save, and every page fits the screen', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
   await page.reload()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
-  for (const path of ['/plan', '/workout', '/eat', '/ahead', '/family', '/progress', '/help', '/more', '/more?part=plan', '/more?part=workouts', '/more?part=look', '/more?part=reminders', '/more?part=data', '/more?part=help', '/checkin', '/mine', '/log', '/scan', '/exercises', '/body', '/credits', '/recipes', '/meals', '/snacks', '/form', '/code', '/sport', '/results', '/full-plan', '/history', '/more']) {
+  for (const path of ['/plan', '/workout', '/eat', '/ahead', '/family', '/progress', '/help', '/more', '/more?part=plan', '/more?part=workouts', '/more?part=look', '/more?part=reminders', '/more?part=data', '/more?part=help', '/checkin', '/mine', '/log', '/scan', '/exercises', '/body', '/credits', '/recipes', '/meals', '/snacks', '/form', '/scale', '/code', '/sport', '/results', '/full-plan', '/history', '/more']) {
     await page.goto(`/#${path}`)
     await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
     await fits(page)
@@ -902,7 +902,7 @@ test(`${who} no page shows calories to reach`, async ({ page }) => {
   await page.getByRole('button', { name: /^How are you today/ }).click()
   await page.getByRole('button', { name: "I'm spent today" }).click()
   await expect(page.locator('main')).not.toContainText(/kcal|calories|\d g protein/i)
-  for (const path of ['/eat', '/ahead', '/plans', '/checkin', '/progress', '/workout']) { await page.goto(`/#${path}`); await expect(page.locator('h1').first()).toBeVisible(); await expect(page.locator('main')).not.toContainText(/\d kcal|calories a day/i) }
+  for (const path of ['/eat', '/ahead', '/plans', '/checkin', '/progress', '/scale', '/workout']) { await page.goto(`/#${path}`); await expect(page.locator('h1').first()).toBeVisible(); await expect(page.locator('main')).not.toContainText(/\d kcal|calories a day/i) }
 })
 
 test('a young cheerleader finds cheer, picks flyer and sees care instead of a size', async ({ page }) => {
@@ -1246,8 +1246,11 @@ test('a weigh-in makes the streak a day longer', async ({ page }) => {
   await open(page, '/plan', ate(3))
   await expect(page.getByText('3-day streak')).toBeVisible()
   await add(page, 'Weight')
-  const box = page.locator('#weigh-any')
+  // the + goes to the page with all the numbers, and only the weight is enough
+  await expect(page.getByLabel('Visceral fat', { exact: true })).toBeVisible(); await fits(page)
+  const box = page.getByLabel('Weight', { exact: true })
   await box.fill('176'); await box.press('Enter')
+  await expect(page).toHaveURL(/plan/)
   await expect(page.getByText('4-day streak')).toBeVisible()
   expect(Object.keys((await saved(page)).weighOn)).toHaveLength(1)
 })
@@ -2388,4 +2391,57 @@ test('someone who trains at home reads Start workout, never gym', async ({ page 
   await open(page, '/plan', { profile: { ...person, trainAt: 'home' } })
   await expect(page.getByRole('link', { name: 'Start workout', exact: true })).toBeVisible()
   await expect(page.getByRole('link', { name: "I'm at the gym" })).toHaveCount(0)
+})
+test('numbers from a scale are typed in once, and show next to weight by week, month, year and total', async ({ page }) => {
+  await open(page, '/progress', { weights: { '2026-11-20': 79, '2026-12-14': 80 }, scale: { fat: { '2026-11-20': 19, '2026-12-14': 18.5 } } })
+  await page.getByRole('link', { name: 'Add numbers' }).click()
+  await page.getByLabel('Weight', { exact: true }).fill('178'); await page.getByLabel('Body fat', { exact: true }).fill('18')
+  // this scale shows muscle in percent
+  await page.getByRole('button', { name: /^Muscle mass is in lb/ }).click(); await page.getByLabel('Muscle mass', { exact: true }).fill('78')
+  await page.getByLabel('Visceral fat', { exact: true }).fill('99'); await fits(page)
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(page.getByText('This does not look right.')).toBeVisible(); await expect(page.getByLabel('Visceral fat', { exact: true })).toBeFocused()
+  await page.getByLabel('Visceral fat', { exact: true }).fill('7'); await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(page).toHaveURL(/progress/)
+  const s = await saved(page), day = '2026-12-21'
+  expect(s.weights[day]).toBeCloseTo(80.74, 1); expect(s.scale.fat[day]).toBe(18); expect(s.scale.visceral[day]).toBe(7); expect(s.scale.muscle[day]).toBeCloseTo(62.98, 1)
+  await expect(page.getByText('Common for men aged 20 to 39: 8 to 20%.')).toBeVisible()
+  const span = page.getByRole('group', { name: 'Body fat: time shown' })
+  await expect(span.getByRole('button')).toHaveCount(4)
+  await span.getByRole('button', { name: /^Total/ }).click(); await expect(page.getByRole('img', { name: /^Body fat, Since/ })).toBeVisible(); await fits(page)
+  await page.getByRole('group', { name: 'Number shown' }).getByRole('button', { name: 'Muscle mass' }).click()
+  await expect(page.getByText('138.8 lb')).toBeVisible()
+  // the other unit is remembered
+  await page.goto('/#/scale?day=2026-12-20'); await expect(page.getByRole('button', { name: /^Muscle mass is in percent/ })).toBeVisible()
+})
+test('under 18 scale numbers have no range, no goal and nothing made for adults', async ({ page }) => {
+  await open(page, '/scale', { profile: { ...person, age: 15 }, scale: { fat: { '2026-12-14': 15 }, visceral: { '2026-12-14': 3 } } })
+  await page.getByRole('button', { name: 'What do these numbers mean?' }).click()
+  await expect(page.getByText('there is no number to aim for')).toBeVisible()
+  await expect(page.locator('main')).not.toContainText(/Common for|healthy|Visceral|BMR|Metabolic/); await fits(page)
+  await page.goto('/#/progress'); await expect(page.getByRole('heading', { name: 'From your scale' })).toBeVisible()
+  await expect(page.getByRole('group', { name: 'Number shown' }).getByRole('button')).toHaveText(['Body fat'])
+  await expect(page.locator('main')).not.toContainText('Common for')
+})
+
+/** A made-up scale app: tiles with the number above its name. */
+const scaleShot = (page: Page, cells: string[][]) => page.evaluate((cells) => {
+  const v = document.createElement('canvas'); v.width = 1170; v.height = 1500
+  const x = v.getContext('2d')!
+  x.fillStyle = '#fff'; x.fillRect(0, 0, 1170, 1500); x.fillStyle = '#223'; x.textAlign = 'center'
+  cells.forEach(([name, n], i) => { const at = 195 + (i % 3) * 390, y = 250 + Math.floor(i / 3) * 260; x.font = 'bold 66px sans-serif'; x.fillText(n, at, y); x.font = '36px sans-serif'; x.fillText(name, at, y + 70) })
+  return v.toDataURL('image/png').split(',')[1]
+}, cells)
+test('a screenshot of a scale app fills in the scale numbers, on the phone, and nothing is saved before Save', async ({ page }) => {
+  await open(page, '/scale', {})
+  const out: string[] = [], shot = async (cells: string[][]) => page.getByLabel("Choose a screenshot of your scale's app").setInputFiles({ name: 'scale.png', mimeType: 'image/png', buffer: Buffer.from(await scaleShot(page, cells), 'base64') })
+  page.on('request', (r) => { if (r.method() !== 'GET' || !/^(blob:|data:|http:\/\/localhost|http:\/\/127)/.test(r.url())) out.push(r.url()) })
+  await shot([['Steps', '9,120'], ['Distance', '4.1 mi']])
+  await expect(page.getByText('We could not find scale numbers on that picture.')).toBeVisible({ timeout: 60000 })
+  await shot([['Weight', '178.2 lb'], ['BMI', '25.4'], ['Body Fat', '18.2%'], ['Visceral Fat', '7'], ['Muscle Mass', '77.7%'], ['Skeletal Muscle', '52.8%']])
+  await expect(page.getByText('We filled in 6 numbers.')).toBeVisible({ timeout: 60000 })
+  for (const [name, v] of [['Weight', '178.2'], ['BMI', '25.4'], ['Body fat', '18.2'], ['Visceral fat', '7'], ['Muscle mass', '77.7'], ['Skeletal muscle', '52.8']]) await expect(page.getByLabel(name, { exact: true })).toHaveValue(v)
+  await fits(page); expect((await saved(page)).scale?.fat).toBeUndefined(); expect(out).toEqual([])
+  await page.getByRole('button', { name: 'Save', exact: true }).click(); await expect(page).toHaveURL(/progress/)
+  const s = await saved(page); expect(s.scale.fat['2026-12-21']).toBe(18.2); expect(s.scale.muscle['2026-12-21']).toBeCloseTo(62.8, 1)
 })

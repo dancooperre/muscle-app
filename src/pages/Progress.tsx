@@ -8,6 +8,7 @@ import BodyInput from '../components/BodyInput'
 import { saveBackupFile } from '../lib/savebackup'
 import { Medal, TrackBar, useBadges } from '../components/badges'
 import { GoalsList } from '../components/Goals'
+import ScaleTrend from '../components/ScaleTrend'
 import SleepCard from '../components/SleepCard'
 import MeasureHow from '../components/MeasureHow'
 import TrendChart from '../components/TrendChart'
@@ -133,7 +134,7 @@ function Mine({ p }: { p: Profile }) {
       <Screen title="Progress" kicker={greet(p.name)} action={myBadges}>
         <PartBar parts={PROGRESS_PARTS} now={now} onPick={(id) => { setParams(id === 'weight' ? {} : { part: id }, { replace: true }); window.scrollTo(0, 0) }} />
         {note && <p role="status" className="text-sm font-semibold text-accent">{note}</p>}
-        {now === 'weight' && <>{weighCard}{trend}{working}{tuning.changes.length > 0 && <Fold title="Changes to your plan" icon="undo">{changes}</Fold>}{due && <Fold title="Time for a backup" note="Everything is only on this phone" icon="download">{backupAsk}</Fold>}</>}
+        {now === 'weight' && <>{weighCard}{trend}<ScaleTrend p={p} />{working}{tuning.changes.length > 0 && <Fold title="Changes to your plan" icon="undo">{changes}</Fold>}{due && <Fold title="Time for a backup" note="Everything is only on this phone" icon="download">{backupAsk}</Fold>}</>}
         {now === 'strength' && <>
           <Tiles parts={[{ id: '/maxes', label: 'Maxes', note: 'Your heaviest single', icon: 'trophy' }, { id: '/results', label: 'Sport tests', note: 'Like a 40-yard dash', icon: 'clock' }, { id: '/history', label: 'My workouts', note: 'See or change them', icon: 'list' }, { id: '/form', label: 'Form check', note: 'Film a few reps', icon: 'play' }]} onPick={(to) => { void nav(to) }} />
           <LevelOffer p={p} />
@@ -154,6 +155,7 @@ function Mine({ p }: { p: Profile }) {
       <GoalsList />
       {working}
       {trend}
+      <ScaleTrend p={p} />
       {changes}
       <LevelOffer p={p} />
 

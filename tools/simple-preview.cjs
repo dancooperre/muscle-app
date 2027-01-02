@@ -5,10 +5,17 @@
  */
 const fs = require('node:fs'), path = require('node:path')
 const out = path.resolve('dist-simple')
-for (const d of ['ocr', 'pose', 'reader', 'splash']) fs.rmSync(path.join(out, d), { recursive: true, force: true })
+// KEEP_READER=1 keeps the reader of labels and scale screenshots
+const reader = !!process.env.KEEP_READER
+for (const d of ['ocr', 'pose', 'splash', ...(reader ? [] : ['reader'])]) fs.rmSync(path.join(out, d), { recursive: true, force: true })
 for (const f of fs.readdirSync(out)) if (/^(sw|workbox|push-sw|lock-sw)|\.webmanifest$|^version\.json$/.test(f)) fs.rmSync(path.join(out, f))
 for (const f of ['about.html', 'privacy.html', 'pages.css', 'checks.json', 'icon-maskable.svg']) fs.rmSync(path.join(out, f), { force: true })
-for (const f of fs.readdirSync(path.join(out, 'assets'))) if (/\.wasm$|^inter-(cyrillic|greek|vietnamese)/.test(f)) fs.rmSync(path.join(out, 'assets', f))
+for (const f of fs.readdirSync(path.join(out, 'assets'))) if ((/\.wasm$/.test(f) && !(reader && f.startsWith('ort-'))) || /^inter-(cyrillic|greek|vietnamese)/.test(f)) fs.rmSync(path.join(out, 'assets', f))
+if (reader) {
+  // the page host refuses .onnx files, so there they travel under another ending
+  for (const f of ['find', 'read']) fs.renameSync(path.join(out, 'reader', f + '.onnx'), path.join(out, 'reader', f + '.wasm'))
+  for (const f of fs.readdirSync(path.join(out, 'assets'))) if (f.startsWith('reader.worker')) { const x = path.join(out, 'assets', f); fs.writeFileSync(x, fs.readFileSync(x, 'utf8').replace(/(find|read)\.onnx/g, '$1.wasm')) }
+}
 // A test page may only have a few hundred files, so the pictures of a folder travel as one file. A few clips stay, the other exercises show a still.
 const CLIPS = /^(barbell-(back-squat|bench-press|row|curl)|dumbbell-(bench-press|curl|shoulder-press|romanian-deadlift)|conventional-deadlift|romanian-deadlift|hip-thrust|walking-lunge|goblet-squat|plank|dead-bug|overhead-press|pull-up|lat-pulldown|seated-cable-row|lateral-raise|face-pull|incline-dumbbell-press|triceps-pushdown|standing-calf-raise|push-up)\.mp4$/
 for (const f of fs.readdirSync(path.join(out, 'demos'))) if (!f.endsWith('.webp') && !(CLIPS.test(f))) fs.rmSync(path.join(out, 'demos', f))
@@ -45,6 +52,8 @@ const seed = `<script>
   for (i = 24; i < 420; i += 3) weights[day(-i)] = Math.round((80.4 - (i - 21) * 0.011 + Math.sin(i) * 0.25) * 100) / 100
   var typed = [], waists = {}, arm = {}, chest = {}
   for (i = 0; i < 13; i++) { typed.push({ id: 'b' + i, date: day(-5 - i * 30), exId: 'bench-press', kg: Math.round((95 - i * 1.6) * 10) / 10, reps: 1 }, { id: 's' + i, date: day(-8 - i * 30), exId: 'back-squat', kg: Math.round((125 - i * 2.4) * 10) / 10, reps: 1 }); waists[day(-6 - i * 30)] = 84 - i * 0.1; arm[day(-6 - i * 30)] = 38 - i * 0.2; chest[day(-6 - i * 30)] = 104 - i * 0.4 }
+  var scale = { fat: {}, muscle: {}, water: {} }
+  for (i = 3; i < 400; i += 7) { scale.fat[day(-i)] = Math.round((17.5 + i * 0.006 + Math.sin(i) * 0.4) * 10) / 10; scale.muscle[day(-i)] = Math.round((63 - i * 0.008) * 10) / 10; scale.water[day(-i)] = 58 + (i % 3) / 2 }
   var checks = {}, seen = ['best', 'bests:10', 'bests:25']
   for (i = 1; i < 60; i++) checks[day(-i)] = { sleep: 'okay', sore: 'none', hours: 6.5 + (i % 4) / 2 }
   // someone who opened an older test version keeps what they did there, and only gets the older numbers added
@@ -63,7 +72,7 @@ const seed = `<script>
     return
   }
   localStorage.setItem('muscle-test', '2')
-  localStorage.setItem('muscle-app', JSON.stringify({ version: 7, state: { done: true, units: 'imperial', unitsSet: true, step: 0, programStart: day(monday - 21), strength: {}, health: { at: day(-21), see: false }, weights: weights, badgesSeen: seen, typedMax: typed, waists: waists, measures: { arm: arm, chest: chest }, checks: checks,
+  localStorage.setItem('muscle-app', JSON.stringify({ version: 7, state: { done: true, units: 'imperial', unitsSet: true, step: 0, programStart: day(monday - 21), strength: {}, health: { at: day(-21), see: false }, weights: weights, badgesSeen: seen, typedMax: typed, waists: waists, measures: { arm: arm, chest: chest }, scale: scale, checks: checks,
     help: { asked: 'no', tips: ['gym', 'circuit', 'partners', 'import', 'shake'], seen: 999 },
     profile: { name: 'Sam', sex: 'male', age: 30, heightCm: 180, weightKg: 80, goal: 'lean', level: 'intermediate', focus: 'both', daysPerWeek: 4, availableDays: days, sessionMins: 60, warmMins: 10, workMins: 45, coolMins: 5, checkTimes: false, activeNow: false, activities: [],
       equipment: ['barbell', 'dumbbells', 'cables', 'pullup'], gear: ['barbell', 'dumbbells', 'flat-bench', 'rack', 'safety-bars', 'cables', 'pullup'], platesKg: [2.268, 4.536, 11.34, 20.412], dumbbellsKg: [4.536, 9.072, 13.608, 18.144, 22.68], kettlebellsKg: [], injuries: [], appetite: 'normal', meals: 3,
@@ -73,7 +82,7 @@ const seed = `<script>
 const file = path.join(out, 'index.html')
 let html = fs.readFileSync(file, 'utf8')
   .replace(/\s*<link rel="(apple-touch-startup-image|manifest)"[^>]*>/g, '')
-  .replace(/<title>.*?<\/title>/, '<title>Muscle simple layout test</title>\n    <meta name="claude:search" content="Test version of a workout and eating app with a simpler layout. People tap through the Plan and Workout tabs of a made-up person, start a workout, open the rings and use one plus button to add food, a workout, weight or sleep. Dark phone app with five tabs at the bottom.">')
+  .replace(/<title>.*?<\/title>/, '<title>' + (process.env.TITLE || 'Muscle simple layout test') + '</title>\n    <meta name="claude:search" content="Test version of a workout and eating app with a simpler layout. People tap through the Plan and Workout tabs of a made-up person, start a workout, open the rings and use one plus button to add food, a workout, weight or sleep. Dark phone app with five tabs at the bottom.">')
   .replace('<script>', () => seed + '\n    ' + pics + '\n    <script>').replace(/^<!doctype html>/i, '<!DOCTYPE html>')
 fs.writeFileSync(file, html)
 // the made-up people of src/lib/people.test.ts (PEOPLE_OUT=people.json), one file each

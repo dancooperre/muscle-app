@@ -1,4 +1,5 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useStore } from '../store'
 import type { Profile, Units } from '../lib/types'
 import { addDays, ymd } from '../lib/week'
@@ -78,6 +79,7 @@ export default function WeightCheck({ p }: { p: Profile }) {
       <label htmlFor="weigh" className="block text-lg font-bold leading-snug">What do you weigh today?</label>
       <p className="mb-3 mt-1 text-sm text-muted">Best in the morning, before you eat. You can skip this.</p>
       <BodyInput key={`w${units}`} id="weigh" name="Weight" kind="weight" units={units} value={weights[today]} hint={last ? weights[last] : p.weightKg} onSave={(v) => { setWeight(today, v); goOn('weight') }} />
+      <Link to="/scale" className="inline-flex min-h-11 items-center text-sm font-medium text-accent">My scale shows more than weight</Link>
       {(check.trend.now !== undefined) && <p className="mt-2 font-semibold" role="status">{resultLine(check, units, weekGain(weights, today))}</p>}
       {NOTE[check.status] && !done && <p className="mt-1 text-sm text-muted">{NOTE[check.status]}</p>}
       {STEP.spans && last && <div className="mt-3"><Spans series={weightSeries(weights)} today={today} name="Weight" unit={weightUnit(units)} round={(g) => showWeight(g, units)}>{(x) => <Suspense fallback={<div style={{ height: 170 }} />}><WeightChart weights={weights} from={x.from} to={x.to < today ? x.to : today} period={x} aim={check.status === 'maint' || check.status === 'young' ? undefined : check.aim} units={units} height={170} /></Suspense>}</Spans></div>}

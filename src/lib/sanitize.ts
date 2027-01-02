@@ -29,6 +29,7 @@ import { cleanHealth } from './health'
 import { cleanDaily, cleanTuning } from './tuning'
 import { cleanAllergies } from './allergens'
 import { cleanLook } from './look'
+import { cleanScale } from './scale'
 import { cleanTyped } from './typedmax'
 import { cleanHelp } from '../data/help'
 import { cleanPlanner } from './planner'
@@ -222,6 +223,8 @@ export function sanitizeState(raw: unknown): Obj {
   if ('weights' in raw) s.weights = cleanDaily(raw.weights, 20, 400)
   if ('weights' in raw) s.weighOn = Object.fromEntries(Object.entries(plain(raw.weighOn, ymd)).filter(([d]) => ymd(d)))
   if ('waists' in raw) s.waists = cleanDaily(raw.waists, 30, 250)
+  if ('scale' in raw) s.scale = cleanScale(raw.scale)
+  if ('scaleFlip' in raw) s.scaleFlip = plain(raw.scaleFlip, (v) => typeof v === 'boolean')
   if ('look' in raw) s.look = cleanLook(raw.look)
   if ('form' in raw) s.form = cleanForm(raw.form)
   if ('typedMax' in raw) s.typedMax = cleanTyped(raw.typedMax)

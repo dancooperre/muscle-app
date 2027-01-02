@@ -7,6 +7,9 @@ import { Button } from './ui'
 export type PhotoResult = { kind: 'code'; code: string } | { kind: 'label'; label: Label } | { kind: 'name'; name: string }
 const TROUBLE = { numbers: 'We could not find the numbers. Get the whole nutrition facts box in the picture, close up and in good light.', empty: 'We could not read that one. Fill the picture with the bars or the label, hold still, and use good light.', failed: 'The label reader could not be loaded. Check your internet and try again.', picture: 'This picture could not be opened. Try another one.' }
 
+/** What shows while a picture is read. */
+export const Reading = ({ part }: { part: number }) => <><p className="mt-3 text-sm">Reading your picture on this phone. The first time takes a little longer.</p><div className="mt-2 h-2 overflow-hidden rounded-full bg-surface2"><div className="h-full rounded-full bg-accent transition-[width]" style={{ width: `${Math.max(5, part * 100)}%` }} /></div></>
+
 /** One photo of a pack. We look for a barcode first, then for the numbers on the label, then for the name on the front. */
 export default function PhotoRead({ onResult, start, facts }: { onResult: (r: PhotoResult) => void; start?: () => void; /** only the nutrition facts count: a barcode on the same picture is passed over */ facts?: boolean }) {
   const [part, setPart] = useState<number>(), [wrong, setWrong] = useState<keyof typeof TROUBLE>()
@@ -42,7 +45,7 @@ export default function PhotoRead({ onResult, start, facts }: { onResult: (r: Ph
         <Button variant="secondary" disabled={busy} onClick={() => library.current?.click()}>Choose a picture</Button>
       </div>
       <div role="status">
-        {busy && <><p className="mt-3 text-sm">Reading your picture on this phone. The first time takes a little longer.</p><div className="mt-2 h-2 overflow-hidden rounded-full bg-surface2"><div className="h-full rounded-full bg-accent transition-[width]" style={{ width: `${Math.max(5, part * 100)}%` }} /></div></>}
+        {busy && <Reading part={part} />}
         {wrong && <p className="mt-3 text-sm font-semibold">{TROUBLE[wrong]}</p>}
       </div>
     </div>

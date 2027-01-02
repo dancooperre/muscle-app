@@ -10,7 +10,6 @@ import ActivityLogCard from './ActivityLogCard'
 import DayCheckCard from './DayCheckCard'
 import { Sheet } from './food'
 import Icon, { type IconName } from './Icon'
-import { WeighSheet } from './QuickAdd'
 import { Button, Card, cx } from './ui'
 
 // The pieces of the simple layout (lib/simple.ts): one line that opens, questions one at a time, and one + for everything they log.
@@ -93,7 +92,7 @@ function Big({ icon, title, note, onClick }: { icon: IconName; title: string; no
   )
 }
 
-type Step = 'menu' | 'food' | 'workout' | 'log' | 'weight' | 'sleep'
+type Step = 'menu' | 'food' | 'workout' | 'log' | 'sleep'
 /** The one + button: Food, Workout, Weight or Sleep. */
 export function AddButton({ p, workout }: { p: Profile; workout: boolean }) {
   const [step, setStep] = useState<Step>(), go = useNavigate(), dayCheck = useStore((s) => s.prefs.dayCheck !== false)
@@ -104,12 +103,12 @@ export function AddButton({ p, workout }: { p: Profile; workout: boolean }) {
         <div className="pointer-events-none fixed inset-x-0 z-20 mx-auto flex max-w-md justify-end px-4 md:max-w-3xl" style={{ bottom: 'calc(var(--tab-h) + env(safe-area-inset-bottom) + 0.75rem)' }}>
           <button type="button" aria-label="Add something" data-help="plus" onClick={() => setStep('menu')} className="pointer-events-auto flex size-14 items-center justify-center rounded-full bg-accent text-accent-ink shadow-[var(--glow)] active:scale-95"><Icon name="plus" size={28} /></button>
         </div>, document.body)}
-      {step === 'weight' ? <WeighSheet onClose={close} /> : step && createPortal(
+      {step && createPortal(
         <Sheet key={step} title={{ menu: 'What do you want to add?', food: 'Add food', workout: 'Add a workout', log: 'Log a workout or sport', sleep: 'Sleep and how you feel' }[step]} onClose={() => setStep(step === 'food' || step === 'workout' ? 'menu' : step === 'log' ? 'workout' : undefined)}>
           {step === 'menu' && <>
             <Big icon="eat" title="Food" note="A meal, a snack, a drink or a shake" onClick={() => setStep('food')} />
             <Big icon="workout" title="Workout" note="Something you did, or quick abs" onClick={() => setStep('workout')} />
-            <Big icon="progress" title="Weight" onClick={() => setStep('weight')} />
+            <Big icon="progress" title="Weight and more" note={isMinor(p) ? 'And other numbers your scale shows' : 'Body fat, muscle, BMI and other scale numbers'} onClick={() => to('/scale?from=plan')} />
             {dayCheck && <Big icon="moon" title="Sleep" note="And how sore you are" onClick={() => setStep('sleep')} />}
           </>}
           {step === 'food' && <>

@@ -1,3 +1,5 @@
+import type { ScaleId } from './data/scale'
+import type { ScaleLog } from './lib/scale'
 import { forgetKroger } from './lib/kroger'
 import { addAnswer, careful, cleanNumbers, forgetTracker, nightsInto, withoutTracker, type Answer, type Numbers, type Tracker } from './lib/tracker'
 import type { Book } from './lib/history'
@@ -103,6 +105,11 @@ export interface State {
   /** the day each weigh-in was typed in, for the streak */
   weighOn: Record<string, string>
   waists: Daily
+  /** what their scale shows besides weight, typed in (lib/scale.ts) */
+  scale: ScaleLog
+  /** the numbers their scale shows in the other unit, such as muscle in percent */
+  scaleFlip: Partial<Record<ScaleId, boolean>>
+  setScale: (date: string, v: Partial<Record<ScaleId, number | undefined>>, flip: Partial<Record<ScaleId, boolean>>) => void
   /** colours, letters, size and the order of the Plan tab */
   look: Look
   /** best sets they typed in themselves */
@@ -256,6 +263,8 @@ const initial = {
   weights: {} as Daily,
   weighOn: {} as Record<string, string>,
   waists: {} as Daily,
+  scale: {} as ScaleLog,
+  scaleFlip: {} as Partial<Record<ScaleId, boolean>>,
   results: {} as Results,
   fullPlan: undefined as FullPlan | undefined,
   look: {} as Look,
@@ -344,6 +353,7 @@ export const useStore = create<State>()(
       clearGrown: () => set({ grown: undefined }),
       setWeight: (date, kg) => set((s) => (okDay(date) ? weighed(s, date, kg) : s)),
       setWaist: (date, cm) => set((s) => (okDay(date) ? { waists: put(s.waists, date, cm) } : s)),
+      setScale: (date, v, flip) => set((s) => (okDay(date) ? { scale: { ...s.scale, ...Object.fromEntries(Object.entries(v).map(([id, n]) => [id, put(s.scale[id as ScaleId] ?? {}, date, n)])) }, scaleFlip: { ...s.scaleFlip, ...flip } } : s)),
       setResults: (f) => set((s) => ({ results: f(s.results) })),
       setFullPlan: (fullPlan) => set({ fullPlan }),
       setCheck: (date, c) => set((s) => {

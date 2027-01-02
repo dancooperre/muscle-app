@@ -1,5 +1,6 @@
 import type { Worker } from 'tesseract.js'
 import type { Seen } from './labelread'
+import type { Spot } from './scaleread'
 
 /** Reads the words on a photo, on the phone itself. The photo is never saved or sent. The reader (about 7 MB) comes from our own site the first time. */
 const at = (p: string) => new URL(`${import.meta.env.BASE_URL}ocr/${p}`, document.baseURI).href
@@ -60,7 +61,7 @@ export function toInk(grey: HTMLCanvasElement): HTMLCanvasElement {
   x.putImageData(d, 0, 0)
   return c
 }
-export interface Read { text: string; words: Seen[] }
+export interface Read { text: string; words: Seen[]; /** the same words with their place on the picture */ spots: Spot[] }
 export async function readWords(pic: HTMLCanvasElement, onPart: (part: number) => void, block = false): Promise<Read> {
   tell = onPart
   worker ??= open()
@@ -68,6 +69,9 @@ export async function readWords(pic: HTMLCanvasElement, onPart: (part: number) =
   try { w = await worker } catch (e) { worker = undefined; throw e }
   await w.setParameters({ tessedit_pageseg_mode: (block ? '6' : '3') as never })
   const { data } = await w.recognize(pic, { rotateAuto: !block }, { text: true, blocks: true })
-  const words = (data.blocks ?? []).flatMap((b) => b.paragraphs.flatMap((q) => q.lines.flatMap((l) => l.words.map((x) => ({ text: x.text, height: x.bbox.y1 - x.bbox.y0, sure: x.confidence })))))
-  return { text: data.text, words }
+  const seen = (data.blocks ?? []).flatMap((b) => b.paragraphs.flatMap((q) => q.lines.flatMap((l) => l.words)))
+  return {
+    text: data.text, words: seen.map((x) => ({ text: x.text, height: x.bbox.y1 - x.bbox.y0, sure: x.confidence })),
+    spots: seen.map(({ text, bbox: b }) => ({ text, x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2, w: b.x1 - b.x0, h: b.y1 - b.y0 })),
+  }
 }

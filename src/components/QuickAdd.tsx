@@ -30,6 +30,7 @@ export function WeighSheet({ onClose }: { onClose: () => void }) {
       <p className="text-sm text-muted">{last ? `Last time: ${fmtWeight(weights[last], units)} on ${shortDate(last)}. ` : ''}Best in the morning, before you eat.</p>
       <Day value={date} onChange={setDate} />
       {ok && <div><label htmlFor="weigh-any" className="mb-1 block text-sm font-semibold">Your weight</label><BodyInput key={`${date}${units}`} open name={date === ymd(new Date()) ? 'Weight' : `Weight on ${shortDate(date)}`} id="weigh-any" kind="weight" units={units} value={weights[date]} hint={last ? weights[last] : profile.weightKg} onSave={(v) => { setWeight(date, v); onClose() }} /></div>}
+      {ok && <LinkButton to={`/scale?day=${date}`} size="sm" block>My scale shows more than weight</LinkButton>}
       {days.length > 0 && <div><h2 className="font-bold">Your last weigh-ins</h2><ul className="mt-1 divide-y divide-line">{days.slice(-6).reverse().map((d) => <li key={d}><button className="flex min-h-11 w-full items-center justify-between gap-3 text-left" onClick={() => setDate(d)}><span>{shortDate(d)}</span><span className="font-semibold tabular-nums">{fmtWeight(weights[d], units)}</span></button></li>)}</ul><p className="mt-1 text-sm text-muted">Tap one to fix it.</p></div>}
       <Button block variant="secondary" onClick={onClose}>Close</Button>
     </Sheet>, document.body)

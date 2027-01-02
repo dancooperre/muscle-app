@@ -5,7 +5,7 @@ import { along, findBoxes, inLines, letters, runs, type Box, type Piece } from '
 
 /** Reads a photo away from the screen, so the app keeps moving. Everything stays on the phone. */
 export interface Ask { base: string; pic: ImageData }
-export type Tell = { part: number } | { error: string } | { lines: { text: string; height: number; sure: number }[][] }
+export type Tell = { part: number } | { error: string } | { lines: { text: string; height: number; sure: number; /** the middle and the width, with the page the right way up */ x: number; y: number; w: number }[][] }
 
 const HIGH = 48 // the second network reads strips of this height
 const FIND = 1280 // the longest side the first network looks at: more is slower, and too much for older phones
@@ -71,7 +71,8 @@ async function readPhoto({ base, pic }: Ask, tell: (part: number) => void) {
     if (r.sure >= 0.5 && r.text.trim()) pieces.push({ box, text: r.text.trim(), sure: r.sure })
     if (i % 4 === 0) tell(0.45 + (0.55 * i) / boxes.length)
   }
-  return inLines(pieces, page).map((l) => l.map((p) => ({ text: p.text, height: Math.round(p.box.hh * 2), sure: Math.round(p.sure * 100) })))
+  const c = Math.cos(page), q = Math.sin(page)
+  return inLines(pieces, page).map((l) => l.map(({ text, box: b, sure }) => ({ text, height: Math.round(b.hh * 2), sure: Math.round(sure * 100), x: b.x * c + b.y * q, y: b.y * c - b.x * q, w: b.hw * 2 })))
 }
 
 const say = (t: Tell) => (self as unknown as DedicatedWorkerGlobalScope).postMessage(t)

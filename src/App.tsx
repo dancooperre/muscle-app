@@ -73,6 +73,7 @@ const GlanceSync = lazy(() => import('./components/GlanceSync'))
 const Holidays = lazy(() => import('./pages/Holidays'))
 const LookPage = lazy(() => import('./pages/Look'))
 const Body = lazy(() => import('./pages/Body'))
+const Scale = lazy(() => import('./pages/Scale'))
 const Progress = lazy(() => import('./pages/Progress'))
 const Answers = lazy(() => import('./pages/Answers'))
 
@@ -155,6 +156,7 @@ function Shell() {
         <Route path="/badges" element={<Badges />} />
         <Route path="/story" element={<Story />} />
         <Route path="/body" element={<Body />} />
+        <Route path="/scale" element={<Scale />} />
         <Route path="/holidays" element={<Holidays />} />
         <Route path="/home-screen" element={<HomeScreen />} />
         <Route path="/look" element={<LookPage />} />

@@ -24,7 +24,7 @@ export async function readPhoto(img: ImageBitmap, onPart: (part: number) => void
       const t = e.data
       if ('part' in t) onPart(t.part)
       else if ('error' in t) stop(t.error)
-      else done({ text: t.lines.map((l) => l.map((p) => p.text).join(' ')).join('\n'), words: t.lines.flat().flatMap((p) => p.text.split(/\s+/).map((text) => ({ text, height: p.height, sure: p.sure }))) })
+      else done({ text: t.lines.map((l) => l.map((p) => p.text).join(' ')).join('\n'), words: t.lines.flat().flatMap((p) => p.text.split(/\s+/).map((text) => ({ text, height: p.height, sure: p.sure }))), spots: t.lines.flat().map((p) => ({ text: p.text, x: p.x, y: p.y, w: p.w, h: p.height })) })
     }
     w.postMessage(ask, [pic.data.buffer])
   })
