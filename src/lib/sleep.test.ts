@@ -55,7 +55,7 @@ describe('hours of sleep', () => {
     expect(HOUR_CHOICES.every(okHours)).toBe(true)
     expect([WAKE_CHOICES[0], WAKE_CHOICES[1], WAKE_CHOICES[16]]).toEqual(['04:00', '04:30', '12:00'])
   })
-  it('drops impossible hours', () => expect(cleanChecks({ '2026-03-02': { hours: 7.5 }, '2026-03-03': { hours: 40 }, '2026-03-04': { hours: 7.3 } })).toEqual({ '2026-03-02': { hours: 7.5 }, '2026-03-03': {}, '2026-03-04': {} }))
+  it('drops impossible hours', () => expect(cleanChecks({ '2026-03-02': { hours: 7.5 }, '2026-03-03': { hours: 40 }, '2026-03-04': { hours: 7.33 } })).toEqual({ '2026-03-02': { hours: 7.5 }, '2026-03-03': {}, '2026-03-04': {} }))
   it('reminds at bedtime only when asked, also in the quiet hours', () => {
     expect(kindsFor('everything')).not.toContain('bed')
     const make = (sleep: string) => buildSchedule({ days: [{ date: '2026-03-03', focus: 'Rest', kcal: 1, protein: 1 }], slots: {}, times: { on: ['bed'], sleep }, count: 'everything', start: '18:00', meals: 3 })

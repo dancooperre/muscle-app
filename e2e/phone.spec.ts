@@ -2117,3 +2117,38 @@ test('a full phone says so, and old workouts get smaller without losing a set', 
   await expect(page.getByText('Your phone has no room left for this app')).toBeVisible()
   await fits(page)
 })
+
+test('a watch: hidden at first, then connect, exact sleep, ask after a short night, and disconnect', async ({ page, baseURL }) => {
+  const day = (n: number) => { const d = new Date(NOW); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
+  const sent: string[] = []
+  await page.route('https://muscle-app.dancooperre.workers.dev/tracker/**', async (r) => {
+    const u = new URL(r.request().url()), path = u.pathname.slice('/tracker/google'.length), headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type' }
+    sent.push(path)
+    if (path === '/start') return r.fulfill({ contentType: 'text/html', body: `<script>location.replace(${JSON.stringify(`${baseURL}/#/tracker?state=${u.searchParams.get('state')}&key=locked`)})</script>` })
+    if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers })
+    return r.fulfill({ headers, json: path === '/stop' ? { gone: true } : { missing: [], workouts: [{ date: day(-1), at: '18:00', name: 'Run', mins: 30, avg: 141 }], days: [{ date: day(-1), rest: 54, hrv: 48, avg: 71, low: 48, high: 152, steps: 8430 }],
+      nights: [{ date: day(-1), bed: '23:42', up: '08:45', mins: 512, deep: 80, rem: 100, light: 332, awake: 31 }, { date: day(0), bed: '01:10', up: '06:00', mins: 250, deep: 50, rem: 50, light: 150, awake: 40 }] } })
+  })
+  await open(page, '/tracker', {})
+  await expect(page.getByText('Not open yet')).toBeVisible()
+  await page.goto('/#/tracker?test=1')
+  await expect(page.getByRole('heading', { name: 'What we read' })).toBeVisible(); await fits(page)
+  await page.getByRole('button', { name: 'Agree and sign in with Google' }).click()
+  await expect(page.getByText('4 h 10 min', { exact: true })).toBeVisible()
+  await expect(page.getByText(/Slept 8 h 32 min, from 11:42/)).toBeVisible()
+  await expect(page.getByText('8,430 steps')).toBeVisible()
+  expect(page.url()).not.toContain('key='); await fits(page)
+  await page.screenshot({ path: 'test-results/tracker-connected.png', fullPage: true })
+  await page.goto('/#/progress')
+  await expect(page.getByText('8:32')).toBeVisible(); await fits(page)
+  await page.goto('/#/plan')
+  await expect(page.getByText(/Your tracker says you slept 4 h 10 min/).first()).toBeVisible(); await fits(page)
+  await page.getByRole('button', { name: 'No, keep it all' }).first().click()
+  await expect(page.getByText(/Your tracker says you slept/)).toHaveCount(0)
+  expect(JSON.stringify(await saved(page))).not.toContain('locked') // the key is never in what a backup holds
+  await page.goto('/#/tracker')
+  await page.getByRole('button', { name: 'Disconnect my watch' }).click()
+  await page.getByRole('button', { name: 'Disconnect and delete it all' }).click()
+  await expect(page.getByRole('button', { name: 'Agree and sign in with Google' })).toBeVisible()
+  expect(sent).toContain('/stop'); expect(JSON.stringify(await saved(page))).not.toMatch(/8430|4\.1666/)
+})
